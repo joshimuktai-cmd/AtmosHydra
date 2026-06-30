@@ -1,0 +1,431 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-size: 16px;
+  /* The default background color for the application. */
+  --background: rgba(255, 255, 255, 1);
+  /* The default color for elements or text that appears on top of the background. */
+  --foreground: rgba(16, 24, 40, 1);
+  /* The background color for cards, modals, and other containers. */
+  --card: rgba(255, 255, 255, 1);
+  /* The default color for text or elements that appear on top of cards, modals and other background containers. */
+  --card-foreground: rgba(52, 64, 84, 1);
+  /* The background color for dropdowns and tooltips. */
+  --popover: rgba(255, 255, 255, 1);
+  /* The default color for text or elements that appear on top of dropdowns and tooltips. */
+  --popover-foreground: rgba(52, 64, 84, 1);
+  /* The primary color used for buttons, links, and other interactive elements. Black. */
+  --primary: var(--edge-black);
+  /* Hover state for primary actions — stays pitch black so CTAs never lift to grey. */
+  --primary-hover: var(--edge-black);
+  /* The default color for text or elements that appear on top of primary colored elements. */
+  --primary-foreground: var(--edge-white);
+  /* The secondary color used for secondary(but NOT-DESTRUCTIVE) buttons and interactive elements. */
+  --secondary: rgba(248, 250, 252, 1);
+  /* The default color for text or elements that appear on top of secondary colored elements. */
+  --secondary-foreground: rgba(52, 64, 84, 1);
+  /* The muted color used for less prominent elements, such as disabled buttons or disabled text. */
+  --muted: rgba(248, 250, 252, 1);
+  /* The default color for text or elements that appear on top of muted colored elements. EDGE gray-600. */
+  --muted-foreground: var(--edge-gray-600);
+  /* The accent color used for highlights, links, and other interactive elements. */
+  --accent: rgba(0, 0, 0, 1);
+  /* The default color for text or elements that appear on top of accent colored elements. */
+  --accent-foreground: rgba(255, 255, 255, 1);
+  /* The color used for background in destructive actions, such as delete buttons or error messages. */
+  --destructive: rgba(240, 68, 56, 1);
+  /* The default color for text or elements that appear on top of destructive colored elements. */
+  --destructive-foreground: rgba(255, 255, 255, 1);
+  /* The default border color for elements such as inputs, buttons, and other containers. EDGE gray-200. */
+  --border: var(--edge-gray-200);
+  /* The default background color for input fields once the text has been filled. Should be either transparent or match the input-background. */
+  --input: var(--edge-gray-50);
+  /* The default background color for input fields, text areas, and other input elements. */
+  --input-background: var(--edge-gray-50);
+  /* The default font weight for medium text. */
+  --font-weight-medium: 500;
+  /* The default font weight for normal text. */
+  --font-weight-normal: 400;
+  /* The color for focus rings, outlines, and other focus indicators. Black. */
+  --ring: var(--edge-black);
+  /* 4px soft focus rings (apply as box-shadow on :focus-visible). */
+  --ring-brand: var(--edge-ring-brand);
+  --ring-gray: var(--edge-ring-gray);
+  --ring-error: var(--edge-ring-error);
+  /* Shadow for small elevations, such as cards or modals. EDGE blue-gray sm. */
+  --elevation-sm: var(--edge-shadow-sm);
+  /* The color for chart elements, such as a bar or line in a chart. */
+  --chart-1: rgba(147, 51, 234, 1);
+  /* The color for another chart element, such as a bar or line in a chart. */
+  --chart-2: rgba(168, 85, 247, 1);
+  /* The color for another chart element, such as a bar or line in a chart. */
+  --chart-3: rgba(192, 132, 252, 1);
+  /* The color for another chart element, such as a bar or line in a chart. */
+  --chart-4: rgba(216, 180, 254, 1);
+  /* The color for another chart element, such as a bar or line in a chart. */
+  --chart-5: rgba(237, 233, 254, 1);
+  /* Corner radius — 2px containers/cards/tags; buttons (CTAs) are 4px. */
+  --radius: 2px;
+  --radius-button: 4px;
+  --radius-card: 2px;
+  --radius-tag: 2px;
+  /* Pills / avatars / toggles stay fully round. */
+  --radius-pill: 9999px;
+  /* The background color for sidebars, navigation menus, and other persistent elements. */
+  --sidebar: rgba(255, 255, 255, 1);
+  /* The default color for text or elements that appear on top of sidebars, navigation menus, and other persistent elements. */
+  --sidebar-foreground: rgba(100, 116, 139, 1);
+  /* The primary color used for buttons, links, and other interactive elements in sidebars and navigation menus. */
+  --sidebar-primary: rgba(248, 250, 252, 1);
+  /* The default color for text or elements that appear on top of primary colored elements in sidebars and navigation menus. */
+  --sidebar-primary-foreground: rgba(52, 64, 84, 1);
+  /* The accent color used for highlights, links, and other interactive elements in sidebars and navigation menus. */
+  --sidebar-accent: rgba(0, 0, 0, 1);
+  /* The default color for text or elements that appear on top of accent colored elements in sidebars and navigation menus. */
+  --sidebar-accent-foreground: rgba(255, 255, 255, 1);
+  /* The default border color for elements in sidebars and navigation menus. */
+  --sidebar-border: rgba(226, 232, 240, 1);
+  /* The default color for focus rings, outlines, and other focus indicators in sidebars and navigation menus. */
+  --sidebar-ring: rgba(0, 0, 0, 1);
+  
+  /* Typography sizes — snapped to the EDGE Figtree scale (even steps).
+     --text-base intentionally kept at 14px (EDGE text-sm, the dense workhorse). */
+  --text-display: 72px; /* edge-display-2xl */
+  --text-3xl: 36px;     /* edge-display-md */
+  --text-2xl: 30px;     /* edge-display-sm (was 28) */
+  --text-xl: 20px;      /* edge-text-xl (was 22) */
+  --text-title: 20px;
+  --text-lg: 18px;      /* edge-text-lg (was 16) */
+  --text-base: 14px;    /* edge-text-sm — kept for density */
+  --text-sm: 14px;      /* edge-text-sm (was 13) */
+  --text-xs: 12px;      /* edge-text-xs (was 11) */
+  --text-2xs: 12px;     /* floor at edge-text-xs (was 10) */
+  --text-3xs: 12px;     /* floor at edge-text-xs (was 9) */
+
+  /* Font weight tokens */
+  --font-weight-semibold: 600;
+
+  /* 4px spacing grid tokens */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Semantic chart palette (no black — purple/violet, cyan, amber, red, green, slate) */
+  --chart-indigo: rgba(147, 51, 234, 1);
+  --chart-violet: rgba(168, 85, 247, 1);
+  --chart-cyan: rgba(6, 182, 212, 1);
+  --chart-blue: rgba(59, 130, 246, 1);
+  --chart-amber: rgba(245, 158, 11, 1);
+  --chart-red: rgba(239, 68, 68, 1);
+  --chart-green: rgba(34, 197, 94, 1);
+  --chart-slate: rgba(148, 163, 184, 1);
+
+  /* GCS glass panel tokens */
+  --gcs-glass-bg: rgba(10, 15, 24, 0.78);
+  --gcs-glass-border: rgba(255, 255, 255, 0.08);
+  --gcs-glass-text: rgba(255, 255, 255, 0.92);
+  --gcs-glass-muted: rgba(255, 255, 255, 0.45);
+  --gcs-glass-dim: rgba(255, 255, 255, 0.25);
+  --gcs-accent-amber: #FF9800;
+  --gcs-accent-cyan: #00E5FF;
+  --gcs-accent-red: #EF4444;
+
+  /* Elevation tokens — EDGE blue-gray tinted shadows. */
+  --elevation-xs: var(--edge-shadow-xs);
+  --elevation-card: var(--edge-shadow-sm);
+  --elevation-md: var(--edge-shadow-md);
+
+  /* Map overlay */
+  --map-dim-low: rgba(255, 255, 255, 0.06);
+  --map-dim-med: rgba(255, 255, 255, 0.14);
+  --map-canvas-bg: #1a2332;
+  --map-canvas-grid: #e8eaed;
+  --map-canvas-setup: #f0f2f5;
+
+  /* Backdrop / overlay */
+  --backdrop: rgba(16, 24, 40, 0.08);
+  --backdrop-heavy: rgba(16, 24, 40, 0.4);
+  --backdrop-modal: rgba(16, 24, 40, 0.5);
+
+  /* Badge / pill color families — Figma-exact */
+  --badge-success-bg: #ecfdf3;
+  --badge-success-border: #abefc6;
+  --badge-success-text: #067647;
+
+  --badge-error-bg: #fef3f2;
+  --badge-error-border: #fecdca;
+  --badge-error-text: #b42318;
+
+  --badge-warning-bg: #fffaeb;
+  --badge-warning-border: #fedf89;
+  --badge-warning-text: #b54708;
+
+  --badge-info-bg: #eff8ff;
+  --badge-info-border: #b2ddff;
+  --badge-info-text: #175cd3;
+
+  --badge-purple-bg: #f5f3ff;
+  --badge-purple-border: #ddd6fe;
+  --badge-purple-text: #5b21b6;
+
+  --badge-indigo-bg: #eef1fe;
+  --badge-indigo-border: #c5cdfb;
+  --badge-indigo-text: #3b4ec0;
+
+  --badge-gray-bg: #f9fafb;
+  --badge-gray-border: #eaecf0;
+  --badge-gray-text: #344054;
+
+  --badge-cyan-bg: #ecfeff;
+  --badge-cyan-border: #a5f0fc;
+  --badge-cyan-text: #0e7490;
+
+  /* ── Card design system ── */
+
+  /* Semantic card tint backgrounds */
+  --card-tint-threat: rgba(239, 68, 68, 0.04);
+  --card-tint-threat-border: rgba(239, 68, 68, 0.10);
+  --card-tint-intel: rgba(97, 114, 243, 0.04);
+  --card-tint-intel-border: rgba(97, 114, 243, 0.10);
+  --card-tint-strike: rgba(6, 182, 212, 0.04);
+  --card-tint-strike-border: rgba(6, 182, 212, 0.10);
+  --card-tint-success: rgba(34, 197, 94, 0.04);
+  --card-tint-success-border: rgba(34, 197, 94, 0.10);
+  --card-tint-neutral: rgba(100, 116, 139, 0.03);
+  --card-tint-neutral-border: rgba(100, 116, 139, 0.08);
+
+  /* Enhanced elevation stack — EDGE blue-gray tinted shadows. */
+  --elevation-card-hover: var(--edge-shadow-md);
+  --elevation-card-active: var(--edge-shadow-hairline);
+  --elevation-lg: var(--edge-shadow-lg);
+  --elevation-xl: var(--edge-shadow-xl);
+
+  /* Card header separator */
+  --card-header-bg: rgba(248, 250, 252, 0.6);
+  --card-header-border: rgba(226, 232, 240, 0.6);
+
+  /* Inset/recessed surface for data grids */
+  --card-inset-bg: rgba(248, 250, 252, 0.5);
+  --card-inset-border: rgba(226, 232, 240, 0.4);
+}
+
+.dark {
+  --background: rgba(15, 23, 42, 1);
+  --foreground: rgba(248, 250, 252, 1);
+  --card: rgba(15, 23, 42, 1);
+  --card-foreground: rgba(248, 250, 252, 1);
+  --popover: rgba(15, 23, 42, 1);
+  --popover-foreground: rgba(248, 250, 252, 1);
+  --primary: var(--edge-white);
+  --primary-hover: var(--edge-gray-200);
+  --primary-foreground: var(--edge-black);
+  --secondary: rgba(30, 41, 59, 1);
+  --secondary-foreground: rgba(248, 250, 252, 1);
+  --muted: rgba(30, 41, 59, 1);
+  --muted-foreground: rgba(148, 163, 184, 1);
+  --accent: rgba(255, 255, 255, 1);
+  --accent-foreground: rgba(0, 0, 0, 1);
+  --destructive: rgba(240, 68, 56, 1);
+  --destructive-foreground: rgba(255, 255, 255, 1);
+  --border: rgba(30, 41, 59, 1);
+  --input: rgba(30, 41, 59, 1);
+  --ring: var(--edge-white);
+  --sidebar: rgba(15, 23, 42, 1);
+  --sidebar-foreground: rgba(248, 250, 252, 1);
+  --sidebar-primary: rgba(30, 41, 59, 1);
+  --sidebar-primary-foreground: rgba(248, 250, 252, 1);
+  --sidebar-accent: rgba(255, 255, 255, 1);
+  --sidebar-accent-foreground: rgba(0, 0, 0, 1);
+  --sidebar-border: rgba(30, 41, 59, 1);
+  --sidebar-ring: rgba(255, 255, 255, 1);
+
+  /* Dark mode backdrop/overlay overrides */
+  --backdrop: rgba(0, 0, 0, 0.12);
+  --backdrop-heavy: rgba(0, 0, 0, 0.5);
+  --backdrop-modal: rgba(0, 0, 0, 0.6);
+
+  /* Dark card tints */
+  --card-tint-threat: rgba(239, 68, 68, 0.06);
+  --card-tint-threat-border: rgba(239, 68, 68, 0.14);
+  --card-tint-intel: rgba(97, 114, 243, 0.06);
+  --card-tint-intel-border: rgba(97, 114, 243, 0.14);
+  --card-tint-strike: rgba(6, 182, 212, 0.06);
+  --card-tint-strike-border: rgba(6, 182, 212, 0.14);
+  --card-tint-success: rgba(34, 197, 94, 0.06);
+  --card-tint-success-border: rgba(34, 197, 94, 0.14);
+  --card-tint-neutral: rgba(148, 163, 184, 0.04);
+  --card-tint-neutral-border: rgba(148, 163, 184, 0.10);
+
+  --elevation-card-hover: 0px 4px 12px -2px rgba(0, 0, 0, 0.30), 0px 2px 4px -2px rgba(0, 0, 0, 0.20);
+  --elevation-card-active: 0px 1px 2px 0px rgba(0, 0, 0, 0.20);
+  --elevation-lg: 0px 8px 24px -4px rgba(0, 0, 0, 0.30), 0px 4px 8px -4px rgba(0, 0, 0, 0.20);
+
+  --card-header-bg: rgba(30, 41, 59, 0.6);
+  --card-header-border: rgba(51, 65, 85, 0.6);
+  --card-inset-bg: rgba(30, 41, 59, 0.5);
+  --card-inset-border: rgba(51, 65, 85, 0.4);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Figtree', sans-serif;
+  }
+
+  /* Focus rings — 4px soft neutral ring on keyboard focus for every
+     interactive control (black brand pairs with a gray ring, not violet).
+     Layout-safe (box-shadow only). Destructive controls opt into the
+     error ring via [data-destructive]. */
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  input:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible {
+    outline: none;
+    box-shadow: var(--ring-gray);
+  }
+
+  [data-destructive]:focus-visible {
+    box-shadow: var(--ring-error);
+  }
+
+  /* Form controls carry a resting hairline shadow (inline), so force the
+     focus ring + darker border to win over it on keyboard/click focus. */
+  input:focus-visible, select:focus-visible, textarea:focus-visible,
+  input:focus, select:focus, textarea:focus {
+    box-shadow: var(--ring-gray) !important;
+    border-color: var(--edge-gray-400) !important;
+  }
+
+  /* Placeholder hint text — light grey, lighter than entered text, so the
+     "e.g. …" examples read as hints. Applied suite-wide. */
+  input::placeholder, textarea::placeholder {
+    color: var(--edge-gray-400) !important;
+    opacity: 1;
+  }
+
+  /* Atmos Web: enforce Figtree everywhere. Overrides any inline
+     `fontFamily: "monospace"` / "ui-monospace" / "JetBrains Mono" usage. */
+  body, body * {
+    font-family: 'Figtree', sans-serif !important;
+  }
+}
+
+/**
+ * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
+ */
+@layer base {
+  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
+    h1 {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-xl);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-lg);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-base);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    p {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-sm);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-family: 'Figtree', sans-serif;
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+html {
+  font-size: var(--font-size);
+}

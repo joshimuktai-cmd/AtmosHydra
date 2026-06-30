@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, sans-serif; background: #1e1e1e; color: #fff; padding: 20px; }
+  h3  { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  p   { font-size: 12px; color: #888; margin-bottom: 16px; line-height: 1.5; }
+  button { width: 100%; padding: 10px; background: #7c5cfc; color: #fff; border: none;
+           border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #6a4de0; }
+  button:disabled { background: #444; cursor: not-allowed; }
+  #bar-wrap { margin-top: 14px; background: #333; border-radius: 4px; overflow: hidden; display: none; }
+  #bar  { height: 6px; background: #7c5cfc; width: 0%; transition: width .3s; }
+  #msg  { margin-top: 10px; font-size: 11px; color: #9ef; min-height: 16px; }
+</style>
+</head>
+<body>
+  <h3>EDGE Atmos — Editable Designs</h3>
+  <p>Recreates 10 screens as fully editable Figma layers — frames, text nodes, rectangles — no images.</p>
+  <button id="btn">Import 10 Editable Screens</button>
+  <div id="bar-wrap"><div id="bar"></div></div>
+  <div id="msg"></div>
+<script>
+  const btn = document.getElementById('btn');
+  const bar = document.getElementById('bar');
+  const barWrap = document.getElementById('bar-wrap');
+  const msg = document.getElementById('msg');
+  const TOTAL = 10;
+
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+    barWrap.style.display = 'block';
+    msg.textContent = 'Starting…';
+    parent.postMessage({ pluginMessage: { type: 'import' } }, '*');
+  });
+
+  window.onmessage = (e) => {
+    const m = e.data.pluginMessage;
+    if (!m) return;
+    if (m.type === 'progress') {
+      bar.style.width = ((m.index / TOTAL) * 100) + '%';
+      msg.textContent = m.text;
+    }
+    if (m.type === 'done') {
+      bar.style.width = '100%';
+      msg.textContent = '✅ ' + m.text;
+      btn.textContent = 'Done!';
+    }
+    if (m.type === 'error') {
+      msg.textContent = '❌ ' + m.text;
+      btn.disabled = false;
+    }
+  };
+</script>
+</body>
+</html>

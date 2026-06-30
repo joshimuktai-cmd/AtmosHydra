@@ -1,0 +1,222 @@
+/* ============================================================
+   EDGE Design System — Design Tokens (framework-agnostic CSS)
+   Source of truth: Figma "EDGE Design Library"
+   Brand = Violet. Default neutral = Gray. Font = Figtree.
+   ============================================================ */
+
+:root {
+  /* ---------- Base ---------- */
+  --edge-white: #FFFFFF;
+  --edge-black: #000000;
+
+  /* ---------- Gray (default neutral) ---------- */
+  --edge-gray-25: #FCFCFD; --edge-gray-50: #F9FAFB; --edge-gray-100: #F2F4F7;
+  --edge-gray-200: #EAECF0; --edge-gray-300: #D0D5DD; --edge-gray-400: #98A2B3;
+  --edge-gray-500: #667085; --edge-gray-600: #475467; --edge-gray-700: #344054;
+  --edge-gray-800: #182230; --edge-gray-900: #101828; --edge-gray-950: #0C111D;
+
+  /* ---------- Brand (Violet) ---------- */
+  --edge-brand-25: #FBFAFF; --edge-brand-50: #F5F3FF; --edge-brand-100: #ECE9FE;
+  --edge-brand-200: #DDD6FE; --edge-brand-300: #C3B5FD; --edge-brand-400: #A48AFB;
+  --edge-brand-500: #875BF7; --edge-brand-600: #7839EE; --edge-brand-700: #6927DA;
+  --edge-brand-800: #5720B7; --edge-brand-900: #491C96; --edge-brand-950: #2E125E;
+
+  /* ---------- Semantic: Error (Red) ---------- */
+  --edge-error-25: #FFFBFA; --edge-error-50: #FEF3F2; --edge-error-100: #FEE4E2;
+  --edge-error-200: #FECDCA; --edge-error-300: #FDA29B; --edge-error-400: #F97066;
+  --edge-error-500: #F04438; --edge-error-600: #D92D20; --edge-error-700: #B42318;
+  --edge-error-800: #912018; --edge-error-900: #7A271A; --edge-error-950: #55160C;
+
+  /* ---------- Semantic: Warning (Amber) ---------- */
+  --edge-warning-25: #FFFCF5; --edge-warning-50: #FFFAEB; --edge-warning-100: #FEF0C7;
+  --edge-warning-200: #FEDF89; --edge-warning-300: #FEC84B; --edge-warning-400: #FDB022;
+  --edge-warning-500: #F79009; --edge-warning-600: #DC6803; --edge-warning-700: #B54708;
+  --edge-warning-800: #93370D; --edge-warning-900: #7A2E0E; --edge-warning-950: #4E1D09;
+
+  /* ---------- Semantic: Success (Green) ---------- */
+  --edge-success-25: #F6FEF9; --edge-success-50: #ECFDF3; --edge-success-100: #DCFAE6;
+  --edge-success-200: #ABEFC6; --edge-success-300: #75E0A7; --edge-success-400: #47CD89;
+  --edge-success-500: #17B26A; --edge-success-600: #079455; --edge-success-700: #067647;
+  --edge-success-800: #085D3A; --edge-success-900: #074D31; --edge-success-950: #053321;
+
+  /* ---------- Alternate neutrals ---------- */
+  --edge-grayblue-25: #FCFCFD; --edge-grayblue-50: #F8F9FC; --edge-grayblue-100: #EAECF5;
+  --edge-grayblue-200: #D5D9EB; --edge-grayblue-300: #B3B8DB; --edge-grayblue-400: #717BBC;
+  --edge-grayblue-500: #4E5BA6; --edge-grayblue-600: #3E4784; --edge-grayblue-700: #363F72;
+  --edge-grayblue-800: #293056; --edge-grayblue-900: #101323; --edge-grayblue-950: #0D0F1C;
+
+  --edge-graycool-25: #FCFCFD; --edge-graycool-50: #F9F9FB; --edge-graycool-100: #EFF1F5;
+  --edge-graycool-200: #DCDFEA; --edge-graycool-300: #B9C0D4; --edge-graycool-400: #7D89B0;
+  --edge-graycool-500: #5D6B98; --edge-graycool-600: #4A5578; --edge-graycool-700: #404968;
+  --edge-graycool-800: #30374F; --edge-graycool-900: #111322; --edge-graycool-950: #0E101B;
+
+  --edge-graymodern-25: #FCFCFD; --edge-graymodern-50: #F8FAFC; --edge-graymodern-100: #EEF2F6;
+  --edge-graymodern-200: #E3E8EF; --edge-graymodern-300: #CDD5DF; --edge-graymodern-400: #9AA4B2;
+  --edge-graymodern-500: #697586; --edge-graymodern-600: #4B5565; --edge-graymodern-700: #364152;
+  --edge-graymodern-800: #202939; --edge-graymodern-900: #121926; --edge-graymodern-950: #0D121C;
+
+  --edge-grayneutral-25: #FCFCFD; --edge-grayneutral-50: #F9FAFB; --edge-grayneutral-100: #F3F4F6;
+  --edge-grayneutral-200: #E5E7EB; --edge-grayneutral-300: #D2D6DB; --edge-grayneutral-400: #9DA4AE;
+  --edge-grayneutral-500: #6C737F; --edge-grayneutral-600: #4D5761; --edge-grayneutral-700: #384250;
+  --edge-grayneutral-800: #1F2A37; --edge-grayneutral-900: #111927; --edge-grayneutral-950: #0D121C;
+
+  --edge-grayiron-25: #FCFCFC; --edge-grayiron-50: #FAFAFA; --edge-grayiron-100: #F4F4F5;
+  --edge-grayiron-200: #E4E4E7; --edge-grayiron-300: #D1D1D6; --edge-grayiron-400: #A0A0AB;
+  --edge-grayiron-500: #70707B; --edge-grayiron-600: #51525C; --edge-grayiron-700: #3F3F46;
+  --edge-grayiron-800: #26272B; --edge-grayiron-900: #18181B; --edge-grayiron-950: #131316;
+
+  --edge-graytrue-25: #FCFCFC; --edge-graytrue-50: #FAFAFA; --edge-graytrue-100: #F5F5F5;
+  --edge-graytrue-200: #E5E5E5; --edge-graytrue-300: #D6D6D6; --edge-graytrue-400: #A3A3A3;
+  --edge-graytrue-500: #737373; --edge-graytrue-600: #525252; --edge-graytrue-700: #424242;
+  --edge-graytrue-800: #292929; --edge-graytrue-900: #141414; --edge-graytrue-950: #0F0F0F;
+
+  --edge-graywarm-25: #FDFDFC; --edge-graywarm-50: #FAFAF9; --edge-graywarm-100: #F5F5F4;
+  --edge-graywarm-200: #E7E5E4; --edge-graywarm-300: #D7D3D0; --edge-graywarm-400: #A9A29D;
+  --edge-graywarm-500: #79716B; --edge-graywarm-600: #57534E; --edge-graywarm-700: #44403C;
+  --edge-graywarm-800: #292524; --edge-graywarm-900: #1C1917; --edge-graywarm-950: #171412;
+
+  /* ---------- Accent scales ---------- */
+  --edge-moss-25: #FAFDF7; --edge-moss-50: #F5FBEE; --edge-moss-100: #E6F4D7;
+  --edge-moss-200: #CEEAB0; --edge-moss-300: #ACDC79; --edge-moss-400: #86CB3C;
+  --edge-moss-500: #669F2A; --edge-moss-600: #4F7A21; --edge-moss-700: #3F621A;
+  --edge-moss-800: #335015; --edge-moss-900: #2B4212; --edge-moss-950: #1A280B;
+
+  --edge-greenlight-25: #FAFEF5; --edge-greenlight-50: #F3FEE7; --edge-greenlight-100: #E3FBCC;
+  --edge-greenlight-200: #D0F8AB; --edge-greenlight-300: #A6EF67; --edge-greenlight-400: #85E13A;
+  --edge-greenlight-500: #66C61C; --edge-greenlight-600: #4CA30D; --edge-greenlight-700: #3B7C0F;
+  --edge-greenlight-800: #326212; --edge-greenlight-900: #2B5314; --edge-greenlight-950: #15290A;
+
+  --edge-green-25: #F6FEF9; --edge-green-50: #EDFCF2; --edge-green-100: #D3F8DF;
+  --edge-green-200: #AAF0C4; --edge-green-300: #73E2A3; --edge-green-400: #3CCB7F;
+  --edge-green-500: #16B364; --edge-green-600: #099250; --edge-green-700: #087443;
+  --edge-green-800: #095C37; --edge-green-900: #084C2E; --edge-green-950: #052E1C;
+
+  --edge-teal-25: #F6FEFC; --edge-teal-50: #F0FDF9; --edge-teal-100: #CCFBEF;
+  --edge-teal-200: #99F6E0; --edge-teal-300: #5FE9D0; --edge-teal-400: #2ED3B7;
+  --edge-teal-500: #15B79E; --edge-teal-600: #0E9384; --edge-teal-700: #107569;
+  --edge-teal-800: #125D56; --edge-teal-900: #134E48; --edge-teal-950: #0A2926;
+
+  --edge-cyan-25: #F5FEFF; --edge-cyan-50: #ECFDFF; --edge-cyan-100: #CFF9FE;
+  --edge-cyan-200: #A5F0FC; --edge-cyan-300: #67E3F9; --edge-cyan-400: #22CCEE;
+  --edge-cyan-500: #06AED4; --edge-cyan-600: #088AB2; --edge-cyan-700: #0E7090;
+  --edge-cyan-800: #155B75; --edge-cyan-900: #164C63; --edge-cyan-950: #0D2D3A;
+
+  --edge-bluelight-25: #F5FBFF; --edge-bluelight-50: #F0F9FF; --edge-bluelight-100: #E0F2FE;
+  --edge-bluelight-200: #B9E6FE; --edge-bluelight-300: #7CD4FD; --edge-bluelight-400: #36BFFA;
+  --edge-bluelight-500: #0BA5EC; --edge-bluelight-600: #0086C9; --edge-bluelight-700: #026AA2;
+  --edge-bluelight-800: #065986; --edge-bluelight-900: #0B4A6F; --edge-bluelight-950: #062C41;
+
+  --edge-blue-25: #F5FAFF; --edge-blue-50: #EFF8FF; --edge-blue-100: #D1E9FF;
+  --edge-blue-200: #B2DDFF; --edge-blue-300: #84CAFF; --edge-blue-400: #53B1FD;
+  --edge-blue-500: #2E90FA; --edge-blue-600: #1570EF; --edge-blue-700: #175CD3;
+  --edge-blue-800: #1849A9; --edge-blue-900: #194185; --edge-blue-950: #102A56;
+
+  --edge-bluedark-25: #F5F8FF; --edge-bluedark-50: #EFF4FF; --edge-bluedark-100: #D1E0FF;
+  --edge-bluedark-200: #B2CCFF; --edge-bluedark-300: #84ADFF; --edge-bluedark-400: #528BFF;
+  --edge-bluedark-500: #2970FF; --edge-bluedark-600: #155EEF; --edge-bluedark-700: #004EEB;
+  --edge-bluedark-800: #0040C1; --edge-bluedark-900: #00359E; --edge-bluedark-950: #002266;
+
+  --edge-indigo-25: #F5F8FF; --edge-indigo-50: #EEF4FF; --edge-indigo-100: #E0EAFF;
+  --edge-indigo-200: #C7D7FE; --edge-indigo-300: #A4BCFD; --edge-indigo-400: #8098F9;
+  --edge-indigo-500: #6172F3; --edge-indigo-600: #444CE7; --edge-indigo-700: #3538CD;
+  --edge-indigo-800: #2D31A6; --edge-indigo-900: #2D3282; --edge-indigo-950: #1F235B;
+
+  --edge-purple-25: #FAFAFF; --edge-purple-50: #F4F3FF; --edge-purple-100: #EBE9FE;
+  --edge-purple-200: #D9D6FE; --edge-purple-300: #BDB4FE; --edge-purple-400: #9B8AFB;
+  --edge-purple-500: #7A5AF8; --edge-purple-600: #6938EF; --edge-purple-700: #5925DC;
+  --edge-purple-800: #4A1FB8; --edge-purple-900: #3E1C96; --edge-purple-950: #27115F;
+
+  --edge-fuchsia-25: #FEFAFF; --edge-fuchsia-50: #FDF4FF; --edge-fuchsia-100: #FBE8FF;
+  --edge-fuchsia-200: #F6D0FE; --edge-fuchsia-300: #EEAAFD; --edge-fuchsia-400: #E478FA;
+  --edge-fuchsia-500: #D444F1; --edge-fuchsia-600: #BA24D5; --edge-fuchsia-700: #9F1AB1;
+  --edge-fuchsia-800: #821890; --edge-fuchsia-900: #6F1877; --edge-fuchsia-950: #47104C;
+
+  --edge-pink-25: #FEF6FB; --edge-pink-50: #FDF2FA; --edge-pink-100: #FCE7F6;
+  --edge-pink-200: #FCCEEE; --edge-pink-300: #FAA7E0; --edge-pink-400: #F670C7;
+  --edge-pink-500: #EE46BC; --edge-pink-600: #DD2590; --edge-pink-700: #C11574;
+  --edge-pink-800: #9E165F; --edge-pink-900: #851651; --edge-pink-950: #4E0D30;
+
+  --edge-rose-25: #FFF5F6; --edge-rose-50: #FFF1F3; --edge-rose-100: #FFE4E8;
+  --edge-rose-200: #FECDD6; --edge-rose-300: #FEA3B4; --edge-rose-400: #FD6F8E;
+  --edge-rose-500: #F63D68; --edge-rose-600: #E31B54; --edge-rose-700: #C01048;
+  --edge-rose-800: #A11043; --edge-rose-900: #89123E; --edge-rose-950: #510B24;
+
+  --edge-orangedark-25: #FFF9F5; --edge-orangedark-50: #FFF4ED; --edge-orangedark-100: #FFE6D5;
+  --edge-orangedark-200: #FFD6AE; --edge-orangedark-300: #FF9C66; --edge-orangedark-400: #FF692E;
+  --edge-orangedark-500: #FF4405; --edge-orangedark-600: #E62E05; --edge-orangedark-700: #BC1B06;
+  --edge-orangedark-800: #97180C; --edge-orangedark-900: #771A0D; --edge-orangedark-950: #57130A;
+
+  --edge-orange-25: #FEFAF5; --edge-orange-50: #FEF6EE; --edge-orange-100: #FDEAD7;
+  --edge-orange-200: #F9DBAF; --edge-orange-300: #F7B27A; --edge-orange-400: #F38744;
+  --edge-orange-500: #EF6820; --edge-orange-600: #E04F16; --edge-orange-700: #B93815;
+  --edge-orange-800: #932F19; --edge-orange-900: #772917; --edge-orange-950: #511C10;
+
+  --edge-yellow-25: #FEFDF0; --edge-yellow-50: #FEFBE8; --edge-yellow-100: #FEF7C3;
+  --edge-yellow-200: #FEEE95; --edge-yellow-300: #FDE272; --edge-yellow-400: #FAC515;
+  --edge-yellow-500: #EAAA08; --edge-yellow-600: #CA8504; --edge-yellow-700: #A15C07;
+  --edge-yellow-800: #854A0E; --edge-yellow-900: #713B12; --edge-yellow-950: #542C0D;
+
+  /* ---------- Typography ---------- */
+  --edge-font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+  /* Weights: 400 Regular, 500 Medium, 600 Semibold, 700 Bold */
+
+  /* size / line-height / letter-spacing */
+  --edge-display-2xl-size: 72px; --edge-display-2xl-lh: 90px; --edge-display-2xl-ls: -2px;
+  --edge-display-xl-size: 60px;  --edge-display-xl-lh: 72px;  --edge-display-xl-ls: -2px;
+  --edge-display-lg-size: 48px;  --edge-display-lg-lh: 60px;  --edge-display-lg-ls: -2px;
+  --edge-display-md-size: 36px;  --edge-display-md-lh: 44px;  --edge-display-md-ls: -2px;
+  --edge-display-sm-size: 30px;  --edge-display-sm-lh: 38px;  --edge-display-sm-ls: 0;
+  --edge-display-xs-size: 24px;  --edge-display-xs-lh: 32px;  --edge-display-xs-ls: 0;
+  --edge-text-xl-size: 20px; --edge-text-xl-lh: 30px;
+  --edge-text-lg-size: 18px; --edge-text-lg-lh: 28px;
+  --edge-text-md-size: 16px; --edge-text-md-lh: 24px;
+  --edge-text-sm-size: 14px; --edge-text-sm-lh: 20px;
+  --edge-text-xs-size: 12px; --edge-text-xs-lh: 18px;
+
+  /* ---------- Spacing ---------- */
+  --edge-spacing-none: 0; --edge-spacing-xxs: 2px; --edge-spacing-xs: 4px;
+  --edge-spacing-sm: 6px; --edge-spacing-md: 8px; --edge-spacing-lg: 12px;
+  --edge-spacing-xl: 16px; --edge-spacing-2xl: 20px; --edge-spacing-3xl: 24px;
+  --edge-spacing-4xl: 32px; --edge-spacing-5xl: 40px; --edge-spacing-6xl: 48px;
+  --edge-spacing-7xl: 64px; --edge-spacing-8xl: 80px; --edge-spacing-9xl: 96px;
+  --edge-spacing-10xl: 128px; --edge-spacing-11xl: 160px;
+
+  /* ---------- Radius ---------- */
+  --edge-radius-none: 0; --edge-radius-xs: 2px; --edge-radius-sm: 4px;
+  --edge-radius-md: 6px; --edge-radius-lg: 8px; --edge-radius-xl: 12px;
+  --edge-radius-2xl: 16px; --edge-radius-3xl: 20px; --edge-radius-4xl: 24px;
+  --edge-radius-full: 9999px;
+
+  /* ---------- Shadows (custom EDGE values) ---------- */
+  --edge-shadow-xs: 0 2px 4px 0 rgba(112,120,143,0.16);
+  --edge-shadow-sm: 0 4px 12px 0 rgba(112,121,143,0.12);
+  --edge-shadow-md: 0 8px 20px -2px rgba(112,121,143,0.12);
+  --edge-shadow-lg: 0 12px 28px 0 rgba(108,116,137,0.12);
+  --edge-shadow-xl: 0 20px 24px -4px rgba(92,101,122,0.08), 0 8px 8px -4px rgba(92,101,122,0.03);
+  --edge-shadow-bottom-sheet: 0 4px 20px 0 rgba(92,101,122,0.12), 0 -2px 20px 0 rgba(92,101,122,0.12);
+  /* hairline shadow used on secondary buttons/pagination */
+  --edge-shadow-hairline: 0 1px 2px 0 rgba(16,24,40,0.05);
+
+  /* ---------- Focus rings (use as box-shadow on :focus-visible) ---------- */
+  --edge-ring-brand: 0 0 0 4px rgba(158,119,237,0.24);
+  --edge-ring-gray: 0 0 0 4px rgba(152,162,179,0.14);
+  --edge-ring-gray-secondary: 0 0 0 4px rgba(152,162,179,0.20);
+  --edge-ring-error: 0 0 0 4px rgba(240,68,56,0.24);
+  --edge-ring-brand-shadow-xs: 0 1px 2px 0 rgba(16,24,40,0.05), 0 0 0 4px rgba(158,119,237,0.24);
+  --edge-ring-brand-shadow-sm: 0 1px 3px 0 rgba(16,24,40,0.10), 0 1px 2px 0 rgba(16,24,40,0.06), 0 0 0 4px rgba(158,119,237,0.24);
+  --edge-ring-gray-shadow-xs: 0 1px 2px 0 rgba(16,24,40,0.05), 0 0 0 4px rgba(152,162,179,0.14);
+  --edge-ring-error-shadow-xs: 0 1px 2px 0 rgba(16,24,40,0.05), 0 0 0 4px rgba(240,68,56,0.24);
+}
+
+/* ---------- Type style helper classes (optional) ---------- */
+.edge-display-2xl { font: 600 var(--edge-display-2xl-size)/var(--edge-display-2xl-lh) var(--edge-font-family); letter-spacing: var(--edge-display-2xl-ls); }
+.edge-display-xl  { font: 600 var(--edge-display-xl-size)/var(--edge-display-xl-lh) var(--edge-font-family); letter-spacing: var(--edge-display-xl-ls); }
+.edge-display-lg  { font: 600 var(--edge-display-lg-size)/var(--edge-display-lg-lh) var(--edge-font-family); letter-spacing: var(--edge-display-lg-ls); }
+.edge-display-md  { font: 600 var(--edge-display-md-size)/var(--edge-display-md-lh) var(--edge-font-family); letter-spacing: var(--edge-display-md-ls); }
+.edge-display-sm  { font: 600 var(--edge-display-sm-size)/var(--edge-display-sm-lh) var(--edge-font-family); }
+.edge-display-xs  { font: 600 var(--edge-display-xs-size)/var(--edge-display-xs-lh) var(--edge-font-family); }
+.edge-text-xl { font: 400 var(--edge-text-xl-size)/var(--edge-text-xl-lh) var(--edge-font-family); }
+.edge-text-lg { font: 400 var(--edge-text-lg-size)/var(--edge-text-lg-lh) var(--edge-font-family); }
+.edge-text-md { font: 400 var(--edge-text-md-size)/var(--edge-text-md-lh) var(--edge-font-family); }
+.edge-text-sm { font: 400 var(--edge-text-sm-size)/var(--edge-text-sm-lh) var(--edge-font-family); }
+.edge-text-xs { font: 400 var(--edge-text-xs-size)/var(--edge-text-xs-lh) var(--edge-font-family); }

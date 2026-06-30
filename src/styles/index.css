@@ -1,0 +1,119 @@
+@import './fonts.css';
+@import './tailwind.css';
+@import './edge-tokens.css';
+@import './theme.css';
+
+/* ================================================================
+   3D MARKER ANIMATIONS — Drone & Counter-Drone assets
+   ================================================================ */
+@keyframes rotor-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes rotor-spin-ccw {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes marker-pulse {
+  0%, 100% { opacity: 0.6; r: 22; }
+  50% { opacity: 0.2; r: 26; }
+}
+@keyframes marker-detected-ping {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.15; transform: scale(1.15); }
+}
+@keyframes cd-deploy-wave {
+  0% { r: 8; opacity: 0.6; }
+  100% { r: 28; opacity: 0; }
+}
+@keyframes cd-glow-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.15; }
+}
+@keyframes beacon-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes altitude-dash {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -8; }
+}
+@keyframes scan-sweep {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -40; }
+}
+@keyframes gcs-scan {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -20; }
+}
+@keyframes rec-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@keyframes gcs-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -14; }
+}
+@keyframes em-field-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ================================================================
+   COUNTER-DRONE WAVE ANIMATIONS
+   ================================================================ */
+@keyframes cd-radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes cd-pulse-expand {
+  0% { r: 18; opacity: 0.45; }
+  100% { r: 70; opacity: 0; }
+}
+@keyframes cd-pulse-expand-lg {
+  0% { r: 18; opacity: 0.35; }
+  100% { r: 90; opacity: 0; }
+}
+@keyframes cd-cone-scan {
+  0% { opacity: 0.25; }
+  50% { opacity: 0.08; }
+  100% { opacity: 0.25; }
+}
+@keyframes cd-ring-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes cd-ring-rotate-ccw {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes cd-fan-scan {
+  0% { transform: rotate(-8deg); opacity: 0.2; }
+  50% { transform: rotate(8deg); opacity: 0.35; }
+  100% { transform: rotate(-8deg); opacity: 0.2; }
+}
+
+/* ================================================================
+   CARD STATUS DOT BLINK
+   ================================================================ */
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.status-dot-blink {
+  animation: status-blink 1.8s ease-in-out infinite;
+}
+
+/* ================================================================
+   MAP HUD ANIMATIONS
+   ================================================================ */
+@keyframes tpw-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes ticker-fade {
+  0% { opacity: 0; transform: translateY(6px); }
+  8% { opacity: 1; transform: translateY(0); }
+  88% { opacity: 1; }
+  100% { opacity: 0; }
+}
