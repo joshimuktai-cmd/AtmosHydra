@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLD Simulation — what changed from the review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#101828; --ink2:#344054; --mute:#667085; --faint:#98A2B3;
+    --line:#EAECF0; --line2:#D0D5DD; --bg:#F7F8FB; --card:#fff;
+    --indigo:#6172F3; --indigo-bg:#F5F8FF;
+    --hi:#B42318; --hi-bg:#FEF3F2; --med:#B54708; --med-bg:#FFFAEB; --low:#475467; --low-bg:#F2F4F7;
+    --ok:#067647; --ok-bg:#ECFDF3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+       font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:40px 24px 96px}
+
+  header.top{margin-bottom:32px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--indigo)}
+  h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:8px 0 10px}
+  .lede{font-size:16px;color:var(--ink2);max-width:72ch;margin:0}
+  .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:4px;
+        background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--ink2)}
+  .pill b{font-weight:600;color:var(--ink)}
+
+  .note{margin:28px 0 8px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--indigo);
+        border-radius:4px;padding:16px 18px}
+  .note h3{margin:0 0 6px;font-size:15px;font-weight:600}
+  .note p{margin:0;color:var(--ink2);font-size:14px}
+
+  h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);
+     margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+
+  .item{background:var(--card);border:1px solid var(--line);border-radius:4px;margin-bottom:18px;overflow:hidden}
+  .item > .body{padding:20px 22px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+       padding:3px 8px;border-radius:4px;background:var(--low-bg);color:var(--low)}
+  .tag.high{background:var(--hi-bg);color:var(--hi)}
+  .tag.med{background:var(--med-bg);color:var(--med)}
+  .tag.id{background:var(--indigo-bg);color:var(--indigo)}
+  .item h3{margin:0 0 10px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+  .said{margin:0 0 12px;padding-left:14px;border-left:2px solid var(--line2);color:var(--mute);font-size:14px}
+  .said b{color:var(--ink2);font-weight:600}
+  .did{margin:0;color:var(--ink2);font-size:15px}
+  .did b{color:var(--ink);font-weight:600}
+  .shot{display:block;width:100%;border-top:1px solid var(--line);background:var(--bg)}
+  .cap{padding:10px 22px;font-size:13px;color:var(--faint);border-top:1px solid var(--line)}
+
+  .group{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+  footer b{color:var(--ink2)}
+  a{color:var(--indigo)}
+  @media (max-width:640px){ h1{font-size:26px} .wrap{padding:28px 16px 64px} .item>.body{padding:16px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">For UI review</div>
+  <h1>SLD Simulation — what changed, and why</h1>
+  <p class="lede">Every change in this build that came from the UX review of 16 Nov 2026, with the screen it produced.
+  Each entry names the finding, quotes what the review said, and shows the result. Nothing here is a change made to
+  mirror the live app — those are listed separately at the end, outside the scope of this review.</p>
+  <div class="meta">
+    <span class="pill">Build <b>Electra SLD Simulation</b></span>
+    <span class="pill">Review <b>16 Nov 2026</b> · 60 findings</span>
+    <span class="pill">Design scope <b>29</b></span>
+    <span class="pill">Built <b>27</b></span>
+    <span class="pill">Closed by decision <b>2</b></span>
+  </div>
+</header>
+
+<div class="note">
+  <h3>How to read this</h3>
+  <p>Screens are captured from the running build on 1 Dec 2026. Several findings are answered by one screen, so a few
+  entries carry more than one finding number. Severities are the review's own.</p>
+</div>
+
+<h2>Finding the thing you are looking for</h2>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#5</span><span class="tag high">High</span><span class="tag">Canvas · 6</span></div>
+    <h3>Search inside the diagram</h3>
+    <p class="said">The review: <b>“No search inside the canvas.”</b> With a feeder expanded there was no way to reach a
+    named pole or DT except by eye.</p>
+    <p class="did">A search sits in the header. Results carry a <b>type badge</b> and the feeder the asset sits on, so
+    two poles with the same number are told apart. Picking a result <b>expands its ancestors and centres it</b> — you do
+    not have to find and open the branch yourself first.</p>
+  </div>
+  <img class="shot" src="review-shots/01-search.jpg" alt="Search open on the canvas with results for Pole, each result showing a type badge and its feeder">
+  <div class="cap">Searching “Pole” with one feeder expanded.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#27</span><span class="tag">Low</span><span class="tag">Asset panel · 3</span></div>
+    <h3>The panel opens on what matters</h3>
+    <p class="said">The review: the panel <b>“opens on General — coordinates and IDs”</b>, not on the figures a planner
+    is actually looking for.</p>
+    <p class="did">A <b>Summary</b> block is now the first thing in General: rating, phase, load percentage, the feeder
+    and the parent pole. The identifiers are still there, below it, untouched.</p>
+  </div>
+  <img class="shot" src="review-shots/02-summary.jpg" alt="Asset panel for a DT with a Summary block first showing Rating, Phase, Load Percentage, Feeder and Parent Pole">
+  <div class="cap">A DT selected. Summary first, then live's own General block.</div>
+</div>
+
+<h2>Reading the drawing</h2>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#6</span><span class="tag high">High</span><span class="tag id">#10</span><span class="tag high">High</span><span class="tag id">#14</span><span class="tag med">Medium</span><span class="tag id">#19</span><span class="tag med">Medium</span></div>
+    <h3>A Layers panel — the legend the drawing never had</h3>
+    <p class="said">The review, four times over: <b>“all lines one colour, no feeder names”</b>; <b>“no conductor type or
+    length on the lines”</b>; <b>“no legend for line colours”</b>; <b>“no legend or thresholds”</b> for the analysis badges.</p>
+    <p class="did">One panel answers all four. <b>Styling</b> turns on colour by feeder, feeder names and conductor and
+    length. <b>Voltage drop</b> states the three bands the badges are coloured against. <b>Changes</b> names each edit
+    mark. Every group has a master switch and each row its own.</p>
+  </div>
+  <img class="shot" src="review-shots/03-layers-legend.jpg" alt="Layers panel showing Voltage drop bands under 5 percent, 5 to 10 percent and over 10 percent, then Styling toggles">
+  <div class="cap">The Voltage drop bands and the Styling switches.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#6</span><span class="tag id">#10</span></div>
+    <h3>…and what those switches do to the drawing</h3>
+    <p class="did">With Styling on, each feeder takes <b>its own colour and carries its name</b>, and every span is
+    labelled with <b>its conductor and length</b> — <code>Rabbit · 102 m</code>, <code>Squirrel · 50 m</code>. These come
+    from the model's own conductor and span data, not from invented figures.</p>
+  </div>
+  <img class="shot" src="review-shots/04-canvas-styling.jpg" alt="Canvas with feeders in different colours, feeder names on the bus and conductor and length labels on each span">
+  <div class="cap">Feeder colours and names on the bus; span labels down the pole chain.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#14</span><span class="tag med">Medium</span></div>
+    <h3>Zoom controls</h3>
+    <p class="said">The review: <b>“no zoom in / out buttons”</b>.</p>
+    <p class="did">Zoom In and Zoom Out sit in <b>Move Tools</b>, with the camera controls, below Recenter View — which
+    is where the product already keeps that kind of action.</p>
+  </div>
+  <img class="shot" src="review-shots/05-zoom.jpg" alt="Move Tools menu open showing Move, Recenter View, Zoom In and Zoom Out">
+  <div class="cap">Move Tools. The top two rows are the product's; the zoom pair is the review's.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#18</span><span class="tag med">Medium</span></div>
+    <h3>Voltage-drop badges you can actually read</h3>
+    <p class="said">The review: the compare badges are <b>“tiny, about 7px, and overlap the DT cards”</b>.</p>
+    <p class="did">The badge is <b>inside the DT card</b> at full size, tinted by its own band. It sits in the card's
+    own layout, so it cannot collide with the name or the voltage pair however far you zoom out.</p>
+  </div>
+  <img class="shot" src="review-shots/07-badges.jpg" alt="DT cards each carrying a green voltage drop badge inside the card">
+  <div class="cap">After a Voltage Regulation run. Each card carries its own figure.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#23</span><span class="tag med">Medium</span></div>
+    <h3>Say whether there is meter data before the run</h3>
+    <p class="said">The review: <b>“the date chip gives no hint whether meter data exists for that time.”</b></p>
+    <p class="did">Day and time are chosen here. <b>Slots with no data are disabled</b> and labelled, and the coverage is
+    stated in words before you run anything — <i>“Meter data for 17 of 19 feeders, 76% of DTs reporting.”</i></p>
+  </div>
+  <img class="shot" src="review-shots/06-coverage.jpg" alt="Analytic Tools card with the two analyses, a day row, a time row and a line stating meter data coverage">
+  <div class="cap">Analytic Tools. The two analyses are the product's; the picker and the coverage line are the review's.</div>
+</div>
+
+<h2>Making a change, and seeing what it did</h2>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#15</span><span class="tag med">Medium</span></div>
+    <h3>Named actions instead of bare icons</h3>
+    <p class="said">The review: the panel's actions are <b>“icons only, with no reason given for the disabled one.”</b></p>
+    <p class="did">Every action in this build is <b>written out</b> — <i>Move to another pole</i>, the rating values, the
+    phase values — and the current value is shown as selected rather than left to be guessed.</p>
+  </div>
+  <img class="shot" src="review-shots/08-edit-actions.jpg" alt="Asset panel in edit mode with a Move to another pole button and labelled Rating and Phase options">
+  <div class="cap">Edit mode on a DT.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#16</span><span class="tag med">Medium</span><span class="tag id">#4</span><span class="tag high">High</span><span class="tag id">#7</span><span class="tag high">High</span></div>
+    <h3>Choosing where to move it</h3>
+    <p class="said">The review: <b>“no suggestion of nearby poles or their distance”</b>, and <b>“a pole several spans
+    away was accepted … no length shown and no warning.”</b></p>
+    <p class="did">Picking a new pole opens a card listing the <b>five nearest</b>, each with its distance, its feeder and
+    its headroom to the 10% limit. Anything over the <b>100 m guide is flagged in amber before you pick it</b>, as is a
+    candidate whose line would cross another feeder. You can still pick any pole on the drawing.</p>
+  </div>
+  <img class="shot" src="review-shots/09-pick-card.jpg" alt="Nearest poles card listing five poles with distances, feeders, headroom and amber span warnings">
+  <div class="cap">Headroom reads from the Voltage Regulation run; with no run it says so instead of showing a figure.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#17</span><span class="tag med">Medium</span><span class="tag id">#24</span><span class="tag med">Medium</span></div>
+    <h3>Before and after, and what an unlink would cost</h3>
+    <p class="said">The review: <b>“the canvas jumped … the old position is out of view”</b>, and the unlink preview
+    <b>“does not say what is lost.”</b></p>
+    <p class="did">A <b>Before and after</b> mini-map shows both poles, the DT and the lines around them at true relative
+    positions, with a scale bar — the old position stays in view whatever the canvas does. And the unlink button states
+    the cost in its own label: <b>“Unlink after Pole-4 · 2 DTs lose supply”</b>, before you press it.</p>
+  </div>
+  <img class="shot" src="review-shots/10-minimap.jpg" alt="Panel showing a Before and after mini-map with a 50 metre scale bar, and a red Unlink after Pole-4 2 DTs lose supply button">
+  <div class="cap">Straight after a move.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#1</span><span class="tag high">High</span><span class="tag id">#2</span><span class="tag high">High</span><span class="tag id">#8</span><span class="tag high">High</span><span class="tag id">#9</span><span class="tag high">High</span></div>
+    <h3>A change you can see on the drawing</h3>
+    <p class="said">The review: <b>“one style for every change type”</b>; <b>“the old connection vanishes, no before and
+    after”</b>; <b>“the re-linked asset looks untouched”</b>; <b>“the new line is not highlighted.”</b></p>
+    <p class="did">Four marks, one per kind. The <b>new connection is green dashed</b>; the <b>old one stays as a grey
+    dashed ghost</b> running back to the pole the DT left; the <b>moved asset carries an amber edge</b> and a
+    <i>moved from Pole-4</i> line on its card. The ghost is labelled with the distance and both feeders.</p>
+  </div>
+  <img class="shot" src="review-shots/11-move-canvas.jpg" alt="Canvas after a move showing an amber DT card, a green dashed new link and a grey dashed ghost line to the old pole">
+  <div class="cap">The moved DT, bottom centre. The ghost runs up and right to where it used to hang.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#3</span><span class="tag high">High</span><span class="tag id">#12</span><span class="tag high">High</span></div>
+    <h3>The cut point is marked, and counted</h3>
+    <p class="said">The review: <b>“the cut point is not marked”</b> and <b>“the cut segment looks unchanged, with no
+    count of the DTs cut off.”</b></p>
+    <p class="did">A ✕ marker sits on the cut, labelled <b>“Cut: Pole-4 → Pole-5 · 2 DTs off supply”</b>. The count is
+    the DTs the model actually strands beyond that point, not an estimate.</p>
+  </div>
+  <img class="shot" src="review-shots/15-cut-marker.jpg" alt="Canvas close-up with a red cross marker labelled Cut Pole-4 to Pole-5 2 DTs off supply, and the moved DT card below it">
+  <div class="cap">Reached by <i>View cut point</i> from the report. The amber card below is the moved DT.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#1</span><span class="tag id">#19</span></div>
+    <h3>…with a legend for all of it</h3>
+    <p class="did">Every one of those marks is named in <b>Layers → Changes</b>, so the drawing is not asking anyone to
+    learn the colours by trial.</p>
+  </div>
+  <img class="shot" src="review-shots/16-changes-legend.jpg" alt="Layers panel Changes group listing New connection, Was here old connection, Cut off supply and Moved asset">
+  <div class="cap">The legend beside the drawing it explains.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#11</span><span class="tag high">High</span></div>
+    <h3>Both ends of a cross-feeder move in one view</h3>
+    <p class="said">The review: <b>“the canvas still shows one feeder at a time … the user never sees the move from one
+    feeder to the other.”</b></p>
+    <p class="did"><b>Affected feeders</b> in the change log filters the canvas to just the feeders the scenario touches —
+    here the two ends of the move, side by side, with the ghost and the cut both on screen.</p>
+  </div>
+  <img class="shot" src="review-shots/17-affected-feeders.jpg" alt="Canvas filtered to the two feeders the scenario touches, with the move and the cut both visible">
+  <div class="cap">Nineteen feeders cut to the two that changed.</div>
+</div>
+
+<h2>The change log and the report</h2>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#13</span><span class="tag med">Medium</span><span class="tag id">#11</span><span class="tag high">High</span><span class="tag id">#20</span><span class="tag med">Medium</span></div>
+    <h3>A change log that reads like a record</h3>
+    <p class="said">The review: <b>“no list of the changes made so far”</b>; <b>“modified shows only the new values”</b>;
+    <b>“the same DT appears three times with no order or description.”</b></p>
+    <p class="did">Actions are <b>grouped per asset</b> and numbered within the group, each described in words. A
+    reconfigure reads <b>before → after</b> — <code>Rating 16 kVA → 250 kVA</code>. Every row has its own Undo, and
+    clicking a group jumps to that asset on the drawing.</p>
+  </div>
+  <img class="shot" src="review-shots/12-change-log.jpg" alt="Change log listing three changes grouped under two assets, with Moved, Rating 16 kVA to 250 kVA and Unlinked rows each with an Undo button">
+  <div class="cap">Three changes on two assets.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#21</span><span class="tag med">Medium</span><span class="tag id">#22</span><span class="tag med">Medium</span></div>
+    <h3>Every affected feeder at once, worst first</h3>
+    <p class="said">The review: <b>“results for one feeder at a time”</b>, and <b>“nothing draws attention to the big
+    change; the Change column is cut off on the right.”</b></p>
+    <p class="did">One table, <b>every feeder the scenario touches</b>, sorted by impact. A feeder that strands DTs is
+    <b>tinted and carries an “N off supply” pill</b>. All five columns fit without scrolling.</p>
+  </div>
+  <img class="shot" src="review-shots/13-report.jpg" alt="Scenario report table listing AEN BANSUR and HAMIRPUR with columns for DTs moved, Reconfigured, Unlinks and Off supply">
+  <div class="cap">The row that strands supply is tinted and pilled.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#26</span><span class="tag">Low</span></div>
+    <h3>Every count opens the assets behind it</h3>
+    <p class="said">The review: <b>“DT count −4, with no link to which DTs.”</b></p>
+    <p class="did">Each count is a button. It opens the set, naming every DT with its rating, phase and parent pole.
+    A stranded DT is not drawn on the canvas, so its row reads <b>View cut point</b> and lands on the pole where supply
+    stops — which is the place a planner needs anyway.</p>
+  </div>
+  <img class="shot" src="review-shots/14-report-list.jpg" alt="Report with the Off supply count expanded listing two DTs with ratings, phase, parent pole and View cut point buttons">
+  <div class="cap">“Off supply · AEN BANSUR (2)”, opened from the count.</div>
+</div>
+
+<h2>Two that were closed without a change</h2>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#25</span><span class="tag">Low</span></div>
+    <h3>The nested Network View boxes stay</h3>
+    <p class="said">The review suggested replacing the nested Zone / Circle / Division frames with a breadcrumb and a grid,
+    because <b>“they take much of the screen.”</b></p>
+    <p class="did"><b>Rejected on 30 Nov.</b> The nesting is how the product shows jurisdiction, and the frames stay.</p>
+  </div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag id">#15</span><span class="tag med">Medium</span></div>
+    <h3>The five icon-only panel actions</h3>
+    <p class="said">The review photographed five icon-only actions in the asset panel with one disabled and unexplained.</p>
+    <p class="did">Those five actions <b>are not in the product's panel any more</b> — it was checked again on 1 Dec, in
+    both normal and simulation mode, and the panel carries no action row at all. Everything this build puts there is
+    written out, so the substance of the finding is answered; there is nothing left to redesign.</p>
+  </div>
+</div>
+
+<footer>
+  <p><b>Not in this document.</b> A second body of work ran on 30 Nov – 1 Dec to make this build mirror the live app
+  exactly — the pole and DT geometry, the asset panel's field lists, the bottom bar and its three menus, the Analytic
+  Tools card, the canvas title card, the Network View's chips and icons, and the report's shell. Those changes answer no
+  review finding and are recorded separately in <code>LIVE-POLE-DT-SPEC.md</code>.</p>
+  <p><b>Also worth knowing.</b> The review's 31 dev findings are untouched here — search returning nothing for a DT name,
+  the raw <code>:not_found</code> on save, Load Flow ending silently, and link / unlink / load-level changes missing from
+  the product's own change log are server and data behaviour, not things this build can carry.</p>
+</footer>
+
+</div>
+</body>
+</html>

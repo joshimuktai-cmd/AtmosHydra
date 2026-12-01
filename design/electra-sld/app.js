@@ -1,0 +1,3260 @@
+/* Electra SLD module — design base.
+   The inventory is Electra's: the same data contract, the same screens, the same
+   components, the same controls. Nothing here exists that the live module does not
+   have. The look is the EDGE ELECTRA line-view Figma — its variables and its
+   component specs. Nothing here is production code; it exists to be redesigned on. */
+(function () {
+  'use strict';
+
+  /* ===================================================================
+     1. DATA — the shape SubstationNetworkView actually receives
+     LiveView hands the React island one `data-props` attribute:
+       { timestamp, network_id, substation_id, simulation_id, mode,
+         metric_type, metrics, base_metrics, shown_nodes, nodes }
+     `nodes` is flat, keyed "<type>:<uuid>". Numbers are SI (volts, VA) and,
+     on pole and dist_substation, arrive as strings. lat/lng are swapped in
+     the live payload: lat holds the longitude. Both quirks are kept here.
+     =================================================================== */
+
+  var FEEDERS_33 = ['33 kva Holawas', 'Ramnagar_1027431', '33 kv Daulat ki Dhani', '33 Kv Navalpura',
+    '33 kv Bansur', '33 KV Rampur', 'AEN BANSUR', 'HAMIRPUR'];
+  var FEEDERS_11_BAS = ['Bas Dayal', 'Bas Shekhawat', 'Khinwahdi', 'Bas Karnawat'];
+  var FEEDERS_11_NAWAL = ['Nawalpura Town', 'Gadoli', 'Bairawas', 'Nawalpura AG', 'Kishanpura', 'Jaisinghpura', 'Harsora'];
+  var DT_NAMES = ['RAMSWAROOP DEALER KE GHAR KE SAMNE BASDAYAL', 'JJM TIBA PR BASDAYAL',
+    'Krishna Yogi ke Makan ke pas', 'Krishan delar k khat m nadi', 'JJM SHOP KE PASS GAV KE ANDAR',
+    'tanda ki dhani', 'SUNDA URF SUGANCHAND KADA KE PAS', 'Hansraj Yogi ke Makan ke pas',
+    'SUNIL YOGI GAV KE BAHAR BASDAYAL', 'madha k house k pas', 'DALLARAM RAMSWAROOP DEALER',
+    'AG LEELA BHAGGA GUJAR', 'mohar singh k khait me', 'SULTAN JAIMAL GURJAR KE KHET',
+    'tara chand ke khait me', 'RAJU GURJAR KE MAKAN KE PAS', 'MAHARAM KE KHET M BASDAYAL',
+    'MUNIM KE GHAR KE PICCHEE', 'DEVKARAN LALARAM SO GAHDARIYA', 'PHD KA KUAA BAS DYAL GANV',
+    'DASARAJ K GHER K PASS BASDAYAL', 'bhagga ke makan ke pas', 'jagnath ke ghar ke pas',
+    'MALARAM BHAGGARAM KE MAKAN', 'jagroop ke ghar ke piche', 'shoyapal ke ghar ke picche',
+    'JOGIYO KA MOHALLA SCHOOL KE PAS', 'dalu ram ke ghar ke pas', 'PAWAN AND RAMESH KE GHAR KE PAS',
+    'MAHENDRA KE MAKAN KE PICHE', 'TANDA KI DHANI KE PAS', 'CHETRAM KE KHAIT ME',
+    'Kelash gurjar ke gar ke pas', 'RAMSROOP KE KHAIT ME', 'SARPANCH GRAM PANCHAYAT BASDAYAL',
+    'Prabhati ke khet mein Bas Dayal', 'PAPPU CHETRAM GURJAR KE GHAR', 'RAMNIWAS YOGI KE GHAR KE PAS'];
+
+  var seed = 20261119;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  var uid = 0;
+  function id(kind) {
+    uid++;
+    var h = (uid * 2654435761 >>> 0).toString(16).padStart(8, '0');
+    return kind + ':0196' + h.slice(0, 4) + '-' + h.slice(4, 8) + '-7' + (uid % 10) + 'aa-b' + (uid % 10) + 'cd-' + h + '0000';
+  }
+
+  var NODES = {};
+  function put(n) { NODES[n.id] = n; return n; }
+
+  function mkSubstation(name, parent, inV, outV, mva) {
+    return put({
+      id: id('asset'), name: name, parent: parent, type: 'substation', children: [],
+      area: 300000, power_rating: mva * 1e6, incoming_voltage: inV, outgoing_voltage: outV,
+      l2_topology_ready: true, photos: [], num_outgoing_feeders: 0, commission_year: null,
+      fencing: true, lat: 76.25 + rnd() * 0.1, lng: 27.63 + rnd() * 0.06, jen_sub_office: false,
+      num_11kv_feeder: 0, num_33kv_feeder: 0, num_busbars: 1, num_dist_substation: 0,
+      num_dre: 0, num_incoming_feeders: 1, office_name: null
+    });
+  }
+  function mkFeeder(name, parent, voltage, root) {
+    return put({
+      id: id('feeder'), name: name, parent: parent, type: 'feeder', root: root, children: [],
+      voltage: voltage, asset_code: String(1027000 + Math.floor(rnd() * 999)),
+      dre: false, internal_id: '2-9-1-1-11-' + (100 + Math.floor(rnd() * 99))
+    });
+  }
+  /* The analysis needs a conductor and a span per section, and a load per DT.
+     These are modelled attributes, exactly as the merged app models them, not
+     anything derived from the placeholder lat/lng. */
+  var CONDUCTORS = [['Dog', 300], ['Raccoon', 240], ['Rabbit', 190], ['Weasel', 150], ['Squirrel', 115]];
+
+  function mkPole(name, parent, feeder) {
+    var c = CONDUCTORS[Math.floor(rnd() * CONDUCTORS.length)];
+    return put({
+      id: id('asset'), name: name, parent: parent, type: 'pole', path: [], phase: null, children: [],
+      conductor: c[0], conductor_rating: c[1], span_length: 45 + Math.floor(rnd() * 75),
+      asset_code: null, power_rating: null, feeder: feeder,
+      internal_id: '2-9-1-1-11-111-32-' + (1 + Math.floor(rnd() * 300)),
+      incoming_voltage: null, outgoing_voltage: null, photos: [], commission_year: null,
+      fencing: null, lat: 76.24 + rnd() * 0.02, lng: 27.62 + rnd() * 0.02
+    });
+  }
+  function mkDT(name, parent, feeder) {
+    var threePh = rnd() > 0.8;
+    return put({
+      id: id('asset'), name: name, parent: parent, type: 'dist_substation', path: [], children: [],
+      phase: threePh ? '3' : '1', asset_code: String(2263012000 + Math.floor(rnd() * 999)),
+      power_rating: String([5000, 10000, 16000, 25000, 63000, 100000][Math.floor(rnd() * 6)]),
+      conductor: 'Squirrel', conductor_rating: 20, span_length: 8 + Math.floor(rnd() * 22),
+      load_pct: 24 + Math.floor(rnd() * 72), consumers: 8 + Math.floor(rnd() * 90),
+      feeder: feeder, internal_id: '2-9-1-1-11-111-33-' + (1 + Math.floor(rnd() * 300)),
+      incoming_voltage: '11000', outgoing_voltage: threePh ? '415' : '230',
+      photos: [], commission_year: null, fencing: 'false',
+      lat: 76.24 + rnd() * 0.03, lng: 27.62 + rnd() * 0.02
+    });
+  }
+
+  // the Bansur tree
+  var GSS = mkSubstation('VSS@[132 KV GSS BANSUR]', null, 132000, 33000, 200);
+  GSS.num_33kv_feeder = 13; GSS.num_11kv_feeder = 84; GSS.num_dre = 11; GSS.num_dist_substation = 9126;
+
+  FEEDERS_33.forEach(function (nm) {
+    var f = mkFeeder(nm, GSS.id, 33000, GSS.id);
+    GSS.children.push(f.id);
+    if (nm === '33 Kv Navalpura') {
+      [['NAWAL PURA', 10, FEEDERS_11_NAWAL], ['BAS DAYAL', 3, FEEDERS_11_BAS]].forEach(function (spec) {
+        var s = mkSubstation(spec[0], f.id, 33000, 11000, spec[1]);
+        s.num_11kv_feeder = spec[2].length; s.num_33kv_feeder = 1;
+        f.children.push(s.id);
+        spec[2].forEach(function (fn) {
+          var f11 = mkFeeder(fn, s.id, 11000, GSS.id);
+          s.children.push(f11.id);
+          var count = fn === 'Bas Dayal' ? 206 : 60 + Math.floor(rnd() * 60);
+          s.num_dist_substation += count;
+          var prev = f11.id, made = 0, p = 1;
+          while (made < count) {
+            var pole = mkPole('Pole-' + p, prev, f11.id);
+            (prev === f11.id ? f11 : NODES[prev]).children.push(pole.id);
+            prev = pole.id; p++;
+            var n = Math.min(count - made, 1 + Math.floor(rnd() * 4));
+            for (var d = 0; d < n; d++) {
+              var dn = DT_NAMES[made % DT_NAMES.length] + (made >= DT_NAMES.length ? ' ' + (1 + Math.floor(made / DT_NAMES.length)) : '');
+              pole.children.push(mkDT(dn, pole.id, f11.id).id);
+              made++;
+            }
+          }
+        });
+      });
+    } else {
+      /* Live shows an expander on every feeder because every feeder has assets
+         under it. Only Navalpura carried a network here, so the rest were dead
+         pills with no toggle. Each now gets a short chain of its own. */
+      var prev33 = f.id, p33 = 1, made33 = 0, want33 = 8 + Math.floor(rnd() * 8);
+      while (made33 < want33) {
+        var pole33 = mkPole('Pole-' + p33, prev33, f.id);
+        (prev33 === f.id ? f : NODES[prev33]).children.push(pole33.id);
+        prev33 = pole33.id; p33++;
+        var n33 = Math.min(want33 - made33, 1 + Math.floor(rnd() * 3));
+        for (var d33 = 0; d33 < n33; d33++) {
+          pole33.children.push(mkDT(DT_NAMES[made33 % DT_NAMES.length] + ' ' + p33, pole33.id, f.id).id);
+          made33++;
+        }
+      }
+    }
+  });
+
+  /* --- geography -------------------------------------------------------
+     The fixture's lat/lng used to be independent noise, so any distance taken
+     between two assets was meaningless and the four review findings that need
+     geometry were left open. They are now LAID OUT from the span lengths the
+     model already carries: the GSS sits on Bansur, each feeder leaves on its
+     own bearing, and every pole stands span_length metres beyond the one
+     before it, wandering a little. A DT sits off its pole by its own span.
+
+     So a distance measured here is true WITHIN the model — it is the conductor
+     the model says is there. It is a layout, not survey data, and nothing here
+     claims to be where JVVNL's real plant stands.
+
+     Live's payload quirk is kept: `lat` holds the longitude, `lng` the latitude. */
+  var ORIGIN = { lon: 76.3449, lat: 27.6872 };     // Bansur, Alwar
+  var M_LAT = 1 / 111320;
+  function mPerLon(lat) { return 1 / (111320 * Math.cos(lat * Math.PI / 180)); }
+
+  function setLL(n, lon, lat) { n.lat = lon; n.lng = lat; }   // quirk kept
+  function lonOf(n) { return n ? Number(n.lat) : null; }
+  function latOf(n) { return n ? Number(n.lng) : null; }
+
+  // metres between two nodes, equirectangular — fine over a few km
+  function metresBetween(a, b) {
+    if (!a || !b) return null;
+    var la = latOf(a), lb = latOf(b);
+    var dy = (lb - la) / M_LAT;
+    var dx = (lonOf(b) - lonOf(a)) / mPerLon((la + lb) / 2);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function layGeography() {
+    setLL(GSS, ORIGIN.lon, ORIGIN.lat);
+    var feeders = GSS.children.filter(function (k) { return NODES[k] && NODES[k].type === 'feeder'; });
+
+    feeders.forEach(function (fid, i) {
+      // fan the feeders around the station, with enough jitter that two of
+      // them can wander towards each other and cross
+      var bearing = (360 / feeders.length) * i + (rnd() - 0.5) * 22;
+      walkFeeder(NODES[fid], ORIGIN.lon, ORIGIN.lat, bearing);
+    });
+
+    function step(lon, lat, bearing, metres) {
+      var r = bearing * Math.PI / 180;
+      return [lon + Math.sin(r) * metres * mPerLon(lat), lat + Math.cos(r) * metres * M_LAT];
+    }
+
+    function walkFeeder(f, lon, lat, bearing) {
+      if (!f) return;
+      setLL(f, lon, lat);
+      (f.children || []).forEach(function (k) {
+        var c = NODES[k];
+        if (!c) return;
+        if (c.type === 'substation') {
+          // a sub-substation sits a short way out, then its own feeders fan on
+          var at = step(lon, lat, bearing, 900 + rnd() * 700);
+          setLL(c, at[0], at[1]);
+          var subF = (c.children || []).filter(function (x) { return NODES[x] && NODES[x].type === 'feeder'; });
+          subF.forEach(function (sf, j) {
+            walkFeeder(NODES[sf], at[0], at[1], bearing + (j - (subF.length - 1) / 2) * (120 / Math.max(1, subF.length)));
+          });
+        } else if (c.type === 'pole') {
+          walkChain(c, lon, lat, bearing);
+        }
+      });
+    }
+
+    function walkChain(pole, lon, lat, bearing) {
+      var b = bearing, cur = pole, cl = lon, ct = lat, guard = 0;
+      while (cur && guard++ < 5000) {
+        b += (rnd() - 0.5) * 24;                       // the line wanders
+        var at = step(cl, ct, b, Number(cur.span_length) || 60);
+        cl = at[0]; ct = at[1];
+        setLL(cur, cl, ct);
+        (cur.children || []).forEach(function (k, j) {
+          var c = NODES[k];
+          if (!c || c.type !== 'dist_substation') return;
+          // the DT hangs off the line, alternating sides
+          var off = step(cl, ct, b + (j % 2 ? 90 : -90), Number(c.span_length) || 15);
+          setLL(c, off[0], off[1]);
+        });
+        cur = (cur.children || []).map(function (k) { return NODES[k]; })
+          .filter(function (c) { return c && c.type === 'pole'; })[0];
+      }
+    }
+  }
+  layGeography();
+
+  var PROPS = {
+    timestamp: new Date().toISOString(),
+    network_id: 1,
+    substation_id: GSS.id,
+    simulation_id: null,
+    mode: 'view',
+    metric_type: null,
+    metrics: {},
+    base_metrics: {},
+    shown_nodes: [GSS.id],
+    nodes: NODES
+  };
+
+  /* ===================================================================
+     1b. JURISDICTION — Zone › Circle › Division › Subdivision › substations.
+     The Network View draws these as nested boxes on a PanZoom canvas, with a
+     card per substation. Only Bansur has a modelled network behind it.
+     =================================================================== */
+  function ss(name, kv, mva, live) { return { name: name, kv: kv, mva: mva, live: !!live }; }
+  /* ===================================================================
+     1b. JURISDICTION — Zone > Circle > Division > Subdivision > substations.
+     The whole tree, read off the live Network View on 30 Nov 2026:
+     3 zones, 14 circles, 45 divisions, 108 subdivisions, 174 substations.
+     Each line is kind|name, or A|name|kV|MVA for a substation card.
+     Only Bansur has a modelled network behind it.
+     =================================================================== */
+  function ss(name, kv, mva, live) { return { name: name, kv: kv, mva: mva, live: !!live }; }
+  var JURIS_SRC = "Z|JAIPUR_ZONE\nC|KOTPUTLI\nD|XEN_OM_BANSUR\nS|AEN_OM_RAMNAGAR\nA|QA SS|220|200\nA|May 6|220|200\nA|220 KV grid bansur RVPN (Alwar)|220|360\nS|AEN_OM_BANSUR_NEW\nA|VSS@[132 KV GSS BANSUR]|132|200\nS|AEN_OM_NARAINPUR\nA|NARAINPUR 132 KV|132|100\nD|XEN_OM_BEHROR\nS|AEN_OM_NEEMRANA\nA|132 KV SHAHJAHANPUR|132|200\nA|VSS@[132 KV GSS SHAHJAHANPUR]|132|100\nS|AEN_OM_BEHROR\nA|132 KV JAKHARANA|132|100\nA|132KV  BEHROR|132|200\nA|220 KV GSS JAPANI ZONE|220|200\nS|AEN_OM_BEHROR_RURAL\nA|RAMSINGH PURA|220|100\nA|132 KV Keshwana|220|200\nS|AEN_OM_MANDAN\nA|132 GSS SUBSTATION MANDAN|132|75\nD|XEN_OM_KOTPUTALI\nS|AEN_OM_VIRAT NAGAR\nA|132 KV GSS BILWADI|132|100\nS|AEN_OM_PAOTA\nA|132 paota|132|200\nS|AEN_OM_NAREDA\nA|132 kv Narheda|132|100\nS|AEN_OM_KOTPUTALI\nA|220 kv GSS kotputli|220|200\nC|JPDC-SOUTH\nD|XEN_OM_SAMBHAR\nS|AEN_OM_RENWAL\nA|220 / 132 KV GSS RENWAL|132|100\nS|AEN_OM_JOBNER\nA|132 KV GSS HINGONIA|132|100\nA|132KV GSS PRATAPPURA (JOBNER)|132|100\nD|XEN_DD-1_BANIPARK\nS|AEN_OM_BADPEEPLI\nA|132 GSS RAMPUR DABARI|132|100\nA|132 KV SARNA DUNGAR|132|100\nS|AEN_OM_HATOJ\nA|132 KV Champapur, Kalwar Road|132|100\nS|AEN_OM_JAITPURA_NEW\nA|220 KV GSS RVPNL MANOHAR PUR|220|100\nD|XEN_OM_DUDU\nS|AEN_OM_PHAGI\nA|132 KV GSS PHAGI|132|100\nS|AEN_OM_BICHOON\nA|132KV GSS PHULERA|132|100\nS|AEN_OM_DUDU\nA|220KV GSS PHULERA|220|200\nA|MAMANA|132|8\nA|132 KV GSS DUDU|132|100\nD|XEN_DD-2_BANIPARK\nS|AEN_OM_BAGRU\nA|132 KV GSS BAGRU|132|100\nA|220KV GSS SEZ-1|220|10\nS|AEN_INDSTR_AREA_BAGRU\nA|220 KV GSS BAGRU|220|200\nD|XEN_OM_WATIKA\nS|AEN_OM_SANGANER_RURAL_NEW\nA|132KV GSS GONER|132|100\nA|132KV GSS SANGANER RURAL|132|200\nS|AEN_OM_CHAKSU_NEW\nA|132KV GSS CHAKSU|132|100\nS|AEN_OM_WATIKA\nA|132KV GSS WATIKA|132|100\nC|JCC-NORTH\nD|XEN_CD-7_JCC\nS|AEN_G-III_MURLIPURA\nA|132/33KV GSS VKIA|132|135\nS|AEN_G-I_VKIA\nA|VSS@[220 KV GSS VKIA]|220|200\nS|AEN_G-V_SHALIMAR_CHORHA\nA|132/33 KV GSS JHOTWARA|132|100\nD|XEN_CD-5_JCC\nS|AEN_E-II_RAMGANJ\nA|132/33 KV GSS LAKSHMAN DUNGRI|132|100\nD|XEN_CD-1_JCC\nS|AEN_A-I_NALA POWERHOUSE\nA|220 KV GSS NALLA POWER HOUSE JAIPUR|220|200\nS|AEN_A-IV_VAISHALI\nA|132/33 KV VAISHALI NAGAR|132|200\nS|AEN_A-V_BINAYAKA\nA|SIRSI 132 GSS|132|100\nS|AEN_A-II_BHANKROTA\nA|132KV GSS BHANKROTA|132|100\nA|220/ 132/33 KV GSS HEERAPURA|220|200\nD|XEN_CD-3_JCC\nS|AEN_C-IV_KHASA KOTHI\nA|132/33 KV GSS PWD BUNGLOW JAIPUR|132|100\nC|JPDC-NORTH\nD|XEN_OM_CHOMU\nS|AEN_OM_KHEJORLI\nA|Nindola 33/11 Kv|220|100\nS|AEN_A-2_CHOMU\nA|132 KV GSS JATAWALI|132|100\nA|132  KV GSS KALADERA|132|100\nS|AEN_A-1_CHOMU\nA|220 KV GSS NIWANA|220|200\nA|220 KV GSS CHOMU|220|200\nS|AEN_OM_GOVINDGARH_CHOMU\nA|132 KV GSS  GOVINDGARH|132|200\nD|XEN_OM_BASSI\nS|AEN_OM_BANSKHO\nA|TOONGA|132|100\nS|AEN_OM_BASSI\nA|132 DEVGAON (BASSI)|132|100\nA|132 KV GSS BASSI|132|100\nD|XEN_OM_JAMWARAMGARH\nS|AEN_OM_KUNDA KI DHANI_AMBER\nA|220kv Gss kunda Aamer|220|200\nA|132 kv gss kunda Amer|132|200\nA|220 kv GSSKUKUS|220|100\nS|AEN_OM_JAMVA_RAMGARH_NEW\nA|132 KV GSS AANHI|132|100\nA|132 KV GSS JAMWA RAMGARH|132|100\nA|Chawandiya|132|100\nD|XEN_OM_SHAHPURA\nS|AEN_OM_RADAWAS\nA|132 kv GSS markhi|132|100\nS|AEN_OM_SHAHPURA\nA|132KV GSS Shahpura|132|100\nC|JCC-SOUTH\nD|XEN_CD-2_JCC\nS|AEN_B-II_RESIDENCY\nA|132/33 KV CHAMBAL|132|200\nS|AEN_B-I_RAMBAGH\nA|132/33 SMS STADIUM JAIPUR|132|200\nD|XEN_CD-6_JCC\nS|AEN_F-I_SITAPURA\nA|132/33 KV GSS SITAPURA|132|200\nA|VSS@[220/132/33 KV GSS SITAPURA ]|220|200\nS|AEN_F-II_MANSAROVER\nA|VSS@[220 KV GSS MANSAROVAR ]|220|200\nA|132/33 KV GSS SUB STAITON ARAVALI MARG|132|100\nD|XEN_CD-4_JCC\nS|AEN_D-I_JAWAHAR NGR\nA|132/33 JAWAHAR NAGAR|132|200\nS|AEN_D-IV_PURANA GHAT\nA|132/33 KV GSS PURANA GHAT|132|100\nS|AEN_D-III_MALVIYA NGR\nA|132/33 KV GSS RRVPNL MNIT JAIPUR|132|100\nD|XEN_CD-8_JCC\nS|AEN H_III_JAGATAPURA\nA|VSS@[220 KV INDRA GANDHI NAGAR JAGATPURA ]|220|100\nC|ALWAR\nD|XEN_CD_ALWAR\nS|AEN_A5_ALWAR\nA|132 Vigana Nagar|132|100\nS|AEN_OM_MIA\nA|220 KV MIA|220|300\nS|AEN_OM_CHIKANI\nA|132 KVA BAHADURPUR|132|100\nS|AEN_A-4_ALWAR\nA|220KV KALIMORI ALWAR GSS|220|200\nS|AEN_A-1_ALWAR\nA|PINANA|132|100\nD|XEN_OM_RAMGARH\nS|AEN_OM_RAMGARH_NEW\nA|132 KV GSS RAMGARH NEW|132|100\nS|AEN_OM_GOVINDGARH_NEW\nA|132KV GOVINDGARH|132|100\nD|XEN_OM_LAXMMANGARH\nS|AEN_OM_LAXMANGARH\nA|KHERLI|132|100\nA|VSS@[132 KV GSS LAXMANGARH (ALWAR)]|132|100\nD|XEN_DD_ALWAR\nS|AEN_OM_THANAGAZI\nA|132KV GSS THANAGAZI|132|100\nS|AEN_OM_MALAKHERA\nA|132KVGSS MALAKHERA|132|90\nD|XEN_OM_RAJGARH\nS|AEN_OM_RAJGARH\nA|VSS@[132 KV GSS RAJGARH]|132|100\nC|DAUSA\nD|XEN_OM_DAUSA\nS|AEN_A-2_DAUSA\nA|Nihalpura sikandra|132|100\nA|NIHALPURA  SIKANDRA|132|100\nA|132 Degariyabheem|220|100\nA|132 kv chordi|132|100\nA|NANGAL PYARIWAS RRVPNL 132 KV|132|100\nS|AEN_A-1_DAUSA\nA|BAGRI 132 KV|132|100\nA|Mandawar|220|200\nA|LAWAN 132KV|132|100\nA|DAUSA|132|200\nD|XEN_OM_LALSOT\nS|AEN_A-2_LALSOT\nA|VSS@[132 KV GSS LALSOT]|220|200\nD|XEN_OM_SIKRAI\nS|AEN_OM_SIKRAI\nA|SIKRAI|220|200\nD|XEN_OM_MAHUWA\nS|AEN_OM_MAHUA_NEW\nA|Ramgarh Mahuwa|132|100\nS|AEN_OM_MANDAWAR\nA|Khorramulla|132|100\nD|XEN_OM_BANDIKUI\nS|AEN_OM_BANDIKUI\nA|Todabheem|132|100\nA|BANDIKUI|132|100\nC|TONK\nD|XEN_OM_NEWAI\nS|AEN_A-1_NEWAI\nA|220 KV GSS Bundi|220|200\nA|VSS@[132 KV GSS NIWAI]|132|100\nD|XEN_OM_TONK\nS|AEN_A-1_TONK\nA|VSS@[132 KV GSS TONK]|132|100\nA|132 GSS PEEPLU|132|100\nA|VSS@[132 KV GSS MALPURA]|132|50\nS|AEN_OM_UNIARA\nA|132 KV GSS RVPN UNIARA|132|50\nD|XEN_OM_DEOLI\nS|AEN_OM_DOONI\nA|220 Kv Dooni|220|200\nS|AEN_OM_DEOLI_NEW\nA|132 KV GSS DEOLI|132|50\nS|AEN_OM_TDRS_NEW\nA|132 KV GSS RVPNL TODARAISINGH|132|50\nC|BHIWADI\nD|XEN_OM_BHIWADI\nS|AEN_OM_TAPOOKARA_NEW\nA|132 kv karoli|132|100\nS|AEN_OM_BHIWADI\nA|132 KV GSS CHOPANKI|132|100\nA|132 KV BMRT 33 KV FEEDER|132|75\nA|132 KV GSS BHIWADI|132|175\nA|PUR 132/33kv|132|100\nA|VSS@[220 KV GSS KHUSKHERA]|220|100\nD|XEN_OM_K.G.BASS\nS|AEN_OM_TIJARA\nA|132 KV TIJARA|132|100\nS|AEN_OM_KHAIRTHAL\nA|KHAIRTHAL|132|100\nS|AEN_OM_K_G_BASS\nA|220 kv K_G_Bass|220|200\nS|AEN_OM_SODAWAS\nA|132 KV GSS RAMGARH|132|200\nZ|KOTA_ZONE\nC|BUNDI\nD|XEN_OM_BUNDI\nS|AEN_A-2_BUNDI\nA|RAITHAL 132/33 KV|132|100\nA|132/33 KV DABI|132|100\nA|NAINWA 132/33 KV|132|200\nA|KESHORAIPATAN 132 KV|132|100\nS|AEN_A-1_BUNDI\nA|BUNDI 132 KV|132|100\nA|SILORI 220 KV|220|200\nS|AEN_OM_DABLANA\nA|132/33 KV DABLANA|132|100\nS|AEN_OM_HINDOLI\nA|Hindoli 132 KV|132|100\nS|AEN_OM_TALERA\nA|Talera 132 KV|132|100\nD|XEN_OM-II_BUNDI\nS|AEN_OM_LAKHERI_NEW\nA|Lakheri 132/33 KV|132|100\nC|KOTA\nD|XEN_DD_KOTA\nS|AEN_OM-R_KOTA\nA|132 kv gss BAPAWAR|132|200\nA|132 KV GSS MANDANA|132|200\nA|DADABARI 132 KV|132|200\nA|132 KV MAHAVEER NAGAR|132|125\nA|132 KV GSS NANTA|132|100\nA|132 KV GSS GOPAL MILL|132|200\nA|HADOTI power 220 kv|220|200\nA|132 KV GSS INDUSTRIAL AREA|132|200\nA|220 KV GSS SAKATPURa|132|200\nA|220 KV GSS DIARA|220|200\nA|132 KV GSS SULTANPUR|132|200\nA|132 KV MAYLA|132|200\nA|220KV MORAK GSS|220|200\nA|SANGOD FROM 132 KV SANGOD|132|200\nA|132 KV DEOLI MANJHI KOTA|132|200\nA|132 KV GSS BORKHEDA|132|200\nS|AEN_OM_ITAWA\nA|132 KV ITAWA|132|100\nC|BARAN\nD|XEN_DD_BARAN\nS|AEN_OM_K_GANJ\nA|KISHANGANJ 132 KV GSS|132|100\nS|AEN_OM_BHANWARGARH\nA|BHANWARGARH 132/33 KV GSS|132|200\nS|AEN_OM_KELWARA\nA|AJRONDA|220|100\nA|KELWARA 132 KV GSS|220|100\nS|AEN_OM_SHABAD\nA|SHAHBAD 132/33 KV GSS|132|200\nS|AEN_OM_MANGROL\nA|132/33 KV MANGROL|132|200\nD|XEN_OM_ATRU\nS|AEN_OM_CHHABRA\nA|CHHABRA|132|100\nS|AEN_OM_CHIPABAROD\nA|CHHIPA B.|132|100\nS|AEN_RURAL_ATRU-2\nA|Kawai(Baran) 220KV|220|100\nS|AEN_OM_ATRU-I\nA|132 KVA ATRU|132|100\nD|XEN_CD_BARAN\nS|AEN_A-1 BARAN\nA|132 kV Baran|132|100\nA|220kv GSS BARAN|220|200\nS|AEN_A-2 BARAN\nA|132/33 KV KHANPUR|132|100\nS|AEN_OM_ANTA\nA|132 kV Anta|132|200\nZ|BHARATPUR_ZONE\nC|KARAULI\nD|XEN_OM_HINDAUN\nS|AEN_A-1_HINDAUN\nA|GUDHACHANDRAJI 132/33 KV|132|100\nC|SWM\nD|XEN_OM_GANGAPURCITY\nS|AEN-A2-GANGAPUR CITY\nA|132 GSS BAROLI|132|100\nA|220 KV GSS GANGAPUR|220|200\nA|VSS@[132 KV GSS GANGAPURCITY]|132|100\nS|AEN_OM_BAMANWAS\nA|132/33 KV BAMANWAS|132|100\nS|AEN_A-1_GANGAPUR\nA|132/33 BATODA GSS|132|100\nD|XEN_OM_SWM-RURAL\nS|AEN_OM_CHOUTH_KA_BARWADA\nA|132 kv gssRAWANJNA CHOUR|132|100\nA|CHOT KA BARWADA 132 KV GSS SWM|132|100\nS|AEN_A-2_SWM\nA|BOANLI 132/33 KV|132|100\nA|132KV AJNOTI|132|100\nD|XEN_OM_SWM\nS|AEN_A-1_SWM\nA|BALER 132KV GSS|132|200\nA|KHANDAR 132 KV GSS|132|200\nA|220 KV Sawai Madhopur|220|200\nA|BHADOTI 132 kv|132|100";
+  var KINDS = { Z: 'Zone', C: 'Circle', D: 'Division', S: 'Subdivision' };
+  var JURIS_ROOTS = (function () {
+    var roots = [], at = {};
+    JURIS_SRC.split('\n').forEach(function (line) {
+      var p = line.split('|'), k = p[0];
+      if (k === 'A') { at.S.items.push(ss(p[1], Number(p[2]), Number(p[3]), p[1] === "VSS@[132 KV GSS BANSUR]")); return; }
+      var node = { name: p[1], kind: KINDS[k], children: [], items: [] };
+      if (k === 'Z') roots.push(node);
+      else if (k === 'C') at.Z.children.push(node);
+      else if (k === 'D') at.C.children.push(node);
+      else at.D.children.push(node);
+      at[k] = node;
+    });
+    return roots;
+  })();
+  var JURIS = JURIS_ROOTS[0];
+
+
+  /* ===================================================================
+     2. GEOMETRY — read off the live diagram.
+     Card 384 x 396 at y=12. Bus at y=489. Pill width is content-sized:
+     12px a character plus 96, which reproduces every pill width measured
+     on the live diagram. Siblings sit 200 apart.
+     =================================================================== */
+  /* Measured off the live line view, re-read 30 Nov 2026 from
+     /app/analytics/line/substation/01960582-... with four levels expanded.
+     Every value below was taken from the rendered SVG:
+       substation card   384 x 395.85   (nested sub-substation 384 x 345.45)
+       feeder pill       41.8 tall, width 12*characters + 96, siblings 200 apart
+       expand toggle     32 square, 48 below the pill
+       bus               81 below the card, 68 above the pill, 200 to the next card
+     The line-view Figma (hdAlEE66eSfeUYhnKt8fNX, node 5473:289880) disagrees —
+     438 x 430 card, a fixed 257 x 36 pill pitched 396, a 320 drop and a 28
+     toggle. Live wins: it is what the product draws. */
+  var G = {
+    cardW: 384, cardH: 396, subH: 345,
+    pillH: 42, toggle: 32, gap: 200,
+    cardTop: 12, busDrop: 81, busToPill: 68, pillToToggle: 48, toggleToChild: 200
+  };
+  function pillWidth(name) { return Math.max(180, Math.min(420, 12 * name.length + 96)); }
+  function isShown(nid) { return PROPS.shown_nodes.indexOf(nid) >= 0; }
+  function kidsOf(n) {
+    return (n.children || []).map(function (k) { return NODES[k]; }).filter(function (k) {
+      if (!k) return false;
+      if (!tOn(k.type)) return false;
+      if (k.type === 'feeder' && !fOn(k.id)) return false;
+      return true;
+    });
+  }
+
+  /* Below the feeder live stops drawing pills on a bus. Measured from the
+     rendered SVG at /app/analytics/line/substation/01960582-... :
+       pole   a 24 x 88 capsule (152 where it carries more taps), rx 12,
+              white, 4px #9CA3AF edge, with the name as 20px/600 text beside it
+       DT     a 276 x 116 white card: name, voltage pair, kebab
+       joint  circle r=10 #98A2B3 under circle r=6 white, at every branch
+     The chain runs down on the left and each pole throws its DTs to the right. */
+  var POLE = { w: 24, h: 88, hTall: 152, rx: 12, stroke: '#9CA3AF' };
+  var DTB = { w: 276, h: 116, stackGap: 44, branch: 420, cardGap: 40, poleGap: 72 };
+
+  function nodeBox(n) {
+    if (n.type === 'substation') return { w: G.cardW, h: cardHeight(n) };
+    if (n.type === 'pole') return { w: POLE.w, h: poleHeight(n) };
+    if (n.type === 'dist_substation') return { w: DTB.w, h: DTB.h };
+    return { w: pillWidth(n.name), h: G.pillH };
+  }
+
+  function dtsOf(n) { return kidsOf(n).filter(function (k) { return k.type === 'dist_substation'; }); }
+  function nextPole(n) { return kidsOf(n).filter(function (k) { return k.type === 'pole'; })[0] || null; }
+  function startsChain(ks) { return ks.length > 0 && ks[0].type === 'pole'; }
+
+  // width of a node's whole subtree, so siblings can be packed
+  function measure(n) {
+    var b = nodeBox(n);
+    if (!isShown(n.id)) return b.w;
+    var ks = kidsOf(n);
+    if (!ks.length) return b.w;
+    // a chain hangs to the right of the feeder, not under it
+    if (startsChain(ks)) return Math.max(b.w, (DTB.branch + DTB.cardGap + DTB.w) * 2);
+    var total = 0;
+    ks.forEach(function (k, i) { total += measure(k) + (i ? G.gap : 0); });
+    return Math.max(b.w, total);
+  }
+
+  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], SPANLBL = [], BOUNDS;
+  function place(n, cx, top) {
+    var b = nodeBox(n);
+    var item = { node: n, x: cx - b.w / 2, y: top, w: b.w, h: b.h, cx: cx };
+    LAID.push(item);
+    var ks = kidsOf(n);
+    if (ks.length) item.toggle = { x: cx - G.toggle / 2, y: top + b.h + G.pillToToggle };
+    if (!isShown(n.id) || !ks.length) return item;
+
+    if (startsChain(ks)) { placeChain(item, ks[0], item.toggle.y + G.toggle + 100); return item; }
+
+    var busY = top + b.h + G.busDrop;
+    var childTop = busY + G.busToPill + (n.type === 'feeder' ? G.toggleToChild - G.busToPill : 0);
+    if (n.type !== 'substation') childTop = item.toggle.y + G.toggle + 120;
+
+    var total = 0;
+    ks.forEach(function (k, i) { total += measure(k) + (i ? G.gap : 0); });
+    var cursor = cx - total / 2;
+    var centres = [];
+    ks.forEach(function (k) {
+      var w = measure(k);
+      centres.push(cursor + w / 2);
+      cursor += w + G.gap;
+    });
+    item.busY = busY;
+    ks.forEach(function (k, i) {
+      EDGES.push({ from: item, to: place(k, centres[i], childTop), busY: busY });
+    });
+    return item;
+  }
+
+  /* ===================================================================
+     BELOW THE FEEDER — live's own layout, measured off the rendered SVG at
+     /app/analytics/line/substation/01960582-... with an 11 kV feeder expanded
+     to pole level. Re-measured 1 Dec 2026, when the column rule was pinned
+     down; nothing here is a guess any more.
+
+     A pole is a capsule 24 wide, rx 12, height `24 + 64 * (taps - 1)` — 24 for
+     one tap, 88 for two, 152 for three. A tap is a child: a DT, or the next
+     pole. Children leave the capsule's centre line at tap rows 64 apart, the
+     first 12 below its top.
+
+     THE COLUMN RULE. Live lays the drawing out as a tidy tree, and children
+     are placed BOTTOM TAP FIRST, left to right:
+
+       - the first child placed (the bottom tap) sits at `x + 64` if it is a
+         pole, or on the pole's OWN line (`x`) if it is a DT — which is why a
+         pole can carry a joint on its own capsule;
+       - every later child starts 48 right of the right edge of the previous
+         sibling's WHOLE SUBTREE, not of the sibling itself. A DT leaf is
+         `col + 48 + 276` wide, so a DT sibling pushes the next column 372
+         along; a pole sibling pushes it as far as its subtree reaches.
+
+     That is the whole rule, and it is exact: across the 27 columns of a live
+     feeder every gap is either 64 or 372, with none in between.
+
+     Rows: a child's anchor is `tapY + 128` — the card's centre for a DT, and
+     for a pole its cap centre, which sits 12 inside the capsule, so the next
+     pole's top is `tapY + 116`. A two-tap pole therefore pitches 192 and a
+     three-tap pole 256.
+
+     A joint (r10 #98A2B3 under r6 white) sits on the column at a DT's anchor,
+     a short stub runs right, and the card — 276 x 116 — starts 48 right of
+     the column.
+
+     One honest difference, in the data and not the layout: live elides poles
+     that carry nothing, so a lateral reads as one line tapping several DTs.
+     This fixture draws every pole, so the same network fans a little wider.
+     =================================================================== */
+  var CHAIN = { step: 64, tap: 64, cap: 12, drop: 128, poleDrop: 116,
+                sibGap: 48, cardGap: 48, stub: 16 };
+
+  function poleTaps(n) { return dtsOf(n).length + (nextPole(n) ? 1 : 0); }
+  function poleHeight(n) {
+    return CHAIN.cap * 2 + CHAIN.tap * Math.max(0, poleTaps(n) - 1);
+  }
+
+  /* Places a pole and everything under it, and returns the right edge of the
+     whole subtree — which is what the next sibling's column is measured from. */
+  function placeBranch(pole, x, y) {
+    var dts = dtsOf(pole);
+    var nxt = nextPole(pole);
+    var taps = dts.length + (nxt ? 1 : 0);
+    var h = CHAIN.cap * 2 + CHAIN.tap * Math.max(0, taps - 1);
+    LAID.push({ node: pole, x: x - POLE.w / 2, y: y, w: POLE.w, h: h, cx: x, shape: 'pole' });
+
+    function tapY(i) { return y + CHAIN.cap + CHAIN.tap * i; }
+    var right = x + POLE.w / 2;
+
+    // this pole was cut from the one that used to follow it
+    Object.keys(CUT).forEach(function (lost) {
+      if (CUT[lost] !== pole.id) return;
+      var c = CHANGES.filter(function (ch) { return ch.kind === 'cut' && ch.at === pole.id; })[0];
+      CUTMARK.push({ x: x, y: y + h + 28, from: pole.name,
+        to: (NODES[lost] || {}).name || '', lost: c ? c.lost : 0 });
+    });
+
+    /* placement order is bottom tap first: the next pole, then the DTs from
+       the lowest tap upward, so columns run left to right as live's do */
+    var order = [];
+    if (nxt) order.push({ pole: nxt, tap: taps - 1 });
+    for (var j = dts.length - 1; j >= 0; j--) order.push({ dt: dts[j], tap: j });
+
+    order.forEach(function (c, i) {
+      var col = i === 0
+        ? (c.pole ? x + CHAIN.step : x)          // bottom tap: beside, or on, the capsule
+        : right + CHAIN.sibGap;                   // clear of the previous sibling's subtree
+      var ty = tapY(c.tap);
+
+      if (c.pole) {
+        var ny = ty + CHAIN.poleDrop;
+        WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty +
+                   ' L' + col + ',' + (ny + CHAIN.cap));
+        /* review, High: "Lines on the SLD carry no conductor or length labels,
+           so the user cannot judge a voltage-drop result." Now a layer. */
+        if (LAYERS.spans) {
+          SPANLBL.push({ x: col + 14, y: (ty + ny) / 2,
+            t: (c.pole.conductor || 'Rabbit') + ' \u00b7 ' + (c.pole.span_length || 50) + ' m' });
+        }
+        right = Math.max(right, placeBranch(c.pole, col, ny));
+        return;
+      }
+
+      var cy = ty + CHAIN.drop;
+      var cardX = col + CHAIN.cardGap;
+      LAID.push({ node: c.dt, x: cardX, y: cy - DTB.h / 2, w: DTB.w, h: DTB.h,
+                  cx: cardX + DTB.w / 2 });
+      WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy);
+      var seg = 'M' + col + ',' + cy + ' L' + (cardX + CHAIN.stub) + ',' + cy;
+      var was = movedFrom(c.dt.id);
+      if (was) {
+        NEWLINK.push(seg);
+        // the old connection, as a dashed ghost back to the pole it left
+        GHOSTS.push({ from: was.id, x: cardX, y: cy, change: moveChange(c.dt.id) });
+      } else WIRES.push(seg);
+      JOINTS.push({ x: col, y: cy });
+      right = Math.max(right, cardX + DTB.w);
+    });
+
+    return right;
+  }
+
+  function placeChain(parent, pole, top) {
+    WIRES.push('M' + parent.cx + ',' + (parent.y + parent.h) +
+               ' L' + parent.cx + ',' + (top + CHAIN.cap));
+    placeBranch(pole, parent.cx, top);
+  }
+
+  function layout() {
+    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; SPANLBL = [];
+    place(NODES[PROPS.substation_id], 0, G.cardTop);
+    var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+    LAID.forEach(function (it) {
+      b.x0 = Math.min(b.x0, it.x); b.x1 = Math.max(b.x1, it.x + it.w);
+      b.y0 = Math.min(b.y0, it.y);
+      b.y1 = Math.max(b.y1, it.y + it.h + (it.toggle ? G.pillToToggle + G.toggle : 0));
+    });
+    BOUNDS = b;
+  }
+
+  /* ===================================================================
+     3. MARKUP — Electra's components, at the Figma's values.
+     Figma hdAlEE66eSfeUYhnKt8fNX, node 2792:101541: card edges and dividers
+     Gray/300, footer Gray/600, stat chip 80 x 30 with a two-digit minimum,
+     pill 36 tall with a 1px Gray/300 edge, expand toggle 28 square.
+     =================================================================== */
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function kv(v) { return v == null ? '—' : (Number(v) / 1000) + ' kV'; }
+  function mva(v) { return v == null ? '—' : (Number(v) / 1e6) + ' MVA'; }
+  function kva(v) { return v == null ? '—' : (Number(v) / 1000) + ' kVA'; }
+  function num(n) { return Number(n).toLocaleString('en-IN'); }
+  function stat(n) { var v = Number(n) || 0; return v < 10 ? '0' + v : num(v); }
+
+  function statChip(v, muted) {
+    /* live: w-20 h-8 px-2.5 py-1 border border-gray-300 rounded -- 4px, and no
+       shadow. The build had rounded with a shadow-lg on a 32px chip. */
+    return '<div class="w-20 h-8 px-2.5 py-1 border border-gray-300 rounded flex justify-center items-center">' +
+      '<div class="' + (muted ? 'text-gray-400' : 'text-black') + ' text-md tabular-nums">' + v + '</div></div>';
+  }
+
+  var STAT_ROWS = [
+    ['33 kV Feeders', 'num_33kv_feeder', 'git-commit'],
+    ['11 kV Feeders', 'num_11kv_feeder', 'git-commit'],
+    ['33 kV Substations', 'num_busbars', 'substation'],
+    ['DREs', 'num_dre', 'pills'],
+    ['DTs', 'num_dist_substation', 'welcome-sign-01']
+  ];
+
+  /* Live omits a row the asset has no figure for — the 220 KV grid bansur card
+     shows four rows, with no "33 kV Substations" — but keeps a row whose figure
+     is zero (NAWAL PURA shows DREs 00). So the test is null, not falsy. */
+  function statList(n) {
+    return STAT_ROWS.filter(function (r) { return n[r[1]] !== null && n[r[1]] !== undefined; });
+  }
+
+  /* The card sizes itself from those rows. Header 90 + rule 2 + block padding 40
+     + 32 a row + 16 between + footer 56 = 172 + 48 a row. The old fixed 396 / 345
+     were shorter than the content, so the foreignObject clipped the Show / Hide
+     footer off the bottom — which is why it looked as if there were none. */
+  function cardHeight(n) { return 172 + 48 * Math.max(1, statList(n).length); }
+
+  function statRows(n, live) {
+    return statList(n).map(function (r) {
+      /* live draws these marks BLACK (a bg-black mask at size-6), not gray */
+      return '<div class="flex gap-3 justify-center items-center">' +
+        '<div class="flex w-6 h-6 items-center justify-center text-black">' + glyph(r[2]) + '</div>' +
+        '<div class="flex grow text-black text-lg font-normal">' + r[0] + '</div>' +
+        statChip(live === false ? '—' : stat(n[r[1]]), live === false) + '</div>';
+    }).join('');
+  }
+
+  function substationCard(n, selected) {
+    return '<div data-id="' + n.id + '" class="bg-white border border-gray-300 rounded flex flex-col cursor-pointer shadow-lg' +
+      (selected ? ' ring-4 ring-indigo-200 border-indigo-500' : '') + '">' +
+      '<div><div class="px-5 py-4 flex gap-6 justify-between items-center">' +
+      '<div class="flex flex-col gap-2">' +
+      '<div class="text-black text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[275px]" title="' + esc(n.name) + '">' + esc(n.name) + '</div>' +
+      '<div class="text-black text-lg font-normal">' + kv(n.incoming_voltage) + ' • ' + mva(n.power_rating) + '</div></div>' +
+      '<div>' + glyph('dots') + '</div></div>' +
+      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' + statRows(n) + '</div></div>' +
+      '<button type="button" data-toggle="' + n.id + '" class="px-5 py-4 flex flex-col justify-center items-center focus:outline-none">' +
+      '<div class="text-slate-600 text-lg font-semibold">' + (isShown(n.id) ? 'Hide' : 'Show') + '</div></button></div>';
+  }
+
+  /* live's DT: a 276 x 116 card with the name, the voltage pair and a kebab */
+  /* THE DT CARD — live's own markup, read off the rendered foreignObject on
+     1 Dec 2026. The 276 x 116 box carries 16px of padding, so the visible
+     card is 244 x 84; it is `border-2 rounded px-3 py-2`, its border set
+     inline to #98A2B3, with a 12px/4px soft shadow. The name is
+     `text-xl font-semibold` clipped to 143px and the voltage pair
+     `text-lg font-normal`, both vertically centred against the kebab. The
+     build had px-4 py-3, `rounded`, `text-lg font-medium` and a top-aligned
+     row, which read a size out from live at every zoom. */
+  function dtCard(n, selected) {
+    var volts = (n.incoming_voltage ? kv(n.incoming_voltage).replace(' ', '') : '') +
+      (n.outgoing_voltage ? '/' + n.outgoing_voltage + 'V' : '');
+    var was = movedFrom(n.id);
+    var edge = selected ? '#6172F3' : was ? CHANGE_INK.moved : '#98A2B3';
+    var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
+    return '<div class="p-4 w-full h-full cursor-pointer">' +
+      '<div data-id="' + n.id + '" class="w-full h-full bg-white border-2 rounded px-3 py-2 ' +
+      'flex gap-2 justify-between items-center cursor-pointer ' +
+      'shadow-[0_0_12px_4px_rgba(112,121,143,0.2)]' + (selected ? ' ring-2 ring-indigo-200' : '') +
+      '" style="border-color:' + edge + '">' +
+      '<div class="flex flex-col gap-2 flex-grow text-black min-w-0">' +
+      '<div class="text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[143px]" title="' +
+      esc(n.name) + '">' + esc(n.name) + '</div>' +
+      '<div class="text-lg font-normal">' + esc(volts || 'NA') + '</div>' +
+      (was ? '<div class="text-md font-semibold" style="color:' + CHANGE_INK.moved +
+        '">moved from ' + esc(was.name) + '</div>' : '') +
+      '</div>' +
+      /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
+         the DT cards." A full-size badge inside the card, heat-coloured. */
+      (run
+        ? '<span class="shrink-0 px-2.5 py-1 rounded text-md font-bold tabular-nums" style="background:' +
+          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + run.vr.toFixed(2) + '%</span>'
+        : '<div class="text-gray-900 shrink-0">' + glyph('dots') + '</div>') +
+      '</div></div>';
+  }
+
+
+  function nodePill(n, selected) {
+    var tag = n.type === 'feeder' ? kv(n.voltage)
+      : n.type === 'pole' ? 'Pole'
+      : kv(n.incoming_voltage) + '/' + (Number(n.outgoing_voltage) >= 1000 ? kv(n.outgoing_voltage) : n.outgoing_voltage + 'V');
+    return '<div data-id="' + n.id + '" class="w-full p-1 pl-3 bg-white border-2 ' +
+      (selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-300') +
+      ' inline-flex gap-2 items-center justify-between cursor-pointer rounded-3xl shadow-xs">' +
+      '<div class="text-black text-lg font-medium text-ellipsis overflow-hidden whitespace-nowrap" title="' +
+      esc(n.name + (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
+        ? ' \u2014 on ' + NODES[feederOf(n)].name : '')) + '">' + esc(n.name) + '</div>' +
+      (LAYERS.badge ? '<div class="px-2 py-0.5 border border-gray-300 rounded-3xl text-black text-sm font-semibold flex items-center whitespace-nowrap shrink-0">' +
+      tag + '</div>' : '') + '</div>';
+  }
+
+  function toggleBtn(nid) {
+    return '<button type="button" data-toggle="' + nid + '" class="border-2 border-gray-400 rounded p-1 w-8 h-8 flex justify-center items-center bg-white">' +
+      (isShown(nid) ? glyph('minus') : glyph('plus')) + '</button>';
+  }
+
+  function glyph(name) {
+    var s = 'stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+    var m = {
+      layers: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>',
+      share: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M8.59 13.51L15.42 17.49M15.41 6.51L8.59 10.49M21 5C21 6.65685 19.6569 8 18 8C16.3431 8 15 6.65685 15 5C15 3.34315 16.3431 2 18 2C19.6569 2 21 3.34315 21 5ZM9 12C9 13.6569 7.65685 15 6 15C4.34315 15 3 13.6569 3 12C3 10.3431 4.34315 9 6 9C7.65685 9 9 10.3431 9 12ZM21 19C21 20.6569 19.6569 22 18 22C16.3431 22 15 20.6569 15 19C15 17.3431 16.3431 16 18 16C19.6569 16 21 17.3431 21 19Z"/></svg>',
+      dataflow: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M4 18V17.8C4 16.1198 4 15.2798 4.32698 14.638C4.6146 14.0735 5.07354 13.6146 5.63803 13.327C6.27976 13 7.11984 13 8.8 13H15.2C16.8802 13 17.7202 13 18.362 13.327C18.9265 13.6146 19.3854 14.0735 19.673 14.638C20 15.2798 20 16.1198 20 17.8V18M4 18C2.89543 18 2 18.8954 2 20C2 21.1046 2.89543 22 4 22C5.10457 22 6 21.1046 6 20C6 18.8954 5.10457 18 4 18ZM20 18C18.8954 18 18 18.8954 18 20C18 21.1046 18.8954 22 20 22C21.1046 22 22 21.1046 22 20C22 18.8954 21.1046 18 20 18ZM12 18C10.8954 18 10 18.8954 10 20C10 21.1046 10.8954 22 12 22C13.1046 22 14 21.1046 14 20C14 18.8954 13.1046 18 12 18ZM12 18V8M6 8H18C18.9319 8 19.3978 8 19.7654 7.84776C20.2554 7.64477 20.6448 7.25542 20.8478 6.76537C21 6.39782 21 5.93188 21 5C21 4.06812 21 3.60218 20.8478 3.23463C20.6448 2.74458 20.2554 2.35523 19.7654 2.15224C19.3978 2 18.9319 2 18 2H6C5.06812 2 4.60218 2 4.23463 2.15224C3.74458 2.35523 3.35523 2.74458 3.15224 3.23463C3 3.60218 3 4.06812 3 5C3 5.93188 3 6.39782 3.15224 6.76537C3.35523 7.25542 3.74458 7.64477 4.23463 7.84776C4.60218 8 5.06812 8 6 8Z"/></svg>',
+      bezier: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M10 7L3 7M21 7L14 7M14 7.25195C17.4505 8.14004 20 11.2722 20 14.9999M4 14.9999C4 11.2722 6.54955 8.14004 10 7.25195M3.6 19H4.4C4.96005 19 5.24008 19 5.45399 18.891C5.64215 18.7951 5.79513 18.6422 5.89101 18.454C6 18.2401 6 17.9601 6 17.4V16.6C6 16.0399 6 15.7599 5.89101 15.546C5.79513 15.3578 5.64215 15.2049 5.45399 15.109C5.24008 15 4.96005 15 4.4 15H3.6C3.03995 15 2.75992 15 2.54601 15.109C2.35785 15.2049 2.20487 15.3578 2.10899 15.546C2 15.7599 2 16.0399 2 16.6V17.4C2 17.9601 2 18.2401 2.10899 18.454C2.20487 18.6422 2.35785 18.7951 2.54601 18.891C2.75992 19 3.03995 19 3.6 19ZM11.6 9H12.4C12.9601 9 13.2401 9 13.454 8.89101C13.6422 8.79513 13.7951 8.64215 13.891 8.45399C14 8.24008 14 7.96005 14 7.4V6.6C14 6.03995 14 5.75992 13.891 5.54601C13.7951 5.35785 13.6422 5.20487 13.454 5.10899C13.2401 5 12.9601 5 12.4 5H11.6C11.0399 5 10.7599 5 10.546 5.10899C10.3578 5.20487 10.2049 5.35785 10.109 5.54601C10 5.75992 10 6.03995 10 6.6V7.4C10 7.96005 10 8.24008 10.109 8.45399C10.2049 8.64215 10.3578 8.79513 10.546 8.89101C10.7599 9 11.0399 9 11.6 9ZM19.6 19H20.4C20.9601 19 21.2401 19 21.454 18.891C21.6422 18.7951 21.7951 18.6422 21.891 18.454C22 18.2401 22 17.9601 22 17.4V16.6C22 16.0399 22 15.7599 21.891 15.546C21.7951 15.3578 21.6422 15.2049 21.454 15.109C21.2401 15 20.9601 15 20.4 15H19.6C19.0399 15 18.7599 15 18.546 15.109C18.3578 15.2049 18.2049 15.3578 18.109 15.546C18 15.7599 18 16.0399 18 16.6V17.4C18 17.9601 18 18.2401 18.109 18.454C18.2049 18.6422 18.3578 18.7951 18.546 18.891C18.7599 19 19.0399 19 19.6 19ZM22 7C22 7.55228 21.5523 8 21 8C20.4477 8 20 7.55228 20 7C20 6.44772 20.4477 6 21 6C21.5523 6 22 6.44772 22 7ZM4 7C4 7.55228 3.55228 8 3 8C2.44772 8 2 7.55228 2 7C2 6.44772 2.44772 6 3 6C3.55228 6 4 6.44772 4 7Z"/></svg>',
+      indent: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M21 9.25H12M21 4H3M21 14.75H12M21 20H3M4.28 8.56L8.14667 11.46C8.43616 11.6771 8.5809 11.7857 8.63266 11.9188C8.678 12.0353 8.678 12.1647 8.63266 12.2812C8.5809 12.4143 8.43616 12.5229 8.14667 12.74L4.28 15.64C3.86802 15.949 3.66203 16.1035 3.48961 16.0999C3.33956 16.0968 3.19885 16.0264 3.10632 15.9082C3 15.7725 3 15.515 3 15V9.2C3 8.68503 3 8.42754 3.10632 8.29175C3.19885 8.17358 3.33956 8.10323 3.48961 8.10011C3.66203 8.09652 3.86802 8.25102 4.28 8.56Z"/></svg>',
+      secGeneral: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M8 10.6667V8M8 5.33333H8.00667M5.2 14H10.8C11.9201 14 12.4802 14 12.908 13.782C13.2843 13.5903 13.5903 13.2843 13.782 12.908C14 12.4802 14 11.9201 14 10.8V5.2C14 4.0799 14 3.51984 13.782 3.09202C13.5903 2.71569 13.2843 2.40973 12.908 2.21799C12.4802 2 11.9201 2 10.8 2H5.2C4.0799 2 3.51984 2 3.09202 2.21799C2.71569 2.40973 2.40973 2.71569 2.21799 3.09202C2 3.51984 2 4.0799 2 5.2V10.8C2 11.9201 2 12.4802 2.21799 12.908C2.40973 13.2843 2.71569 13.5903 3.09202 13.782C3.51984 14 4.0799 14 5.2 14Z"/></svg>',
+      secTech: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M6.00065 1.33337V3.33337M10.0007 1.33337V3.33337M6.00065 12.6667V14.6667M10.0007 12.6667V14.6667M12.6673 6.00004H14.6673M12.6673 9.33337H14.6673M1.33398 6.00004H3.33398M1.33398 9.33337H3.33398M6.53398 12.6667H9.46732C10.5874 12.6667 11.1475 12.6667 11.5753 12.4487C11.9516 12.257 12.2576 11.951 12.4493 11.5747C12.6673 11.1469 12.6673 10.5868 12.6673 9.46671V6.53337C12.6673 5.41327 12.6673 4.85322 12.4493 4.42539C12.2576 4.04907 11.9516 3.74311 11.5753 3.55136C11.1475 3.33337 10.5874 3.33337 9.46732 3.33337H6.53398C5.41388 3.33337 4.85383 3.33337 4.426 3.55136C4.04968 3.74311 3.74372 4.04907 3.55197 4.42539C3.33398 4.85322 3.33398 5.41327 3.33398 6.53337V9.46671C3.33398 10.5868 3.33398 11.1469 3.55197 11.5747C3.74372 11.951 4.04968 12.257 4.426 12.4487C4.85383 12.6667 5.41388 12.6667 6.53398 12.6667Z"/></svg>',
+      secConn: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M5.00065 4.66667H4.66732C2.82637 4.66667 1.33398 6.15906 1.33398 8.00001C1.33398 9.84095 2.82637 11.3333 4.66732 11.3333H6.00065C7.8416 11.3333 9.33398 9.84095 9.33398 8.00001M11.0007 11.3333H11.334C13.1749 11.3333 14.6673 9.84096 14.6673 8.00001C14.6673 6.15906 13.1749 4.66667 11.334 4.66667H10.0007C8.1597 4.66667 6.66732 6.15906 6.66732 8.00001"/></svg>',
+      chevR: '<svg viewBox="0 0 16 16" class="size-5" ' + s + '><path d="m6 12 4-4-4-4"/></svg>',
+      /* Atmos's layers panel sizes its glyphs itself: 14px head, 12px rows */
+      layers14: '<svg viewBox="0 0 24 24" class="w-full h-full" ' + s + '><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></svg>',
+      check12: '<svg viewBox="0 0 24 24" class="w-full h-full" ' + s + '><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+      search12: '<svg viewBox="0 0 24 24" class="w-full h-full" ' + s + '><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+      /* Atmos's camera bar glyphs, lucide at 18px
+         (src/app/components/pages/MapViewPage.tsx) */
+      cbLeft:  '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m15 18-6-6 6-6"/></svg>',
+      cbRight: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m9 18 6-6-6-6"/></svg>',
+      cbUp:    '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m18 15-6-6-6 6"/></svg>',
+      cbDown:  '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m6 9 6 6 6-6"/></svg>',
+      cbIn:    '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></svg>',
+      cbOut:   '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>',
+      cbReset: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg>',
+      /* live closes the panel with lucide-x at size-4, not a text glyph */
+      close: '<svg viewBox="0 0 24 24" class="size-4" ' + s + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
+      search: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+      'dots-grid': '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="5" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="19" cy="5" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></svg>',
+      /* live's share menu does NOT reuse the bar's share-07 glyph: it uses
+         hero-share and hero-printer, at stroke 1.5 */
+      shareArrow: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>',
+      printer: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>',
+      crosshair: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><path d="M12 5v14M5 12h14"/></svg>',
+      minus: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><path d="M5 12h14"/></svg>',
+      dots: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+      /* live's own git-commit.svg: a HORIZONTAL run through the circle, on a
+         27 x 12 viewBox -- the build had drawn it vertical */
+      'git-commit': '<svg viewBox="0 0 27 12" class="w-6 h-6" ' + s + '><path d="M18.4998 6C18.4998 8.76142 16.2612 11 13.4998 11C10.7383 11 8.49976 8.76142 8.49976 6M18.4998 6C18.4998 3.23858 16.2612 1 13.4998 1C10.7383 1 8.49976 3.23858 8.49976 6M18.4998 6H25.9998M8.49976 6H1"/></svg>',
+      /* Live's own marks, pulled from /images/icons on 1 Dec 2026. They are
+         FILLED icons, so they take fill=currentColor and none of the shared
+         stroke attributes the other glyphs use. */
+      substation: '<svg viewBox="0 0 23 23" class="w-6 h-6" fill="currentColor"><path d="M11.25 7.5C9.17893 7.5 7.5 9.17893 7.5 11.25C7.5 13.3211 9.17893 15 11.25 15C13.3211 15 15 13.3211 15 11.25C15 9.17893 13.3211 7.5 11.25 7.5Z"/><path d="M18.75 0L3.75 0C1.67893 0 0 1.67893 0 3.75L0 18.75C0 20.8211 1.67893 22.5 3.75 22.5L18.75 22.5C20.8211 22.5 22.5 20.8211 22.5 18.75L22.5 3.75C22.5 1.67893 20.8211 0 18.75 0ZM5 11.25C5 7.79822 7.79822 5 11.25 5C14.7018 5 17.5 7.79822 17.5 11.25C17.5 14.7018 14.7018 17.5 11.25 17.5C7.79822 17.5 5 14.7018 5 11.25ZM18.125 5.625C18.8154 5.625 19.375 5.06536 19.375 4.375C19.375 3.68464 18.8154 3.125 18.125 3.125C17.4346 3.125 16.875 3.68464 16.875 4.375C16.875 5.06536 17.4346 5.625 18.125 5.625ZM18.125 19.375C18.8154 19.375 19.375 18.8154 19.375 18.125C19.375 17.4346 18.8154 16.875 18.125 16.875C17.4346 16.875 16.875 17.4346 16.875 18.125C16.875 18.8154 17.4346 19.375 18.125 19.375ZM5.625 18.125C5.625 18.8154 5.06536 19.375 4.375 19.375C3.68464 19.375 3.125 18.8154 3.125 18.125C3.125 17.4346 3.68464 16.875 4.375 16.875C5.06536 16.875 5.625 17.4346 5.625 18.125ZM4.375 5.625C5.06536 5.625 5.625 5.06536 5.625 4.375C5.625 3.68464 5.06536 3.125 4.375 3.125C3.68464 3.125 3.125 3.68464 3.125 4.375C3.125 5.06536 3.68464 5.625 4.375 5.625Z" fill-rule="evenodd" clip-rule="evenodd"/></svg>',
+      pills: '<svg viewBox="0 0 20 25" class="w-6 h-6" fill="currentColor"><path d="M3.75 0L16.25 0C18.3211 0 20 1.67893 20 3.75L20 21.25C20 23.3211 18.3211 25 16.25 25L3.75 25C1.67893 25 0 23.3211 0 21.25L0 3.75C0 1.67893 1.67893 0 3.75 0ZM6.25 3.75C4.86929 3.75 3.75 4.86929 3.75 6.25C3.75 7.63071 4.86929 8.75 6.25 8.75C7.63071 8.75 8.75 7.63071 8.75 6.25C8.75 4.86929 7.63071 3.75 6.25 3.75ZM13.75 3.75C12.3693 3.75 11.25 4.86929 11.25 6.25C11.25 7.63071 12.3693 8.75 13.75 8.75C15.1307 8.75 16.25 7.63071 16.25 6.25C16.25 4.86929 15.1307 3.75 13.75 3.75ZM6.25 10C4.86929 10 3.75 11.1193 3.75 12.5C3.75 13.8807 4.86929 15 6.25 15C7.63071 15 8.75 13.8807 8.75 12.5C8.75 11.1193 7.63071 10 6.25 10ZM13.75 10C12.3693 10 11.25 11.1193 11.25 12.5C11.25 13.8807 12.3693 15 13.75 15C15.1307 15 16.25 13.8807 16.25 12.5C16.25 11.1193 15.1307 10 13.75 10ZM6.25 16.25C4.86929 16.25 3.75 17.3693 3.75 18.75C3.75 20.1307 4.86929 21.25 6.25 21.25C7.63071 21.25 8.75 20.1307 8.75 18.75C8.75 17.3693 7.63071 16.25 6.25 16.25ZM13.75 16.25C12.3693 16.25 11.25 17.3693 11.25 18.75C11.25 20.1307 12.3693 21.25 13.75 21.25C15.1307 21.25 16.25 20.1307 16.25 18.75C16.25 17.3693 15.1307 16.25 13.75 16.25Z" fill-rule="evenodd" clip-rule="evenodd"/></svg>',
+      'welcome-sign-01': '<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor"><path d="M5.75 5C5.88807 5 6.00321 4.88633 5.96914 4.75253C5.85901 4.31994 5.46687 4 5 4C4.53313 4 4.14099 4.31994 4.03086 4.75253C3.99679 4.88633 4.11193 5 4.25 5L5.75 5Z"/><path d="M19.75 5C19.8881 5 20.0032 4.88633 19.9691 4.75253C19.859 4.31994 19.4669 4 19 4C18.5331 4 18.141 4.31994 18.0309 4.75253C17.9968 4.88633 18.1119 5 18.25 5H19.75Z"/><path d="M6 19V16.5C6 16.2239 5.77614 16 5.5 16H4.5C4.22386 16 4 16.2239 4 16.5L4 19C4 19.5523 4.44772 20 5 20C5.55228 20 6 19.5523 6 19Z"/><path d="M18.5 16C18.2239 16 18 16.2239 18 16.5V19C18 19.5523 18.4477 20 19 20C19.5523 20 20 19.5523 20 19V16.5C20 16.2239 19.7761 16 19.5 16L18.5 16Z"/><path d="M4 14C2.89543 14 2 13.1046 2 12L2 9C2 7.89543 2.89543 7 4 7L20 7C21.1046 7 22 7.89543 22 9V12C22 13.1046 21.1046 14 20 14L4 14Z"/></svg>',
+      edit: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+      configure: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg>',
+      add: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M12 5v14M5 12h14"/></svg>',
+      detach: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M9 17H7A5 5 0 017 7h2M15 7h2a5 5 0 010 10h-2M8 12h8"/></svg>',
+      network: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4M12 11l-6 6M12 11l6 6"/></svg>',
+      menu: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+      pin: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z"/><circle cx="12" cy="11" r="2"/></svg>',
+      navigate: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M3.4115 10.7445C2.81615 10.513 2.51848 10.3972 2.43158 10.2304C2.35624 10.0858 2.35614 9.91354 2.4313 9.76886C2.51801 9.60195 2.81555 9.48584 3.41062 9.25361L20.2984 2.66327C20.8356 2.45364 21.1041 2.34883 21.2758 2.40616C21.4248 2.45596 21.5418 2.57292 21.5916 2.72197C21.6489 2.8936 21.5441 3.16219 21.3345 3.69937L14.7441 20.5871C14.5119 21.1822 14.3958 21.4797 14.2289 21.5664C14.0842 21.6416 13.9119 21.6415 13.7673 21.5662C13.6005 21.4793 13.4848 21.1816 13.2533 20.5862L10.6251 13.8282C10.5782 13.7074 10.5547 13.647 10.5184 13.5961C10.4862 13.551 10.4468 13.5115 10.4017 13.4794C10.3508 13.4431 10.2904 13.4196 10.1695 13.3726L3.4115 10.7445Z"/></svg>',
+      hierarchy: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v3M5 16v-2h14v2"/></svg>',
+      compare: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="9" cy="9" r="4"/><circle cx="15" cy="15" r="4"/></svg>',
+      zin: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>',
+      zout: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>',
+      panel: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M17 9h1M17 13h1"/></svg>',
+      /* the rail, read off the live canvas */
+      sparkles: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M11 3l1.5 4.1L16.6 8.6 12.5 10 11 14.1 9.5 10 5.4 8.6 9.5 7.1z"/><path d="M18 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
+      'map-pin': '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
+      sliders: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg>',
+      clipboard: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M9 4H7a2 2 0 00-2 2v13a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2h-2"/><rect x="9" y="2" width="6" height="4" rx="1"/></svg>',
+      board: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M8 15l3.5-4 2.5 2.6L17 9"/></svg>',
+      book: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>',
+      archive: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><rect x="3" y="3.5" width="18" height="4.5" rx="1"/><path d="M5 8v11a1 1 0 001 1h12a1 1 0 001-1V8M10 12h4"/></svg>',
+      users: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.2 6-5.2s6 1.9 6 5.2"/><path d="M16.5 5.3a3.2 3.2 0 010 5.6M18 14.8c1.9.6 3 2.1 3 4.2"/></svg>',
+      bolt: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+      /* live's analytic menu uses hero-bolt at size-4 everywhere */
+      bolt4: '<svg viewBox="0 0 24 24" class="size-4" ' + s + '><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>'
+    };
+    return m[name] || '';
+  }
+
+  /* ===================================================================
+     4. THE CANVAS — one SVG, nodes in foreignObject, orthogonal paths.
+     The conductor is the Figma's Indigo/500; what ships today is grey.
+     That one value is the lever: --sld-conductor in the stylesheet.
+     =================================================================== */
+  var cam = { x: 0, y: 0, k: 1 };
+  var selected = null;
+  var view = 'network';   // network | sld
+
+  function edgePath(e) {
+    var px = e.from.cx, py = e.from.y + e.from.h - 19;
+    var cx = e.to.cx, cy = e.to.node.type === 'substation' ? e.to.y + 32 : e.to.y + e.to.h / 2;
+    return 'M' + px + ',' + py + ' L' + px + ',' + e.busY + ' L' + cx + ',' + e.busY + ' L' + cx + ',' + cy;
+  }
+
+  function renderCanvas() {
+    layout();
+    var pad = 100;
+    var vb = [BOUNDS.x0 - pad, BOUNDS.y0 - 50, (BOUNDS.x1 - BOUNDS.x0) + pad * 2, (BOUNDS.y1 - BOUNDS.y0) + 120];
+    var paths = EDGES.map(function (e) {
+      var fid = feederOf(e.to.node);
+      var ink = feederInk(fid);
+      var p = '<path d="' + edgePath(e) + '" class="sld-edge" style="stroke:' + ink + '"></path>';
+      if (LAYERS.fnames && fid && NODES[fid]) {
+        // the name sits on the drop into the asset, clear of the bus
+        p += '<text x="' + (e.to.cx + 8) + '" y="' + (e.busY + 22) + '" fill="' + ink +
+          '" font-size="16" font-weight="600">' + esc(NODES[fid].name) + '</text>';
+      }
+      return p;
+    }).join('');
+    // the chain's own wiring and its joints
+    var wires = WIRES.map(function (d) {
+      return '<path d="' + d + '" class="sld-edge"></path>';
+    }).join('');
+    var joints = JOINTS.map(function (j) {
+      return '<circle cx="' + j.x + '" cy="' + j.y + '" r="10" fill="var(--sld-conductor)"></circle>' +
+        '<circle cx="' + j.x + '" cy="' + j.y + '" r="6" fill="#fff"></circle>';
+    }).join('');
+    paths += wires;
+
+    /* the change layer: one style per kind, which is the review's first
+       High finding, and the legend for it is in Layers > Changes */
+    var ghosts = GHOSTS.map(function (g) {
+      var p = null;
+      LAID.forEach(function (it) { if (it.node.id === g.from) p = it; });
+      if (!p) return '';
+      var x1 = p.cx, y1 = p.y + p.h / 2, c = g.change || {};
+      /* review, High: the new span's length is shown on the drawing, and the
+         move is labelled with both feeders when it crosses between them.
+         review, High: a crossing is called out where the line is drawn. */
+      var a = (NODES[c.fromFeeder] || {}).name, b = (NODES[c.toFeeder] || {}).name;
+      var bits = [];
+      if (c.m != null) bits.push(metres(c.m));
+      if (a && b && c.fromFeeder !== c.toFeeder) bits.push('Moved: ' + a + ' \u2192 ' + b);
+      var lbl = bits.length
+        ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 - 10) + '" text-anchor="middle" ' +
+          'font-size="17" font-weight="600" fill="#667085">' + esc(bits.join(' \u00b7 ')) + '</text>'
+        : '';
+      var warn = [];
+      if (c.m != null && c.m > LONG_SPAN) warn.push('Span over ' + LONG_SPAN + ' m');
+      if (c.crossing) warn.push('Crosses ' + c.crossing);
+      var wl = warn.length
+        ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 + 14) + '" text-anchor="middle" ' +
+          'font-size="16" font-weight="600" fill="#B54708">' + esc(warn.join(' \u00b7 ')) + '</text>'
+        : '';
+      return '<path d="M' + x1 + ',' + y1 + ' L' + g.x + ',' + g.y + '" fill="none" stroke="' +
+        CHANGE_INK.ghost + '" stroke-width="4" stroke-dasharray="10 8"></path>' + lbl + wl;
+    }).join('');
+    var fresh = NEWLINK.map(function (d) {
+      return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.relink +
+        '" stroke-width="6" stroke-dasharray="12 8"></path>';
+    }).join('');
+    /* The label used to be bare text beside the marker, so it ran across
+       whatever card happened to sit to its right. It is now a chip -- white,
+       4px, a 1px edge in the cut colour -- sized to its own text and hung
+       BELOW the marker, where the drawing has air. */
+    function cutChip(c) {
+      var t = 'Cut: ' + c.from + ' \u2192 ' + c.to + ' \u00b7 ' + num(c.lost) + ' DTs off supply';
+      /* Cards always hang to the RIGHT of a column, and they paint after the
+         conductors, so a chip centred on the marker ends up underneath one.
+         It is anchored to the LEFT of the marker instead, where the drawing
+         is empty, and vertically centred on it. */
+      var w = 34 + t.length * 8.6, x = c.x - w - 14, y = c.y - 17;
+      /* a pill, not loose text: tinted fill, a 1.5px edge in the cut colour,
+         fully rounded, with a dot leading the label */
+      return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="34" rx="17" ' +
+        'fill="#FEF3F2" stroke="' + CHANGE_INK.cut + '" stroke-width="1.5"/>' +
+        '<circle cx="' + (x + 17) + '" cy="' + (y + 17) + '" r="4" fill="' + CHANGE_INK.cut + '"/>' +
+        '<text x="' + (x + 28) + '" y="' + (y + 23) + '" font-size="16" font-weight="600" fill="' +
+        CHANGE_INK.cut + '">' + esc(t) + '</text></g>';
+    }
+
+    var cuts = CUTMARK.map(function (c) {
+      return '<g><path d="M' + c.x + ',' + (c.y - 28) + ' L' + c.x + ',' + (c.y + 36) +
+        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="6" stroke-dasharray="12 8"></path>' +
+        '<g transform="translate(' + c.x + ',' + c.y + ')">' +
+        '<circle r="16" fill="#fff" stroke="' + CHANGE_INK.cut + '" stroke-width="3"/>' +
+        '<path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="' + CHANGE_INK.cut + '" stroke-width="3" stroke-linecap="round"/></g>' +
+        cutChip(c) + '</g>';
+    }).join('');
+    var spans = SPANLBL.map(function (l) {
+      return '<text x="' + l.x + '" y="' + l.y + '" font-size="15" font-weight="500" fill="#667085">' + esc(l.t) + '</text>';
+    }).join('');
+    paths += ghosts + fresh + cuts + spans;
+
+    var fos = LAID.map(function (it) {
+      var n = it.node;
+      // a pole is a capsule drawn in the svg, with its name beside it
+      if (it.shape === 'pole') {
+        /* live puts the name to the RIGHT of the capsule, its baseline on the
+           capsule's top edge (x = rect.x + 24, y = rect.y), not above-left */
+        return '<g><text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" fill="#000">' +
+          esc(n.name) + '</text>' +
+          '<rect data-id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h +
+          '" rx="' + POLE.rx + '" fill="#fff" stroke="' + (selected === n.id ? '#6172F3' : POLE.stroke) +
+          '" stroke-width="4" class="cursor-pointer"></rect></g>';
+      }
+      var inner = n.type === 'substation' ? substationCard(n, selected === n.id)
+        : n.type === 'dist_substation' ? dtCard(n, selected === n.id)
+        : nodePill(n, selected === n.id);
+      var out = '<g><foreignObject id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '">' + inner + '</foreignObject>';
+      if (it.toggle && n.type !== 'substation' && n.type !== 'pole' && LAYERS.expand) {
+        out += '<path d="M' + it.cx + ',' + (it.y + it.h) + ' L' + it.cx + ',' + it.toggle.y +
+          '" class="sld-edge" style="stroke:' + feederInk(feederOf(n)) + '"></path>' +
+          '<foreignObject x="' + it.toggle.x + '" y="' + it.toggle.y + '" width="' + G.toggle + '" height="' + G.toggle + '">' + toggleBtn(n.id) + '</foreignObject>';
+      }
+      return out + '</g>';
+    }).join('');
+    return '<svg viewBox="' + vb.join(',') + '" width="' + vb[2] + '" height="' + vb[3] + '">' +
+      paths + joints + fos + '</svg>';
+  }
+
+  /* ===================================================================
+     4c. SUBSTATION SLD (L2) — live's `/app/analytics/line/l2/<id>`, reached
+     from "View in SLD" on a substation's panel. A true schematic, not the
+     tree: incoming line, HV busbar, the bays, the transformer, the LV busbar
+     and a card per outgoing feeder.
+     Measured off live (BABARIA): feeder card 120 x 70 pitched 192, HV bus at
+     y 240 and LV at y 528, incoming at y -46, HV feeders at 360, LV at 648,
+     ink #1B1E25 at 2px, busbar label a 32-tall white chip with a 1px #EAECF0
+     edge and 12px text.
+     =================================================================== */
+  /* Everything below is measured off live's L2 (BABARIA), from the rendered
+     SVG rather than a screenshot. The drawing is on a 48px cell grid:
+       cell        48; a symbol is a 36-unit glyph placed
+                   translate(-24,-24) scale(4/3), so it centres on its cell
+       columns     card centres at 312 + n * 192
+       card        120 x 70, 1px #F2F4F7, radius 4, shadow 0 2px 4px
+                   rgba(31,41,55,.36), Figtree 12/18 500, text pinned bottom
+       HV busbar   y 240, x 288 -> 720 ; LV busbar y 528, x 672 -> 1488
+       stubs       every 48 along each busbar, above and below
+       ink         #1B1E25
+     The four glyphs are live's own path data. */
+  var L2 = {
+    cell: 48, col0: 312, pitch: 192, cardW: 120, cardH: 70,
+    ink: '#1B1E25', busHV: 240, busLV: 528,
+    rowIn: -46, rowHV: 360, rowLV: 648
+  };
+  var l2Id = null;
+
+  var L2_SYM = {
+    isolator: '<path d="M18 0.75L18 14"/><path d="M18 22V35.25"/><path d="M22 14L14 14L14 22H22V14Z"/>',
+    breaker: '<path d="M18 0.75V13.5"/><path d="M18 22.5V35.25"/>' +
+             '<rect x="13.5" y="13.5" width="9" height="9" fill="#F97066"/>',
+    arrester: '<path d="M18 0.75L18 16"/><path d="M18 19V35.25"/><path d="M12 16H24"/>' +
+              '<path d="M12 22C12 22 14.25 19 18 19C21.75 19 24 22 24 22"/>',
+    earth: '<path d="M18 0.75L18 30"/><path d="M24 30.5L12 30.5" stroke-width="0.75"/>' +
+           '<path d="M22 32.5L14 32.5" stroke-width="0.75"/><path d="M20 34.5L16 34.5" stroke-width="0.75"/>'
+  };
+
+  function l2Sym(kind, x, y) {
+    return '<g transform="translate(' + x + ',' + y + ')">' +
+      '<g transform="translate(-24,-24) scale(1.3333333)" stroke="' + L2.ink +
+      '" stroke-width="1.5" fill="none" stroke-linecap="butt">' + (L2_SYM[kind] || '') + '</g></g>';
+  }
+
+  // the little cap live repeats along a busbar, above and below it
+  function l2Stub(x, y, flip) {
+    return '<g transform="translate(' + x + ',' + y + ')' + (flip ? ' rotate(180)' : '') + '">' +
+      '<path d="M-4 -1C-4 -1.552285 -3.552285 -2 -3 -2H3C3.55228 -2 4 -1.552285 4 -1V0" ' +
+      'stroke="' + L2.ink + '" stroke-width="2" fill="none"/></g>';
+  }
+
+  function l2Bus(y, x0, x1, cols) {
+    var out = '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y +
+      '" stroke="' + L2.ink + '" stroke-width="4" stroke-linecap="round"/>' +
+      l2Stub(x0, y, false) + l2Stub(x1, y, true);
+    for (var x = x0 + 24; x <= x1 - 24; x += L2.cell) {
+      out += l2Stub(x, y - 24, true) + l2Stub(x, y + 24, false);
+    }
+    if (cols) cols.forEach(function (cx) { out += l2Stub(cx, y - 24, true) + l2Stub(cx, y + 24, false); });
+    return out;
+  }
+
+  function l2Code(seed) {
+    var out = '', abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    for (var i = 0; i < 7; i++) out += abc[(seed * (i + 7) * 31 + i * 17) % abc.length];
+    return out;
+  }
+
+  /* live's card is an inline-styled div in a foreignObject, with the label
+     pinned to the bottom and ellipsised */
+  function l2Card(n, cx, y, sub) {
+    return '<foreignObject x="' + (cx - L2.cardW / 2) + '" y="' + y + '" width="' + L2.cardW + '" height="' + L2.cardH + '">' +
+      '<div data-id="' + n.id + '" style="position:relative;width:120px;height:70px;box-sizing:border-box;' +
+      'background:#FFFFFF;border:1px solid ' + (selected === n.id ? '#6172F3' : '#F2F4F7') + ';border-radius:4px;' +
+      'box-shadow:0 2px 4px rgba(31,41,55,0.36);padding:8px 12px;color:#101828;' +
+      'font-family:Figtree,sans-serif;font-size:12px;font-weight:500;line-height:18px;white-space:nowrap;cursor:pointer">' +
+      '<span style="position:absolute;right:12px;bottom:8px;left:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none">' +
+      esc(n.name) + ' ' + esc(sub) + '</span></div></foreignObject>';
+  }
+
+  function l2BusLabel(x, y, text) {
+    var w = 14 + text.length * 6.6;
+    return '<rect x="' + x + '" y="' + (y - 16) + '" width="' + w + '" height="32" rx="4" fill="#fff" stroke="#EAECF0"/>' +
+      '<text x="' + (x + 8) + '" y="' + (y + 4) + '" font-size="12" fill="' + L2.ink + '">' + esc(text) + '</text>';
+  }
+
+  /* Live always heads the canvas with a card top-left, read off the running
+     app 1 Dec 2026: w-96, p-4, rounded, shadow 0 12px 28px rgba(108,116,137,.12),
+     the name at text-xl/leading-8 line-clamp-1 over a gray-400 text-base
+     font-medium line. On the line view it reads the substation over
+     "Network SLD"; in a simulation it reads the scenario's name over
+     "Simulation Mode". The build had no such card at all. */
+  var TITLE_CARD = 'w-96 p-4 bg-white rounded ' +
+    'shadow-[0px_12px_28px_0px_rgba(108,116,137,0.12)] ' +
+    'inline-flex justify-between items-start overflow-hidden absolute left-4 z-20';
+
+  /* This build floats Muktai's jurisdiction + search header over the canvas at
+     z-40, 65px tall, which live does not have. So the card drops below it
+     rather than sitting at live's top-4; everything else is live's. */
+  function titleCardHTML(name, sub, extra, top) {
+    return '<div class="' + TITLE_CARD + ' ' + (top || 'top-4') + '">' +
+      '<div class="flex-1 inline-flex flex-col justify-start items-start overflow-hidden">' +
+      '<div class="self-stretch h-7 inline-flex justify-start items-center gap-2">' +
+      '<div class="justify-center text-xl font-semibold leading-8 line-clamp-1" title="' +
+      esc(name) + '">' + esc(name) + '</div></div>' +
+      '<div class="justify-center text-gray-400 text-base font-medium leading-6">' +
+      esc(sub) + '</div></div>' + (extra || '') + '</div>';
+  }
+
+  /* Live's Edit Mode does not edit in place: it creates a simulation and opens
+     it. The simulation reads "<scenario> / Simulation Mode" here. */
+  function sldTitleCard() {
+    var n = NODES[PROPS.substation_id];
+    if (!n) return '';
+    return EDIT ? titleCardHTML(SCENARIO_NAME, 'Simulation Mode', '', 'top-[73px]')
+                : titleCardHTML(n.name, 'Network SLD', '', 'top-[73px]');
+  }
+
+  /* live heads the L2 with the substation's name over "Substation SLD"; the
+     Back button stands in for its open-in-a-new-tab */
+  function l2TitleCard() {
+    var n = NODES[l2Id];
+    if (!n) return '';
+    return titleCardHTML(n.name, 'Substation SLD',
+      '<button type="button" data-act="l2-back" title="Back to the network" ' +
+      'class="shrink-0 ml-3 h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Back</button>');
+  }
+
+  function renderL2() {
+    var n = NODES[l2Id];
+    if (!n) return '';
+    var incoming = n.parent && NODES[n.parent] ? NODES[n.parent] : null;
+    var outs = (n.children || []).map(function (k) { return NODES[k]; }).filter(Boolean);
+    var sibs = incoming ? (incoming.children || []).map(function (k) { return NODES[k]; })
+      .filter(function (k) { return k && k.id !== n.id && k.type !== 'pole'; }) : [];
+
+    var col = function (i) { return L2.col0 + i * L2.pitch; };
+    var hvCols = sibs.map(function (_, i) { return col(i + 1); });
+    var txCol = col(sibs.length + 1);                    // the transformer bay
+    var lvCols = outs.map(function (_, i) { return txCol + i * L2.pitch; });
+
+    var body = '';
+
+    // incoming: card, then isolator / breaker / arrester down to the HV busbar
+    if (incoming) {
+      body += l2Card(incoming, col(0), L2.rowIn, kv(incoming.voltage) + ' Feeder');
+      body += l2Sym('isolator', col(0), 72) + l2Sym('breaker', col(0), 120) + l2Sym('arrester', col(0), 168);
+      body += '<line x1="' + col(0) + '" y1="' + (L2.rowIn + L2.cardH) + '" x2="' + col(0) + '" y2="48" stroke="' + L2.ink + '" stroke-width="2"/>' +
+        '<line x1="' + col(0) + '" y1="192" x2="' + col(0) + '" y2="' + L2.busHV + '" stroke="' + L2.ink + '" stroke-width="2"/>';
+    }
+
+    // HV busbar, spanning a cell beyond the first and last column it serves
+    var hvFrom = col(0) - 24, hvTo = Math.max(txCol, col(0)) + 24;
+    body += l2Bus(L2.busHV, hvFrom, hvTo);
+
+    // a bay per sibling on the HV side
+    sibs.forEach(function (k, i) {
+      var x = hvCols[i];
+      body += '<line x1="' + x + '" y1="' + L2.busHV + '" x2="' + x + '" y2="288" stroke="' + L2.ink + '" stroke-width="2"/>' +
+        l2Sym('isolator', x, 312) + '<line x1="' + x + '" y1="336" x2="' + x + '" y2="' + L2.rowHV + '" stroke="' + L2.ink + '" stroke-width="2"/>';
+      body += l2Card(k, x, L2.rowHV, kv(k.voltage) + ' Feeder');
+    });
+
+    // the transformer between the busbars
+    var ty = 408;
+    body += '<line x1="' + txCol + '" y1="' + L2.busHV + '" x2="' + txCol + '" y2="' + (ty - 46) + '" stroke="' + L2.ink + '" stroke-width="2"/>' +
+      '<circle cx="' + txCol + '" cy="' + (ty - 22) + '" r="24" fill="none" stroke="' + L2.ink + '" stroke-width="2"/>' +
+      '<circle cx="' + txCol + '" cy="' + (ty + 22) + '" r="24" fill="none" stroke="' + L2.ink + '" stroke-width="2"/>' +
+      '<line x1="' + txCol + '" y1="' + (ty + 46) + '" x2="' + txCol + '" y2="' + L2.busLV + '" stroke="' + L2.ink + '" stroke-width="2"/>' +
+      '<text x="' + (txCol + 40) + '" y="' + (ty - 6) + '" font-size="12" fill="' + L2.ink + '">PT/' + l2Code(n.name.length) + '</text>' +
+      '<text x="' + (txCol + 40) + '" y="' + (ty + 14) + '" font-size="11" fill="#667085">' +
+      kv(n.incoming_voltage) + '/' + kv(n.outgoing_voltage) + ' · ' + mva(n.power_rating) + '</text>';
+
+    // LV busbar and a bay per outgoing feeder
+    var lvFrom = txCol - 24, lvTo = (lvCols.length ? lvCols[lvCols.length - 1] : txCol) + 24;
+    body += l2Bus(L2.busLV, lvFrom, lvTo);
+    outs.forEach(function (k, i) {
+      var x = lvCols[i];
+      body += '<line x1="' + x + '" y1="' + L2.busLV + '" x2="' + x + '" y2="576" stroke="' + L2.ink + '" stroke-width="2"/>' +
+        l2Sym('breaker', x, 600) + '<line x1="' + x + '" y1="624" x2="' + x + '" y2="' + L2.rowLV + '" stroke="' + L2.ink + '" stroke-width="2"/>';
+      body += l2Card(k, x, L2.rowLV, kv(k.voltage) + ' Feeder');
+    });
+
+    var labels = l2BusLabel(hvFrom - 10, L2.busHV + 44, kv(n.incoming_voltage) + ' Busbar - ' + l2Code(3)) +
+      l2BusLabel(lvFrom - 10, L2.busLV + 44, kv(n.outgoing_voltage) + ' Busbar - ' + l2Code(5));
+
+    var x0 = Math.min(hvFrom, lvFrom) - 140, x1 = Math.max(hvTo, lvTo, txCol + 220) + 140;
+    var y0 = L2.rowIn - 60, y1 = L2.rowLV + L2.cardH + 80;
+    return '<svg viewBox="' + x0 + ',' + y0 + ',' + (x1 - x0) + ',' + (y1 - y0) + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '">' +
+      body + labels + '</svg>';
+  }
+
+  /* ===================================================================
+     4b. NETWORK VIEW — a card per substation in the chosen scope.
+     Electra nests Zone / Circle / Division / Subdivision as boxes on the
+     artboard; here that selection is Atmos's jurisdiction widget instead
+     (src/app/components/pages/MapViewPage.tsx), so the canvas carries only
+     the cards. This is the one place the base leaves Electra on purpose.
+     =================================================================== */
+  var jsel = { zone: '', circle: '', division: '', subdivision: '' };
+  var jurOpen = false, jsOpen = null, jsQuery = '';
+  var JS_FIELDS = [['zone', 'Zone'], ['circle', 'Circle'], ['division', 'Division'], ['subdivision', 'Subdivision']];
+
+  function zoneNodes() { return JURIS_ROOTS; }
+  function circleNodes() {
+    var z = zoneNodes().filter(function (n) { return !jsel.zone || n.name === jsel.zone; });
+    return z.reduce(function (a, n) { return a.concat(n.children || []); }, []);
+  }
+  function divisionNodes() {
+    return circleNodes().filter(function (n) { return !jsel.circle || n.name === jsel.circle; })
+      .reduce(function (a, n) { return a.concat(n.children || []); }, []);
+  }
+  function subdivisionNodes() {
+    return divisionNodes().filter(function (n) { return !jsel.division || n.name === jsel.division; })
+      .reduce(function (a, n) { return a.concat(n.children || []); }, []);
+  }
+  function optionsFor(key) {
+    var list = key === 'zone' ? zoneNodes() : key === 'circle' ? circleNodes()
+      : key === 'division' ? divisionNodes() : subdivisionNodes();
+    return list.map(function (n) { return n.name; });
+  }
+  // every substation inside the current scope
+  function scopeSubstations() {
+    return subdivisionNodes()
+      .filter(function (n) { return !jsel.subdivision || n.name === jsel.subdivision; })
+      .reduce(function (a, n) { return a.concat(n.items || []); }, []);
+  }
+  function scopeLabel() {
+    return jsel.subdivision || jsel.division || jsel.circle || jsel.zone || 'All jurisdictions';
+  }
+
+  /* --- the widget itself: Atmos's pill, and its attached popover --- */
+  /* The modelled substation's own place in the tree, so the widget opens on a
+     real jurisdiction rather than "All jurisdictions". */
+  function jurisOfLive() {
+    var want = NODES[PROPS.substation_id].name, hit = null;
+    JURIS_ROOTS.forEach(function (z) {
+      (z.children || []).forEach(function (c) {
+        (c.children || []).forEach(function (d) {
+          (d.children || []).forEach(function (sd) {
+            (sd.items || []).forEach(function (it) {
+              if (it.name === want) hit = { zone: z.name, circle: c.name, division: d.name, subdivision: sd.name };
+            });
+          });
+        });
+      });
+    });
+    return hit || { zone: '', circle: '', division: '', subdivision: '' };
+  }
+
+  function jurisPill() {
+    return '<button type="button" data-act="juris" title="Change jurisdiction" ' +
+      'class="h-11 w-[232px] px-3 bg-white rounded border border-gray-300 shadow-xs flex items-center gap-2 text-left">' +
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="shrink-0"><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z" stroke="#667085" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="11" r="2" stroke="#667085" stroke-width="1.6"/></svg>' +
+      '<span class="flex flex-col flex-1 min-w-0 leading-tight">' +
+      '<span class="text-2xs font-semibold text-gray-400 tracking-wide">Jurisdiction</span>' +
+      '<span class="text-sm font-medium text-gray-900 truncate">' + esc(scopeLabel()) + '</span></span>' +
+      '<svg width="11" height="11" viewBox="0 0 12 12" class="shrink-0 ml-0.5' + (jurOpen ? ' rotate-180' : '') + '">' +
+      '<path d="M2 4 L6 8 L10 4" stroke="#98A2B3" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>';
+  }
+
+  // search-first select, as Atmos's SearchSelect behaves
+  function searchSelect(key, label, value) {
+    var opts = optionsFor(key);
+    var open = jsOpen === key;
+    var trigger = '<button type="button" data-js="' + key + '" ' +
+      'class="w-full h-11 px-3 rounded border bg-white flex items-center justify-between gap-2 text-left ' +
+      (open ? 'border-gray-400 shadow-ring-gray' : 'border-gray-300 shadow-xs') + '">' +
+      '<span class="truncate text-md ' + (value ? 'text-gray-900' : 'text-gray-400') + '">' + esc(value || 'Select…') + '</span>' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" class="shrink-0"><circle cx="11" cy="11" r="7" stroke="#667085" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#667085" stroke-width="2" stroke-linecap="round"/></svg>' +
+      '</button>';
+    if (!open) return trigger;
+    return '<div class="relative">' +
+      '<div class="w-full h-11 px-3 rounded border border-gray-400 bg-white shadow-ring-gray flex items-center gap-2">' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" class="shrink-0"><circle cx="11" cy="11" r="7" stroke="#667085" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#667085" stroke-width="2" stroke-linecap="round"/></svg>' +
+      '<input id="js-q" autocomplete="off" placeholder="Search ' + label + '…" value="' + esc(jsQuery) + '" ' +
+      'class="flex-1 min-w-0 border-0 outline-none text-md text-gray-900 bg-transparent"></div>' +
+      '<div id="js-list" class="absolute left-0 top-12 z-50 w-full max-h-52 overflow-auto bg-white border border-gray-200 rounded shadow-lg py-1">' +
+      jsListHTML(key) + '</div></div>';
+  }
+
+  function jsListHTML(key) {
+    var q = jsQuery.trim().toLowerCase();
+    var value = jsel[key];
+    var opts = optionsFor(key).filter(function (o) { return !q || o.toLowerCase().indexOf(q) >= 0; });
+    if (!opts.length) return '<div class="px-3 py-2 text-md text-gray-400">No match</div>';
+    return opts.map(function (o) {
+      return '<button type="button" data-jsval="' + key + '|' + esc(o) + '" class="w-full px-3 py-2 flex items-center gap-2 hover:bg-gray-100 text-left">' +
+        '<span class="flex-1 truncate text-md text-gray-900">' + esc(o) + '</span>' +
+        (o === value ? '<span class="text-brand-600 text-md">\u2713</span>' : '') + '</button>';
+    }).join('');
+  }
+
+  function jurisPopover() {
+    if (!jurOpen) return '';
+    var fields = JS_FIELDS.map(function (f) {
+      return '<div class="flex flex-col gap-1">' +
+        '<label class="text-xs font-semibold text-gray-700">' + f[1] + '</label>' +
+        searchSelect(f[0], f[1], jsel[f[0]]) + '</div>';
+    }).join('');
+    return '<div class="absolute left-0 top-[3.25rem] z-40 w-[460px] bg-white border border-gray-200 rounded shadow-lg overflow-visible">' +
+      '<div class="px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-3">' +
+      '<div class="flex flex-col gap-0.5"><span class="text-sm font-bold text-gray-900">Jurisdiction</span>' +
+      '<span class="text-xs text-gray-500">Set the area this network view covers</span></div>' +
+      '<button type="button" data-act="juris-close" class="w-6 h-6 rounded border border-gray-300 bg-white text-gray-500 grid place-items-center">✕</button></div>' +
+      '<div class="px-4 py-3 grid grid-cols-2 gap-3">' + fields + '</div>' +
+      '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2">' +
+      '<button type="button" data-act="juris-clear" class="h-9 px-3.5 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100">Clear</button>' +
+      '<button type="button" data-act="juris-close" class="h-9 px-3.5 rounded bg-gray-900 text-white text-sm font-semibold">Apply</button>' +
+      '</div></div>';
+  }
+
+  function networkCard(s) {
+    var g = s.live ? NODES[PROPS.substation_id] : null;
+    return '<div class="w-96 bg-white rounded flex flex-col shadow-lg border-4 ' +
+      (s.live ? 'border-indigo-500' : 'border-transparent') + '">' +
+      '<div class="px-5 py-4 flex gap-6 justify-between items-center"><div class="flex flex-col gap-2">' +
+      '<div class="text-black text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[275px]" title="' + esc(s.name) + '">' + esc(s.name) + '</div>' +
+      '<div class="text-black text-lg font-normal">' + s.kv + ' kV • ' + s.mva + ' MVA</div></div>' +
+      '<div>' + glyph('dots') + '</div></div>' +
+      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' + statRows(g || GSS, !!s.live) + '</div>' +
+      (s.live
+        ? '<button type="button" data-open-sld="1" class="px-5 py-4 flex flex-col justify-center items-center"><div class="text-slate-600 text-lg font-semibold">Show</div></button>'
+        : '<div class="px-5 py-4 flex flex-col justify-center items-center"><div class="text-gray-300 text-lg font-semibold">Show</div></div>') +
+      '</div>';
+  }
+
+  /* Electra nests the four jurisdiction levels as boxes on the artboard.
+     Frame, chip, body gaps and the row chunking below are measured off the
+     live Network View: levels alternate white / #F5F8FF by depth, children
+     wrap one per row at Zone, two per row at Circle and Division, and the
+     substation cards three per row. */
+  function chunk(list, per) {
+    var rows = [];
+    for (var i = 0; i < list.length; i += per) rows.push(list.slice(i, i + per));
+    return rows;
+  }
+  function jurisChip(kind, name) {
+    return '<div class="bg-white rounded px-3 py-1 border border-gray-300 shadow-lg inline-flex justify-center items-center gap-2 text-black">' +
+      '<span class="text-lg font-normal">' + kind + ':</span>' +
+      '<span class="text-lg font-semibold">' + esc(name) + '</span></div>';
+  }
+  function jurisFrame(n, depth) {
+    var cards = (n.items || []).length > 0;
+    var per = cards ? 3 : depth === 0 ? 1 : 2;
+    var gap = cards ? 5 : 8;
+    var kids = cards
+      ? (n.items || []).map(networkCard)
+      : (n.children || []).map(function (c) { return jurisFrame(c, depth + 1); });
+    var body = '<div class="flex flex-col gap-' + gap + '">' +
+      chunk(kids, per).map(function (r) {
+        return '<div class="flex gap-' + gap + '">' + r.join('') + '</div>';
+      }).join('') + '</div>';
+    return '<div class="p-6 flex flex-col gap-6 items-start rounded shadow-lg border-4 border-transparent ' +
+      (depth % 2 ? 'bg-light-indigo' : 'bg-white') + '">' +
+      jurisChip(n.kind, n.name) + body + '</div>';
+  }
+  /* The jurisdiction widget now sits over this view too, so the boxes have to
+     answer it: the tree is filtered to the chosen scope before it is drawn, and
+     levels above the selection fall away rather than framing a single child. */
+  function scopeTree() {
+    var pick = [jsel.zone, jsel.circle, jsel.division, jsel.subdivision];
+    function prune(n, depth) {
+      var want = pick[depth];
+      if (want && n.name !== want) return null;
+      if ((n.items || []).length) return n;
+      var kids = (n.children || []).map(function (k) { return prune(k, depth + 1); })
+        .filter(Boolean);
+      if (!kids.length) return null;
+      return { name: n.name, kind: n.kind, children: kids, items: n.items };
+    }
+    return JURIS_ROOTS.map(function (z) { return prune(z, 0); }).filter(Boolean);
+  }
+
+  function networkGrid() {
+    var roots = scopeTree();
+    if (!roots.length) {
+      return '<div class="px-6 pb-6 pt-24"><div class="text-md text-gray-500">No substation in this jurisdiction.</div></div>';
+    }
+    return '<div class="flex flex-wrap gap-6 px-6 pb-6 pt-24">' +
+      roots.map(function (z) { return jurisFrame(z, 0); }).join('') + '</div>';
+  }
+
+  /* ===================================================================
+     5. SHELL — Electra's chrome around it
+     =================================================================== */
+  /* Electra's collapsed rail. The nine glyphs are drawn from a full-size canvas
+     screenshot in the review; their labels were never readable, so only the
+     active one — the route this base models — is named. */
+  var RAIL = ['sparkles', 'map-pin', 'sliders', 'clipboard', 'board', 'book', 'archive', 'users', 'bolt'];
+  var RAIL_ACTIVE = 4;
+
+  function sidebar() {
+    var slots = RAIL.map(function (g, i) {
+      var active = i === RAIL_ACTIVE;
+      return '<button type="button"' + (active ? ' data-act="to-network" title="Network View"' : ' disabled') +
+        ' class="w-10 h-10 rounded grid place-items-center ' +
+        (active ? 'bg-indigo-25 text-indigo-500' : 'text-gray-400') + '">' + glyph(g) + '</button>';
+    }).join('');
+    return '<aside class="w-16 shrink-0 bg-white border-r border-gray-300 flex flex-col items-center gap-0.5 py-3">' +
+      '<div class="w-9 h-9 rounded bg-gray-900 text-white grid place-items-center mb-3">' + glyph('bolt') + '</div>' +
+      slots +
+      '<div class="mt-auto w-9 h-9 rounded-full bg-gray-900 text-white grid place-items-center text-xs font-bold">MU</div></aside>';
+  }
+
+  /* Live carries no page title in the header on either view: the SLD's name sits
+     on the drawing's own card instead. Search and the two icons
+     — marker-pin-04 and dots-grid — are on the Network View only; on the SLD the
+     header is the menu button alone. */
+  function header() {
+    /* Muktai's rule: on the SLD the jurisdiction widget and the search sit in
+       the top bar itself, as the Atmos map module has them, and the hamburger
+       goes. The Network View keeps live's own header. */
+    /* Both views now carry the Atmos map module's header: the jurisdiction
+       widget and the search, no hamburger. The search only reaches assets, so
+       on the Network View it is there for the jurisdiction alone. */
+    return '<header class="absolute top-0 left-0 z-40 flex items-center gap-2 px-3 py-2 min-h-[65px]">' +
+      '<div class="relative shrink-0">' + jurisPill() + jurisPopover() + '</div>' +
+      (view === 'sld' ? '<div class="relative">' + findCard() + '</div>' : '') + '</header>';
+  }
+
+  /* The SLD's own title, as live draws it: a 384px card pinned to the canvas,
+     name over the view's name in gray. */
+  var findQ = '', findOpen = false, focusId = null;
+
+  function findMatches() {
+    var q = findQ.trim().toLowerCase();
+    if (!q) return [];
+    var out = [];
+    (function walk(n) {
+      if (!n) return;
+      if (String(n.name || '').toLowerCase().indexOf(q) >= 0 ||
+          String(n.asset_code || '').toLowerCase().indexOf(q) >= 0) out.push(n);
+      (n.children || []).forEach(function (k) { walk(NODES[k]); });
+    })(NODES[PROPS.substation_id]);
+    return out;
+  }
+
+  /* expand every ancestor so the asset is actually on the drawing, then ask
+     the next render to centre it */
+  function revealAncestors(id) {
+    var n = NODES[id];
+    while (n && n.parent) {
+      n = NODES[n.parent];
+      if (n && PROPS.shown_nodes.indexOf(n.id) < 0) PROPS.shown_nodes.push(n.id);
+    }
+    var t = NODES[id];
+    if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
+  }
+
+  function revealNode(id) {
+    var chain = [], n = NODES[id];
+    while (n && n.parent) { n = NODES[n.parent]; if (n) chain.push(n.id); }
+    chain.forEach(function (pid) {
+      if (PROPS.shown_nodes.indexOf(pid) < 0) PROPS.shown_nodes.push(pid);
+    });
+    // a hidden layer would keep it off the canvas
+    var t = NODES[id];
+    if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
+    selected = id; focusId = id; findOpen = false; findQ = '';
+  }
+
+  function centreOn(id) {
+    var c = document.getElementById('canvas');
+    if (!c || !BOUNDS) return;
+    var hit = null;
+    LAID.forEach(function (it) { if (it.node.id === id) hit = it; });
+    if (!hit) return;
+    cam.k = Math.max(cam.k, 0.6);
+    var vbx = BOUNDS.x0 - 100, vby = BOUNDS.y0 - 50;
+    cam.x = c.clientWidth / 2 - (hit.cx - vbx) * cam.k;
+    cam.y = c.clientHeight / 2 - ((hit.y + hit.h / 2) - vby) * cam.k;
+    applyCam();
+  }
+
+  function findCard() {
+    var list = '';
+    if (findOpen && findQ.trim()) {
+      var m = findMatches();
+      list = '<div class="absolute left-0 top-12 z-50 w-full max-h-72 overflow-auto bg-white border border-gray-200 rounded shadow-lg">' +
+        (m.length ? m.slice(0, 20).map(function (n) {
+          return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
+            '<span class="shrink-0 px-2 py-0.5 rounded border border-gray-300 text-xs font-semibold text-gray-600">' +
+            (KIND[n.type] || 'Asset') + '</span>' +
+            '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
+            (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
+              ? '<span class="block text-xs text-gray-500 truncate">on ' + esc(NODES[feederOf(n)].name) + '</span>' : '') +
+            '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-400 tabular-nums">' + n.asset_code + '</span>' : '') +
+            '</button>';
+        }).join('') +
+        (m.length > 20 ? '<div class="px-3 py-2 border-t border-gray-200 text-xs text-gray-500">Showing 20 of ' + num(m.length) + ' matches</div>' : '')
+        : '<div class="px-3 py-3 text-sm text-gray-500">Nothing matches that.</div>') + '</div>';
+    }
+    if (!findOpen) {
+      return '<button type="button" data-act="find-open" title="Search" ' +
+        'class="h-11 w-11 bg-white rounded border border-gray-300 shadow-xs grid place-items-center text-gray-600 hover:bg-gray-100 shrink-0">' +
+        glyph('search') + '</button>';
+    }
+    return '<div class="w-80 max-w-[42vw] shrink-0 bg-white rounded border border-gray-300 shadow-xs">' +
+      '<div class="relative flex items-center">' +
+      '<span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">' + glyph('search') + '</span>' +
+      '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a feeder, pole or DT" ' +
+      'class="h-11 w-full pl-10 pr-10 bg-white rounded text-sm outline-none">' +
+      '<button type="button" data-act="find-close" title="Close search" ' +
+      'class="absolute right-2 w-7 h-7 grid place-items-center text-gray-400 hover:text-black">\u2715</button></div>' +
+      list + '</div>';
+  }
+
+  /* The canvas header. Muktai's rule: this corner is the jurisdiction selection
+     widget, as Atmos and the other EDGE products have it — the pill with its
+     label and value, opening the four-level search-select popover. The SLD's
+     own name sits under it rather than beside it, so the widget keeps the
+     corner and nothing overlaps the search at narrow widths. */
+  /* Live pins a Recenter button to the bottom-right of the canvas. */
+  /* Atmos's camera bar, ported token for token from
+     src/app/components/pages/MapViewPage.tsx: one card, grouped icon buttons
+     with a 1x24 rule between groups. 40px buttons, 18px glyphs, 6px button
+     radius, 10px card radius, 6px padding, 4px gaps, and Atmos's own shadow
+     and active fill. Atmos's rotate / tilt / altitude pairs are left out --
+     this canvas is a flat diagram, so they would be dead controls. */
+  var CAM_GROUPS = [
+    [['cam-left', 'cbLeft', 'Pan left'], ['cam-right', 'cbRight', 'Pan right']],
+    [['cam-up', 'cbUp', 'Pan up'], ['cam-down', 'cbDown', 'Pan down']],
+    [['zi', 'cbIn', 'Zoom in'], ['zo', 'cbOut', 'Zoom out']],
+    [['recenter', 'cbReset', 'Reset view']]
+  ];
+
+  function cameraBar() {
+    var body = CAM_GROUPS.map(function (g, gi) {
+      return (gi ? '<div class="w-px h-6 shrink-0 bg-gray-200 mx-1"></div>' : '') +
+        g.map(function (b) {
+          return '<button type="button" data-act="' + b[0] + '" title="' + b[2] + '" aria-label="' + b[2] + '" ' +
+            'class="w-10 h-10 shrink-0 grid place-items-center rounded border-0 bg-transparent ' +
+            'text-gray-700 hover:bg-slate-50 transition-colors duration-150">' + glyph(b[1]) + '</button>';
+        }).join('');
+    }).join('');
+    return '<div class="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 bg-white p-1.5 rounded" ' +
+      'style="bottom:92px;box-shadow:0 8px 32px rgba(112,121,143,0.20), 0 0 0 1px rgba(112,121,143,0.10)">' + body + '</div>';
+  }
+
+  function recenterBtn() {
+    return '<button type="button" data-act="recenter" title="Recenter view" aria-label="Recenter" ' +
+      'class="absolute bottom-4 right-4 z-20 h-9 px-4 py-2 inline-flex items-center justify-center rounded border border-gray-300 bg-white shadow-lg text-gray-600 hover:bg-gray-100">' +
+      glyph('crosshair') + '</button>';
+  }
+
+  /* ===================================================================
+     THE CONTROL BAR — the EDGE dock, as Atmos and Indus use it
+     (src/app/components/map/UnifiedMapControlBar.tsx): one card with an
+     inline expanded panel on top, a status stripe, and a main row of
+     labelled icon tools. View holds the camera and zoom controls, so they
+     cost one slot rather than four.
+     =================================================================== */
+  var barTab = null;   // null | 'move' | 'share' | 'analytic'
+
+  /* ===================================================================
+     THE TOOL BAR — Electra's own, read off the live SLD on 30 Nov 2026.
+     A white card pinned bottom-centre holding five tools at size-14, with a
+     1px divider before Edit Mode. Move Tools, Share Line View and Analytic
+     Tools open a popover above the bar; Line View is the current view, so it
+     is disabled. Live shows no bar at all on the Network View.
+     =================================================================== */
+  /* --- LAYERS — the map's Layers panel, brought onto the SLD at Muktai's
+         request (live has no such tool). Same shape as the merged app's
+         layers tab: a titled section, three columns, one row per thing the
+         drawing can show. The legend itself is this drawing's, not the
+         map's: no scenario changes and no voltage-drop ramp here, because
+         this base runs no analysis. --- */
+  /* LAYERS state. Every row is a real switch: hiding a feeder or an asset
+     type drops it and everything under it out of kidsOf, so it leaves the
+     layout as well as the drawing. */
+  var LAYERS = { feeder: {}, type: {}, badge: true, expand: true, byFeeder: false, fnames: false, spans: false };
+
+  /* review, design task (High): "All lines on the map are the same magenta with
+     no feeder names ... the user cannot tell which feeder a pole belongs to."
+     Suggested fix: colour each feeder differently, label feeder names on the
+     lines, and show the feeder in the pole's tooltip. Live draws one grey, so
+     both of these are Layers switches and both start off. */
+  var FEEDER_INK = ['#6172F3', '#17B26A', '#F79009', '#F04438', '#7839EE',
+                    '#0BA5EC', '#EE46BC', '#4E5BA6', '#CA8504', '#15B79E'];
+  function feederOf(n) {
+    if (!n) return null;
+    if (n.type === 'feeder') return n.id;
+    return n.feeder || null;
+  }
+  function feederInk(fid) {
+    if (!LAYERS.byFeeder || !fid) return 'var(--sld-conductor)';
+    var list = kidsAll(NODES[PROPS.substation_id]).filter(function (n) { return n.type === 'feeder'; });
+    var i = list.map(function (n) { return n.id; }).indexOf(fid);
+    return i < 0 ? 'var(--sld-conductor)' : FEEDER_INK[i % FEEDER_INK.length];
+  }
+  var layerQ = '';
+
+  /* PRESETS. Atmos's chips name real views of its own (Full RASP, Friend View
+     and so on); Electra has none, so rather than borrow that vocabulary these
+     are named for what they do to the switches below. Each is a state, not a
+     feature: nothing here can be set that a person could not set by hand. */
+  /* Atmos's preset rows carry a description under the name, so each one says
+     what it turns on rather than leaving the name to carry it alone. */
+  var PRESETS = [
+    ['Full Network', { feeders: true, pole: true, dt: true, badge: true, expand: true, bf: false, fn: false },
+     'Every layer enabled'],
+    ['Feeders Only', { feeders: true, pole: false, dt: false, badge: true, expand: true, bf: true, fn: false },
+     'Conductors in feeder colour, no assets'],
+    ['Bare Drawing', { feeders: true, pole: true, dt: true, badge: false, expand: false, bf: false, fn: false },
+     'Structure alone, no labels or badges']
+  ];
+  function applyPreset(p) {
+    LAYERS.feeder = {};
+    LAYERS.type = { pole: p.pole, dist_substation: p.dt };
+    LAYERS.badge = p.badge; LAYERS.expand = p.expand;
+    LAYERS.byFeeder = !!p.bf; LAYERS.fnames = !!p.fn;
+  }
+  function presetOn(p) {
+    var allF = kidsAll(NODES[PROPS.substation_id])
+      .filter(function (n) { return n.type === 'feeder'; })
+      .every(function (n) { return fOn(n.id); });
+    return allF && tOn('pole') === p.pole && tOn('dist_substation') === p.dt &&
+      LAYERS.badge === p.badge && LAYERS.expand === p.expand &&
+      LAYERS.byFeeder === !!p.bf && LAYERS.fnames === !!p.fn;
+  }
+  function fOn(id) { return LAYERS.feeder[id] !== false; }
+  function allFeeders() {
+    return Object.keys(NODES).filter(function (k) { return NODES[k].type === 'feeder'; });
+  }
+  function tOn(t) { return LAYERS.type[t] !== false; }
+
+  /* ===================================================================
+     ANALYSIS — ported from the merged app (design/electra-merged/app.js),
+     unchanged in substance: published ACSR impedances and a forward sweep,
+     so the numbers come out of the network rather than a constant. The
+     review's thresholds are 5% and 10%.
+     Everything it reads — conductor, span_length, load_pct — is a modelled
+     attribute of the fixture. Nothing is derived from the placeholder
+     coordinates, which is why span LENGTH is available but a distance in
+     metres between two arbitrary poles still is not.
+     =================================================================== */
+  var COND_Z = {
+    Dog:      { r: 0.2745, x: 0.315, amps: 300 },
+    Raccoon:  { r: 0.3656, x: 0.329, amps: 240 },
+    Rabbit:   { r: 0.5449, x: 0.335, amps: 190 },
+    Weasel:   { r: 0.9116, x: 0.350, amps: 150 },
+    Squirrel: { r: 1.3740, x: 0.360, amps: 115 }
+  };
+  var PF = 0.85, SINPHI = Math.sqrt(1 - 0.85 * 0.85);
+  var VR_WARN = 5, VR_BAD = 10;
+
+  /* The merged app only ever analysed 11 kV feeders because that was the only
+     level it modelled below. Here a 33 kV feeder can carry DTs directly, so
+     the set is "every feeder with a DT under it" and the drop is taken
+     against that feeder's own voltage rather than a hard-coded 11 kV. */
+  function hasDTs(id) {
+    var found = false;
+    (function walk(x) {
+      if (found) return;
+      (NODES[x].children || []).forEach(function (c) {
+        if (found || !NODES[c]) return;
+        if (NODES[c].type === 'dist_substation') { found = true; return; }
+        walk(c);
+      });
+    })(id);
+    return found;
+  }
+  function feeders11() {
+    return Object.keys(NODES).filter(function (k) {
+      return NODES[k].type === 'feeder' && hasDTs(k);
+    });
+  }
+
+  function computeFeeder(fid, factor) {
+    var f = NODES[fid];
+    if (!f) return null;
+    var load = {};
+    (function acc(id) {
+      var n = NODES[id], sum = 0;
+      if (n.type === 'dist_substation') sum += (Number(n.power_rating) || 0) * ((n.load_pct || 60) / 100) * (factor || 1);
+      (n.children || []).forEach(function (c) { sum += acc(c); });
+      load[id] = sum;
+      return sum;
+    })(fid);
+
+    var base = Number(f.voltage) || 11000;
+    var res = { id: fid, name: f.name, dts: 0, connected: 0, peakDrop: 0,
+                over5: 0, over10: 0, worstAmps: 0, overloadedSpans: 0, perDT: {}, perNode: {} };
+    (function fwd(id, dropV) {
+      var n = NODES[id];
+      // every node, not just DTs: a pole's drop is what headroom is measured from
+      res.perNode[id] = dropV / base * 100;
+      if (n.type === 'dist_substation') {
+        var vr = dropV / base * 100;
+        res.dts++;
+        res.connected += Number(n.power_rating) || 0;
+        res.perDT[id] = { vr: vr, feeder: fid, kva: Number(n.power_rating) || 0 };
+        if (vr > res.peakDrop) res.peakDrop = vr;
+        if (vr > VR_WARN) res.over5++;
+        if (vr > VR_BAD) res.over10++;
+      }
+      (n.children || []).forEach(function (c) {
+        var k = NODES[c];
+        var z = COND_Z[k.conductor] || COND_Z.Rabbit;
+        var km = (k.span_length || 50) / 1000;
+        var amps = (load[c] || 0) / (Math.sqrt(3) * base);
+        if (amps > res.worstAmps) res.worstAmps = amps;
+        if (amps > z.amps) res.overloadedSpans++;
+        fwd(c, dropV + Math.sqrt(3) * amps * (z.r * PF + z.x * SINPHI) * km);
+      });
+    })(fid, 0);
+    return res;
+  }
+
+  function computeAll(factorFor) {
+    var out = { byFeeder: {}, byDT: {}, byNode: {}, noData: [] };
+    feeders11().forEach(function (fid) {
+      var fac = factorFor ? factorFor(fid) : 1;
+      if (fac == null) { out.noData.push(fid); return; }
+      var r = computeFeeder(fid, fac);
+      if (!r) return;
+      out.byFeeder[fid] = r;
+      Object.keys(r.perDT).forEach(function (d) { out.byDT[d] = r.perDT[d]; });
+      Object.keys(r.perNode).forEach(function (d) { out.byNode[d] = r.perNode[d]; });
+    });
+    return out;
+  }
+
+  /* --- meter data, so Load Flow can say what it has before it runs.
+         review, Medium: "The date chip gives no hint whether meter data
+         exists for that time." --- */
+  var SLOTS = ['00:00', '06:00', '12:00', '18:00'];
+  function dayKey(d) { return d.toISOString().slice(0, 10); }
+  function meterDays() {
+    var out = [], now = new Date();
+    for (var i = 13; i >= 0; i--) out.push(dayKey(new Date(now.getTime() - i * 86400000)));
+    return out;
+  }
+  function hash32(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function slotCoverage(fid, day, slot) {
+    var h = hash32(fid + '|' + day + '|' + slot);
+    if ((h % 1000) / 1000 < 0.18) return 0;
+    return Math.round(55 + (h % 46));
+  }
+  function coverageFor(fids, day, slot) {
+    var have = 0, pcts = [];
+    fids.forEach(function (f) {
+      var p = slotCoverage(f, day, slot);
+      if (p > 0) { have++; pcts.push(p); }
+    });
+    return { feeders: fids.length, withData: have,
+      avgPct: pcts.length ? Math.round(pcts.reduce(function (a, b) { return a + b; }, 0) / pcts.length) : 0 };
+  }
+  function lfFactor(fid, day, slot) {
+    if (slotCoverage(fid, day, slot) === 0) return null;
+    return 0.35 + (hash32('demand|' + fid + '|' + day + '|' + slot) % 80) / 100;
+  }
+
+  var RUN = null;              // the last completed run
+  var metricMode = 'off';      // off | vr | lf — what the canvas paints
+  var lfDay = null, lfSlot = SLOTS[2];
+
+  function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
+
+  function runVR() {
+    RUN = { kind: 'vr', at: new Date(), out: computeAll(null) };
+    metricMode = 'vr';
+  }
+  function runLF() {
+    var day = lfDay || meterDays()[13];
+    var out = computeAll(function (fid) { return lfFactor(fid, day, lfSlot); });
+    RUN = { kind: 'lf', at: new Date(), day: day, slot: lfSlot, out: out };
+    metricMode = 'lf';
+  }
+
+  /* ===================================================================
+     EDIT MODE — the review's 13 scenario findings land here. A change is
+     recorded, drawn back on the canvas in its own style, listed in a panel
+     and undoable. Two kinds, which is what the review's screens show:
+       relink   a DT moves from one pole to another
+       cut      the link from a pole to the next is cut; everything past it
+                loses supply
+     Review, design tasks: one style per change type with a legend (High),
+     a dashed ghost for the old connection (High), the cut marked and
+     labelled with the DTs it strands (High x2), the new line highlighted
+     (High), re-linked assets marked "moved from ..." (High), a Changes
+     panel listing every action with undo (Medium), and the unlink preview
+     saying what will be cut off (Medium).
+     =================================================================== */
+  var EDIT = false;          // the Edit Mode tool
+  /* live names a new scenario "Untitled Simulation"; it is live's own
+     wording, not a name invented here */
+  var SCENARIO_NAME = 'Untitled Simulation';
+  var pickFor = null;        // a DT waiting for its new pole
+
+  /* --- what the geography is for ---------------------------------------
+     review: picking a new connection point gave no candidates, no distance,
+     and no warning when the new line crossed another feeder. With coordinates
+     laid out from the span lengths, all three are answerable. --- */
+
+  // every drawn span, in local metres, so crossings can be tested
+  var SPANS = null;
+  function localXY(n) {
+    return [(lonOf(n) - ORIGIN.lon) / mPerLon(ORIGIN.lat), (latOf(n) - ORIGIN.lat) / M_LAT];
+  }
+  function spanList() {
+    if (SPANS) return SPANS;
+    SPANS = [];
+    Object.keys(NODES).forEach(function (k) {
+      var n = NODES[k];
+      if (!n || n.type !== 'pole') return;
+      var nx = nextPole(n);
+      if (!nx) return;
+      SPANS.push({ a: localXY(n), b: localXY(nx), feeder: feederOf(n), from: n.id, to: nx.id });
+    });
+    return SPANS;
+  }
+
+  function segHit(p, p2, q, q2) {
+    function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    var d1 = cross(q, q2, p), d2 = cross(q, q2, p2), d3 = cross(p, p2, q), d4 = cross(p, p2, q2);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+  }
+
+  /* the proposed line is pole -> DT; a crossing of a span on ANOTHER feeder is
+     what the planner needs warning about. Spans that share an end with the
+     proposed line cannot "cross" it in any meaningful sense. */
+  function crossingFor(dt, pole) {
+    if (!dt || !pole) return null;
+    var a = localXY(pole), b = localXY(dt), fid = feederOf(pole);
+    var hit = null;
+    spanList().some(function (sp) {
+      if (sp.feeder === fid) return false;
+      if (sp.from === pole.id || sp.to === pole.id) return false;
+      if (segHit(a, b, sp.a, sp.b)) { hit = sp; return true; }
+      return false;
+    });
+    return hit ? { feeder: NODES[hit.feeder], from: NODES[hit.from], to: NODES[hit.to] } : null;
+  }
+
+  function nearestPoles(dtId, k) {
+    var dt = NODES[dtId];
+    if (!dt) return [];
+    var out = [];
+    Object.keys(NODES).forEach(function (key) {
+      var n = NODES[key];
+      if (!n || n.type !== 'pole' || n.id === dt.parent) return;
+      var m = metresBetween(dt, n);
+      if (m == null) return;
+      out.push({ pole: n, m: m });
+    });
+    out.sort(function (x, y) { return x.m - y.m; });
+    out = out.slice(0, k || 6);
+    out.forEach(function (c) { c.crossing = crossingFor(dt, c.pole); });
+    return out;
+  }
+
+  var LONG_SPAN = 100;       // review: "warn above a set length (e.g. > 100 m)"
+
+  function headroomAt(poleId) {
+    if (!RUN || !RUN.out.byNode || RUN.out.byNode[poleId] == null) return null;
+    return VR_BAD - RUN.out.byNode[poleId];
+  }
+
+  /* review, Medium: "No suggestion of nearby poles or their distance; the user
+     has to hunt on the map." -> the 5 nearest, with distance, feeder and the
+     headroom left to the 10% limit. review, High: "a pole several spans away
+     was accepted ... no length shown and no warning" -> each candidate carries
+     its own warnings, and the far ones are marked before they are picked.
+     review, Low: "The From / To card covers the top-left of the map." -> it is
+     the panel, docked beside the drawing, never over it. */
+  /* The candidate list, to the "Link Asset" card Muktai shared: plain white
+     cards on a soft shadow, a radio on the left, the name in bold with its
+     code and voltage muted beside it, and the parent on a second muted line.
+     The distance and the guide warning the review asked for ride on the same
+     rows rather than adding furniture. */
+  function pickCard() {
+    var dt = NODES[pickFor];
+    if (!dt) return '';
+    var from = NODES[dt.parent];
+    var cands = nearestPoles(pickFor, 5);
+
+    function radio(on) {
+      return '<span class="shrink-0 mt-0.5 w-[18px] h-[18px] rounded-full border-2 grid place-items-center ' +
+        (on ? 'border-indigo-500' : 'border-gray-300') + '">' +
+        (on ? '<span class="w-2 h-2 rounded-full bg-indigo-500"></span>' : '') + '</span>';
+    }
+
+    var rows = cands.map(function (c) {
+      var hr = headroomAt(c.pole.id);
+      var far = c.m > LONG_SPAN;
+      var warn = [];
+      if (far) warn.push('Span ' + metres(c.m) + ', over the ' + LONG_SPAN + ' m guide');
+      if (c.crossing) warn.push('Crosses ' + ((c.crossing.feeder || {}).name || 'another feeder'));
+      var fdr = (NODES[feederOf(c.pole)] || {}).name || '—';
+      var volts = c.pole.incoming_voltage ? ' (' + kv(c.pole.incoming_voltage).replace(' ', '') + ')' : '';
+      var head = hr == null ? 'Headroom needs a voltage regulation run'
+               : hr < 0 ? Math.abs(hr).toFixed(1) + '% past the limit already'
+                        : hr.toFixed(1) + '% headroom';
+      return '<button type="button" data-act="pick-pole:' + c.pole.id + '" ' +
+        'class="w-full text-left bg-white rounded border border-gray-100 shadow-sm px-4 py-3.5 ' +
+        'hover:border-indigo-300 hover:shadow transition-all">' +
+        '<div class="flex items-start gap-3">' + radio(false) +
+        '<div class="min-w-0 flex-1">' +
+        '<div class="flex flex-wrap items-baseline gap-x-2">' +
+        '<span class="text-sm font-semibold text-gray-900">' + esc(c.pole.name) + '</span>' +
+        '<span class="text-sm text-gray-500">' +
+        esc(c.pole.asset_code || c.pole.internal_id || '—') + esc(volts) + '</span>' +
+        '<span class="ml-auto text-sm font-medium tabular-nums ' +
+        (far ? 'text-warn-700' : 'text-gray-700') + '" ' + (far ? 'style="color:#B54708"' : '') + '>' +
+        metres(c.m) + '</span></div>' +
+        '<div class="text-sm text-gray-500 mt-1">' + esc(fdr) + '</div>' +
+        '<div class="text-xs mt-1 ' + (hr != null && hr < 0 ? '' : 'text-gray-500') + '" ' +
+        (hr != null && hr < 0 ? 'style="color:#B54708"' : '') + '>' + esc(head) + '</div>' +
+        warn.map(function (w) {
+          return '<div class="text-xs mt-0.5 font-medium" style="color:#B54708">' + esc(w) + '</div>';
+        }).join('') +
+        '</div></div></button>';
+    }).join('');
+
+    return '<div class="rounded border border-gray-200 bg-white overflow-hidden">' +
+      '<div class="px-4 pt-4 pb-3 border-b border-gray-100">' +
+      '<div class="text-base font-semibold text-gray-900">Link Asset</div>' +
+      '<div class="text-sm text-gray-500 mt-0.5">Select a pole to link ' + esc(dt.name) + ' to</div></div>' +
+      '<div class="px-4 py-4 bg-gray-25 flex flex-col gap-3">' + rows +
+      '<div class="text-xs text-gray-500 pt-1">Or pick any pole on the drawing.</div>' +
+      '<button type="button" data-act="edit-move-cancel" class="h-9 w-full rounded border ' +
+      'border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>' +
+      '</div></div>';
+  }
+
+  /* The before-and-after plot, drawn in the mapping language Muktai gave as
+     the reference: a paper-cream ground, existing feeders as thick magenta
+     runs with their name set ALONG the line, poles as small white circles
+     ringed in their feeder's colour, the change in blue -- solid where it is
+     built, dashed where it is proposed -- and assets on teardrop pins. Node
+     names sit under the node in plain ink, not on chips. The map runs edge to
+     edge in its card. */
+  var MAPINK = { paper: '#FAF6F0', feeder: '#B3246B', work: '#2B57E8',
+                 ink: '#1D2939', mute: '#667085' };
+
+  function miniMap(c) {
+    var dt = NODES[c.dt], from = NODES[c.from], to = NODES[c.to];
+    if (!dt || !from || !to) return '';
+    var W = 440, H = 300, PAD = 64;
+    var pts = [localXY(from), localXY(to), localXY(dt)];
+    var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var spanM = Math.max(x1 - x0, y1 - y0, 40) * 1.3;
+    var cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;
+    var k = (Math.min(W, H) - PAD * 2) / spanM;
+    function px(p) { return [W / 2 + (p[0] - cxm) * k, H / 2 - (p[1] - cym) * k]; }
+
+    var near = spanList().filter(function (sp) {
+      return [sp.a, sp.b].some(function (q) {
+        return Math.abs(q[0] - cxm) < spanM && Math.abs(q[1] - cym) < spanM;
+      });
+    }).slice(0, 240);
+
+    /* the feeder runs, and a white circle at every pole on them */
+    var runs = near.map(function (sp) {
+      var a = px(sp.a), b = px(sp.b);
+      return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) +
+        '" y2="' + b[1].toFixed(1) + '" stroke="' + MAPINK.feeder + '" stroke-width="3" stroke-linecap="round" opacity=".85"/>';
+    }).join('');
+    var seen = {};
+    var nodes = near.reduce(function (acc, sp) {
+      [sp.a, sp.b].forEach(function (q) {
+        var p = px(q), key = p[0].toFixed(0) + ':' + p[1].toFixed(0);
+        if (seen[key] || p[0] < 6 || p[0] > W - 6 || p[1] < 6 || p[1] > H - 6) return;
+        seen[key] = 1;
+        acc.push('<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) +
+          '" r="5" fill="#fff" stroke="' + MAPINK.feeder + '" stroke-width="2.5"/>');
+      });
+      return acc;
+    }, []).join('');
+
+    /* the feeder's name set along its longest visible run, as the reference does */
+    var label = '';
+    var best = null;
+    near.forEach(function (sp) {
+      var a = px(sp.a), b = px(sp.b);
+      var d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!best || d > best.d) best = { d: d, a: a, b: b };
+    });
+    var fname = (NODES[feederOf(to)] || {}).name || '';
+    if (best && best.d > 60 && fname) {
+      var ang = Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]) * 180 / Math.PI;
+      if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+      var mx = (best.a[0] + best.b[0]) / 2, my = (best.a[1] + best.b[1]) / 2;
+      label = '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' +
+        '<text y="-8" text-anchor="middle" font-size="11" font-weight="600" letter-spacing=".04em" fill="' +
+        MAPINK.feeder + '">' + esc(fname) + '</text></g>';
+    }
+
+    var pf = px(pts[0]), pt = px(pts[1]), pd = px(pts[2]);
+
+    /* a node on the worked line: white disc, blue ring */
+    function node(p) {
+      return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) +
+        '" r="6" fill="#fff" stroke="' + MAPINK.work + '" stroke-width="2.5"/>';
+    }
+    /* an asset on a teardrop pin, as the reference marks a DT */
+    function pinAt(p) {
+      return '<g transform="translate(' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + ')">' +
+        '<circle r="7" fill="#fff" stroke="' + MAPINK.work + '" stroke-width="2.5"/>' +
+        '<g transform="translate(0,-10)">' +
+        '<path d="M0,-20 C5.5,-20 10,-15.5 10,-10 C10,-3.8 0,5 0,5 C0,5 -10,-3.8 -10,-10 C-10,-15.5 -5.5,-20 0,-20 Z" ' +
+        'fill="' + MAPINK.work + '"/>' +
+        '<rect x="-4.5" y="-12.5" width="9" height="5.5" rx="1" fill="#fff"/></g></g>';
+    }
+    /* Names are placed, not just offset. Each marker reserves a box; each name
+       then tries below, above, right, left in turn and takes the first spot
+       that clears every box already taken, so two poles sitting almost on top
+       of each other no longer write over one another or over the pin. */
+    var TAKEN = [];
+    function hits(r) {
+      return TAKEN.some(function (q) {
+        return r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h;
+      }) || r.x < 4 || r.y < 4 || r.x + r.w > W - 4 || r.y + r.h > H - 4;
+    }
+    function reserve(r) { TAKEN.push(r); }
+
+    function wrap(t) {
+      var words = String(t).split(' '), l1 = t, l2 = '';
+      if (t.length > 14) {
+        l1 = ''; for (var i = 0; i < words.length; i++) {
+          if ((l1 + ' ' + words[i]).trim().length > 14) { l2 = words.slice(i).join(' '); break; }
+          l1 = (l1 + ' ' + words[i]).trim();
+        }
+      }
+      if (l2.length > 16) l2 = l2.slice(0, 15) + '…';
+      return [l1, l2];
+    }
+
+    function name(p, t, tall) {
+      var ls = wrap(t), l1 = ls[0], l2 = ls[1];
+      var w = Math.max(l1.length, l2.length) * 6.6 + 8;
+      var h = l2 ? 32 : 17;
+      /* a pin stands ~30px above its anchor, a disc ~7 */
+      var up = tall ? 34 : 10, down = tall ? 12 : 12;
+      var tries = [
+        { x: p[0] - w / 2, y: p[1] + down, anchor: 'middle', bx: p[0], by: p[1] + down + 13 },
+        { x: p[0] - w / 2, y: p[1] - up - h, anchor: 'middle', bx: p[0], by: p[1] - up - h + 13 },
+        { x: p[0] + 12, y: p[1] - h / 2, anchor: 'start', bx: p[0] + 12, by: p[1] - h / 2 + 13 },
+        { x: p[0] - w - 12, y: p[1] - h / 2, anchor: 'end', bx: p[0] - 12, by: p[1] - h / 2 + 13 }
+      ];
+      var pick = null;
+      for (var i = 0; i < tries.length; i++) {
+        var r = { x: tries[i].x, y: tries[i].y, w: w, h: h };
+        if (!hits(r)) { pick = tries[i]; reserve(r); break; }
+      }
+      if (!pick) { pick = tries[0]; reserve({ x: pick.x, y: pick.y, w: w, h: h }); }
+      return '<text x="' + pick.bx.toFixed(1) + '" y="' + pick.by.toFixed(1) + '" text-anchor="' +
+        pick.anchor + '" font-size="12" font-weight="500" fill="' + MAPINK.ink + '">' + esc(l1) +
+        (l2 ? '<tspan x="' + pick.bx.toFixed(1) + '" dy="15">' + esc(l2) + '</tspan>' : '') + '</text>';
+    }
+
+    var barM = spanM / 4 < 100 ? 50 : spanM / 4 < 400 ? 200 : 500;
+    var barPx = barM * k;
+
+    /* Every marker, the distance pill and the scale bar claim their space
+       first; the names are then fitted around them. */
+    function marks() {
+      reserve({ x: pf[0] - 9, y: pf[1] - 9, w: 18, h: 18 });
+      reserve({ x: pt[0] - 9, y: pt[1] - 9, w: 18, h: 18 });
+      reserve({ x: pd[0] - 11, y: pd[1] - 32, w: 22, h: 42 });
+      if (c.m != null) {
+        reserve({ x: (pt[0] + pd[0]) / 2 - 26, y: (pt[1] + pd[1]) / 2 - 11, w: 52, h: 22 });
+      }
+      reserve({ x: 8, y: H - 34, w: barPx + 20, h: 30 });
+      /* the DT carries the longest name, so it is placed first */
+      return name(pd, dt.name, true) + name(pt, to.name) + name(pf, from.name);
+    }
+
+    return '<div class="rounded border border-gray-200 bg-white overflow-hidden">' +
+      '<div class="px-4 pt-3 pb-2 text-xs font-semibold text-gray-500">Before and after</div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" class="block w-full" style="height:' + H + 'px">' +
+      '<rect width="' + W + '" height="' + H + '" fill="' + MAPINK.paper + '"/>' +
+      runs + label + nodes +
+      /* where it used to hang: dashed, as the reference dashes a proposed run */
+      '<line x1="' + pf[0].toFixed(1) + '" y1="' + pf[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
+      '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.work + '" stroke-width="3" ' +
+      'stroke-dasharray="9 7" stroke-linecap="round" opacity=".45"/>' +
+      /* where it hangs now: solid */
+      '<line x1="' + pt[0].toFixed(1) + '" y1="' + pt[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
+      '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.work + '" stroke-width="3.5" stroke-linecap="round"/>' +
+      node(pf) + node(pt) + pinAt(pd) + marks() +
+      (c.m != null
+        ? '<g transform="translate(' + ((pt[0] + pd[0]) / 2).toFixed(1) + ',' + ((pt[1] + pd[1]) / 2).toFixed(1) + ')">' +
+          '<rect x="-25" y="-10" width="50" height="20" rx="4" fill="#fff" stroke="' + MAPINK.work + '" stroke-width="1.5"/>' +
+          '<text y="4" text-anchor="middle" font-size="11" font-weight="600" fill="' + MAPINK.work + '">' +
+          esc(metres(c.m)) + '</text></g>'
+        : '') +
+      '<g transform="translate(14,' + (H - 16) + ')">' +
+      '<line x1="0" y1="0" x2="' + barPx.toFixed(1) + '" y2="0" stroke="' + MAPINK.ink + '" stroke-width="2"/>' +
+      '<text x="' + (barPx / 2).toFixed(1) + '" y="-6" text-anchor="middle" font-size="10" font-weight="600" fill="' +
+      MAPINK.ink + '">' + barM + ' m</text></g></svg>' +
+      (c.crossing
+        ? '<div class="px-4 py-2 text-xs font-medium border-t border-gray-200" style="color:#B54708">Crosses ' +
+          esc(c.crossing) + '</div>'
+        : '') +
+      '</div>';
+  }
+
+  function metres(m) {
+    return m == null ? '\u2014' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km';
+  }
+  var CHANGES = [];          // in order, newest last
+  var CUT = {};              // poleId -> the pole it was cut from
+  var reportList = null;     // {fid, kind} - which count the report has open
+  var affectedOnly = false;  // the canvas is filtered to the feeders touched
+
+  var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009' };
+
+  /* review, Low: "DT count -4 with no link to which DTs" -> the counts in the
+     report are clickable, so a cut records WHICH DTs it strands, not just how
+     many. dtsLost stays as the count, over the same walk. */
+  function dtsLostIds(poleId) {
+    var out = [];
+    (function walk(p) {
+      if (!p) return;
+      (p.children || []).forEach(function (k) {
+        var c = NODES[k];
+        if (!c) return;
+        if (c.type === 'dist_substation') out.push(c.id);
+        else walk(c);
+      });
+    })(NODES[poleId]);
+    return out;
+  }
+
+  function dtsLost(poleId) { return dtsLostIds(poleId).length; }
+
+  function doRelink(dtId, poleId) {
+    var dt = NODES[dtId], from = dt.parent, old = NODES[from];
+    if (!dt || !NODES[poleId] || from === poleId) return;
+    if (old) old.children = (old.children || []).filter(function (k) { return k !== dtId; });
+    NODES[poleId].children.push(dtId);
+    dt.parent = poleId;
+    var cr = crossingFor(dt, NODES[poleId]);
+    CHANGES.push({ kind: 'relink', dt: dtId, from: from, to: poleId,
+      m: metresBetween(dt, NODES[poleId]),
+      fromFeeder: feederOf(old), toFeeder: feederOf(NODES[poleId]),
+      crossing: cr ? ((cr.feeder || {}).name || 'another feeder') : null });
+    /* review, High: "the canvas still shows one feeder at a time ... the user
+       never sees the move from one feeder to the other in one view." Both ends
+       are opened, so the move is drawn whole. */
+    revealAncestors(from); revealAncestors(poleId);
+  }
+
+  function doCut(poleId) {
+    var p = NODES[poleId], nxt = nextPole(p);
+    if (!p || !nxt) return;
+    p.children = (p.children || []).filter(function (k) { return k !== nxt.id; });
+    CUT[nxt.id] = poleId;
+    var lostIds = dtsLostIds(nxt.id);
+    CHANGES.push({ kind: 'cut', at: poleId, next: nxt.id, lost: lostIds.length, lostIds: lostIds });
+  }
+
+  /* review, High: "'Modified' shows only the new values (3-phase, 250 KVA).
+     The old values (1-phase, 5 KVA) are not shown, so nothing tells what
+     changed." A configuration edit therefore records both sides. */
+  var RATINGS = [5000, 10000, 16000, 25000, 63000, 100000, 250000];
+
+  function doConfigure(id, fieldKey, to) {
+    var n = NODES[id];
+    if (!n) return;
+    var from = n[fieldKey];
+    if (String(from) === String(to)) return;
+    n[fieldKey] = to;
+    CHANGES.push({ kind: 'edit', dt: id, field: fieldKey, from: from, to: to });
+  }
+
+  function fieldLabel(k) { return k === 'power_rating' ? 'Rating' : k === 'phase' ? 'Phase' : k; }
+  function fieldValue(k, v) {
+    if (v == null || v === '') return 'NA';
+    return k === 'power_rating' ? kva(v) : k === 'phase' ? v + ' Phase' : String(v);
+  }
+
+  function undoChange(i) {
+    var c = CHANGES[i];
+    if (!c) return;
+    if (c.kind === 'relink') {
+      var dt = NODES[c.dt], to = NODES[c.to], from = NODES[c.from];
+      if (to) to.children = (to.children || []).filter(function (k) { return k !== c.dt; });
+      if (from) from.children.push(c.dt);
+      if (dt) dt.parent = c.from;
+    } else if (c.kind === 'edit') {
+      if (NODES[c.dt]) NODES[c.dt][c.field] = c.from;
+    } else if (c.kind === 'cut') {
+      var at = NODES[c.at];
+      if (at && (at.children || []).indexOf(c.next) < 0) at.children.push(c.next);
+      delete CUT[c.next];
+    }
+    CHANGES.splice(i, 1);
+  }
+
+  // the move itself, for the label on the drawing
+  function moveChange(id) {
+    for (var i = CHANGES.length - 1; i >= 0; i--) {
+      if (CHANGES[i].kind === 'relink' && CHANGES[i].dt === id) return CHANGES[i];
+    }
+    return null;
+  }
+
+  function movedFrom(id) {
+    for (var i = CHANGES.length - 1; i >= 0; i--) {
+      if (CHANGES[i].kind === 'relink' && CHANGES[i].dt === id) return NODES[CHANGES[i].from];
+    }
+    return null;
+  }
+
+  /* Poles hang off one another in a chain — Pole-1's children are its DTs and
+     Pole-2 — so reaching pole level by clicking the expand toggles means one
+     click per pole. These open the whole drawing in one go. */
+  function everyBranch() {
+    var out = [];
+    (function walk(n) {
+      if (!n) return;
+      if ((n.children || []).length) out.push(n.id);
+      (n.children || []).forEach(function (k) { walk(NODES[k]); });
+    })(NODES[PROPS.substation_id]);
+    return out;
+  }
+  function expandAll(toPoles) {
+    PROPS.shown_nodes = everyBranch();
+    // "to pole level" is the same drawing with the DT layer switched off
+    LAYERS.type.pole = true;
+    LAYERS.type.dist_substation = !toPoles;
+  }
+  function collapseAll() { PROPS.shown_nodes = [PROPS.substation_id]; }
+  function fitSoon() { requestAnimationFrame(function () { recenter(); }); }
+
+  /* review, Medium: "The title card says only Simulation Mode. There is no
+     list of the changes made so far." Every action in order, click to jump to
+     it, undo one. */
+  /* review, High: show before -> after for each changed field.
+     review, Medium: "The same DT appears three times with no time, order or
+     description." So actions are GROUPED per asset and numbered in order,
+     each one described in words. */
+  function changeLine(c) {
+    if (c.kind === 'relink') {
+      return ['Moved', (NODES[c.from] || {}).name + ' \u2192 ' + (NODES[c.to] || {}).name];
+    }
+    if (c.kind === 'cut') {
+      return ['Unlinked', (NODES[c.at] || {}).name + ' \u2192 ' + (NODES[c.next] || {}).name +
+        ' \u00b7 ' + num(c.lost) + ' DTs off supply'];
+    }
+    return [fieldLabel(c.field), fieldValue(c.field, c.from) + ' \u2192 ' + fieldValue(c.field, c.to)];
+  }
+
+  /* review, Medium: "Results are shown for one feeder at a time. With
+     link/unlink across two feeders the user must switch back and forth" ->
+     every affected feeder side by side. And: "nothing draws attention to the
+     big change; the Change column is cut off on the right" -> sorted by size
+     of change, the big ones marked, every column on screen. */
+  function reportRows() {
+    var by = {};
+    function touch(fid) {
+      if (!fid || !NODES[fid]) return null;
+      if (!by[fid]) by[fid] = { feeder: NODES[fid], moves: 0, cuts: 0, lost: 0, edits: 0,
+                                movedIds: [], editIds: [], lostIds: [], lostAt: {} };
+      return by[fid];
+    }
+    CHANGES.forEach(function (c) {
+      if (c.kind === 'relink') {
+        var a = touch(feederOf(NODES[c.from])), b = touch(feederOf(NODES[c.to]));
+        if (a) { a.moves++; a.movedIds.push(c.dt); }
+        if (b && b !== a) { b.moves++; b.movedIds.push(c.dt); }
+      } else if (c.kind === 'cut') {
+        var k = touch(feederOf(NODES[c.at]));
+        if (k) {
+          k.cuts++; k.lost += c.lost;
+          (c.lostIds || []).forEach(function (id) {
+            if (k.lostIds.indexOf(id) < 0) k.lostIds.push(id);
+            k.lostAt[id] = c.at;   // the pole where its supply stops
+          });
+        }
+      } else {
+        var e = touch(feederOf(NODES[c.dt]));
+        if (e) { e.edits++; if (e.editIds.indexOf(c.dt) < 0) e.editIds.push(c.dt); }
+      }
+    });
+    return Object.keys(by).map(function (k) { return by[k]; })
+      .sort(function (a, b) { return (b.lost * 10 + b.cuts + b.moves + b.edits) - (a.lost * 10 + a.cuts + a.moves + a.edits); });
+  }
+
+  /* Nearly full screen, over a dimmed canvas: 4px corners, a fixed head
+     carrying the title and the close, and one scrolling body. Clicking the
+     backdrop or pressing Escape closes it, as a dialog should. */
+  var reportFrom = null;
+
+  function reportModal() {
+    return '<div class="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label="Scenario report">' +
+      '<div data-act="report-back" class="absolute inset-0 bg-gray-900/40"></div>' +
+      '<div class="relative w-full h-full max-w-[1200px] bg-white rounded border border-gray-200 ' +
+      'shadow-[0_24px_48px_-12px_rgba(112,121,143,0.36)] flex flex-col overflow-hidden">' +
+      '<div class="shrink-0 px-6 py-4 border-b border-gray-200 flex items-start justify-between gap-4">' +
+      '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Scenario report</h1>' +
+      '<div class="mt-0.5 text-sm text-gray-500">Every feeder this scenario touches, worst first. ' +
+      'Click any count to see the assets behind it. Voltage drop comes from the analysis run in ' +
+      'Analytic Tools, not from this page.</div></div>' +
+      '<button type="button" data-act="report-back" aria-label="Close" ' +
+      'class="shrink-0 w-9 h-9 grid place-items-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900">' +
+      glyph('close') + '</button></div>' +
+      '<div class="flex-1 min-h-0 overflow-auto bg-gray-25 px-6 py-6">' + renderReport() + '</div>' +
+      '</div></div>';
+  }
+
+  function renderReport() {
+    var rows = reportRows();
+    /* Live's one real report (Report > Outages) writes its column heads
+       `px-4 py-3 font-medium` in sentence case at the table's own text-sm --
+       it does not uppercase them. The build had them bold, uppercase and
+       letter-spaced, which is a different product's table. */
+    var th = function (t, right) {
+      return '<th class="px-4 py-3 font-medium text-gray-600 ' +
+        (right ? 'text-right' : 'text-left') + ' whitespace-nowrap">' + t + '</th>';
+    };
+    /* review, Low: a count on its own ("DT count -4") does not say which DTs.
+       Every count that stands for a set of assets is a button that opens that
+       set below, and each row there jumps to the asset on the diagram. */
+    function countCell(r, kind, n) {
+      var open = reportList && reportList.fid === r.feeder.id && reportList.kind === kind;
+      if (!n) return '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-400">0</td>';
+      return '<td class="px-4 py-3 text-right">' +
+        '<button type="button" data-act="report-list:' + r.feeder.id + '|' + kind + '" ' +
+        'class="text-md tabular-nums font-medium rounded px-1.5 py-0.5 underline decoration-dotted ' +
+        'underline-offset-4 hover:bg-gray-100 ' +
+        (open ? 'text-brand-700 bg-light-indigo' : 'text-gray-900') + '">' + num(n) + '</button></td>';
+    }
+
+    var body = rows.map(function (r) {
+      var big = r.lost > 0;
+      var openLost = reportList && reportList.fid === r.feeder.id && reportList.kind === 'lost';
+      return '<tr class="border-t border-gray-200"' + (big ? ' style="background:#FFFBFA"' : '') + '>' +
+        '<td class="px-4 py-3"><button type="button" data-id="' + r.feeder.id + '" class="text-left">' +
+        '<div class="text-md font-semibold text-gray-900">' + esc(r.feeder.name) + '</div>' +
+        '<div class="text-xs text-gray-500">' + kv(r.feeder.voltage) + ' Feeder</div></button></td>' +
+        countCell(r, 'moved', r.moves) +
+        countCell(r, 'edited', r.edits) +
+        '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-900">' + num(r.cuts) + '</td>' +
+        '<td class="px-4 py-3 text-right whitespace-nowrap">' +
+        (big ? '<button type="button" data-act="report-list:' + r.feeder.id + '|lost" ' +
+               'class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-sm font-semibold ' +
+               'hover:brightness-95 ' + (openLost ? 'ring-2 ring-offset-1' : '') + '" ' +
+               'style="background:#FEE4E2;color:' + CHANGE_INK.cut + '">' + num(r.lost) + ' off supply</button>'
+             : '<span class="text-md text-gray-400">0</span>') + '</td></tr>';
+    }).join('');
+
+    /* Live's report shell (Report > Outages, read 1 Dec 2026): a breadcrumb,
+       then the page title OUTSIDE the card -- `text-3xl font-semibold
+       tracking-tight` over `mt-1 text-sm` muted -- then a separate table card
+       `rounded border shadow-sm` whose head is `px-6 pt-5` with the list name
+       and the actions on one `mb-4 flex items-center justify-between` row, and
+       a `mt-4 flex items-center gap-3 text-sm` line under it carrying the
+       count and a note. The build had the title inside the card and the card
+       at rounded. */
+    return '<div class="rounded border border-gray-200 bg-white overflow-hidden">' +
+      '<div class="px-6 pt-5"><div class="mb-4 flex flex-wrap items-center justify-between gap-3">' +
+      '<div class="text-lg font-semibold text-gray-900">Affected feeders</div>' +
+      '<div class="text-sm text-gray-500">' + num(rows.length) +
+      (rows.length === 1 ? ' feeder' : ' feeders') + '</div></div></div>' +
+      (rows.length
+        ? '<table class="w-full border-collapse text-left text-sm"><thead class="border-y border-gray-200 bg-gray-25"><tr>' +
+          th('Feeder') + th('DTs moved', true) + th('Reconfigured', true) + th('Unlinks', true) + th('Off supply', true) +
+          '</tr></thead><tbody>' + body + '</tbody></table>'
+        : '<div class="px-6 py-16 text-center text-sm text-gray-500">No changes yet, so there is nothing to report.</div>') +
+      '</div>' +
+      '<div class="mt-4 text-sm text-gray-500">Sorted by impact. Counts cover every change in this scenario.</div>' +
+      reportListCard(rows);
+  }
+
+  /* the set behind a clicked count: every DT named, with the figures that
+     matter for the scenario, and a jump to it on the diagram. */
+  function reportListCard(rows) {
+    if (!reportList) return '';
+    var r = null;
+    rows.forEach(function (x) { if (x.feeder.id === reportList.fid) r = x; });
+    if (!r) return '';
+    var meta = {
+      lost: ['Off supply', r.lostIds, 'DTs this scenario leaves without a path to the source'],
+      moved: ['DTs moved', r.movedIds, 'DTs re-linked to another pole'],
+      edited: ['Reconfigured', r.editIds, 'DTs whose rating or phase was changed']
+    }[reportList.kind];
+    if (!meta) return '';
+    var ids = meta[1] || [];
+    var items = ids.map(function (id) {
+      var n = NODES[id];
+      if (!n) return '';
+      var pole = NODES[n.parent] || {};
+      /* a stranded DT has no voltage at all, so the figure from the run before
+         the cut would be a lie: the drop is shown for moved and reconfigured
+         DTs only. */
+      var vr = reportList.kind === 'lost' || !RUN || !RUN.out.byDT[id]
+        ? null : RUN.out.byDT[id].vr;
+      return '<li class="flex items-center gap-4 px-6 py-3 border-t border-gray-200">' +
+        '<div class="min-w-0 grow">' +
+        '<div class="text-md font-medium text-gray-900 truncate">' + esc(n.name || id) + '</div>' +
+        '<div class="text-xs text-gray-500">' +
+        (n.power_rating ? kva(n.power_rating) : '\u2014') + ' \u00b7 ' +
+        (n.phase ? n.phase + ' Phase' : '\u2014') + ' \u00b7 on ' + esc(pole.name || '\u2014') +
+        '</div></div>' +
+        (reportList.kind === 'lost'
+          ? '<div class="text-sm font-medium shrink-0" style="color:' + CHANGE_INK.cut + '">Off supply</div>'
+          : vr == null ? '' : '<div class="text-sm tabular-nums text-gray-500 shrink-0">' +
+            vr.toFixed(2) + '% drop</div>') +
+        /* a cut detaches the whole chain beyond it, so an off-supply DT is not
+           on the diagram to jump to. The cut point is, and it is the place the
+           planner actually needs to look. */
+        '<button type="button" data-act="report-goto:' +
+        (reportList.kind === 'lost' ? (r.lostAt[id] || id) : id) + '" ' +
+        'class="shrink-0 h-8 px-3 rounded border border-gray-300 text-sm font-medium ' +
+        'text-gray-700 hover:bg-gray-100 whitespace-nowrap">' +
+        (reportList.kind === 'lost' ? 'View cut point' : 'View on diagram') + '</button></li>';
+    }).join('');
+
+    return '<div class="max-w-5xl mx-auto mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
+      '<div class="px-6 py-4 flex items-start justify-between gap-4">' +
+      '<div><div class="text-lg font-semibold text-gray-900">' + meta[0] + ' \u00b7 ' +
+      esc(r.feeder.name) + ' <span class="text-gray-400 font-normal">(' + num(ids.length) + ')</span></div>' +
+      '<div class="text-xs text-gray-500 mt-0.5">' + meta[2] + '</div></div>' +
+      '<button type="button" data-act="report-list-close" class="shrink-0 h-8 px-3 rounded border ' +
+      'border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Close</button></div>' +
+      (items ? '<ul>' + items + '</ul>'
+             : '<div class="px-6 pb-5 text-md text-gray-400">Nothing to list.</div>') + '</div>';
+  }
+
+  /* Layers and Changes have no counterpart on live -- they are this build's,
+     from the UX review. So they borrow live's OWN panel header shell (the asset
+     panel's `flex flex-col shadow-lg p-4 gap-4` on white, title at
+     text-lg font-semibold, lucide-x close) rather than inventing a third
+     header, so they read as part of the same product. */
+  function sidePanelHead(title, sub, actions) {
+    return '<div class="flex flex-col shadow-lg p-4 gap-4 bg-white shrink-0">' +
+      '<div class="flex justify-between items-center gap-3">' +
+      '<div class="text-black text-lg font-semibold break-words min-w-0">' + esc(title) + '</div>' +
+      '<button type="button" data-act="bar-close" class="shrink-0 cursor-pointer text-black">' +
+      glyph('close') + '</button></div>' +
+      '<div class="text-slate-600 text-base font-normal">' + esc(sub) + '</div>' +
+      (actions ? '<div class="flex gap-2">' + actions + '</div>' : '') + '</div>';
+  }
+
+  function changesPanel() {
+    var order = [], byAsset = {};
+    CHANGES.forEach(function (c, i) {
+      var id = c.kind === 'cut' ? c.at : c.dt;
+      if (!byAsset[id]) { byAsset[id] = []; order.push(id); }
+      byAsset[id].push({ c: c, i: i });
+    });
+
+    var groups = order.map(function (id) {
+      var n = NODES[id] || {};
+      var rows = byAsset[id].map(function (e, k) {
+        var ink = e.c.kind === 'cut' ? CHANGE_INK.cut : e.c.kind === 'relink' ? CHANGE_INK.relink : CHANGE_INK.moved;
+        var parts = changeLine(e.c);
+        /* A quieter row: the order number is a small tinted chip in the change's
+           own colour rather than a filled circle, the kind and the detail sit on
+           one line, and Undo is a ghost button that only comes forward on hover
+           -- so the row reads as a record, not as a row of buttons. */
+        return '<div class="group px-4 py-2.5 border-t border-gray-100 flex items-center gap-3 hover:bg-gray-25 transition-colors">' +
+          '<span class="shrink-0 w-5 h-5 rounded grid place-items-center text-[11px] font-semibold" ' +
+          'style="color:' + ink + ';background:' + ink + '1A">' + (k + 1) + '</span>' +
+          '<div class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2">' +
+          '<span class="text-sm font-semibold text-gray-900">' + esc(parts[0]) + '</span>' +
+          '<span class="text-sm text-gray-500 break-words">' + esc(parts[1]) + '</span></div>' +
+          '<button type="button" data-act="undo:' + e.i + '" ' +
+          'class="shrink-0 h-7 px-2 rounded text-xs font-medium text-gray-400 ' +
+          'hover:bg-gray-100 hover:text-gray-900 transition-colors">Undo</button>' +
+          '</div>';
+      }).join('');
+      return '<div class="bg-white rounded border border-gray-200 overflow-hidden mb-3">' +
+        '<button type="button" data-id="' + id + '" class="w-full px-4 py-3 text-left flex items-center gap-2 hover:bg-gray-25 transition-colors">' +
+        '<div class="min-w-0 flex-1">' +
+        '<div class="text-sm font-semibold text-gray-900 truncate">' + esc(n.name || 'Asset') + '</div>' +
+        '<div class="text-xs text-gray-500">' + (KIND[n.type] || 'Asset') + '</div></div>' +
+        '<span class="shrink-0 h-5 px-1.5 rounded bg-gray-100 text-gray-600 text-[11px] font-semibold grid place-items-center">' +
+        num(byAsset[id].length) + '</span>' +
+        '<span class="shrink-0 text-gray-300">' + glyph('chevR') + '</span></button>' +
+        rows + '</div>';
+    }).join('');
+
+    var acts = CHANGES.length
+      ? '<button type="button" data-act="' + (affectedOnly ? 'affected-all' : 'affected-feeders') + '" ' +
+        'class="shrink-0 h-9 px-3 rounded border text-sm font-medium transition-colors ' +
+        (affectedOnly ? 'border-indigo-500 bg-indigo-25 text-indigo-500' : 'border-gray-300 text-gray-700 hover:bg-gray-100') +
+        '">' + (affectedOnly ? 'Show all feeders' : 'Affected feeders') + '</button>' +
+        '<button type="button" data-act="open-report" class="shrink-0 h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">Report</button>'
+      : '';
+    return '<aside class="w-[480px] shrink-0 bg-gray-25 border-l border-gray-200 flex flex-col min-h-0">' +
+      sidePanelHead('Change log',
+        (CHANGES.length ? num(CHANGES.length) + (CHANGES.length === 1 ? ' change on ' : ' changes on ') + num(order.length) +
+          (order.length === 1 ? ' asset' : ' assets') : 'Nothing changed yet'), acts) +
+      '<div class="flex-1 min-h-0 overflow-auto p-4">' +
+      (groups || '<div class="text-sm text-gray-400">Turn on Edit Mode, pick a DT, then move, unlink or reconfigure it.</div>') +
+      '</div></aside>';
+  }
+
+  /* Atmos's own Layers panel, ported from
+     src/app/components/map/UnifiedMapControlBar.tsx: a 12/16 section head with
+     a 14px indigo glyph and a 22px bordered close; a bordered search row with
+     a 12px glyph and a 12px input; preset rows carrying a label over a muted
+     description with a 12px check when active; then the toggles in a TWO
+     COLUMN grid, each group headed by a 12px/700 uppercase .08em muted label,
+     each row a bordered button that tints indigo-6% when on, with Atmos's
+     22x12 switch and a 12px/500 label. Everything is 12px Figtree. The only
+     departure is the radius: Atmos uses 6px, Electra is 4px throughout. */
+  function layersPanel() {
+    var sw = function (on, act) {
+      return '<span data-act="' + act + '" role="switch" aria-checked="' + (on ? 'true' : 'false') +
+        '" class="shrink-0 cursor-pointer relative rounded-full transition-colors" ' +
+        'style="width:22px;height:12px;background:' + (on ? '#6172F3' : '#EAECF0') + '">' +
+        '<span class="absolute rounded-full bg-white transition-all" style="top:2px;left:' +
+        (on ? '12px' : '2px') + ';width:8px;height:8px;box-shadow:0 1px 2px rgba(16,24,40,0.2)"></span></span>';
+    };
+
+    /* one toggle row */
+    var row = function (label, on, act, mark) {
+      return '<button type="button"' + (act ? ' data-act="' + act + '"' : '') +
+        ' class="w-full flex items-center gap-2 text-left rounded border border-gray-200 transition-colors" ' +
+        'style="padding:8px;background:' + (on ? 'rgba(97,114,243,.06)' : 'transparent') + '">' +
+        sw(on, act) + (mark || '') +
+        '<span class="text-sm font-medium text-gray-900 truncate">' + label + '</span></button>';
+    };
+
+    var group = function (title, rows) {
+      if (!rows) return '';
+      return '<div><div class="text-sm font-bold uppercase text-gray-500 mb-2" ' +
+        'style="letter-spacing:.08em">' + title + '</div>' +
+        '<div class="flex flex-col gap-1">' + rows + '</div></div>';
+    };
+
+    var q = layerQ.toLowerCase();
+    var keep = function (t) { return !q || t.toLowerCase().indexOf(q) >= 0; };
+
+    /* allFeeders() returns ids, not nodes */
+    var feederRows = allFeeders().map(function (id) { return NODES[id]; })
+      .filter(function (n) { return n && keep(n.name); })
+      .map(function (n) {
+        return row(esc(n.name), fOn(n.id), 'lyr-f:' + n.id,
+          '<span class="shrink-0 rounded-full" style="width:10px;height:3px;background:' + feederInk(n.id) + '"></span>');
+      }).join('');
+
+    var assetRows = [['Poles', tOn('pole'), 'lyr-t:pole'], ['DTs', tOn('dist_substation'), 'lyr-t:dist_substation']]
+      .filter(function (r) { return keep(r[0]); })
+      .map(function (r) { return row(r[0], r[1], r[2]); }).join('');
+
+    var styleRows = [['Colour by feeder', LAYERS.byFeeder, 'lyr-bf'],
+                     ['Feeder names', LAYERS.fnames, 'lyr-fn'],
+                     ['Conductor and length', LAYERS.spans, 'lyr-spans']]
+      .filter(function (r) { return keep(r[0]); })
+      .map(function (r) { return row(r[0], r[1], r[2]); }).join('');
+
+    var labelRows = [['Voltage badges', LAYERS.badge, 'lyr-badge'],
+                     ['Expand controls', LAYERS.expand, 'lyr-expand']]
+      .filter(function (r) { return keep(r[0]); })
+      .map(function (r) { return row(r[0], r[1], r[2]); }).join('');
+
+    /* the legends stay — they answer the review — in Atmos's own key style */
+    var key = function (mark, label) {
+      return '<div class="flex items-center gap-2" style="padding:6px 8px">' + mark +
+        '<span class="text-sm text-gray-700">' + label + '</span></div>';
+    };
+    var dash = function (ink, d) {
+      return '<svg width="18" height="8" class="shrink-0"><line x1="1" y1="4" x2="17" y2="4" stroke="' +
+        ink + '" stroke-width="3"' + (d ? ' stroke-dasharray="' + d + '"' : '') + '/></svg>';
+    };
+    var changeKeys = [['New connection', dash(CHANGE_INK.relink, '8 6')],
+                      ['Was here — old connection', dash(CHANGE_INK.ghost, '6 6')],
+                      ['Cut — off supply', dash(CHANGE_INK.cut, '8 6')],
+                      ['Moved asset', '<span class="shrink-0 rounded border-2" style="width:18px;height:10px;border-color:' + CHANGE_INK.moved + '"></span>']]
+      .filter(function (k) { return keep(k[0]); })
+      .map(function (k) { return key(k[1], k[0]); }).join('');
+    var bandKeys = [['Under ' + VR_WARN + '%', '#17B26A'], [VR_WARN + '–' + VR_BAD + '%', '#F79009'],
+                    ['Over ' + VR_BAD + '%', '#F04438']]
+      .filter(function (k) { return keep(k[0]); })
+      .map(function (k) {
+        return key('<span class="shrink-0 rounded-full" style="width:10px;height:10px;background:' + k[1] + '"></span>', k[0]);
+      }).join('');
+
+    return '<aside class="w-[480px] shrink-0 bg-white border-l border-gray-200 flex flex-col min-h-0">' +
+      /* Atmos's section head */
+      '<div class="shrink-0 flex items-center gap-2 border-b border-gray-200" style="padding:12px 16px">' +
+      '<span class="shrink-0 text-indigo-500" style="width:14px;height:14px">' + glyph('layers14') + '</span>' +
+      '<div class="flex-1 min-w-0 flex flex-col">' +
+      '<span class="text-sm font-bold text-gray-900">Layers</span>' +
+      '<span class="text-sm font-medium text-gray-500">What the drawing shows</span></div>' +
+      '<button type="button" data-act="bar-close" aria-label="Close" ' +
+      'class="shrink-0 grid place-items-center rounded border border-gray-200 text-gray-500 hover:bg-gray-50" ' +
+      'style="width:22px;height:22px">' + glyph('close') + '</button></div>' +
+
+      '<div class="flex-1 min-h-0 overflow-auto" style="padding:12px;display:flex;flex-direction:column;gap:8px">' +
+      /* presets, Atmos's row form */
+      (q ? '' : '<div class="flex flex-col gap-1">' + PRESETS.map(function (p, i) {
+        var on = presetOn(p[1]);
+        return '<button type="button" data-act="lyr-p:' + i + '" ' +
+          'class="w-full flex items-center gap-2 text-left rounded border border-gray-200 hover:bg-gray-50" ' +
+          'style="padding:8px">' +
+          '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-gray-900">' + p[0] + '</div>' +
+          '<div class="text-sm text-gray-500">' + (p[2] || 'Layer preset') + '</div></div>' +
+          (on ? '<span class="shrink-0 text-indigo-500" style="width:12px;height:12px">' + glyph('check12') + '</span>' : '') +
+          '</button>';
+      }).join('') + '</div>') +
+
+      /* search, Atmos's bordered row */
+      '<div class="flex items-center gap-2 rounded border border-gray-200 bg-white" style="padding:8px">' +
+      '<span class="shrink-0 text-gray-500" style="width:12px;height:12px">' + glyph('search12') + '</span>' +
+      '<input id="lyr-q" type="search" value="' + esc(layerQ) + '" placeholder="Search layers…" ' +
+      'class="w-full border-0 outline-none bg-transparent text-sm text-gray-900 placeholder:text-gray-500"></div>' +
+
+      /* the toggles, two columns as Atmos lays them out */
+      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">' +
+      group('Feeders', feederRows) + group('Assets', assetRows) +
+      group('Styling', styleRows) + group('Labels', labelRows) +
+      (q ? '' : group('Changes', changeKeys)) +
+      (q ? '' : group(RUN ? 'Voltage drop' : 'Voltage drop · no run', bandKeys)) +
+      '</div>' +
+
+      (q ? '' : '<div class="flex flex-col gap-1">' +
+        '<div class="text-sm font-bold uppercase text-gray-500 mb-1" style="letter-spacing:.08em">Expand</div>' +
+        '<div class="flex flex-wrap gap-1">' +
+        ['Collapse all|lyr-collapse', 'To pole level|lyr-expand-poles', 'Everything|lyr-expand-all']
+          .map(function (b) {
+            var bits = b.split('|');
+            return '<button type="button" data-act="' + bits[1] + '" ' +
+              'class="rounded border border-gray-200 bg-white text-sm font-medium text-gray-900 hover:bg-gray-50" ' +
+              'style="padding:8px">' + bits[0] + '</button>';
+          }).join('') + '</div></div>') +
+      '</div></aside>';
+  }
+
+  // every descendant feeder of a node, switches ignored
+  function kidsAll(n) {
+    return (n.children || []).map(function (k) { return NODES[k]; }).filter(Boolean);
+  }
+
+  function popover(body, wide) {
+    var w = wide === true ? 'w-[520px]' : (wide || 'min-w-[200px]');
+    return '<div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-6 z-40 bg-white rounded shadow-lg border border-gray-200 overflow-hidden ' +
+      w + '">' + body + '</div>';
+  }
+
+  /* live's own menu row, read off the bar 1 Dec 2026: the active row is
+     bg-indigo-50 (not indigo-25), the hover is gray-50, and the label is
+     slate-900. */
+  function menuRow(label, icon, on, act) {
+    return '<button type="button"' + (act ? ' data-act="' + act + '"' : '') +
+      ' class="flex w-full items-center gap-3 p-2 text-left transition-colors ' +
+      (on ? 'bg-indigo-50' : 'hover:bg-gray-50') + '">' +
+      '<div class="flex h-10 w-10 items-center justify-center text-gray-700 [&>svg]:size-5">' + glyph(icon) + '</div>' +
+      '<div class="flex flex-col"><span class="text-sm font-semibold text-slate-900">' + label + '</span></div></button>';
+  }
+
+  function moveMenu() {
+    var item = function (act, icon, label) { return menuRow(label, icon, false, act); };
+    var rule = '<div class="h-px w-full bg-slate-100"></div>';
+    /* review, design task (Medium): "No zoom in / out buttons and no legend for
+       line colours." The legend is the Layers panel; the buttons belong with the
+       camera, which is where live already keeps Recenter. */
+    /* Zoom moved to the Atmos camera bar, so this is live's own menu again:
+       Move and Recenter View, nothing else. */
+    return popover(menuRow('Move', 'navigate', true) + rule +
+      item('recenter', 'crosshair', 'Recenter View'));
+  }
+
+  /* Live's share menu is NOT the move menu's row: no divider, no 40px icon
+     box. It is `flex flex-col py-2` holding `px-4 py-2 gap-6` rows with a
+     16px icon, a text-sm font-medium gray-700 label -- and Print Line View
+     disabled, at opacity-50 / cursor-not-allowed in gray-400. */
+  function shareMenu() {
+    var row = function (label, icon, act, off) {
+      return '<div' + (off ? '' : ' data-act="' + act + '"') +
+        ' class="flex items-center justify-between px-4 py-2 gap-6 ' +
+        (off ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-gray-100') + '">' +
+        '<div class="flex items-center gap-3">' +
+        '<span class="shrink-0 [&>svg]:size-4 ' + (off ? 'text-gray-400' : 'text-gray-600') + '">' + glyph(icon) + '</span>' +
+        '<span class="text-sm font-medium whitespace-nowrap ' +
+        (off ? 'text-gray-400' : 'text-gray-700') + '">' + label + '</span></div></div>';
+    };
+    return popover('<div class="flex flex-col py-2">' +
+      row('Share Line View', 'shareArrow', 'share-url') +
+      row('Print Line View', 'printer', '', true) + '</div>');
+  }
+
+  /* Live's wording, verbatim, including its own "Comming Soon" on the
+     Monitoring tab. The two modes are listed but inert here: this base
+     carries no analysis engine. */
+  var MODES = [
+    ['Voltage Regulation', 'KVA - Length Method',
+     'Displays voltage levels across grid nodes to catch deviations and violations.'],
+    ['Load Flow', 'Backward-Forward Sweep',
+     'Performs steady-state analysis of voltage, current, real and reactive power in the grid.']
+  ];
+
+  function analyticMenu() {
+    /* Live's badge: a bordered chip, text-xs font-medium slate-600, used both
+       for "Comming Soon" on the Monitoring tab and for each mode's method. */
+    var badge = function (t) {
+      return '<span class="inline-flex items-center border border-gray-200 bg-white px-2.5 py-0.5 ' +
+        'text-xs font-medium text-slate-600 leading-4 rounded">' + t + '</span>';
+    };
+
+    /* Live stacks the tabs in a LEFT RAIL beside the content, not in a row
+       above it; the active tab carries its glyph on an indigo-500 tile. */
+    var tab = function (label, on, soon) {
+      return '<button type="button" ' + (soon ? 'disabled ' : '') +
+        'class="w-full rounded-none p-4 flex items-center gap-2 justify-start text-sm font-medium ' +
+        'whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ' +
+        (on ? 'bg-indigo-50 text-gray-900' : 'text-gray-900 hover:bg-gray-50') + '">' +
+        '<span class="flex p-1 justify-center items-center rounded ' +
+        (on ? 'bg-indigo-500 text-white' : 'text-gray-900') + '">' + glyph('bolt4') + '</span>' +
+        '<span class="text-sm font-medium">' + label + '</span>' +
+        (soon ? badge('Comming Soon') : '') + '</button>';
+    };
+
+    /* Live's mode row: a 16px bolt, then the title with the METHOD AS A BADGE
+       beside it, then the blurb. No rule between rows; the hover is indigo-50. */
+    var mode = function (act, title, method, blurb, extra) {
+      return '<button type="button" data-act="' + act + '" class="flex flex-row w-full text-left ' +
+        'border border-transparent transition-colors cursor-pointer hover:bg-indigo-50 p-2 gap-3">' +
+        '<span class="text-black mt-0.5 flex-shrink-0">' + glyph('bolt4') + '</span>' +
+        '<div class="flex flex-col flex-1">' +
+        '<div class="flex flex-row items-center gap-2">' +
+        '<span class="text-sm font-medium text-gray-900 whitespace-normal break-words">' + title + '</span>' +
+        badge(method) + '</div>' +
+        '<span class="text-sm text-gray-500 mt-0.5">' + blurb + '</span>' +
+        (extra || '') + '</div></button>';
+    };
+
+    /* review, Medium: "The date chip gives no hint whether meter data exists
+       for that time." So the day and slot are chosen here, slots with no data
+       are disabled, and the coverage is stated before the run. */
+    var days = meterDays(), day = lfDay || days[days.length - 1];
+    var fids = feeders11();
+    var slotRow = SLOTS.map(function (sl) {
+      var cov = coverageFor(fids, day, sl);
+      var dead = cov.withData === 0;
+      return '<button type="button" ' + (dead ? 'disabled ' : 'data-act="lf-slot:' + sl + '" ') +
+        'class="h-8 px-2.5 rounded border text-sm font-medium ' +
+        (dead ? 'border-gray-200 bg-gray-50 text-gray-300 cursor-not-allowed'
+              : lfSlot === sl ? 'border-indigo-500 bg-indigo-25 text-indigo-500'
+              : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">' + sl +
+        (dead ? ' · no data' : '') + '</button>';
+    }).join('');
+    var dayRow = days.slice(-7).map(function (d) {
+      var any = SLOTS.some(function (sl) { return coverageFor(fids, d, sl).withData > 0; });
+      return '<button type="button" ' + (any ? 'data-act="lf-day:' + d + '" ' : 'disabled ') +
+        'class="h-8 px-2 rounded border text-xs font-medium ' +
+        (!any ? 'border-gray-200 bg-gray-50 text-gray-300 cursor-not-allowed'
+              : day === d ? 'border-indigo-500 bg-indigo-25 text-indigo-500'
+              : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">' + d.slice(5) + '</button>';
+    }).join('');
+    var cov = coverageFor(fids, day, lfSlot);
+    var picker = '<div class="px-4 py-3 border-t border-gray-200 bg-gray-25">' +
+      '<div class="text-xs font-semibold text-gray-500 mb-1.5">Day</div>' +
+      '<div class="flex flex-wrap gap-1.5 mb-3">' + dayRow + '</div>' +
+      '<div class="text-xs font-semibold text-gray-500 mb-1.5">Time</div>' +
+      '<div class="flex flex-wrap gap-1.5">' + slotRow + '</div>' +
+      '<div class="text-sm mt-3 ' + (cov.withData ? 'text-gray-600' : 'text-gray-400') + '">' +
+      (cov.withData
+        ? 'Meter data for ' + num(cov.withData) + ' of ' + num(cov.feeders) + ' feeders, ' + cov.avgPct + '% of DTs reporting'
+        : 'No meter data at this time. Pick another slot.') + '</div></div>';
+
+    return popover(
+      '<div class="px-4 py-2 flex flex-col">' +
+      '<span class="font-semibold text-xl">SLD Modes</span>' +
+      '<span class="text-md text-gray-500">Select an analysis to run</span></div>' +
+      '<div class="flex flex-row w-full">' +
+      '<div class="flex flex-col justify-start items-start p-2 border-t border-gray-300 w-fit shrink-0">' +
+      tab('Analytics', true) + tab('Monitoring', false, true) + '</div>' +
+      '<div class="flex flex-col w-full border-t border-l border-gray-300 ' +
+      'overflow-y-auto overflow-x-hidden min-w-[350px] p-2">' +
+      mode('run-vr', 'Voltage Regulation', 'KVA - Length Method',
+        'Displays voltage levels across grid nodes to catch deviations and violations.') +
+      mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
+        'Performs steady-state analysis of voltage, current, real and reactive power in the grid.') +
+      picker +
+      (RUN ? '<div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between gap-3">' +
+        '<span class="text-sm text-gray-600">Showing ' + (RUN.kind === 'vr' ? 'Voltage Regulation' : 'Load Flow') + '</span>' +
+        '<button type="button" data-act="run-clear" class="h-8 px-2.5 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Clear</button></div>' : '') +
+      '</div></div>',
+      /* live's analytic popover has no fixed width: the left rail is w-fit and
+         the right pane min-w-[350px], so the card sizes to its content */
+      'w-auto');
+  }
+
+  function toolbar() {
+    if (view !== 'sld' && view !== 'l2') return '';
+    var tool = function (label, act, icon, state, menu) {
+      // state: 'on' | 'off' | 'disabled'
+      var cls = state === 'on' ? 'bg-indigo-500 text-white'
+        : state === 'disabled' ? 'pointer-events-none opacity-50 text-gray-700'
+        : 'hover:bg-gray-100 text-gray-700';
+      var btn = '<div ' + (state === 'disabled' ? '' : 'data-act="' + act + '" ') +
+        'class="cursor-pointer rounded p-4 size-14 grid place-items-center relative group ' + cls + '">' +
+        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
+        label + '</span>' + glyph(icon) + '</div>';
+      return menu ? '<div class="relative inline-block">' + btn + menu + '</div>' : btn;
+    };
+    return '<div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 inline-flex flex-col justify-center items-center gap-1.5">' +
+      '<div class="inline-flex justify-center items-center gap-1.5 rounded p-3 bg-white shadow-ring-gray shadow-lg">' +
+      tool('Move Tools', 'bar-move', 'navigate', 'on', barTab === 'move' ? moveMenu() : '') +
+      tool('Share Line View', 'bar-share', 'share', 'off', barTab === 'share' ? shareMenu() : '') +
+      tool('Line View', '', 'dataflow', 'disabled') +
+      '<div class="w-px h-[60px] bg-gray-200"></div>' +
+      tool('Edit Mode', 'bar-edit', 'bezier', EDIT ? 'on' : 'off') +
+      tool('Change log', 'bar-changes', 'clipboard', barTab === 'changes' ? 'on' : 'off') +
+      tool('Analytic Tools', 'bar-analytic', 'indent', 'off', barTab === 'analytic' ? analyticMenu() : '') +
+      tool('Layers', 'bar-layers', 'layers', barTab === 'layers' ? 'on' : 'off') +
+      '</div></div>';
+  }
+
+  /* --- the asset side panel: Electra's three tabs, Electra's field list,
+         and its icon-only action row. --- */
+  /* --- THE ASSET PANEL, rebuilt 30 Nov to live's own markup, read off
+         /app/analytics/line/substation/... with a feeder selected:
+
+           panel   w-[480px], bg-white, shadow 0 0 12px 4px rgba(112,121,143,.12)
+           header  p-4 gap-4; name text-lg font-semibold with a lucide-x;
+                   under it "33kV · Feeder" in text-slate-600 text-base
+           tabs    a full-width segmented control in a gray-50 strip, 3 equal
+                   tabs, active one white with a soft shadow. They are anchors
+                   that SCROLL to a section, not swaps — every section is in one
+                   scrolling body, so that is how it behaves here too
+           body    a rounded gray-200 card; a section is a title block
+                   (text-gray-600 text-xs font-semibold, border-b pb-2 mb-4)
+                   over fields, each border-b pb-4 with the label
+                   (text-gray-800 text-sm) ABOVE the value
+                   (text-black text-sm font-semibold)
+         The old two-column rows were not live's at all. --- */
+  var TABS = [['General', 'general'], ['Tech', 'tech'], ['Connections', 'connections']];
+  var panelTab = 'General';
+  var KIND = { substation: 'Substation', feeder: 'Feeder', pole: 'Pole', dist_substation: 'DT' };
+
+  function field(k, v) {
+    return '<div class="border-b border-gray-200 pb-4 flex flex-col gap-2 last:border-0 last:pb-0">' +
+      '<div class="text-gray-800 text-sm font-normal">' + k + '</div>' +
+      '<div class="text-black text-sm font-semibold">' +
+      (v == null || v === '' ? 'NA' : esc(String(v))) + '</div></div>';
+  }
+
+  function section(title, body) {
+    return '<div><div class="border-b border-gray-200 pb-2 mb-4">' +
+      '<div class="text-gray-600 text-xs font-semibold">' + title + '</div></div>' +
+      '<div class="flex flex-col gap-4">' + body + '</div></div>';
+  }
+
+  function panelCard(id, body) {
+    return '<div id="' + id + '" class="flex flex-col gap-4 rounded border border-gray-200 bg-white px-4 py-4">' +
+      body + '</div>';
+  }
+
+  /* Live heads each section of the panel body with an indigo-50 8x8 tile
+     carrying an indigo-600 16px glyph, then the title in
+     `text-gray-900 text-base font-semibold`, and only then the white card.
+     The build had no such header at all. Icons are live's own:
+     info-square, cpu-chip-02, link-04. */
+  function panelSection(id, icon, title, body) {
+    return '<section class="flex flex-col gap-4">' +
+      '<div class="flex gap-3 items-center">' +
+      '<div class="bg-indigo-50 rounded w-8 h-8 flex items-center justify-center text-indigo-600">' +
+      glyph(icon) + '</div>' +
+      '<div class="text-gray-900 text-base font-semibold">' + title + '</div></div>' +
+      panelCard(id, body) + '</section>';
+  }
+
+  /* live's Device Details rows: name, a dimmed count, and a chevron */
+  function devRow(label, n) {
+    return '<div class="border-b border-gray-200 pb-6 last:border-0 last:pb-0 flex items-center justify-between cursor-pointer">' +
+      '<div><span class="text-black text-sm font-semibold">' + label + '</span>' +
+      '<span class="text-gray-400 text-sm font-normal"> (' +
+      (n < 10 ? '0' + n : String(n)) + ')</span></div>' +
+      '<div class="text-gray-400">' + glyph('chevR') + '</div></div>';
+  }
+
+  function panel() {
+    if (!selected) return '';
+    var n = NODES[selected];
+    if (!n) return '';
+    /* live writes these without a space: "11kV", "415V" */
+    var volt = function (v) { return v == null || v === '' ? null : (Number(v) >= 1000 ? kv(v).replace(' ', '') : v + 'V'); };
+    var fdr = n.feeder && NODES[n.feeder] ? NODES[n.feeder] : null;
+    var root = n.id === PROPS.substation_id;
+
+    /* THE PANEL BODY — read field by field off live on 1 Dec 2026 with a
+       feeder, a pole and a DT selected in turn. Live's blocks and their
+       titles differ by asset type; the build had one shape for everything.
+
+         feeder  General: Asset ID, Feeder Code, Incoming Asset
+                 Maintenance: Ground Clearance, Crossing, Joints
+                 Tech Specification: Voltage, Power Rating, Feeder Type,
+                                     Phase, Wire, Travel
+                 Device Details: Poles / DTs / RMUs, each with a count
+         pole    General: Geo, Asset ID, Code, Incoming Asset
+                 Other Details: Commission Year
+                 Tech Specification: Incoming Voltage, Power Rating, Phase
+         DT      General: Geo, Asset ID, DT Code, Incoming Asset,
+                          Incoming Feeder
+                 Other Details: No. of Consumer Meter, DT Mounting, DT Type,
+                          Dist Substation Ownership, Commission Year,
+                          Capacity simulation%
+                 Tech Specification: Incoming Voltage, Outgoing Voltage,
+                          Power Rating, Phase, Type of Area,
+                          Phase Configuration, Load Percentage
+         all     Upstream Assets: Substation, DRE
+
+       The review's "open on rating, phase and load rather than coordinates"
+       stays as a Summary block ahead of live's own — live has no Summary tab,
+       so keeping the chrome exact and keeping the ask meant a block, not a
+       tab. It is the one addition here. */
+    var isF = n.type === 'feeder', isDT = n.type === 'dist_substation',
+        isPole = n.type === 'pole';
+
+    var rating = n.power_rating
+      ? (n.type === 'substation' ? mva(n.power_rating) : kva(n.power_rating)) : null;
+
+    var summary = section('Summary',
+      field('Rating', rating) +
+      field('Phase', n.phase ? n.phase + ' Phase' : null) +
+      field('Load Percentage', isDT ? n.load_pct : null) +
+      field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
+      field('Parent Pole', n.parent && NODES[n.parent] && NODES[n.parent].type === 'pole'
+        ? NODES[n.parent].name : null));
+
+    var genBlock = isF
+      ? section('General',
+          field('Asset ID', n.internal_id) +
+          field('Feeder Code', n.asset_code) +
+          field('Incoming Asset', n.parent && NODES[n.parent] ? NODES[n.parent].name : null))
+      : section('General',
+          field('Geo', n.lat ? Number(n.lat).toFixed(6) + ', ' + Number(n.lng).toFixed(6) : null) +
+          field('Asset ID', n.internal_id) +
+          field(isDT ? 'DT Code' : n.type === 'substation' ? 'Substation Code' : 'Code', n.asset_code) +
+          field('Incoming Asset', n.parent && NODES[n.parent] ? NODES[n.parent].name : null) +
+          (isDT ? field('Incoming Feeder', fdr ? fdr.name : null) : ''));
+
+    var secondBlock = isF
+      ? section('Maintenance',
+          field('Ground Clearance', null) + field('Crossing', null) + field('Joints', null))
+      : isDT
+        ? section('Other Details',
+            field('No. of Consumer Meter', null) + field('DT Mounting', null) +
+            field('DT Type', null) + field('Dist Substation Ownership', null) +
+            field('Commission Year', n.commission_year) +
+            field('Capacity simulation%', null))
+        : section('Other Details', field('Commission Year', n.commission_year));
+
+    var general = panelSection('sld-asset-general', 'secGeneral', 'General',
+      summary + genBlock + secondBlock);
+
+    var techFields = isF
+      ? field('Voltage', volt(n.voltage || n.incoming_voltage)) +
+        field('Power Rating', rating) + field('Feeder Type', null) +
+        field('Phase', n.phase ? n.phase + ' Phase' : null) +
+        field('Wire', n.conductor) + field('Travel', null)
+      : isPole
+        ? field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
+          field('Power Rating', rating) +
+          field('Phase', n.phase ? n.phase + ' Phase' : null)
+        : field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
+          field('Outgoing Voltage', volt(n.outgoing_voltage)) +
+          field('Power Rating', rating) +
+          field('Phase', n.phase ? n.phase + ' Phase' : null) +
+          field('Type of Area', null) + field('Phase Configuration', null) +
+          field('Load Percentage', isDT ? n.load_pct : null);
+
+    var devices = '';
+    if (isF) {
+      var under = { pole: 0, dist_substation: 0 };
+      (function walk(x) {
+        kidsAll(x).forEach(function (k) {
+          if (under[k.type] != null) under[k.type]++;
+          walk(k);
+        });
+      })(n);
+      devices = section('Device Details',
+        devRow('Poles', under.pole) + devRow('DTs', under.dist_substation) + devRow('RMUs', 0));
+    }
+
+    var tech = panelSection('sld-asset-tech', 'secTech', 'Tech Details',
+      section('Tech Specification', techFields) + devices);
+
+    var conns = panelSection('sld-asset-connections', 'secConn', 'Connections',
+      section('Upstream Assets',
+        field('Substation', fdr && NODES[fdr.parent] ? NODES[fdr.parent].name
+          : (n.parent && NODES[n.parent] ? NODES[n.parent].name : null)) +
+        field('DRE', null)));
+
+    var tabs = TABS.map(function (t) {
+      var on = panelTab === t[0];
+      return '<a href="#sld-asset-' + t[1] + '" data-tab="' + t[0] + '" class="w-full">' +
+        '<button type="button" class="w-full h-9 px-3 py-2 rounded text-sm font-semibold transition-colors ' +
+        (on ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:bg-gray-100') + '">' + t[0] + '</button></a>';
+    }).join('');
+
+    /* review, Medium: "The preview does not say what will be cut off: no count
+       or list of the DTs that will lose supply." So the Unlink button says it
+       before you press it. */
+    var editRow = '';
+    if (EDIT && pickFor === n.id) editRow = pickCard();
+    var mc = n.type === 'dist_substation' ? moveChange(n.id) : null;
+    if (mc) editRow += miniMap(mc);
+    if (EDIT && (n.type === 'dist_substation' || n.type === 'pole')) {
+      var cutAt = n.type === 'pole' ? n : NODES[n.parent];
+      var nxt = cutAt ? nextPole(cutAt) : null;
+      var lose = nxt ? dtsLost(nxt.id) : 0;
+      /* These controls used to sit loose on the panel's grey, which read as
+         floating. They now live in one white card, like every other block in
+         the panel, and every control is 4px -- the app's own radius. */
+      var editBody = '<div class="flex flex-wrap gap-2">' +
+        (n.type === 'dist_substation'
+          ? (pickFor === n.id
+              ? ''
+              : '<button type="button" data-act="edit-move" class="h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Move to another pole</button>')
+          : '') +
+        (nxt
+          ? '<button type="button" data-act="edit-cut" class="h-9 px-3 rounded border text-sm font-medium" ' +
+            'style="border-color:' + CHANGE_INK.cut + ';color:' + CHANGE_INK.cut + '">Unlink after ' +
+            esc(cutAt.name) + ' \u00b7 ' + num(lose) + ' DTs lose supply</button>'
+          : '') + '</div>';
+
+      /* a configuration edit, so the log has a before -> after to show */
+      if (n.type === 'dist_substation') {
+        var chip = function (label, act, on) {
+          return '<button type="button" data-act="' + act + '" class="h-8 px-2.5 rounded border text-sm font-medium ' +
+            (on ? 'border-indigo-500 bg-indigo-25 text-indigo-500' : 'border-gray-300 text-gray-700 hover:bg-gray-100') +
+            '">' + label + '</button>';
+        };
+        editBody += '<div class="mt-3"><div class="text-xs font-semibold text-gray-500 mb-1.5">Rating</div>' +
+          '<div class="flex flex-wrap gap-1.5">' +
+          RATINGS.map(function (r) { return chip(kva(r), 'cfg:power_rating|' + r, String(n.power_rating) === String(r)); }).join('') +
+          '</div><div class="text-xs font-semibold text-gray-500 mt-3 mb-1.5">Phase</div>' +
+          '<div class="flex gap-1.5">' +
+          chip('1 Phase', 'cfg:phase|1', String(n.phase) === '1') +
+          chip('3 Phase', 'cfg:phase|3', String(n.phase) === '3') +
+          '</div></div>';
+      }
+
+      /* a pole at the end of its chain has nothing to unlink, so the card
+         would otherwise render as a bare "Edit" heading over nothing */
+      if (/<button/.test(editBody)) {
+        editRow += '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+          '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit</div>' +
+          editBody + '</div>';
+      }
+    }
+
+    /* live gives a Substation one action here: View in SLD */
+    var acts = n.type === 'substation'
+      ? '<button type="button" data-act="l2-open" title="View in SLD" ' +
+        'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+        glyph('panel') + '</button>'
+      : '';
+
+    return '<aside class="w-[480px] shrink-0 bg-white border-l border-gray-300 flex flex-col min-h-0">' +
+      '<div class="flex flex-col shadow-lg p-4 gap-4 shrink-0">' +
+      '<div class="flex justify-between items-center gap-3">' +
+      '<div class="text-black text-lg font-semibold break-words min-w-0">' + esc(n.name) + '</div>' +
+      '<button type="button" data-act="close-panel" class="shrink-0 cursor-pointer text-black">' +
+      glyph('close') + '</button></div>' +
+      /* live's subtitle carries the voltage only for a feeder; a pole reads
+         "Pole" and a DT "DT", with no voltage in front */
+      '<div class="text-slate-600 text-base font-normal">' +
+      (n.type === 'feeder' && (n.voltage || n.incoming_voltage)
+        ? kv(n.voltage || n.incoming_voltage).replace(' ', '') + ' \u00b7 ' : '') +
+      (KIND[n.type] || 'Asset') + '</div>' +
+      (acts ? '<div class="flex gap-2">' + acts + '</div>' : '') + editRow + '</div>' +
+      '<div class="px-4 pt-3 pb-2 bg-gray-50 border-b border-gray-200 shrink-0">' +
+      '<nav class="flex flex-row p-1 rounded border border-gray-200 bg-gray-50 gap-1">' + tabs + '</nav></div>' +
+      '<div id="sld-asset-panel-content" class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-4 py-6 flex flex-col gap-6">' +
+      general + tech + conns + '</div></aside>';
+  }
+
+  /* ===================================================================
+     6. MOUNT
+     =================================================================== */
+  function render() {
+    /* The report is no longer a view of its own: the drawing stays where it
+       was and the report opens OVER it, nearly full screen, with a close. */
+    var reportOpen = view === 'report';
+    var under = reportOpen ? (reportFrom || 'sld') : view;
+    var isSld = under === 'sld';
+    document.getElementById('app').innerHTML =
+      sidebar() +
+      '<div class="flex-1 min-w-0 flex flex-col relative">' + header() +
+      '<div class="flex-1 relative flex min-h-0">' +
+      '<div id="canvas" class="flex-1 relative ' +
+      'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
+      '<div id="pz" class="pz absolute left-0 top-0">' +
+      (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
+      (isSld || under === 'l2' ? cameraBar() : '') +
+      (under === 'l2' ? l2TitleCard() : isSld ? sldTitleCard() : '') + toolbar() + '</div>' +
+      (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : panel())
+        : under === 'l2' ? panel() : '') +
+      '</div></div>' + (reportOpen ? reportModal() : '');
+    sizeGrid();
+    applyCam();
+    if (focusId) { centreOn(focusId); focusId = null; }
+  }
+
+  // the jurisdiction grid is `w-fit` inside the canvas, so it wraps at its width
+  function sizeGrid() {
+    if (view !== 'network') return;
+    var c = document.getElementById('canvas'), pz = document.getElementById('pz');
+    if (c && pz && c.clientWidth) pz.style.width = c.clientWidth + 'px';
+  }
+
+  function applyCam() {
+    var el = document.getElementById('pz');
+    if (el) el.style.transform = 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + cam.k + ')';
+    var z = document.getElementById('zoomLbl');
+    if (z) z.textContent = Math.round(cam.k * 100) + '%';
+  }
+
+  // the svg's own origin is the viewBox min, so screen = (world − vb) · k + cam
+  function recenter() {
+    var c = document.getElementById('canvas');
+    if (!c || !c.clientWidth) return;
+    if (view === 'l2') {
+      var svg = document.querySelector('#pz svg');
+      if (!svg) return;
+      var w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+      cam.k = Math.max(0.08, Math.min(1, Math.min((c.clientWidth - 80) / w, (c.clientHeight - 80) / h)));
+      cam.x = (c.clientWidth - w * cam.k) / 2;
+      cam.y = (c.clientHeight - h * cam.k) / 2;
+      applyCam();
+      return;
+    }
+    if (view === 'network') {
+      var pz = document.getElementById('pz');
+      if (!pz) return;
+      pz.style.width = '';
+      var gw = pz.scrollWidth, gh = pz.scrollHeight;
+      cam.k = Math.max(0.08, Math.min(1, Math.min((c.clientWidth - 48) / gw, (c.clientHeight - 48) / gh)));
+      cam.x = Math.max(0, (c.clientWidth - gw * cam.k) / 2);
+      cam.y = 24;
+      applyCam();
+      return;
+    }
+    if (!BOUNDS) return;
+    var padX = 120, padY = 80;
+    var w = (BOUNDS.x1 - BOUNDS.x0) + padX * 2, h = (BOUNDS.y1 - BOUNDS.y0) + padY * 2;
+    cam.k = Math.max(0.04, Math.min(1, Math.min(c.clientWidth / w, c.clientHeight / h)));
+    var vbx = BOUNDS.x0 - 100, vby = BOUNDS.y0 - 50;
+    cam.x = c.clientWidth / 2 - (((BOUNDS.x0 + BOUNDS.x1) / 2) - vbx) * cam.k;
+    var drawn = (BOUNDS.y1 - BOUNDS.y0) * cam.k;
+    var topGap = drawn + padY * 2 < c.clientHeight ? (c.clientHeight - drawn) / 2 : padY;
+    cam.y = topGap - (BOUNDS.y0 - vby) * cam.k;
+    applyCam();
+  }
+
+  // the View panel's zoom holds the canvas centre, as wheel zoom holds the pointer
+  function zoomBy(f) {
+    var c = document.getElementById('canvas');
+    var k0 = cam.k;
+    cam.k = Math.max(0.04, Math.min(2, cam.k * f));
+    if (c) {
+      var px = c.clientWidth / 2, py = c.clientHeight / 2, r = cam.k / k0;
+      cam.x = px - (px - cam.x) * r;
+      cam.y = py - (py - cam.y) * r;
+    }
+    applyCam();
+  }
+
+  function goto(v) {
+    view = v;
+    selected = null;
+    panelTab = 'Summary';
+    if (v === 'sld') { PROPS.shown_nodes = [PROPS.substation_id]; jsel = jurisOfLive(); }
+    jurOpen = false; jsOpen = null; jsQuery = '';
+    cam.x = 0; cam.y = 0; cam.k = 1;
+    render();
+    if (v === 'sld') requestAnimationFrame(function () { recenter(); setTimeout(recenter, 120); });
+  }
+
+  /* Escape closes the report, as it should close any dialog */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && view === 'report') {
+      view = reportFrom || 'sld'; reportFrom = null; reportList = null; render();
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.closest('[data-open-sld]')) { goto('sld'); return; }
+    var tog = t.closest('[data-toggle]');
+    if (tog) {
+      var nid = tog.getAttribute('data-toggle');
+      var i = PROPS.shown_nodes.indexOf(nid);
+      if (i >= 0) PROPS.shown_nodes.splice(i, 1); else PROPS.shown_nodes.push(nid);
+      render(); return;
+    }
+    var jsv = t.closest('[data-jsval]');
+    if (jsv) {
+      var bits = jsv.getAttribute('data-jsval').split('|');
+      var order = JS_FIELDS.map(function (f) { return f[0]; });
+      var at = order.indexOf(bits[0]);
+      jsel[bits[0]] = bits[1];
+      order.slice(at + 1).forEach(function (k) { jsel[k] = ''; });   // a wider pick clears the narrower ones
+      jsOpen = null; jsQuery = '';
+      render(); return;
+    }
+    var jsb = t.closest('[data-js]');
+    if (jsb) {
+      var k2 = jsb.getAttribute('data-js');
+      jsOpen = jsOpen === k2 ? null : k2; jsQuery = '';
+      render();
+      var q = document.getElementById('js-q');
+      if (q) q.focus();
+      return;
+    }
+    var tab = t.closest('[data-tab]');
+    if (tab) {
+      panelTab = tab.getAttribute('data-tab');
+      var sec = document.getElementById('sld-asset-' + panelTab.toLowerCase());
+      render();
+      var s2 = document.getElementById('sld-asset-' + panelTab.toLowerCase());
+      if (s2) s2.scrollIntoView({ block: 'start' });
+      return;
+    }
+    var act = t.closest('[data-act]');
+    if (act) {
+      var a = act.getAttribute('data-act');
+      if (a === 'l2-open') { l2Id = selected; view = 'l2'; barTab = null; cam.x = 0; cam.y = 0; cam.k = 1; render(); fitSoon(); }
+      else if (a === 'l2-back') { view = 'sld'; l2Id = null; render(); fitSoon(); }
+      else if (a === 'find-open') { findOpen = true; render(); var fq = document.getElementById('find-q'); if (fq) fq.focus(); }
+      else if (a === 'find-close') { findOpen = false; findQ = ''; render(); }
+      else if (a === 'recenter') recenter();
+      else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
+      else if (a === 'bar-share') { barTab = barTab === 'share' ? null : 'share'; render(); }
+      else if (a === 'bar-analytic') { barTab = barTab === 'analytic' ? null : 'analytic'; render(); }
+      else if (a === 'bar-layers') { barTab = barTab === 'layers' ? null : 'layers'; render(); }
+      else if (a.indexOf('lyr-p:') === 0) { applyPreset(PRESETS[Number(a.slice(6))][1]); render(); }
+      else if (a.indexOf('lyr-f:') === 0) { var fid = a.slice(6); LAYERS.feeder[fid] = !fOn(fid); render(); }
+      else if (a.indexOf('lyr-t:') === 0) { var ty = a.slice(6); LAYERS.type[ty] = !tOn(ty); render(); }
+      // the fit has to wait for the new layout to be measurable, or it reads
+      // the old size and leaves you deep inside the drawing
+      else if (a === 'lyr-collapse') { collapseAll(); render(); fitSoon(); }
+      else if (a === 'lyr-expand-poles') { expandAll(true); render(); fitSoon(); }
+      else if (a === 'lyr-expand-all') { expandAll(false); render(); fitSoon(); }
+      else if (a === 'lyr-bf') { LAYERS.byFeeder = !LAYERS.byFeeder; render(); }
+      else if (a === 'lyr-fn') { LAYERS.fnames = !LAYERS.fnames; render(); }
+      else if (a === 'lyr-spans') { LAYERS.spans = !LAYERS.spans; render(); }
+      else if (a === 'lyr-all-s') {
+        var sOn = LAYERS.byFeeder && LAYERS.fnames;
+        LAYERS.byFeeder = !sOn; LAYERS.fnames = !sOn; render();
+      }
+      else if (a === 'lyr-badge') { LAYERS.badge = !LAYERS.badge; render(); }
+      else if (a === 'lyr-expand') { LAYERS.expand = !LAYERS.expand; render(); }
+      else if (a === 'lyr-all-f') {
+        var ids = kidsAll(NODES[PROPS.substation_id]).filter(function (n) { return n.type === 'feeder'; });
+        var any = ids.some(function (n) { return !fOn(n.id); });
+        ids.forEach(function (n) { LAYERS.feeder[n.id] = any; });
+        render();
+      }
+      else if (a === 'lyr-all-t') {
+        var onNow = tOn('pole') && tOn('dist_substation');
+        LAYERS.type.pole = !onNow; LAYERS.type.dist_substation = !onNow; render();
+      }
+      else if (a === 'lyr-all-l') {
+        var lOn = LAYERS.badge && LAYERS.expand;
+        LAYERS.badge = !lOn; LAYERS.expand = !lOn; render();
+      }
+      else if (a === 'bar-edit') { EDIT = !EDIT; pickFor = null; if (!EDIT && barTab === 'changes') barTab = null; render(); }
+      else if (a === 'run-vr') { runVR(); barTab = null; render(); }
+      else if (a === 'run-lf') { runLF(); barTab = null; render(); }
+      else if (a === 'run-clear') { RUN = null; metricMode = 'off'; render(); }
+      else if (a.indexOf('lf-day:') === 0) { lfDay = a.slice(7); render(); }
+      else if (a.indexOf('lf-slot:') === 0) { lfSlot = a.slice(8); render(); }
+      /* the drawing is left exactly where it was: the report opens over it */
+      else if (a === 'open-report') { reportFrom = view; view = 'report'; render(); }
+      else if (a === 'report-back') { view = reportFrom || 'sld'; reportFrom = null; reportList = null; render(); }
+      else if (a.indexOf('report-list:') === 0) {
+        var rb = a.slice(12).split('|');
+        reportList = (reportList && reportList.fid === rb[0] && reportList.kind === rb[1])
+          ? null : { fid: rb[0], kind: rb[1] };
+        render();
+      }
+      else if (a === 'report-list-close') { reportList = null; render(); }
+      else if (a.indexOf('report-goto:') === 0) {
+        /* jumping to the asset closes the report, since the thing to look at
+           is the drawing behind it */
+        view = 'sld'; reportFrom = null; reportList = null; barTab = null;
+        revealNode(a.slice(12));
+        render();
+      }
+      else if (a.indexOf('cfg:') === 0) {
+        var bits = a.slice(4).split('|');
+        doConfigure(selected, bits[0], bits[0] === 'power_rating' ? bits[1] : bits[1]);
+        barTab = 'changes'; render();
+      }
+      else if (a === 'bar-changes') { barTab = barTab === 'changes' ? null : 'changes'; render(); }
+      /* review, High: "offer an 'Affected feeders' view showing them side by
+         side" -> every feeder the scenario touches is expanded and shown, and
+         the rest are switched off, so a move between two feeders is one view. */
+      else if (a === 'affected-feeders') {
+        var want = {};
+        CHANGES.forEach(function (c) {
+          [c.fromFeeder, c.toFeeder, feederOf(NODES[c.at || c.dt])].forEach(function (f) {
+            if (f) want[f] = true;
+          });
+        });
+        if (Object.keys(want).length) {
+          allFeeders().forEach(function (f) { LAYERS.feeder[f] = !!want[f]; });
+          CHANGES.forEach(function (c) {
+            [c.from, c.to, c.at, c.dt].forEach(function (x) { if (x && NODES[x]) revealAncestors(x); });
+          });
+          affectedOnly = true; barTab = null;
+        }
+        render(); fitSoon();
+      }
+      else if (a === 'affected-all') {
+        allFeeders().forEach(function (f) { LAYERS.feeder[f] = true; });
+        affectedOnly = false; render(); fitSoon();
+      }
+      else if (a.indexOf('undo:') === 0) { undoChange(Number(a.slice(5))); render(); }
+      else if (a === 'edit-move') { pickFor = selected; render(); }
+      else if (a.indexOf('pick-pole:') === 0) {
+        var np = a.slice(10);
+        doRelink(pickFor, np);
+        selected = pickFor; pickFor = null; barTab = null;
+        render(); fitSoon();
+      }
+      else if (a === 'edit-move-cancel') { pickFor = null; render(); }
+      else if (a === 'edit-cut') {
+        var pc = NODES[selected];
+        if (pc && pc.type === 'dist_substation') pc = NODES[pc.parent];
+        if (pc) { doCut(pc.id); selected = pc.id; barTab = 'changes'; }
+        render(); fitSoon();
+      }
+      else if (a === 'bar-close') { barTab = null; render(); }
+      else if (a === 'zi') zoomBy(1.25);
+      else if (a === 'zo') zoomBy(1 / 1.25);
+      /* Atmos's bar pans with the chevrons; a step is a sixth of the viewport,
+         so it moves by a readable amount at any zoom */
+      else if (a === 'cam-left' || a === 'cam-right' || a === 'cam-up' || a === 'cam-down') {
+        var host = document.getElementById('canvas');
+        var sx = host ? host.clientWidth / 6 : 120, sy = host ? host.clientHeight / 6 : 100;
+        if (a === 'cam-left') cam.x += sx;
+        else if (a === 'cam-right') cam.x -= sx;
+        else if (a === 'cam-up') cam.y += sy;
+        else cam.y -= sy;
+        applyCam();
+      }
+      else if (a === 'juris') { jurOpen = !jurOpen; jsOpen = null; jsQuery = ''; render(); }
+      else if (a === 'juris-close') {
+        jurOpen = false; jsOpen = null; jsQuery = '';
+        // changing the jurisdiction is a question about the network, not this
+        // one substation, so applying it from the SLD goes back to that view
+        if (view === 'sld' && JSON.stringify(jsel) !== JSON.stringify(jurisOfLive())) goto('network');
+        else { render(); fitSoon(); }
+      }
+      else if (a === 'juris-clear') { jsel = { zone: '', circle: '', division: '', subdivision: '' }; jsOpen = null; jsQuery = ''; render(); }
+      else if (a === 'to-network') { if (view !== 'network') goto('network'); }
+      else if (a === 'close-panel') { selected = null; render(); }
+      return;
+    }
+    var fd = t.closest('[data-find]');
+    if (fd) { revealNode(fd.getAttribute('data-find')); render(); return; }
+    var nd = t.closest('[data-id]');
+    if (nd) {
+      var hit = nd.getAttribute('data-id');
+      // in edit mode, the next pole you click is the DT's new home
+      if (pickFor && NODES[hit] && NODES[hit].type === 'pole') {
+        doRelink(pickFor, hit);
+        selected = pickFor; pickFor = null; barTab = null;
+        render(); return;
+      }
+      selected = hit;
+      // picking an asset hands the slot back to its panel
+      if (barTab === 'layers' || barTab === 'changes') barTab = null;
+      render(); return;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'find-q') {
+      findQ = e.target.value; findOpen = true;
+      render();
+      var g = document.getElementById('find-q');
+      if (g) { g.focus(); g.setSelectionRange(g.value.length, g.value.length); }
+      return;
+    }
+    if (e.target && e.target.id === 'lyr-q') {
+      layerQ = e.target.value.trim().toLowerCase();
+      render();
+      var f = document.getElementById('lyr-q');
+      if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      return;
+    }
+    if (!e.target || e.target.id !== 'js-q') return;
+    jsQuery = e.target.value;
+    var list = document.getElementById('js-list');
+    if (list && jsOpen) list.innerHTML = jsListHTML(jsOpen);
+  });
+
+  // PanZoom, as the real module's hook behaves
+  (function () {
+    var drag = null;
+    document.addEventListener('pointerdown', function (e) {
+      var c = document.getElementById('canvas');
+      if (!c || !c.contains(e.target) || e.target.closest('button')) return;
+      drag = { sx: e.clientX, sy: e.clientY, x: cam.x, y: cam.y };
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      cam.x = drag.x + (e.clientX - drag.sx); cam.y = drag.y + (e.clientY - drag.sy); applyCam();
+    });
+    document.addEventListener('pointerup', function () { drag = null; });
+    document.addEventListener('wheel', function (e) {
+      var c = document.getElementById('canvas');
+      if (!c || !c.contains(e.target)) return;
+      e.preventDefault();
+      var r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+      var wx = (px - cam.x) / cam.k, wy = (py - cam.y) / cam.k;
+      cam.k = Math.max(0.04, Math.min(2, cam.k * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+      cam.x = px - wx * cam.k; cam.y = py - wy * cam.k;
+      applyCam();
+    }, { passive: false });
+    window.addEventListener('resize', function () { sizeGrid(); applyCam(); });
+  })();
+
+  window.ELECTRA = { PROPS: PROPS, NODES: NODES, G: G, layout: layout, render: render };
+  render();
+  requestAnimationFrame(function () { sizeGrid(); applyCam(); });
+})();

@@ -1,0 +1,512 @@
+# Live SLD below the feeder — measured spec
+
+Read off `jvvnl-electra.edgehq.in/app/analytics/line/substation/01960582-cc9d-7f73-bc34-e8ea94509b7f`
+on 30 Nov 2026 with four levels expanded, plus a full-network screenshot from Muktai.
+Every number below comes from the rendered SVG, not from a screenshot.
+
+## History
+
+The first version of this file recorded that the build drew poles and DTs as the
+same rounded pill on a centred bus, which live does not. That was fixed, but the
+replacement was still wrong: it ran a straight vertical chain with one shared
+riser. The staircase below is the re-measurement of 1 Dec 2026.
+
+## Poles
+
+- An **SVG `rect`, not a card**: `width 24`, `rx 12`, white fill, stroke `#9CA3AF`
+  at `4px`. A vertical capsule.
+- **Height is `24 + 64 * (taps - 1)`** — 24 for a pole with one tap, 88 for two,
+  152 for three, 216 for four. A tap is a child: a DT, or the next pole.
+- The name is a separate **`text`, 20px, weight 600, black**, sitting **to the
+  right of the capsule with its baseline on the capsule's top edge**
+  (`x = rect.x + 24`, `y = rect.y`). Not above-left, and with no voltage badge.
+
+## DTs
+
+- A **white card 276 x 116**: name, then the voltage pair (`11kV/415V`,
+  `11kV/230V`), with a kebab at the top right. Not a pill.
+
+## The staircase — re-measured 1 Dec 2026, and the build was wrong
+
+Live does **not** run the chain straight down with one shared riser. It draws a
+staircase tree, measured off an expanded 11 kV feeder:
+
+- children leave the capsule's **centre line** at tap rows **64 apart**, the
+  first 12 below its top. The **next pole takes the bottom tap**, the DTs the
+  rows above it;
+- each child hangs on its own column: an elbow runs right along the tap row to
+  that column, then down to the child's anchor —
+  `M cx,tapY L colX,tapY L colX,anchorY`;
+- the **next pole's column is 64 right** of this one and its cap centre is
+  **116 below the tap**, so the chain steps down and right. A two-tap pole
+  therefore pitches 192 and a three-tap pole 256;
+- a **DT's anchor is its card's centre**. A joint sits on the column, a short
+  stub runs into the card, and the card starts **48 right** of the column.
+  DTs sharing a column stack **128 apart**;
+- a **joint** is `circle r=10` filled `#98A2B3` under `circle r=6` filled white.
+
+Worked example from live, pole at `(132, 1686)` with two taps:
+`M144,1762 L208,1762 L208,1890` — out of the bottom tap, 64 right, down into
+the next capsule's cap at `(196, 1878)`.
+
+**The column rule, pinned down 1 Dec 2026.** Children are placed BOTTOM TAP
+FIRST, left to right:
+
+- the first child placed sits at `cx + 64` if it is a pole, or on the pole's
+  **own line** (`cx`) if it is a DT -- which is why a pole can carry a joint on
+  its own capsule;
+- every later child starts **48 right of the right edge of the previous
+  sibling's WHOLE SUBTREE**, not of the sibling itself. A DT leaf reaches
+  `col + 48 + 276`, so a DT sibling pushes the next column 372 along; a pole
+  sibling pushes it as far as its subtree reaches.
+
+Checked against the 27 columns of a live 11 kV feeder (Rawat ki Dhani off
+ISRA KA BAS). Every gap is **either 64 or 372**, with nothing in between:
+
+    336 400 464 836 1208 1272 1644 2016 2388 2452 2824 3196 3568 3632
+    4004 4068 4132 4504 4568 4940 5312 5684 6056 6120 6184 6556 6928
+    gaps: 64 64 372 372 64 372 372 372 64 372 372 372 64 372 64 64
+          372 64 372 372 372 372 64 64 372 372
+
+**The one remaining difference is in the data, not the layout.** Live elides
+poles that carry nothing, so a lateral reads as a single line tapping several
+DTs on one column (joints at 1208 / 2594, 2722, 2850, 2978 are four such taps
+before the line reaches Pole-135). This fixture draws every pole, so the same
+network fans a little wider. Nothing about the geometry is approximated.
+
+## Above the feeder — confirmed, already matched by the build
+
+| | live |
+|---|---|
+| substation card | 384 x 395.85 |
+| nested sub-substation card | 384 x 345.45 |
+| feeder pill | 41.8 tall, width `12 * characters + 96` |
+| sibling pitch | gap 200 |
+| expand toggle | 32 square, `border-2 border-gray-400 rounded-lg`, 48 below the pill |
+| card to bus | 81 |
+| bus to pill | 68 |
+| toggle to next card | 200 |
+| conductor | `#98A2B3`, 6px |
+
+The card footer reads **Hide** when expanded and **Show** when collapsed, and rows
+with no value are omitted (the 220 KV grid bansur card shows four rows, with no
+"33 kV Substations").
+
+## The substation internals — live's L2 SLD
+
+Route: `/app/analytics/line/l2/<substation-id>`, opened in a **new tab** from the
+asset panel's one action on a Substation, `title="View in SLD"`
+(`lucide-panel-right` in a 40px bordered square). Page title "SLD L2 - <name>".
+
+A true schematic, not the tree. Measured off BABARIA:
+
+- **feeder card** 120 x 70, pitched **192** apart
+- rows: incoming at `y -46`, HV feeders at `360`, LV feeders at `648`
+- **busbars** at `y 240` (HV) and `y 528` (LV)
+- **ink** `#1B1E25` at 2px; busbar label is a 32-tall white chip, `rx 4`,
+  1px `#EAECF0`, 12px text, reading e.g. "33 kV Busbar - w6t9811"
+- bay symbols between busbar and card: isolator (9px square), breaker, and
+  r=2 terminal circles; an open isolator fills `#F97066`
+- **transformer** between the busbars: two overlapping circles, labelled
+  `PT/<code>` over `33/11 kV · 5 MVA`
+- dotted grid background, zoom controls bottom right, and a 7-tool bar
+  (the SLD's five plus an edit pencil and a power toggle)
+
+### The L2 grid, read from the rendered SVG
+
+Everything sits on a **48px cell**. A symbol is a 36-unit glyph placed
+`translate(-24,-24) scale(4/3)`, so it centres on its cell.
+
+- **columns**: card centres at `312 + n * 192`
+- **rows**: incoming card `-46`, bay cells `72 / 120 / 168`, **HV busbar 240**,
+  stubs `216` and `264`, HV cards `360`, transformer cells `312-456`,
+  **LV busbar 528**, stubs `504` and `552`, LV cards `648`
+- **busbars**: HV `x 288 -> 720`, LV `x 672 -> 1488`, 4px, with a cap at each end
+  and a stub every 48 above and below
+- **ink** `#1B1E25`
+
+The four glyph path sets, verbatim:
+
+| symbol | paths |
+|---|---|
+| isolator | `M18 0.75L18 14` · `M18 22V35.25` · `M22 14L14 14L14 22H22V14Z` |
+| breaker | `M18 0.75V13.5` · `M18 22.5V35.25` · `rect 13.5,13.5 9x9 fill #F97066` |
+| arrester | `M18 0.75L18 16` · `M18 19V35.25` · `M12 16H24` · `M12 22C12 22 14.25 19 18 19C21.75 19 24 22 24 22` |
+| earth | `M18 0.75L18 30` · `M24 30.5L12 30.5` · `M22 32.5L14 32.5` · `M20 34.5L16 34.5` |
+
+The **card** is an inline-styled div in a foreignObject: `120 x 70`, `#FFFFFF`,
+`1px solid #F2F4F7`, radius 4, `box-shadow 0 2px 4px rgba(31,41,55,0.36)`,
+`padding 8px 12px`, Figtree `12px/18px` weight 500, with the label pinned to the
+bottom (`right:12px; bottom:8px; left:12px`) and ellipsised.
+
+## The asset side panel
+
+Read off a selected feeder on the live line view.
+
+- **panel** `w-[480px]`, white, `shadow 0 0 12px 4px rgba(112,121,143,.12)`
+- **header** `p-4 gap-4`: name `text-lg font-semibold` with a `lucide-x` beside it,
+  then the subtitle `text-slate-600 text-base` reading **"33kV · Feeder"** —
+  voltage and type, not type alone. Under that a `flex gap-2` action row, empty for
+  a feeder, holding the 40px **View in SLD** square for a Substation.
+- **tabs** a full-width segmented control in a `px-4 pt-3 pb-2 bg-gray-50 border-b`
+  strip: `nav` is `flex p-1 rounded border border-gray-200 bg-gray-50 gap-1`, three
+  equal tabs `h-9 px-3 py-2 rounded-md text-sm font-semibold`, the active one white
+  with a soft shadow. **They are anchors that scroll** (`#sld-asset-general`,
+  `-tech`, `-connections`) with scrollspy — every section is in one scrolling body,
+  not swapped in and out.
+- **body** a card `flex flex-col gap-4 rounded-xl border border-gray-200 bg-white
+  px-4 py-4`, holding sections. A section is a title block
+  (`border-b border-gray-200 pb-2 mb-4` over `text-gray-600 text-xs font-semibold`)
+  followed by fields. A field is `border-b border-gray-200 pb-4 flex flex-col gap-2`
+  with the label `text-gray-800 text-sm font-normal` **above** the value
+  `text-black text-sm font-semibold`. Absent values read `NA`.
+
+## The asset panel, field by field — read off live 1 Dec 2026
+
+Live's panel body is `px-4 py-6 flex flex-col gap-6`, and each section is
+headed by an **indigo-50 8x8 `rounded-md` tile holding an indigo-600 16px
+glyph**, then the title in `text-gray-900 text-base font-semibold`, and only
+then the white card. The build had no section header at all.
+
+| section | icon | blocks |
+|---|---|---|
+| General | `info-square` | General, then Other Details (a feeder: Maintenance) |
+| Tech Details | `cpu-chip-02` | Tech Specification (a feeder also: Device Details) |
+| Connections | `link-04` | Upstream Assets |
+
+The subtitle carries the voltage **only for a feeder** — `11kV · Feeder`. A pole
+reads `Pole` and a DT reads `DT`. Voltages are written without a space:
+`11kV`, `415V`.
+
+Fields, per type:
+
+- **feeder** — General: Asset ID, Feeder Code, Incoming Asset · Maintenance:
+  Ground Clearance, Crossing, Joints · Tech Specification: Voltage, Power
+  Rating, Feeder Type, Phase, Wire, Travel
+- **pole** — General: Geo, Asset ID, Code, Incoming Asset · Other Details:
+  Commission Year · Tech Specification: Incoming Voltage, Power Rating, Phase
+- **DT** — General: Geo, Asset ID, DT Code, Incoming Asset, Incoming Feeder ·
+  Other Details: No. of Consumer Meter, DT Mounting, DT Type, Dist Substation
+  Ownership, Commission Year, Capacity simulation% · Tech Specification:
+  Incoming Voltage, Outgoing Voltage, Power Rating, Phase, Type of Area,
+  Phase Configuration, Load Percentage
+- **all** — Upstream Assets: Substation, DRE (nothing else)
+
+**Device Details** (feeders only) is a block of navigable rows rather than
+fields: `border-b pb-6 flex items-center justify-between cursor-pointer`, the
+name `text-black text-sm font-semibold`, the count `text-gray-400 text-sm
+font-normal` written ` (00)`, and a gray-400 `chevron-right` at 20px. Rows are
+Poles, DTs, RMUs.
+
+## The DT card's real markup
+
+The 276 x 116 foreignObject carries **16px of padding**, so the visible card is
+**244 x 84**. It is `border-2 rounded-sm px-3 py-2 flex gap-2 justify-between
+items-center`, border colour set inline to `#98A2B3`, shadow
+`0 0 12px 4px rgba(112,121,143,0.2)`. The name is `text-xl font-semibold`
+clipped to `w-[143px]`, the voltage pair `text-lg font-normal`, and the kebab
+is `lucide-ellipsis-vertical size-6`. The build had `px-4 py-3`, `rounded`,
+`text-lg font-medium` and a top-aligned row.
+
+## Edit Mode on live — read 1 Dec 2026
+
+**Edit Mode does not edit in place.** The bar's 4th tool posts
+`update_selected_action` with `action=edit`, and the server's response **creates
+a new simulation record and opens it in a new browser tab** at
+`/app/analytics/line/substation/<id>?simulation_id=<uuid>`, with a toast reading
+"Simulation created: Untitled Simulation". The scenario is also listed under
+**Simulations** (`/app/analytics/line/projects`) as a row carrying File Name,
+Substation, Description and Modified At.
+
+**The simulation itself is read-only today.** Everything that differs from the
+line view is the title card, which reads the scenario's name over
+**"Simulation Mode"** instead of the substation over "Network SLD". Otherwise:
+
+- the same five bar tools, with the same one disabled (`Line View`);
+- the same asset panel, with no action row on a feeder, a pole or a DT;
+- the DT card's kebab (`lucide-ellipsis-vertical size-6`) is a bare `<span>`
+  with no handler, in both modes;
+- the page's **whole** `phx-click` surface in simulation mode is: `set_move_tool`,
+  `recenter_view`, `copy_current_url`, `update_selected_action`,
+  `run_analysis_vra_kdrop`, `run_analysis_lfa`, `hide_asset_panel`, `clear`.
+  There is no relink, no unlink, no reconfigure, no change log and no report.
+
+So this build's edit mode — relink, cut, configure, the change log and the
+scenario report — is **ahead of live**, built from the UX review rather than
+mirrored from it. Nothing there was measured against live because live has
+nothing to measure.
+
+### The bar, corrected
+
+Only two of the five tools are actions; the other three are popovers.
+
+| # | tool | kind |
+|---|---|---|
+| 1 | Move Tools | popover (Move, Recenter View) |
+| 2 | Share Line View | popover (Share, Print) |
+| 3 | Line View | `action=view`, **disabled** while on the line view |
+| 4 | Edit Mode | `action=edit` → creates a simulation |
+| 5 | Analytic Tools | popover (SLD Modes; Voltage Regulation, Load Flow) |
+
+### The canvas title card
+
+Live pins one to the canvas at `top-4 left-4`, and the build had none:
+
+    w-96 p-4 bg-white rounded
+    shadow-[0px_12px_28px_0px_rgba(108,116,137,0.12)]
+    inline-flex justify-between items-start overflow-hidden absolute z-100
+
+Inside: the name at `text-xl font-semibold leading-8 line-clamp-1`, then
+`text-gray-400 text-base font-medium leading-6` reading **"Network SLD"**, or
+**"Simulation Mode"** in a simulation. The build now draws this card, but at
+`top-[73px]`, because this build floats Muktai's jurisdiction + search header
+over the canvas and live does not.
+
+### Panel header close button
+
+`lucide-x size-4` in a plain `cursor-pointer` button, not a text glyph.
+
+## Layers and Changes — checked against live 1 Dec 2026
+
+**Neither exists on live.** Live's bar has five tools and three of them are
+popovers; there is no layers control and no change log anywhere in the line
+view. Both panels are this build's, from the UX review (the legend half of #14
+and #19 for Layers, #13 for the change log). There is nothing to mirror, so
+they instead borrow live's **own panel header shell** — the asset panel's
+`flex flex-col shadow-lg p-4 gap-4` on white, title `text-black text-lg
+font-semibold`, subtitle `text-slate-600 text-base font-normal`, close
+`lucide-x size-4` — rather than carrying a third header of their own.
+
+### The popovers, measured
+
+| | live |
+|---|---|
+| shell | `bottom-full mb-6 left-1/2 -translate-x-1/2`, `bg-white rounded shadow-lg border` |
+| Move Tools | `min-w-[200px]`; rows `flex w-full items-center gap-3 p-2`, 40px icon box at `size-5`, label `text-sm font-semibold text-slate-900`; active `bg-indigo-50`, hover `hover:bg-gray-50`; rule `h-px w-full bg-slate-100`. **Two rows only: Move, Recenter View** |
+| Share Line View | a different row shape: `flex flex-col py-2` holding `flex items-center justify-between px-4 py-2 gap-6`, 16px icon `text-gray-600`, label `text-sm font-medium text-gray-700`, **no divider**, and **Print Line View disabled** — `opacity-50 cursor-not-allowed`, icon and label gray-400 |
+| Analytic Tools | head `px-4 py-2` with `font-semibold text-xl` "SLD Modes" over `text-md text-muted-foreground` "Select an analysis to run"; a left tab rail, active tab `bg-indigo-50` with the glyph on an `bg-indigo-500` tile, Monitoring `disabled` |
+
+Fixed in the build from this: the active row and tab were `bg-indigo-25` and are
+now live's `indigo-50`; hovers were `gray-100`, now `gray-50`; rules were
+`gray-100`, now `slate-100`; labels `gray-900`, now `slate-900`; and the share
+menu was built on the Move row and is now live's own row, with Print disabled.
+
+Zoom In / Zoom Out stay in Move Tools although live has only two rows there —
+they are review finding #14, kept deliberately.
+
+## Analytic Tools — read off live 1 Dec 2026
+
+Live's is a **two-column card**, and the build had laid it out in one column.
+
+    head   px-4 py-2 flex flex-col
+           "SLD Modes"              font-semibold text-xl
+           "Select an analysis to run"  text-md text-muted-foreground
+    body   flex flex-row
+      left  p-2 border-t border-grey-300 w-fit    -- the tab RAIL, stacked
+      right flex flex-row w-full border border-grey-300 gap-2
+            overflow-y-auto overflow-x-hidden min-w-[350px], content p-2
+
+There is **no fixed width**: the rail is `w-fit`, the pane `min-w-[350px]`, and
+the card sizes to its content.
+
+**A tab** is `w-full rounded-none p-4 flex items-center gap-2 justify-start`,
+active `bg-indigo-50 text-gray-900`, inactive `hover:bg-gray-50`, label
+`text-sm font-medium`. Its glyph sits on a tile `flex p-1 justify-center
+items-center rounded-sm` — `bg-indigo-500` with a white `hero-bolt size-4` when
+active, gray-900 when not. **Monitoring carries `disabled`** and a badge.
+
+**The badge** (used for "Comming Soon" and for each mode's method) is
+`inline-flex items-center border px-2.5 py-0.5 text-xs font-medium
+bg-background border-border text-slate-600 leading-4`, `rounded` on the tab and
+`rounded-sm` on a mode.
+
+**A mode row** is `flex flex-row w-full border border-transparent
+cursor-pointer hover:bg-indigo-50 p-2 gap-3`: a `hero-bolt size-4 text-black
+mt-0.5`, then a column whose first line is the title `text-sm font-medium
+text-gray-900` **with the method as a badge beside it**, and under it the blurb
+`text-sm text-muted-foreground mt-0.5`. No rule between rows.
+
+The build had: tabs in a horizontal row with no glyph tile, "Comming Soon" as
+bare gray-400 text, and each mode as a `px-4 py-3 border-t` button stacking
+title / method / blurb as three lines with a gray-100 hover. All corrected.
+
+The day + time picker and the "Showing … / Clear" row stay in the right pane
+below the modes. They are review finding #23, not live's — live offers no way
+to choose the window an analysis runs over.
+
+### Move Tools and Share — second pass, 1 Dec 2026
+
+Re-read both cards off live and diffed against the build node by node. The row
+classes now match live's exactly:
+
+    Move  flex w-full items-center gap-3 p-2 text-left transition-colors
+          active bg-indigo-50 | other hover:bg-gray-50
+    Share flex items-center justify-between px-4 py-2 gap-6
+          live hover:bg-gray-100 | disabled opacity-50 cursor-not-allowed
+
+Two things were still wrong and are fixed:
+
+- **icon sizes.** Live sizes its menu glyphs itself: **20px in Move Tools**
+  (`size-5`), **16px in Share** (`size-4`). The build let each glyph carry its
+  own class, so the menus held a mix of 24px, 18px and 16px marks. Both menus
+  now force the size on the wrapper.
+- **the share glyphs.** Live does not reuse the bar's `share-07` in the menu —
+  it uses **`hero-share`** and **`hero-printer`** at stroke 1.5. The build had
+  the bar's share mark and, for Print, its own side-panel glyph. Both replaced
+  with the heroicons paths.
+
+Left alone deliberately: live stacks **two** `h-px bg-slate-100` rules between
+Move and Recenter View, which reads as a 2px rule and is almost certainly an
+empty slot in their template; the build keeps one. And live wraps the Move card
+in an inner `bg-white shadow-sm min-w-[200px]`, invisible inside the outer
+`shadow-lg`; the build puts the min-width on the card itself.
+
+## The Network View — read off live 1 Dec 2026
+
+Route `/app/analytics/line/network`. The build already matched this closely;
+these are the measurements and the four things that were off.
+
+**Frame** (one per jurisdiction level, nested):
+`p-6 flex flex-col gap-6 items-start rounded-md shadow-lg border-4
+border-transparent`, background alternating **white** / **bg-light-indigo**
+by depth. The build matches exactly.
+
+**Level chip**: `bg-white rounded px-3 py-1 border border-gray-300 shadow-lg
+inline-flex justify-center items-center gap-2 cursor-pointer text-black`, with
+`text-lg font-normal` for "Zone:" and `text-lg font-semibold` for the name.
+(Live marks it `cursor-pointer` though clicking does nothing; the build leaves
+that off.)
+
+**Substation card**: `w-96 bg-white border-4 border-transparent rounded flex
+flex-col shadow-lg` — **384 x 430** with five rows.
+
+- head `px-5 py-4 flex gap-6 justify-between items-center`: name
+  `text-black text-xl font-semibold` ellipsised at `w-[275px]` with a hover
+  tooltip, under it `text-black text-lg font-normal` "220 kV • 200 MVA", and a
+  `lucide-ellipsis-vertical size-6` kebab;
+- body `border-y border-gray-300 p-5 flex flex-col gap-4`; a row is
+  `flex gap-3 justify-center items-center` — a **black** 24px mask icon,
+  `flex grow text-black text-lg font-normal`, then the count chip;
+- count chip `w-20 h-8 px-2.5 py-1 border border-gray-300 rounded flex
+  justify-center items-center`, value `text-black text-md tabular-nums`,
+  **4px radius and no shadow**;
+- footer `px-5 py-4 flex flex-col justify-center items-center` holding
+  `text-slate-600 text-lg font-semibold` "Show" — an `<a>` to the line view.
+
+Rows, in order: 33 kV Feeders, 11 kV Feeders, 33 kV Substations, DREs, DTs.
+
+**Fixed from this:** the count chip was `rounded-lg shadow-lg` (8px plus a
+shadow) and is now live's 4px flat chip; the row icons were gray-700 and are
+now black; "Show" / "Hide" were gray-600 and are now slate-600; and the
+**git-commit mark was drawn vertical** where live's `git-commit.svg` runs
+HORIZONTALLY through the circle — replaced with live's own path on its
+27 x 12 viewBox.
+
+**The row marks are now live's own**, pulled from `/images/icons` on
+1 Dec 2026 and carried verbatim: `git-commit.svg` (both feeder rows, a
+27 x 12 stroked mark), `speakers-03.svg` (33 kV Substations, 23 x 23),
+`pills.svg` (DREs, 20 x 25) and `welcome-sign-01.svg` (DTs, 24 x 24). The last
+three are **filled** icons, so in this build they take `fill="currentColor"`
+and none of the stroke attributes every other glyph here shares — a stroked
+stand-in was what made that row read as a different icon family.
+
+### The one divergence that is not a bug — settled 1 Dec 2026
+
+The card renders **384 x 420** here against live's **384 x 430**, and live's
+head and footer are 6px and 4px taller. That is not a spacing error: this
+build's `index.html` steps the whole type scale down about 2px on purpose
+(`text-lg` 16/24 here against live's 18/28, `text-xl` 18/26 against 20/28), so
+the module reads smaller while the steps stay the same. Every class in this
+document matches live; the glyphs they render are a size smaller. **Muktai was asked and chose to keep the smaller scale**, so this is
+settled: it is not a defect and is not to be "corrected" later.
+
+The rule it leaves behind for every future check against live: **compare the
+classes, not the pixels.** A height that lands a few px short of live's is the
+scale doing its job. Only a differing class is a real finding.
+
+## The report — checked 1 Dec 2026
+
+**The simulation report has no reachable counterpart on live.** The review's six
+"Simulation report" screens (Grid Change Log, feeder results, DT details) are
+produced inside a scenario after an analysis runs. There is no standalone route
+to them — `/app/analytics/line/projects/<id>`, `…/report`,
+`/app/analytics/line/simulation/<id>/report` and `/app/analytics/line/report/<id>`
+all return **404** — and a simulation's own canvas carries no report control
+(its bar is the same five tools). The only way in is to run an analysis inside a
+saved scenario, and the only scenarios on live now belong to someone else, so
+that was not done.
+
+**Live's one real report is Report > Outages** (`/app/reports/outages`), and
+memory already names that module as the pattern for new Electra reports. Its
+shell, measured:
+
+- a breadcrumb row, then the page title **outside** any card:
+  `text-3xl font-semibold tracking-tight` over `mt-1 text-sm` muted;
+  the actions (area picker, owner, Export) sit on the title's right;
+- a **date-range chip** under it;
+- the table card `rounded border border-border bg-card shadow-sm` — **4px**, a
+  1px border and a soft shadow;
+- card head `px-6 pt-5` holding `mb-4 flex flex-wrap items-center
+  justify-between gap-3`: the list's name ("Outage List") on the left, the
+  search on the right;
+- `table w-full border-collapse text-left text-sm`; a column head is
+  `px-4 py-3 font-medium` — **sentence case, not uppercase**, with sort and
+  filter affordances beside the label;
+- empty state `px-6 py-16 text-center text-sm` muted;
+- under the card `mt-4 flex flex-wrap items-center gap-3 text-sm` carrying the
+  count and a note about what the controls apply to.
+
+**Fixed in the build from this:** the title and subtitle were inside the card
+and are now above it at live's sizes, with a breadcrumb; the card was
+`rounded-lg` and is now `rounded`; the column heads were
+`text-xs font-bold uppercase tracking-wider` and are now live's
+`px-4 py-3 font-medium` in sentence case; the empty state and the footer note
+follow live's. The review's own additions stay — every affected feeder in one
+table, worst first, the tinted "N off supply" pill, and every count a button
+that opens the assets behind it.
+
+**One conflict worth recording:** live's Outages report **paginates**
+("Page 1 · 0 outages", Previous / Next / Refresh), while the Figma report flow
+says report tables are one long scrolling list with the count pill carrying the
+total. The build follows Figma — no pagination, a count beside the list name.
+
+## Styling pass — 1 Dec 2026
+
+**4px everywhere.** Every `rounded-lg / md / xl / sm / [10px]` in the module is
+now plain `rounded`, and `index.html` pins `borderRadius` so `sm` through `2xl`
+all resolve to **4px** — a stray utility can no longer reintroduce 6 or 8.
+The only exceptions left are `rounded-full` (dots, switches, avatars), the
+voltage chip's `rounded-3xl` pill, the cut pill, and one deliberate
+`rounded-none` on the analytic tab. This overrides the EDGE Design Library,
+which specifies 8px controls / 12px cards: Electra's shipped app is 4px.
+
+**The colour ramps are complete.** `gray-50`, `indigo-50/100/200/300/600/700`,
+`warn-*` and `error-*` were being used but never defined, so they fell through
+to stock Tailwind — `indigo-50` was rendering as `#EEF2FF` by accident rather
+than by choice, across twenty uses. Every shade the module names is now in the
+config, anchored on the values measured off live (`indigo-500 #6172F3`,
+`light-indigo #F5F8FF`).
+
+**Elevation is blue-gray tinted**, per EDGE: `sm 0 4px 12px #70798F1F`,
+`xl 0 24px 48px -12px #70798F5C`. The camera bar's black-tinted shadow, which
+came across with the Atmos port, was retinted to match.
+
+## The Layers panel — Atmos's own, 1 Dec 2026
+
+Ported from `src/app/components/map/UnifiedMapControlBar.tsx`, not eyeballed:
+
+- **section head** `padding 12px 16px`, a 14px glyph in `#6172F3`, title
+  `12px/700`, subtitle `12px/500` muted, and a **22x22 bordered** close;
+- **preset rows**: name `12px/700` over a muted `12px` description, with a
+  12px check in `#6172F3` on the active one;
+- **search**: a bordered row, `padding 8px`, a 12px glyph and a 12px input,
+  placeholder "Search layers…";
+- **toggles in a two-column grid**, `gap 12`; each group headed
+  `12px/700 uppercase letter-spacing .08em` muted, rows `gap 4`;
+- **a row** is a bordered button, `padding 8px`, tinting
+  `rgba(97,114,243,.06)` when on, label `12px/500`;
+- **the switch** is Atmos's: `22x12` track, 999px, `#6172F3` when on and
+  `#EAECF0` when off, an `8x8` white knob at `top 2` sliding `2 -> 12`, shadow
+  `0 1px 2px`.
+
+Only the radius departs: Atmos uses 6px there, Electra is 4px.

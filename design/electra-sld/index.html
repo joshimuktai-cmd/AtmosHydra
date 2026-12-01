@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electra SLD Base</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+/* Electra's own Tailwind surface, so its class strings work verbatim.
+   Change these and the whole module follows — this is the lever for design work. */
+/* Variables read from EDGE ELECTRA · line view (Figma hdAlEE66eSfeUYhnKt8fNX, node 2792:101541). */
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Figtree', 'system-ui', 'sans-serif'] },
+      /* The Figma scale is 12 / 14 / 16 / 18 / 20. Everything is stepped down
+         about 2px, so the module reads smaller while the steps stay the same. */
+      fontSize: {
+        '2xs': ['9px',  '12px'],
+        xs:  ['11px', '16px'],   // Text xs  · 12
+        sm:  ['12px', '18px'],   // Text sm  · 14
+        md:  ['14px', '20px'],   // Text md  · 16
+        lg:  ['16px', '24px'],   // Text lg  · 18
+        xl:  ['18px', '26px'],   // Text xl  · 20
+        '2xl': ['20px', '28px']  // page title · 24
+      },
+      /* Every shade the module uses is named here. Anything left undefined
+         silently falls through to stock Tailwind, which is how indigo-50 and
+         gray-50 were rendering in the wrong hue — so the ramps are complete. */
+      colors: {
+        gray: { 25: '#FCFCFD', 50: '#F9FAFB', 100: '#F2F4F7', 200: '#EAECF0',
+                300: '#D0D5DD', 400: '#98A2B3', 500: '#667085', 600: '#475467',
+                700: '#344054', 800: '#1D2939', 900: '#101828' },
+        brand: { 25: '#FBFAFF', 400: '#A48AFB', 500: '#875BF7', 600: '#7839EE', 700: '#6927DA' },
+        /* Electra's accent, anchored on the 500 measured off the live app */
+        indigo: { 25: '#F5F8FF', 50: '#EEF2FF', 100: '#E0E7FF', 200: '#C7D7FE',
+                  300: '#A4BCFD', 500: '#6172F3', 600: '#444CE7', 700: '#3538CD' },
+        success: { 50: '#ECFDF3', 200: '#ABEFC6', 500: '#17B26A', 700: '#067647' },
+        warn: { 50: '#FFFAEB', 200: '#FEDF89', 300: '#FEC84B', 500: '#F79009', 700: '#B54708' },
+        error: { 50: '#FEF3F2', 200: '#FECDCA', 300: '#FDA29B', 500: '#F04438', 700: '#B42318' },
+        'light-indigo': '#F5F8FF'
+      },
+      /* EDGE elevation is blue-gray tinted, never black */
+      boxShadow: {
+        xs: '0 2px 4px 0 #70788F29',
+        sm: '0 4px 12px 0 #70798F1F',
+        lg: '0 12px 28px 0 #6C74891F',
+        xl: '0 24px 48px -12px #70798F5C',
+        'ring-brand': '0 0 0 4px #9E77ED3D, 0 1px 2px 0 #1018280D',
+        'ring-gray': '0 0 0 4px #98A2B324, 0 1px 2px 0 #1018280F'
+      },
+      /* 4px is Electra's radius. Nothing in this module is 6, 8 or 12. */
+      borderRadius: { DEFAULT: '4px', sm: '4px', md: '4px', lg: '4px', xl: '4px', '2xl': '4px' }
+    }
+  }
+};
+</script>
+<style>
+  :root {
+    /* The conductor, as live draws it: Gray/400 at 6px, confirmed again on
+       30 Nov from the four-level expanded line view. The line-view Figma has
+       it Brand/400 #A48AFB and the dashboard Figma Indigo/500 #6172F3 — both
+       kept here as comments, neither applied. */
+    --sld-conductor: #98A2B3;
+    --sld-canvas: #F5F8FF;
+  }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: Figtree, system-ui, sans-serif; overflow: hidden; background: #fff; }
+  /* the one place the real module leaves Tailwind: the SLD conductor */
+  .sld-edge { fill: none; stroke-width: 6px; stroke: var(--sld-conductor); }
+  .pz { transform-origin: 0 0; will-change: transform; }
+  .pz-host { touch-action: none; cursor: grab; }
+  .pz-host:active { cursor: grabbing; }
+  /* the L2's ground: live draws the schematic on a dotted grid */
+  .l2-grid { background-color: #fff; background-image: radial-gradient(#D0D5DD 1px, transparent 1px);
+             background-size: 24px 24px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #D0D5DD; border-radius: 5px; }
+</style>
+</head>
+<body>
+<div id="app" class="h-screen flex"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electra — AT&amp;C Losses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Values read from EDGE_ELECTRA_Dashboard (SDSvTLaPZCTVgHcb0r1RKi, node 6066:23679). */
+:root{
+  --gray-25:#FCFCFD; --gray-50:#F9FAFB; --gray-100:#F2F4F7; --gray-200:#EAECF0;
+  --gray-300:#D0D5DD; --gray-400:#98A2B3; --gray-500:#667085; --gray-600:#475467;
+  --gray-700:#344054; --gray-800:#182230; --gray-900:#101828;
+  --indigo-50:#EEF4FF; --indigo-200:#C7D7FE;
+  --success-25:#F6FEF9; --success-50:#ECFDF3; --success-100:#DCFAE6; --success-200:#ABEFC6;
+  --success-500:#17B26A; --success-600:#079455; --success-700:#067647;
+  --warning-50:#FFFAEB; --warning-100:#FEF0C7; --warning-200:#FEDF89; --warning-300:#FEC84B;
+  --warning-500:#F79009; --warning-700:#B54708;
+  --error-25:#FFFBFA; --error-50:#FEF3F2; --error-100:#FEE4E2; --error-200:#FECDCA;
+  --error-300:#FDA29B; --error-400:#F97066; --error-500:#F04438; --error-700:#B42318;
+  /* the three loss series, straight from the donut */
+  --loss-td:#FF1493; --loss-billing:#32CD32; --loss-collection:#7B2CBF;
+  --shadow-ctl:0 1px 2px 0 rgba(16,24,40,.05);
+  --shadow-xs:0 2px 4px 0 rgba(112,120,143,.16);
+  --shadow-md:0 8px 20px -2px rgba(112,121,143,.12);
+  --shadow-head:0 8px 10px 0 rgba(112,121,143,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+body{font-family:'Figtree',system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--gray-900);
+  background:#fff;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input{font:inherit;color:inherit}
+svg{display:block;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- spec notes: deliberately not Electra chrome ---------- */
+.specnote{background:#0F172B;color:#CBD5E1;font-size:13px;line-height:20px}
+.specnote-in{max-width:1440px;margin:0 auto;padding:10px 24px}
+.specnote-top{display:flex;align-items:center;gap:10px}
+.specnote-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;
+  background:#F79009;color:#0F172B;font-size:11px;font-weight:700;letter-spacing:.3px;flex:none}
+.specnote-title{font-weight:600;color:#fff}
+.specnote-toggle{margin-left:auto;color:#94A3B8;font-size:12px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px}
+.specnote-toggle:hover{color:#fff}
+.specnote-body{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:12px}
+.specnote.collapsed .specnote-body{display:none}
+.specnote h4{font-size:12px;font-weight:700;color:#fff;margin-bottom:6px;letter-spacing:.2px}
+.specnote ol,.specnote ul{margin:0;padding-left:18px}
+.specnote li{margin-bottom:3px}
+.specnote code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#FDB022}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh;background:#fff}
+.rail{width:80px;flex:none;border-right:1px solid var(--gray-200);background:#fff;
+  display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:4px;position:sticky;top:0;height:100vh}
+.rail-mark{width:40px;height:40px;border-radius:4px;background:var(--gray-900);display:grid;place-items:center;color:#fff;margin-bottom:16px}
+.rail-btn{width:40px;height:40px;border-radius:4px;display:grid;place-items:center;color:var(--gray-500)}
+.rail-btn:hover{background:var(--gray-50);color:var(--gray-700)}
+.rail-btn.is-active{background:var(--indigo-50);color:#3538CD}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+.rail-av{width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,#FEDF89,#FEC84B);
+  display:grid;place-items:center;font-size:12px;font-weight:700;color:#93370D}
+.main{flex:1;min-width:0}
+
+/* ---------- header section ---------- */
+.headsec{background:#fff;box-shadow:var(--shadow-head);padding:16px 0 24px;position:relative;z-index:5}
+.headsec-in{width:1360px;max-width:100%;padding:0 32px;display:flex;flex-direction:column;gap:24px}
+.page-head{display:flex;flex-direction:column;gap:16px}
+.crumbs{display:flex;align-items:center;gap:8px}
+.crumb{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:4px;
+  font-size:14px;line-height:20px;font-weight:500;color:var(--gray-600)}
+.crumb:hover{background:var(--gray-50)}
+.crumb-home{padding:4px;border-radius:4px;color:var(--gray-500);display:inline-flex}
+.crumb.is-current{background:var(--gray-50);color:var(--gray-700);font-weight:600}
+.crumb-sep{color:var(--gray-300)}
+.head-row{display:flex;flex-wrap:wrap;align-items:center;gap:20px 16px}
+.head-text{flex:1;min-width:320px;display:flex;flex-direction:column;gap:4px}
+.page-title{font-size:30px;line-height:38px;font-weight:600;color:var(--gray-900)}
+.page-sub{font-size:16px;line-height:24px;color:var(--gray-600)}
+.btn-scope{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:4px;
+  background:var(--indigo-50);border:1px solid var(--indigo-200);font-size:16px;line-height:24px;font-weight:600;color:#000}
+.hr{height:1px;background:var(--gray-200)}
+.filters{width:100%;display:flex;align-items:center;justify-content:space-between}
+.btn-date{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:10px 14px;border-radius:4px;
+  background:#fff;border:1px solid var(--gray-300);box-shadow:var(--shadow-ctl);
+  font-size:14px;line-height:20px;font-weight:600;color:var(--gray-700)}
+.filter-group{display:flex;align-items:center;gap:16px}
+.sel{display:flex;align-items:center;gap:8px;height:40px;padding:10px 16px;border-radius:4px;background:#fff;
+  border:1px solid var(--gray-300);font-size:16px;line-height:24px;white-space:nowrap}
+.sel .k{color:var(--gray-600);font-weight:400}
+.sel .v{color:var(--gray-800);font-weight:600}
+.sel-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;width:210px;padding:8px 16px;border-radius:4px;
+  background:var(--success-25);border:1px solid var(--success-100);font-size:16px;line-height:24px;font-weight:600;
+  color:var(--gray-800);white-space:nowrap}
+
+/* ---------- green alert bar ---------- */
+.alertbar{background:var(--success-50);border-bottom:1px solid var(--gray-300)}
+.alertbar-in{width:1360px;max-width:100%;padding:12px 32px;display:flex;align-items:center;gap:12px}
+.alert-ico{width:20px;height:20px;border-radius:999px;position:relative;flex:none;color:var(--success-500)}
+.alert-ico::before,.alert-ico::after{content:'';position:absolute;border:2px solid var(--success-500);border-radius:999px}
+.alert-ico::before{inset:-20%;opacity:.3}
+.alert-ico::after{inset:-45%;opacity:.1}
+.alert-txt{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:var(--success-700)}
+.alert-act{display:inline-flex;align-items:center;gap:8px}
+.alert-link{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.alert-arrow{width:36px;height:36px;border-radius:4px;display:grid;place-items:center;color:#000}
+.alert-arrow:hover{background:rgba(0,0,0,.05)}
+
+/* ---------- body ---------- */
+.body{width:1360px;max-width:100%;padding:24px 32px 64px;display:flex;flex-direction:column;gap:16px}
+/* live's section rhythm: 16px between blocks, plus 16px above each labelled
+   section, so a heading sits 32px below whatever precedes it. */
+#view-jurisdiction,#view-feeder{display:flex;flex-direction:column;gap:16px}
+.wrap{width:100%}
+section.wrap{padding-top:16px}
+.sec-label{font-size:16px;line-height:24px;font-weight:600;color:var(--gray-900);margin-bottom:16px}
+
+/* ---------- KPI cards ---------- */
+.kpis{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.kpi{position:relative;background:#fff;border:1px solid var(--gray-200);border-radius:4px;box-shadow:var(--shadow-xs);
+  padding:24px;min-width:320px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.kpi.w-flex{flex:1 0 0}
+.kpi-info{position:absolute;right:24px;top:24px;width:20px;height:20px;color:var(--gray-400)}
+.kpi-info:hover{color:var(--gray-600)}
+.kpi-label{font-size:14px;line-height:20px;font-weight:500;color:var(--gray-600);padding-right:28px}
+.kpi-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.kpi-val{font-size:24px;line-height:32px;font-weight:600;color:var(--gray-900);white-space:nowrap}
+
+.head-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+.refreshed{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--gray-500);white-space:nowrap}
+
+/* ---------- amber high-losses card ---------- */
+.amber{background:var(--warning-50);border:1px solid var(--warning-300);border-radius:4px;padding:16px 24px;
+  display:flex;align-items:center;gap:24px}
+.amber-lead{display:flex;align-items:center;gap:12px;flex:none}
+.amber-ico{width:36px;height:36px;border-radius:999px;background:var(--warning-100);display:grid;place-items:center;color:var(--warning-500);flex:none}
+.amber-t{font-size:16px;line-height:24px;font-weight:600;color:#000}
+.amber-s{font-size:14px;line-height:24px;color:#000}
+.amber-stats{flex:1;min-width:0;display:flex;align-items:center;gap:36px;padding-left:24px;
+  border-left:1px solid rgba(226,232,240,.8);align-self:stretch}
+.amber-stat .k{font-family:'Inter',sans-serif;font-size:12px;line-height:16px;color:#62748E}
+.amber-stat .v{font-size:16px;line-height:20px;font-weight:600;color:#0F172B;margin-top:4px}
+.btn-black{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:10px 14px;border-radius:4px;
+  background:#000;color:#fff;font-size:14px;line-height:20px;font-weight:600;flex:none}
+
+/* ---------- cards + tables ---------- */
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:4px;box-shadow:var(--shadow-md);overflow:hidden}
+.card-4{box-shadow:none;overflow-x:auto}
+.card-4 table{min-width:1200px}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--gray-50);border-bottom:1px solid var(--gray-200);padding:12px 16px;
+  text-align:center;font-size:12px;line-height:18px;font-weight:500;color:var(--gray-600);vertical-align:middle;white-space:nowrap}
+thead th.plain{background:#fff;font-size:14px;line-height:24px;font-weight:600}
+/* the only columns allowed to wrap; without a floor the nowrap columns squeeze
+   them to 3-4 lines and the header row balloons to 115px. 160px holds the
+   longest of them (Billing & LT (415V) T&D Loss) to two lines. */
+thead th.wrapz{white-space:normal;min-width:160px}
+/* the longest of these, Total Collection Amount, needs 170px to stay on two lines */
+thead th.wrapz.money{min-width:176px}
+thead th.wrapz .th-in{align-items:flex-start;text-align:left}
+thead th.left{text-align:left}
+.th-in{display:inline-flex;align-items:center;gap:4px}
+.th-in .srt{color:var(--gray-400);flex:none}
+tbody td{height:72px;padding:16px 16px;border-bottom:1px solid var(--gray-200);text-align:center;
+  font-size:14px;line-height:20px;color:var(--gray-600);font-weight:400;white-space:nowrap}
+tbody td.left{text-align:left}
+tbody td.num{color:#000;font-weight:500}
+tbody td.lg{color:var(--gray-600);font-weight:500;font-size:16px;line-height:24px}
+tbody tr.alt{background:var(--gray-50)}
+tbody td.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+/* the name column wraps, so the nowrap columns squeeze it; without a floor a long
+   feeder name runs to five lines and the row grows from 72px to 127px. */
+tbody td.name{color:var(--gray-900);font-weight:500;white-space:normal;min-width:240px}
+#dt-table tbody td.name{white-space:nowrap;min-width:0}
+tbody td.hm{color:#000;font-weight:500}
+tbody tr:last-child td{border-bottom:none}
+.lnk{color:var(--gray-900);font-weight:500;text-decoration:underline;cursor:pointer}
+.dot-cap{display:inline-block;width:20px;height:8px;border-radius:999px;flex:none}
+.icell{display:inline-flex;align-items:center;gap:12px}
+.tbl-note{font-size:13px;line-height:20px;color:var(--gray-500);padding:4px 0}
+.c-td{background:var(--loss-td)}
+.c-billing{background:var(--loss-billing)}
+.c-collection{background:var(--loss-collection)}
+.c-total{background:var(--gray-300)}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;line-height:18px;font-weight:500;border:1px solid transparent}
+/* the three accuracy states and both verification states are kept as documented variants */
+.pill-low{background:var(--error-50);border-color:var(--error-200);color:var(--error-700)}
+.pill-med{background:var(--warning-50);border-color:var(--warning-200);color:var(--warning-700)}
+.pill-high{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
+
+/* ---------- donut row ---------- */
+.donut-row{display:flex;align-items:center;gap:36px;padding:24px;border-bottom:1px solid var(--gray-200)}
+.donut-wrap{position:relative;width:312px;height:312px;flex:none}
+.donut-lbl{position:absolute;height:38px;width:83px;border-radius:4px;background:rgba(255,255,255,.51);
+  box-shadow:0 5.321px 5.321px 0 rgba(0,0,0,.08);display:grid;place-items:center;
+  font-size:18px;line-height:28px;font-weight:600}
+.donut-tbl{flex:1;min-width:0}
+
+/* ---------- trend chart ---------- */
+.chart-card{background:#fff;border:1px solid var(--gray-200);border-radius:4px;box-shadow:var(--shadow-md);padding:24px}
+.chart-area{display:flex;gap:12px}
+.y-lab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;line-height:18px;color:var(--gray-600);
+  align-self:center;white-space:nowrap}
+.plot{flex:1;min-width:0}
+.legend{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200)}
+.leg{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;color:var(--gray-700)}
+.leg .sw{width:20px;height:8px;border-radius:999px}
+
+/* ---------- metrics table ---------- */
+.metrics{background:#fff;border:1px solid var(--gray-200);border-radius:4px;box-shadow:var(--shadow-md);overflow:hidden;margin-top:16px}
+.cbx{width:16px;height:16px;border-radius:4px;border:1px solid var(--gray-300);display:grid;place-items:center;flex:none;color:#fff}
+.cbx.on{background:var(--gray-900);border-color:var(--gray-900)}
+.cbx.pink{background:var(--loss-td);border-color:var(--loss-td)}
+.cbx.green{background:var(--loss-billing);border-color:var(--loss-billing)}
+.cbx.purple{background:var(--loss-collection);border-color:var(--loss-collection)}
+.cbx.grey{background:var(--gray-300);border-color:var(--gray-300)}
+
+/* ---------- live-data variants, in the Figma's design language ---------- */
+/* the banner carries the accuracy state: green when high, red when low (live is 9.9%) */
+.alertbar.is-low{background:var(--error-50);border-bottom-color:var(--error-200)}
+.alertbar.is-low .alert-txt{color:var(--error-700)}
+.alertbar.is-low .alert-ico{color:var(--error-500)}
+.alertbar.is-low .alert-ico::before,.alertbar.is-low .alert-ico::after{border-color:var(--error-500)}
+.page-title .juris{font-weight:400;color:var(--gray-600);margin-left:10px}
+.overview-lbl{font-size:16px;line-height:24px;font-weight:600;color:var(--gray-900);margin-bottom:16px}
+.tab .lock{color:var(--gray-400);margin-left:6px}
+.tab[disabled]{color:var(--gray-400);cursor:not-allowed}
+.cell-2{display:flex;flex-direction:column;gap:2px;align-items:center}
+.cell-2 .pct{font-weight:600;color:var(--gray-900)}
+.cell-2 .abs{font-size:12px;line-height:18px;color:var(--gray-500)}
+.dash{color:var(--gray-400)}
+
+/* ---------- Feeder Details panel (live: the Resolve button, bottom right) ---------- */
+.resolve-fab{position:fixed;right:24px;bottom:24px;z-index:60;display:inline-flex;align-items:center;
+  justify-content:center;height:40px;padding:0 20px;border-radius:4px;background:var(--gray-900);
+  color:#fff;font-size:14px;font-weight:600;box-shadow:var(--shadow-md)}
+.fd-scrim{position:fixed;inset:0;background:rgba(16,24,40,.35);z-index:70;display:none}
+.fd-scrim.is-open{display:block}
+.fd{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:100vw;background:var(--gray-25);z-index:80;
+  display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s cubic-bezier(.32,.72,0,1);
+  visibility:hidden;box-shadow:-12px 0 28px rgba(108,116,137,.18)}
+.fd.is-open{transform:none;visibility:visible}
+.fd-head{padding:16px 20px;background:#fff;border-bottom:1px solid var(--gray-200);position:relative}
+.fd-eyebrow{font-size:12px;line-height:18px;color:var(--gray-500)}
+.fd-title{font-size:18px;line-height:28px;font-weight:600;color:var(--gray-900);padding-right:32px}
+.fd-x{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:4px;display:grid;
+  place-items:center;color:var(--gray-500)}
+.fd-x:hover{background:var(--gray-50)}
+.fd-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.fd-card{background:#fff;border:1px solid var(--gray-200);border-radius:4px;box-shadow:var(--shadow-ctl)}
+.fd-sum{display:flex;align-items:center;gap:8px;width:100%;padding:14px 16px;text-align:left;
+  font-size:14px;line-height:20px;font-weight:600;color:var(--gray-900)}
+.fd-sum .chev{margin-left:auto;color:var(--gray-400);transition:transform .15s ease}
+.fd-card.open .fd-sum .chev{transform:rotate(180deg)}
+.fd-panel{display:none;padding:0 16px 12px}
+.fd-card.open .fd-panel{display:block}
+.fd-row{display:flex;align-items:center;gap:12px;padding:8px 0}
+.fd-role{display:inline-flex;align-items:center;gap:10px;width:112px;flex:none;
+  font-size:13px;line-height:20px;color:var(--gray-700)}
+.fd-role svg{color:var(--gray-400)}
+.fd-none{display:inline-flex;align-items:center;padding:2px 10px;border-radius:4px;background:var(--gray-50);
+  border:1px solid var(--gray-200);font-size:12px;line-height:18px;color:var(--gray-500)}
+.fd-person{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:12px;line-height:18px;color:var(--gray-700)}
+.fd-av{width:22px;height:22px;border-radius:999px;flex:none;background:linear-gradient(135deg,#C7D7FE,#A4BCFD);
+  display:grid;place-items:center;font-size:9px;font-weight:700;color:#3538CD}
+.fd-person .meta{color:var(--gray-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-foot{flex:none;display:flex;gap:12px;padding:16px;background:#fff;border-top:1px solid var(--gray-200)}
+.fd-foot .btn-sec{flex:1;justify-content:center;display:inline-flex;align-items:center;height:40px;
+  border:1px solid var(--gray-300);border-radius:4px;background:#fff;box-shadow:var(--shadow-ctl);
+  font-size:14px;font-weight:600;color:var(--gray-700)}
+.fd-foot .btn-black{flex:1;justify-content:center;height:40px}
+.mini{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11px;line-height:16px;
+  font-weight:500;border:1px solid transparent}
+.mini-count{background:var(--indigo-50);border-color:var(--indigo-200);color:#3538CD}
+
+/* ---------- the >60% AT&C alert rule ---------- */
+.alert-flag{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+  border-radius:4px;background:var(--error-50);color:var(--error-700);cursor:help;flex:none}
+td.row-actions{white-space:nowrap}
+td.row-actions > *{display:inline-flex;vertical-align:middle}
+td.row-actions .alert-flag{margin-right:8px}
+.rule-note{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;
+  color:var(--gray-500);margin-top:8px}
+.rule-note .chip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+  border-radius:4px;background:var(--error-50);color:var(--error-700);flex:none}
+
+/* ---------- DT table: the over-indexed connected-load flag ---------- */
+.alert-flag.warn{background:var(--warning-50);color:var(--warning-700)}
+td.is-over{background:var(--warning-50)}
+.vpill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;
+  line-height:18px;font-weight:500;border:1px solid transparent;white-space:nowrap}
+.vpill-no{background:var(--gray-50);border-color:var(--gray-200);color:var(--gray-600)}
+.vpill-yes{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
+
+/* ---------- search + tabs ---------- */
+.sec-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.search{position:relative;width:360px;max-width:45vw}
+.search input{width:100%;height:40px;border:1px solid var(--gray-300);border-radius:4px;padding:0 12px 0 38px;
+  box-shadow:var(--shadow-ctl);font-size:14px;color:var(--gray-900)}
+.search input::placeholder{color:var(--gray-500)}
+.search input:focus{outline:none;box-shadow:0 0 0 4px rgba(152,162,179,.14)}
+.search svg{position:absolute;left:12px;top:10px;color:var(--gray-500)}
+.tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;background:var(--gray-50);border-radius:4px}
+.tab{padding:0 12px;height:32px;border-radius:4px;font-size:14px;font-weight:500;color:var(--gray-500);display:inline-flex;align-items:center}
+.tab.on{background:#fff;color:var(--gray-900);font-weight:600;box-shadow:var(--shadow-ctl)}
+.btn-sm{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;border-radius:4px;
+  border:1px solid var(--gray-300);background:#fff;box-shadow:var(--shadow-ctl);font-size:13px;font-weight:600;color:var(--gray-700)}
+.btn-sm:hover{background:var(--gray-50)}
+.viewmore{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:8px 14px;border-radius:4px;
+  border:1px solid var(--gray-300);background:#fff;box-shadow:var(--shadow-ctl);font-size:14px;font-weight:600;color:var(--gray-700)}
+.sub{display:block;font-size:12px;line-height:18px;color:var(--gray-500);font-weight:400}
+</style>
+</head>
+<body>
+<svg class="sr" aria-hidden="true"><defs>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-.5 8.5L19 10.5h-6.5L13 2z" fill="currentColor"/></symbol>
+<symbol id="i-home" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 8 7.5-5.8L17.5 8v7.5a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7V8z"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></symbol>
+<symbol id="i-chev-d" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7.5 5 5 5-5"/></symbol>
+<symbol id="i-pin" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18s6-5.2 6-9.5a6 6 0 1 0-12 0C4 12.8 10 18 10 18z"/><circle cx="10" cy="8.4" r="2.2"/></symbol>
+<symbol id="i-cal" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="13.5" rx="2"/><path d="M2.5 8h15M6.5 2v3.5M13.5 2v3.5"/></symbol>
+<symbol id="i-verified" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 10.5 1.7 1.7 3.5-3.7"/><path d="M10 2.2 12 4l2.6-.3.8 2.5 2.2 1.4-1 2.4 1 2.4-2.2 1.4-.8 2.5L12 16l-2 1.8L8 16l-2.6.3-.8-2.5-2.2-1.4 1-2.4-1-2.4 2.2-1.4.8-2.5L8 4l2-1.8z"/></symbol>
+<symbol id="i-info" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 13.3V9.6M10 6.8v.1"/></symbol>
+<symbol id="i-arr-up" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></symbol>
+<symbol id="i-arr-dn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5v11M14.5 11 10 15.5 5.5 11"/></symbol>
+<symbol id="i-arr-r" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11.5 5.5 16 10l-4.5 4.5"/></symbol>
+<symbol id="i-arr-ur" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14 14 6M7 6h7v7"/></symbol>
+<symbol id="i-alert-c" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="M10 6.5v4M10 13.4v.1"/></symbol>
+<symbol id="i-warn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7v4M10 14v.1"/><circle cx="10" cy="10" r="7.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M5 2.5 2.8 4.8M5 2.5l2.2 2.3M11 13.5v-11M11 13.5l-2.2-2.3M11 13.5l2.2-2.3"/></symbol>
+<symbol id="i-search" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="m17 17-3.6-3.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.4"/></symbol>
+<symbol id="i-minus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 8h8"/></symbol>
+<symbol id="i-plus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4.5v11M4.5 10h11"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5zM3 16l9 5 9-5M3 12l9 5 9-5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.3A3.2 3.2 0 0 1 16 14M17.5 20c0-2.4-.9-4.2-2.3-5.3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 2.8 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.3a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1Z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+<symbol id="i-mail" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="m2 4.5 6 4 6-4"/></symbol>
+</defs></svg>
+
+<div class="specnote" id="specnote">
+  <div class="specnote-in">
+    <div class="specnote-top">
+      <span class="specnote-tag">SPEC</span>
+      <span class="specnote-title">Design spec for development &#8212; mirrors the live AT&amp;C dashboard, restyled, with four intended changes.</span>
+      <button class="specnote-toggle" id="specnote-toggle">Hide notes</button>
+    </div>
+    <div class="specnote-body">
+      <div>
+        <h4>Build these &#8212; the only intended differences from live</h4>
+        <ol>
+          <li>Three tiles &#8212; Total Billed Units, Total Billed Amount (&#8377;) and Total Collection Amount (&#8377;), the same wording as the table columns; energy shown in kWh / LU / MU, not MWh (1 LU = 100,000 kWh, 1 MU = 1,000,000 kWh). <b>Their figures are mock</b> &#8212; the BCITS feed is not live yet. They are derived from the real ones so the page reconciles: billed = input &#215; (1 &#8722; Billing &amp; LT loss), collected = billed &#215; (1 &#8722; collection loss), amounts at the &#8377;8.3130/kWh implied by Total Energy Loss. That returns 84.79% AT&amp;C, matching the tile above, and 178.46 MU billed also matches AT&amp;C Losses by Type (1,073.34 &#8722; 0.195 &#8722; 894.69). Collected works out at 163.22 MU, which the tiles do not show. The same three figures run as columns on the Zone, Feeder and DT tables, derived per row by the same formula; the Zone rows sum to 178.47 MU billed, which is the headline tile. Two things to expect from live's data rather than the arithmetic: where Billing &amp; LT loss is negative (Bharatpur &#8722;44.91%, Kota &#8722;37.64%) a row bills <i>more</i> than its input, and where it is near 100% (every feeder listed) a row bills almost nothing. DT rows show &#8212; because live reports no energy per DT. Replace all of it with BCITS values.</li>
+          <li>DT table: flag Sanctioned Load at &#8805; 1.2&#215; Capacity, with the tooltip shown, and hold such a DT at Not Verified.</li>
+          <li>A &#8220;Last data updated at&#8221; timestamp on feeder and DT views.</li>
+          <li>Feeder AT&amp;C above 60% raises an email alert to the JEN, escalated to the SE; the row shows the indicator.</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Not specified here &#8212; inert in this page, build from live</h4>
+        <ul>
+          <li>Date range, voltage, currency and accuracy filters do not filter.</li>
+          <li>Column sort arrows are decorative; search boxes do not search.</li>
+          <li>Only Sitawali Ki Phatak drills through. Other feeder names are styled as links but do not navigate, and the banner buttons (View Feeders, View High RMS Data Accuracy Feeders) are inert.</li>
+          <li>Figures are a frozen snapshot of Sep 2026 taken 23 Nov 2026.</li>
+          <li>Heatmap interpolates <code>#FEE4E2</code> at 0% to <code>#F97066</code> at 100%, negatives clamped to 0% &#8212; measured off live; its easing differs very slightly.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="rail">
+    <span class="rail-mark"><svg width="20" height="20"><use href="#i-bolt"/></svg></span>
+    <button class="rail-btn" title="AI Chat"><svg width="22" height="22"><use href="#i-target"/></svg></button>
+    <button class="rail-btn" title="Map"><svg width="22" height="22"><use href="#i-pin"/></svg></button>
+    <button class="rail-btn" title="Filters"><svg width="22" height="22"><use href="#i-layers"/></svg></button>
+    <button class="rail-btn" title="Tasks"><svg width="22" height="22"><use href="#i-copy"/></svg></button>
+    <button class="rail-btn is-active" title="Analytics"><svg width="22" height="22"><use href="#i-chart"/></svg></button>
+    <button class="rail-btn" title="Catalog"><svg width="22" height="22"><use href="#i-clock"/></svg></button>
+    <button class="rail-btn" title="Directory"><svg width="22" height="22"><use href="#i-users"/></svg></button>
+    <div class="rail-foot"><span class="rail-av">MU</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="headsec">
+      <div class="headsec-in">
+        <div class="page-head">
+          <nav class="crumbs">
+            <span class="crumb-home"><svg width="20" height="20"><use href="#i-home"/></svg></span>
+            <svg class="crumb-sep" width="16" height="16"><use href="#i-chev-r"/></svg>
+            <button class="crumb">Dashboard</button>
+            <svg class="crumb-sep" width="16" height="16"><use href="#i-chev-r"/></svg>
+            <button class="crumb" id="crumb-back" hidden>AT&amp;C Losses - JVVNL Discom</button><svg class="crumb-sep" id="crumb-sep2" width="16" height="16" hidden><use href="#i-chev-r"/></svg><span class="crumb is-current" id="crumb-now">AT&amp;C Losses - JVVNL Discom</span>
+          </nav>
+          <div class="head-row">
+            <div class="head-text">
+              <h1 class="page-title">AT&amp;C Dashboard<span class="juris" id="page-juris">JVVNL Discom</span></h1>
+              <p class="page-sub">Monitor losses with drill-down &amp; comparison across jurisdictions</p>
+            </div>
+            <div class="head-side">
+              <button class="btn-scope"><svg width="20" height="20"><use href="#i-pin"/></svg><span id="scope-label">JVVNL Discom</span><svg width="20" height="20"><use href="#i-chev-d"/></svg></button>
+              <span class="refreshed"><svg width="16" height="16"><use href="#i-clock"/></svg>Last data updated at 23 Nov 2026, 13:05 IST</span>
+            </div>
+          </div>
+          <div class="hr"></div>
+        </div>
+        <div class="filters">
+          <button class="btn-date"><svg width="20" height="20"><use href="#i-cal"/></svg>01 Sep 26 - 30 Sep 26</button>
+          <div class="filter-group">
+            <div class="sel" style="width:198px"><span class="k">Voltage Level</span><span class="v">11 kV</span><svg width="20" height="20" style="margin-left:auto;color:var(--gray-500)"><use href="#i-chev-d"/></svg></div>
+            <div class="sel" style="width:195px"><span class="k">Currency</span><span class="v">INR (₹)</span><svg width="20" height="20" style="margin-left:auto;color:var(--gray-500)"><use href="#i-chev-d"/></svg></div>
+            <div class="sel-ok" style="width:246px"><span style="display:inline-flex;align-items:center;gap:8px"><svg width="20" height="20" style="color:var(--success-600)"><use href="#i-verified"/></svg>High RMS Data Accuracy</span><svg width="20" height="20" style="color:var(--gray-500)"><use href="#i-chev-d"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- the accuracy state is LOW on live data, so the banner is in its error state -->
+    <div class="alertbar is-low" id="accuracy-bar">
+      <div class="alertbar-in">
+        <span class="alert-ico"><svg width="20" height="20"><use href="#i-alert-c"/></svg></span>
+        <p class="alert-txt">9.9 % • 686 / 6,943 Feeders have High RMS Data Accuracy • Data confidence is only on feeder with high RMS data accuracy</p>
+        <span class="alert-act">
+          <button class="alert-link" style="color:var(--error-700)">View High RMS Data Accuracy Feeders</button>
+          <span class="alert-arrow" style="color:var(--error-700)"><svg width="20" height="20"><use href="#i-arr-ur"/></svg></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="body">
+     <div id="view-jurisdiction">
+      <section class="wrap">
+        <h2 class="overview-lbl">Overview</h2>
+        <div class="kpis">
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Energy Input</div><div class="kpi-row"><span class="kpi-val">1,073.34 MU</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average AT&amp;C Losses</div><div class="kpi-row"><span class="kpi-val">84.79 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Energy Loss (<b>₹</b>)</div><div class="kpi-row"><span class="kpi-val">₹ 7,56,58,28,905</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average T&amp;D Loss (11kV)</div><div class="kpi-row"><span class="kpi-val">0.02 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average Billing &amp; LT (415V) T&amp;D Loss</div><div class="kpi-row"><span class="kpi-val">83.37 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average Collection Loss</div><div class="kpi-row"><span class="kpi-val">8.54 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Billed Units</div><div class="kpi-row"><span class="kpi-val">178.46 MU</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Billed Amount (&#8377;)</div><div class="kpi-row"><span class="kpi-val">₹ 1,48,35,38,244</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Collection Amount (&#8377;)</div><div class="kpi-row"><span class="kpi-val">₹ 1,35,68,48,101</span></div></div>
+        </div>
+      </section>
+
+      <div class="amber wrap">
+        <div class="amber-lead">
+          <span class="amber-ico"><svg width="20" height="20"><use href="#i-warn"/></svg></span>
+          <span><span class="amber-t">High AT&amp;C Losses</span><br><span class="amber-s">List of High RMS Data Accuracy Feeders with Potentially High AT&amp;C Losses.</span></span>
+        </div>
+        <div class="amber-stats">
+          <div class="amber-stat"><div class="k">High AT&amp;C Loss Feeders</div><div class="v">374</div></div>
+          <div class="amber-stat"><div class="k">Verified DTs</div><div class="v">686</div></div>
+          <div class="amber-stat"><div class="k">Share</div><div class="v">54.5%</div></div>
+        </div>
+        <button class="btn-black">View Feeders<svg width="20" height="20"><use href="#i-arr-r"/></svg></button>
+      </div>
+
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses by Type</h2>
+        <div class="card">
+          <div class="donut-row">
+            <div class="donut-wrap">
+              <svg width="312" height="312" viewBox="0 0 312 312" aria-label="Billing and LT 98.20 percent, Collection Loss 1.77 percent, T and D Loss 0.02 percent">
+                <g transform="rotate(-90 156 156)" fill="none" stroke-width="26" stroke-linecap="butt">
+                  <circle cx="156" cy="156" r="120" stroke="#32CD32" stroke-dasharray="736.4 17.6" stroke-dashoffset="0"/>
+                  <circle cx="156" cy="156" r="120" stroke="#7B2CBF" stroke-dasharray="11.3 742.7" stroke-dashoffset="-740.4"/>
+                  <circle cx="156" cy="156" r="120" stroke="#FF1493" stroke-dasharray="3 751" stroke-dashoffset="-751.0"/>
+                </g>
+              </svg>
+              <span class="donut-lbl" style="left:150px;top:36px;color:#32CD32">98.20%</span>
+            </div>
+            <div class="donut-tbl">
+              <table>
+                <thead><tr>
+                  <th class="plain left">Loss Type</th>
+                  <th class="plain" style="width:200px">Energy Loss</th>
+                  <th class="plain" style="width:200px">Energy Loss (%)</th>
+                  <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
+                </tr></thead>
+                <tbody>
+                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-td"></span>T&amp;D Loss (11kV)</span></td><td class="num">1.95 LU</td><td class="num">0.02%</td><td class="num">₹ 15,46,204</td></tr>
+                  <tr class="alt"><td class="left lg"><span class="icell"><span class="dot-cap c-billing"></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td class="num">894.69 MU</td><td class="num">98.20%</td><td class="num">₹ 7,43,09,54,224</td></tr>
+                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-collection"></span>Collection Loss</span></td><td class="num">16.17 MU</td><td class="num">1.77%</td><td class="num">₹ 13,33,28,477</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses Trend</h2>
+        <div class="chart-card">
+          <div class="legend" style="margin:0 0 16px;padding:0;border:0">
+            <span class="leg"><span class="sw c-total"></span>AT&amp;C Loss</span>
+            <span class="leg"><span class="sw c-td"></span>T&amp;D Loss (11kV)</span>
+            <span class="leg"><span class="sw c-billing"></span>Billing &amp; LT (415V) T&amp;D Loss</span>
+            <span class="leg"><span class="sw c-collection"></span>Collection Loss</span>
+          </div>
+          <div class="chart-area">
+            <span class="y-lab">Energy Loss (MU)</span>
+            <div class="plot"><svg id="trend" viewBox="0 0 1180 300" width="100%" height="300" role="img"
+              aria-label="AT&amp;C losses for September 2026"></svg></div>
+          </div>
+          <div style="text-align:center;font-size:12px;color:var(--gray-600);margin-top:4px">Month</div>
+        </div>
+
+        <div class="metrics">
+          <table>
+            <thead><tr>
+              <th class="left" style="width:340px"></th>
+              <th style="width:280px">Average</th>
+              <th>Sep 2026</th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="left name"><span class="icell"><span class="cbx grey"><svg width="12" height="12"><use href="#i-check"/></svg></span>AT&amp;C Loss</span></td><td>911.06 MU</td><td><span class="cell-2"><span class="pct">911.06 MU</span></span></td></tr>
+              <tr><td class="left name"><span class="icell"><span class="cbx pink"><svg width="12" height="12"><use href="#i-check"/></svg></span>T&amp;D Loss (11kV)</span></td><td>1.95 LU</td><td><span class="cell-2"><span class="pct">0.02%</span><span class="abs">1.95 LU</span></span></td></tr>
+              <tr><td class="left name"><span class="icell"><span class="cbx green"><svg width="12" height="12"><use href="#i-check"/></svg></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td>894.69 MU</td><td><span class="cell-2"><span class="pct">83.36%</span><span class="abs">894.69 MU</span></span></td></tr>
+              <tr><td class="left name"><span class="icell"><span class="cbx purple"><svg width="12" height="12"><use href="#i-check"/></svg></span>Collection Loss</span></td><td>16.17 MU</td><td><span class="cell-2"><span class="pct">1.51%</span><span class="abs">16.17 MU</span></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <div class="sec-bar">
+          <h2 class="sec-label" style="margin:0">AT&amp;C Losses by Zone</h2>
+          <span class="search"><svg width="20" height="20"><use href="#i-search"/></svg><input placeholder="Search by Zone Name" aria-label="Search by zone name"></span>
+        </div>
+        <div class="card card-4">
+          <table>
+            <thead><tr>
+              <th class="left" style="width:160px">Zone</th>
+              <th class="left" style="width:110px">In Charge</th>
+              <th><span class="th-in">Energy Input<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in">Energy Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in"><span style="white-space:nowrap">Loss (<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Billed Units</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Billed Amount&#160;(<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Collection Amount&#160;(<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:120px"><span class="th-in">AT&amp;C Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:120px"><span class="th-in">T&amp;D Loss (11kV)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:130px"><span class="th-in">Billing &amp; LT (415V) T&amp;D Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:120px"><span class="th-in">Collection Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:116px"><span class="th-in">Data Accuracy<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="left name">JAIPUR_ZONE</td><td class="left"><span class="dash">-</span></td><td>1,057.83 MU</td><td>916.04 MU</td><td>₹ 7,59,13,05,529</td><td class="num">156.74 MU</td><td class="num">₹ 1,30,29,79,620</td><td class="num">₹ 1,18,72,62,660</td><td class="hm" data-col="atc" data-hm="86.50%">86.50%</td><td class="hm" data-col="td" data-hm="0.02%">0.02%</td><td class="hm" data-col="billing" data-hm="85.18%">85.18%</td><td class="hm" data-col="collection" data-hm="8.88%">8.88%</td><td><span class="pill pill-low">Low</span></td></tr>
+              <tr><td class="left name">BHARATPUR_ZONE</td><td class="left"><span class="dash">-</span></td><td>5.85 MU</td><td class="hm">-2.23 MU</td><td class="hm">₹ -1,17,82,957</td><td class="num">8.48 MU</td><td class="num">₹ 7,04,94,240</td><td class="num">₹ 6,71,69,040</td><td class="hm" data-col="atc" data-hm="-38.05%">-38.05%</td><td class="hm" data-col="td" data-hm="0.00%">0.00%</td><td class="hm" data-col="billing" data-hm="-44.91%">-44.91%</td><td class="hm" data-col="collection" data-hm="4.73%">4.73%</td><td><span class="pill pill-low">Low</span></td></tr>
+              <tr><td class="left name">KOTA_ZONE</td><td class="left"><span class="dash">-</span></td><td>9.66 MU</td><td class="hm">-2.76 MU</td><td class="hm">₹ -1,36,93,666</td><td class="num">13.25 MU</td><td class="num">₹ 11,01,47,250</td><td class="num">₹ 10,34,96,850</td><td class="hm" data-col="atc" data-hm="-28.90%">-28.90%</td><td class="hm" data-col="td" data-hm="0.35%">0.35%</td><td class="hm" data-col="billing" data-hm="-37.64%">-37.64%</td><td class="hm" data-col="collection" data-hm="6.02%">6.02%</td><td><span class="pill pill-low">Low</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <button class="viewmore">View more</button>
+      </section>
+
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses by Feeder</h2>
+        <div class="sec-bar">
+          <span class="tabs">
+            <button class="tab" disabled>33kV Feeders<svg class="lock" width="12" height="12"><use href="#i-lock"/></svg></button>
+            <button class="tab on">11kV Feeders</button>
+            <button class="tab" disabled>LV Feeders<svg class="lock" width="12" height="12"><use href="#i-lock"/></svg></button>
+          </span>
+          <span class="search"><svg width="20" height="20"><use href="#i-search"/></svg><input placeholder="Search by Feeder Name or Code" aria-label="Search by feeder name or code"></span>
+        </div>
+        <div class="card card-4">
+          <table id="feeder-table">
+            <thead><tr>
+              <th class="left" style="width:200px">Feeders</th>
+              <th class="left" style="width:150px">Divisions</th>
+              <th><span class="th-in">Energy Input<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in">Energy Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in"><span style="white-space:nowrap">Loss (<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Billed Units</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Billed Amount&#160;(<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Collection Amount&#160;(<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:110px" class="wrapz"><span class="th-in">No. of Consumers<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:104px"><span class="th-in">AT&amp;C Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:104px"><span class="th-in">T&amp;D Loss (11kV)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:112px"><span class="th-in">Billing &amp; LT (415V) T&amp;D Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:104px"><span class="th-in">Collection Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:100px"><span class="th-in">Data Accuracy<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:140px">Resolve</th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="left name"><button class="lnk" data-feeder="Sitawali Ki Phatak Feeder">Sitawali Ki Phatak</button><span class="sub">33/11KV LOHAMANDI SUBSTATION</span></td><td class="left">AEN_G-III_MURLIPURA</td><td>424.14 MU</td><td>424.04 MU</td><td>₹ 3,72,84,73,270</td><td class="num">0.13 MU</td><td class="num">₹ 10,80,690</td><td class="num">₹ 8,31,300</td><td>386</td><td class="hm" data-col="atc" data-hm="99.98%">99.98%</td><td class="hm" data-col="td" data-hm="0.00%">0.00%</td><td class="hm" data-col="billing" data-hm="99.97%">99.97%</td><td class="hm" data-col="collection" data-hm="18.37%">18.37%</td><td><span class="dash">—</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name"><button class="lnk">PATH NO 7</button><span class="sub">33/11KV GSS VIDYADHAR NAGAR</span></td><td class="left">AEN_G-III_MURLIPURA</td><td>469.34 MU</td><td>469.10 MU</td><td>₹ 3,68,20,44,773</td><td class="num">0.23 MU</td><td class="num">₹ 19,11,990</td><td class="num">₹ 19,11,990</td><td>730</td><td class="hm" data-col="atc" data-hm="99.95%">99.95%</td><td class="hm" data-col="td" data-hm="0.00%">0.00%</td><td class="hm" data-col="billing" data-hm="99.95%">99.95%</td><td class="hm" data-col="collection" data-hm="4.07%">4.07%</td><td><span class="dash">—</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name"><button class="lnk">Kariyo Ki Dhani</button><span class="sub">Harmada</span></td><td class="left">AEN_G-III_MURLIPURA</td><td>3.58 MU</td><td>3.50 MU</td><td>₹ 3,35,80,706</td><td class="num">0.08 MU</td><td class="num">₹ 6,65,040</td><td class="num">₹ 6,65,040</td><td>238</td><td class="hm" data-col="atc" data-hm="97.73%">97.73%</td><td class="hm" data-col="td" data-hm="0.00%">0.00%</td><td class="hm" data-col="billing" data-hm="97.68%">97.68%</td><td class="hm" data-col="collection" data-hm="2.43%">2.43%</td><td><span class="dash">—</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name"><button class="lnk">22 Godam</button><span class="sub">132KV CHAMBAL</span></td><td class="left">AEN_B-II_RESIDENCY</td><td>1.96 MU</td><td>1.71 MU</td><td>₹ 1,76,90,389</td><td class="num">0.24 MU</td><td class="num">₹ 19,95,120</td><td class="num">₹ 20,78,250</td><td>196</td><td class="hm" data-col="atc" data-hm="87.07%">87.07%</td><td class="hm" data-col="td" data-hm="0.00%">0.00%</td><td class="hm" data-col="billing" data-hm="87.93%">87.93%</td><td class="hm" data-col="collection" data-hm="-7.11%">-7.11%</td><td><span class="dash">—</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name"><button class="lnk">Ghiloth - IV</button><span class="sub">GHILOTH IA</span></td><td class="left">AEN_OM_NEEMRANA</td><td>1.35 MU</td><td>1.24 MU</td><td>₹ 1,59,95,380</td><td class="num">0.09 MU</td><td class="num">₹ 7,48,170</td><td class="num">₹ 9,14,430</td><td>81</td><td class="hm" data-col="atc" data-hm="91.50%">91.50%</td><td class="hm" data-col="td" data-hm="0.70%">0.70%</td><td class="hm" data-col="billing" data-hm="93.06%">93.06%</td><td class="hm" data-col="collection" data-hm="-23.24%">-23.24%</td><td><span class="dash">—</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="rule-note"><span class="chip"><svg width="12" height="12"><use href="#i-mail"/></svg></span>
+          AT&amp;C loss above 60% raises an email alert to the feeder's JEN, escalated to the SE.
+          <span id="alert-count"></span></p>
+        <button class="viewmore">View more feeders</button>
+      </section>
+
+     </div><!-- /view-jurisdiction -->
+
+     <div id="view-feeder" hidden>
+      <section class="wrap">
+        <h2 class="overview-lbl">Overview</h2>
+        <div class="kpis">
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Energy Input</div><div class="kpi-row"><span class="kpi-val">424.14 MU</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average AT&amp;C Losses</div><div class="kpi-row"><span class="kpi-val">99.98 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Total Energy Loss (<b>₹</b>)</div><div class="kpi-row"><span class="kpi-val">₹ 3,72,84,73,270</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average T&amp;D Loss (11kV)</div><div class="kpi-row"><span class="kpi-val">0.00 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average Billing &amp; LT (415V) T&amp;D Loss</div><div class="kpi-row"><span class="kpi-val">99.97 %</span></div></div>
+          <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+            <div class="kpi-label">Average Collection Loss</div><div class="kpi-row"><span class="kpi-val">18.37 %</span></div></div>
+        </div>
+      </section>
+
+      <div class="amber wrap">
+        <div class="amber-lead">
+          <span class="amber-ico"><svg width="20" height="20"><use href="#i-warn"/></svg></span>
+          <span><span class="amber-t">High AT&amp;C Losses</span><br><span class="amber-s">List of verified DTs with Potentially High AT&amp;C Losses.</span></span>
+        </div>
+        <div class="amber-stats">
+          <div class="amber-stat"><div class="k">High AT&amp;C Loss DTs</div><div class="v">0</div></div>
+          <div class="amber-stat"><div class="k">Verified DTs</div><div class="v">0</div></div>
+          <div class="amber-stat"><div class="k">Share</div><div class="v">0.0%</div></div>
+        </div>
+        <button class="btn-black">View DTs<svg width="20" height="20"><use href="#i-arr-r"/></svg></button>
+      </div>
+
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses by Type</h2>
+        <div class="card">
+          <div class="donut-row">
+            <div class="donut-wrap">
+              <svg width="312" height="312" viewBox="0 0 312 312" aria-label="Billing and LT 100 percent of this feeder's loss">
+                <g transform="rotate(-90 156 156)" fill="none" stroke-width="26" stroke-linecap="butt">
+                  <circle cx="156" cy="156" r="120" stroke="#32CD32" stroke-dasharray="753.98 0"/>
+                </g>
+              </svg>
+              <span class="donut-lbl" style="left:150px;top:36px;color:#32CD32">100.00%</span>
+            </div>
+            <div class="donut-tbl">
+              <table>
+                <thead><tr>
+                  <th class="plain left">Loss Type</th>
+                  <th class="plain" style="width:200px">Energy Loss</th>
+                  <th class="plain" style="width:200px">Energy Loss (%)</th>
+                  <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (₹)</span></th>
+                </tr></thead>
+                <tbody>
+                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-td"></span>T&amp;D Loss (11kV)</span></td><td class="num">0.00</td><td class="num">0.00%</td><td class="num">₹ 0</td></tr>
+                  <tr class="alt"><td class="left lg"><span class="icell"><span class="dot-cap c-billing"></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td class="num">424.02 MU</td><td class="num">100.00%</td><td class="num">₹ 3,72,82,89,962</td></tr>
+                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-collection"></span>Collection Loss</span></td><td class="num">20,850 kWh</td><td class="num">0.00%</td><td class="num">₹ 1,83,309</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses Trend</h2>
+        <div class="chart-card">
+          <div class="legend" style="margin:0 0 16px;padding:0;border:0">
+            <span class="leg"><span class="sw c-total"></span>AT&amp;C Loss</span>
+            <span class="leg"><span class="sw c-td"></span>T&amp;D Loss (11kV)</span>
+            <span class="leg"><span class="sw c-billing"></span>Billing &amp; LT (415V) T&amp;D Loss</span>
+            <span class="leg"><span class="sw c-collection"></span>Collection Loss</span>
+          </div>
+          <div class="chart-area">
+            <span class="y-lab">Energy Loss (MU)</span>
+            <div class="plot"><svg id="trend-feeder" viewBox="0 0 1180 300" width="100%" height="300" role="img"
+              aria-label="AT&amp;C losses on Sitawali Ki Phatak feeder for September 2026"></svg></div>
+          </div>
+          <div style="text-align:center;font-size:12px;color:var(--gray-600);margin-top:4px">Month</div>
+        </div>
+
+        <div class="metrics">
+          <table>
+            <thead><tr>
+              <th class="left" style="width:340px"></th>
+              <th style="width:280px">Average</th>
+              <th>Sep 2026</th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="left name"><span class="icell"><span class="cbx grey"><svg width="12" height="12"><use href="#i-check"/></svg></span>AT&amp;C Loss</span></td><td>424.04 MU</td><td><span class="cell-2"><span class="pct">424.04 MU</span></span></td></tr>
+              <tr><td class="left name"><span class="icell"><span class="cbx pink"><svg width="12" height="12"><use href="#i-check"/></svg></span>T&amp;D Loss (11kV)</span></td><td>0.00</td><td><span class="cell-2"><span class="pct">0.00%</span><span class="abs">0.00</span></span></td></tr>
+              <tr><td class="left name"><span class="icell"><span class="cbx green"><svg width="12" height="12"><use href="#i-check"/></svg></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td>424.02 MU</td><td><span class="cell-2"><span class="pct">99.97%</span><span class="abs">424.02 MU</span></span></td></tr>
+              <tr><td class="left name"><span class="icell"><span class="cbx purple"><svg width="12" height="12"><use href="#i-check"/></svg></span>Collection Loss</span></td><td>20,850 kWh</td><td><span class="cell-2"><span class="pct">0.00%</span><span class="abs">20,850 kWh</span></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Live puts this table on the feeder drill-down
+           (/atc_losses/feeder/<id>), not on the jurisdiction dashboard. -->
+      <section class="wrap">
+        <div class="sec-bar">
+          <div>
+            <h2 class="sec-label" style="margin:0">AT&amp;C Losses by DTs</h2>
+            <p style="font-size:13px;color:var(--gray-500);margin-top:2px">Sitawali Ki Phatak Feeder</p>
+          </div>
+          <span style="display:inline-flex;align-items:center;gap:16px">
+            <span class="search"><svg width="20" height="20"><use href="#i-search"/></svg><input placeholder="Search by DT Name" aria-label="Search by DT name"></span>
+          </span>
+        </div>
+        <div class="card card-4">
+          <table id="dt-table">
+            <thead><tr>
+              <th class="left" style="width:110px">DTs</th>
+              <th style="width:104px"><span class="th-in">Capacity (kVA)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:124px"><span class="th-in">Sanctioned Load (kVA)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:104px"><span class="th-in">Number Of Consumer<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:96px">Usage</th>
+              <th style="width:104px"><span class="th-in">Energy Input<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:104px"><span class="th-in">Energy Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:130px"><span class="th-in">Potential Financial Impact (₹)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Billed Units</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Billed Amount&#160;(<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz money"><span class="th-in"><span>Total Collection Amount&#160;(<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:96px"><span class="th-in">AT&amp;C Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:96px"><span class="th-in">T&amp;D Loss (415 V)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:92px"><span class="th-in">Billing Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:96px"><span class="th-in">Collection Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:100px"><span class="th-in">Data Accuracy<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:110px">Verified</th>
+              <th style="width:92px"></th>
+            </tr></thead>
+            <tbody id="dt-body"></tbody>
+          </table>
+        </div>
+        <button class="viewmore">View more DTs</button>
+      </section>
+     </div><!-- /view-feeder -->
+
+  <button class="resolve-fab" id="resolve-fab" hidden>Resolve</button>
+  <div class="fd-scrim" id="fd-scrim"></div>
+  <aside class="fd" id="fd" aria-label="Feeder details">
+    <div class="fd-head">
+      <div class="fd-eyebrow">Feeder Details</div>
+      <div class="fd-title">Sitawali Ki Phatak &#8226; 2266533</div>
+      <button class="fd-x" id="fd-x" aria-label="Close"><svg width="18" height="18"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="fd-body">
+      <div class="fd-card open" data-acc>
+        <button class="fd-sum">Team Members<span class="mini mini-count">1 Member</span><svg class="chev" width="18" height="18"><use href="#i-chev-d"/></svg></button>
+        <div class="fd-panel">
+          <div class="fd-row"><span class="fd-role"><svg width="16" height="16"><use href="#i-users"/></svg>Zone</span><span class="fd-none">No assignee</span></div>
+          <div class="fd-row"><span class="fd-role"><svg width="16" height="16"><use href="#i-users"/></svg>Circle</span><span class="fd-none">No assignee</span></div>
+          <div class="fd-row"><span class="fd-role"><svg width="16" height="16"><use href="#i-users"/></svg>Division</span><span class="fd-none">No assignee</span></div>
+          <div class="fd-row"><span class="fd-role"><svg width="16" height="16"><use href="#i-users"/></svg>Subdivision</span><span class="fd-none">No assignee</span></div>
+          <div class="fd-row"><span class="fd-role"><svg width="16" height="16"><use href="#i-pin"/></svg>Substation</span>
+            <span class="fd-person"><span class="fd-av">LG</span>Laxmi Gyarsilal s&#8230;<span class="meta">&#8901; JEN &#8901; 33/11KV LOHAMANDI SUBSTATI&#8230;</span></span></div>
+          <div class="fd-row"><span class="fd-role"><svg width="16" height="16"><use href="#i-layers"/></svg>Feeder</span><span class="fd-none">No assignee</span></div>
+        </div>
+      </div>
+      <div class="fd-card" data-acc><button class="fd-sum">Indexing Overview<svg class="chev" width="18" height="18"><use href="#i-chev-d"/></svg></button><div class="fd-panel"><p class="tbl-note">No indexing data for this feeder.</p></div></div>
+      <div class="fd-card" data-acc><button class="fd-sum">RMS Data Availability<span class="pill pill-low">Low</span><svg class="chev" width="18" height="18"><use href="#i-chev-d"/></svg></button><div class="fd-panel"><p class="tbl-note">&#8212;</p></div></div>
+      <div class="fd-card" data-acc><button class="fd-sum">T&amp;D Loss (11kV)<span class="pill pill-low">Low</span><svg class="chev" width="18" height="18"><use href="#i-chev-d"/></svg></button><div class="fd-panel"><p class="tbl-note">&#8212;</p></div></div>
+      <div class="fd-card" data-acc><button class="fd-sum">Billing &amp; LT (415V) T&amp;D Loss<span class="pill pill-low">High</span><svg class="chev" width="18" height="18"><use href="#i-chev-d"/></svg></button><div class="fd-panel"><p class="tbl-note">&#8212;</p></div></div>
+      <div class="fd-card" data-acc><button class="fd-sum">Collection Loss<span class="pill pill-low">High</span><svg class="chev" width="18" height="18"><use href="#i-chev-d"/></svg></button><div class="fd-panel"><p class="tbl-note">&#8212;</p></div></div>
+    </div>
+    <div class="fd-foot">
+      <button class="btn-sec" id="fd-back">Back</button>
+      <button class="btn-black">Mark As Verified</button>
+    </div>
+  </aside>
+    </div>
+  </div>
+
+</div>
+
+
+<script>
+'use strict';
+var PINK = '#FF1493', GREEN = '#32CD32', PURPLE = '#7B2CBF';
+
+/* Live data, Sep 2026, in MU (1 MU = 1,000,000 kWh). One bucket: the range is a single month. */
+/* Live serves one month, so each chart holds a single stacked bar. The feeder's
+   totals are an order of magnitude below the discom's, so the axis is scaled per
+   chart rather than shared, as live does. */
+var BUCKETS = {
+  'trend':        [{ label:'Sep 2026', td:0.195, billing:894.69, collection:16.17 }],
+  'trend-feeder': [{ label:'Sep 2026', td:0,     billing:424.02, collection:0.02085 }]
+};
+
+(function trend(){
+  var W = 1180, H = 300, L = 92, R = 16, T = 10, B = 40;
+  var pw = W - L - R, ph = H - T - B;
+
+  function niceMax(v){
+    if(!(v > 0)) return 1;
+    var exp = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var n = v / exp;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * exp;
+  }
+
+  function draw(id, buckets){
+    var svg = document.getElementById(id);
+    if(!svg) return;
+    var peak = 0;
+    buckets.forEach(function(d){ peak = Math.max(peak, d.td + d.billing + d.collection); });
+    var max = niceMax(peak);
+    var y = function(v){ return T + ph - (v / max) * ph; };
+    var out = [];
+
+    for(var k = 0; k <= 5; k++){
+      var v = max * k / 5;
+      out.push('<line x1="' + L + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - R) +
+               '" y2="' + y(v).toFixed(1) + '" stroke="#EAECF0"/>');
+      out.push('<text x="' + (L - 12) + '" y="' + (y(v) + 4).toFixed(1) +
+               '" text-anchor="end" font-size="12" fill="#475467">' +
+               v.toLocaleString('en-IN') + '</text>');
+    }
+
+    var slot = pw / buckets.length, bw = Math.min(260, slot * 0.55);
+    buckets.forEach(function(d, i){
+      var cx = L + slot * i + slot / 2, base = 0;
+      [[d.td, PINK, 'T&D Loss (11kV)'],
+       [d.billing, GREEN, 'Billing & LT (415V) T&D Loss'],
+       [d.collection, PURPLE, 'Collection Loss']].forEach(function(seg){
+        if(!(seg[0] > 0)) return;                     // a zero series draws nothing
+        var top = y(base + seg[0]), bot = y(base), h = Math.max(1, bot - top);
+        out.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) +
+                 '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) +
+                 '" fill="' + seg[1] + '"><title>' + seg[2] + ' · ' +
+                 seg[0].toLocaleString('en-IN') + ' MU</title></rect>');
+        base += seg[0];
+      });
+      out.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 14) +
+               '" text-anchor="middle" font-size="12" fill="#475467">' + d.label + '</text>');
+    });
+    svg.innerHTML = out.join('');
+  }
+
+  Object.keys(BUCKETS).forEach(function(id){ draw(id, BUCKETS[id]); });
+})();
+
+/* DTs on the Sitawali Ki Phatak feeder, as live serves them. Live reports no
+   sanctioned load yet, so the over-indexing flag cannot fire on today's data —
+   the preview toggle supplies illustrative loads so the treatment is visible.
+   Rule: flag when sanctioned (connected) load >= 1.2x the DT's rated capacity. */
+var DT_RULE = 1.2;
+var DTS = [
+  { id:'DT-5',  cap:100.00, load:null, demo:145, consumers:0, usage:'Domestic' },
+  { id:'DT-16', cap:100.00, load:null, demo:92,  consumers:0, usage:'Domestic' },
+  { id:'DT-7',  cap:100.00, load:null, demo:120, consumers:0, usage:'Domestic' },
+  { id:'DT-15', cap:63.00,  load:null, demo:58,  consumers:0, usage:'Domestic' },
+  { id:'DT-6',  cap:63.00,  load:null, demo:81,  consumers:0, usage:'Domestic' }
+];
+var dtDemo = true;   // the four-point spec needs the flag visible
+
+(function dtTable(){
+  var body = document.getElementById('dt-body');
+  if(!body) return;
+  var DASH = '<span class="dash">\u2014</span>';
+
+  function render(){
+    body.innerHTML = DTS.map(function(d){
+      var load = dtDemo ? d.demo : d.load;
+      var over = load != null && load >= d.cap * DT_RULE;
+      var ratio = load != null ? (load / d.cap).toFixed(2) : null;
+      /* the cell keeps the tint and the ratio, as the feeder table tints its AT&C
+         cell; the flag itself lives with the row's actions on the right */
+      var loadCell = load == null ? DASH : load.toFixed(2);
+      var flag = over
+        ? '<span class="alert-flag warn" title="Connected load is much higher than DT capacity. '
+          + 'Check consumer indexing."><svg width="12" height="12"><use href="#i-warn"/></svg></span>'
+        : '';
+      /* an over-indexed DT cannot be treated as verified */
+      var verified = over
+        ? '<span class="vpill vpill-no">Not Verified</span>'
+        : '<span class="vpill vpill-no">Not Verified</span>';
+      return '<tr>' +
+        '<td class="left name">' + d.id + '</td>' +
+        '<td>' + d.cap.toFixed(2) + '</td>' +
+        '<td class="' + (over ? 'is-over' : '') + '">' + loadCell +
+          (over ? '<span class="sub">' + ratio + '\u00d7 capacity</span>' : '') + '</td>' +
+        '<td>' + d.consumers + '</td>' +
+        '<td>' + d.usage + '</td>' +
+        '<td>' + DASH + '</td><td>' + DASH + '</td><td>\u20b9 0</td>' +
+        /* billed and collected derive from energy, which live does not report per DT */
+        '<td>' + DASH + '</td><td>' + DASH + '</td><td>' + DASH + '</td>' +
+        '<td>' + DASH + '</td><td>' + DASH + '%</td><td>' + DASH + '</td><td>' + DASH + '</td>' +
+        '<td><span class="pill pill-low">Low</span></td>' +
+        '<td>' + verified + '</td>' +
+        '<td class="row-actions">' + flag + '<button class="btn-sm">Verify</button></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  render();
+})();
+
+(function specNote(){
+  var el = document.getElementById('specnote'), btn = document.getElementById('specnote-toggle');
+  if(!el || !btn) return;
+  btn.addEventListener('click', function(){
+    var hidden = el.classList.toggle('collapsed');
+    btn.textContent = hidden ? 'Show notes' : 'Hide notes';
+  });
+})();
+
+/* Feeder Details, reached from the Resolve button live pins to the bottom right
+   of the feeder page. Accordions collapse; Team Members opens by default. */
+(function feederDetails(){
+  var fab = document.getElementById('resolve-fab'),
+      panel = document.getElementById('fd'),
+      scrim = document.getElementById('fd-scrim');
+  if(!fab || !panel) return;
+  function open(){ panel.classList.add('is-open'); scrim.classList.add('is-open'); }
+  function close(){ panel.classList.remove('is-open'); scrim.classList.remove('is-open'); }
+  fab.addEventListener('click', open);
+  scrim.addEventListener('click', close);
+  document.getElementById('fd-x').addEventListener('click', close);
+  document.getElementById('fd-back').addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  panel.querySelectorAll('[data-acc] .fd-sum').forEach(function(sum){
+    sum.addEventListener('click', function(){ sum.parentElement.classList.toggle('open'); });
+  });
+  window.__fdClose = close;
+})();
+
+/* Two views, as live has them: the jurisdiction dashboard and a feeder drill-down.
+   Only Sitawali Ki Phatak carries drill-down data captured from live, so it is the
+   only feeder wired through. The feeder page has no accuracy banner in live. */
+(function views(){
+  var J = document.getElementById('view-jurisdiction'),
+      F = document.getElementById('view-feeder'),
+      bar = document.getElementById('accuracy-bar'),
+      back = document.getElementById('crumb-back'),
+      sep = document.getElementById('crumb-sep2'),
+      now = document.getElementById('crumb-now'),
+      juris = document.getElementById('page-juris'),
+      scope = document.getElementById('scope-label');
+  if(!J || !F) return;
+
+  function show(view, name){
+    var onFeeder = view === 'feeder';
+    J.hidden = onFeeder; F.hidden = !onFeeder;
+    if(bar) bar.hidden = onFeeder;
+    var fab = document.getElementById('resolve-fab');
+    if(fab) fab.hidden = !onFeeder;
+    if(!onFeeder && window.__fdClose) window.__fdClose();
+    if(back) back.hidden = !onFeeder;
+    if(sep) sep.hidden = !onFeeder;
+    now.textContent = onFeeder ? 'AT&C Losses - ' + name : 'AT&C Losses - JVVNL Discom';
+    juris.textContent = onFeeder ? name : 'JVVNL Discom';
+    scope.textContent = onFeeder ? name : 'JVVNL Discom';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.addEventListener('click', function(e){
+    var link = e.target.closest ? e.target.closest('[data-feeder]') : null;
+    if(link){ show('feeder', link.getAttribute('data-feeder')); return; }
+    if(back && e.target === back) show('jurisdiction');
+  });
+})();
+
+/* The >60% AT&C rule, read off the table rather than hard-coded per row, so it
+   stays true if the numbers change. Applies to feeders only, as specified. */
+var ALERT_THRESHOLD = 60;
+(function alertRule(){
+  var tbl = document.getElementById('feeder-table');
+  if(!tbl) return;
+  var hit = 0;
+  [].slice.call(tbl.querySelectorAll('tbody tr')).forEach(function(tr){
+    var cell = tr.querySelector('td[data-col="atc"]');
+    if(!cell) return;
+    var v = parseFloat(cell.getAttribute('data-hm'));
+    if(isNaN(v) || v <= ALERT_THRESHOLD) return;
+    hit++;
+    var actions = tr.lastElementChild;
+    if(!actions) return;
+    actions.classList.add('row-actions');
+    var flag = document.createElement('span');
+    flag.className = 'alert-flag';
+    flag.title = 'AT&C loss ' + v.toFixed(2) + '% is above the ' + ALERT_THRESHOLD +
+                 '% threshold. Email alert to the JEN, escalated to the SE.';
+    flag.innerHTML = '<svg width="12" height="12"><use href="#i-mail"/></svg>';
+    actions.insertBefore(flag, actions.firstChild);
+  });
+  var out = document.getElementById('alert-count');
+  if(out) out.textContent = hit + ' of ' + tbl.querySelectorAll('tbody tr').length +
+    ' feeders shown are over the threshold.';
+})();
+
+/* Live fills these cells with a continuous gradient, not discrete steps:
+   #FEE4E2 at 0% through to #F97066 at 100%, with negatives clamped to the 0%
+   colour. Measured off the running product, cell by cell. */
+var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
+(function heatmap(){
+  document.querySelectorAll('td.hm[data-hm]').forEach(function(td){
+    var v = parseFloat(td.getAttribute('data-hm'));
+    if(isNaN(v)) return;
+    var t = Math.max(0, Math.min(1, v / 100));          // negatives clamp to 0
+    var rgb = HM_LO.map(function(lo, i){ return Math.round(lo + (HM_HI[i] - lo) * t); });
+    td.style.background = 'rgb(' + rgb.join(',') + ')';
+  });
+})();
+
+</script>
+</body>
+</html>

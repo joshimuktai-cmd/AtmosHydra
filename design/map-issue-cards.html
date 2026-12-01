@@ -1,0 +1,441 @@
+<title>Map Issue Cards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+
+<style>
+/* Layout: a specimen sheet — one block per problem, each showing the card collapsed
+   next to the same card expanded, at 1:1 on a map-tinted ground.
+   Tokens are the EDGE set as used in Map · Grid Monitoring. */
+:root{
+  --bg:#F2F3F5; --surface:#FFFFFF; --surface-2:#F9FAFB; --surface-3:#F2F4F7;
+  --line:#EAECF0; --line-2:#D0D5DD;
+  --ink:#101828; --ink-2:#475467; --ink-3:#667085; --ink-4:#98A2B3;
+  --indigo:#444CE7; --indigo-700:#3538CD;
+  --cta:#101828; --cta-hover:#1D2939; --cta-fg:#FFFFFF;
+  --alert:#FF692E; --alert-700:#E62E05; --alert-50:#FFF4ED; --alert-200:#FFD6AE;
+  --err:#F04438; --warn:#F79009; --ok:#17B26A;
+  --map-bg:#F3F1EC; --map-road:#FFFFFF; --map-net:#C6CBD4;
+  --sx:0 2px 4px rgba(112,120,143,.16);
+  --ss:0 4px 12px rgba(112,121,143,.12);
+  --sl:0 12px 28px rgba(112,121,143,.22), 0 2px 6px rgba(112,121,143,.10);
+  --ff:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0C111D; --surface:#161B26; --surface-2:#1F242F; --surface-3:#262B37;
+  --line:#2A2F3C; --line-2:#3A4150;
+  --ink:#F5F6F8; --ink-2:#C3C8D2; --ink-3:#98A2B3; --ink-4:#717A8A;
+  --indigo:#8098F9; --indigo-700:#A4BCFD;
+  --cta:#F5F6F8; --cta-hover:#E4E7EC; --cta-fg:#101828;
+  --alert:#FF692E; --alert-700:#FF9C66; --alert-50:#361409; --alert-200:#772917;
+  --err:#F97066; --warn:#FDB022; --ok:#47CD89;
+  --map-bg:#141A24; --map-road:#1E2531; --map-net:#39414F;
+  --sx:0 2px 4px rgba(0,0,0,.5); --ss:0 4px 12px rgba(0,0,0,.45);
+  --sl:0 12px 28px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0C111D; --surface:#161B26; --surface-2:#1F242F; --surface-3:#262B37;
+  --line:#2A2F3C; --line-2:#3A4150;
+  --ink:#F5F6F8; --ink-2:#C3C8D2; --ink-3:#98A2B3; --ink-4:#717A8A;
+  --indigo:#8098F9; --indigo-700:#A4BCFD;
+  --cta:#F5F6F8; --cta-hover:#E4E7EC; --cta-fg:#101828;
+  --alert:#FF692E; --alert-700:#FF9C66; --alert-50:#361409; --alert-200:#772917;
+  --err:#F97066; --warn:#FDB022; --ok:#47CD89;
+  --map-bg:#141A24; --map-road:#1E2531; --map-net:#39414F;
+  --sx:0 2px 4px rgba(0,0,0,.5); --ss:0 4px 12px rgba(0,0,0,.45);
+  --sl:0 12px 28px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ff);
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:32px 72px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{margin:0;text-wrap:balance} p{margin:0}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+
+header h1{font-size:28px;font-weight:700;letter-spacing:-.022em;line-height:1.16;margin-top:8px}
+header .lede{font-size:15px;line-height:1.56;color:var(--ink-2);max-width:62ch;margin-top:9px}
+
+/* ── problem block ─────────────────────────────────────── */
+.block{background:var(--surface);border:1px solid var(--line);border-radius:4px;overflow:hidden;
+  box-shadow:var(--ss)}
+.bhead{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:flex-start}
+.bnum{width:28px;height:28px;border-radius:4px;background:var(--cta);color:var(--cta-fg);flex-shrink:0;
+  display:grid;place-items:center;font-size:13px;font-weight:700}
+.bhead h2{font-size:17px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.bhead .pr{font-size:13px;line-height:1.55;color:var(--ink-2);margin-top:6px;max-width:72ch}
+.bhead .sol{font-size:13px;line-height:1.55;color:var(--ink);margin-top:9px;max-width:72ch;
+  padding-left:11px;border-left:2px solid var(--alert)}
+.bhead .sol b{font-weight:600}
+
+.specimens{display:grid;grid-template-columns:repeat(auto-fit,minmax(286px,1fr));gap:1px;
+  background:var(--line)}
+.sp{background:var(--map-bg);padding:22px 20px 20px;display:flex;flex-direction:column;
+  align-items:center;gap:0;position:relative;min-width:0}
+.sp .cap{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink-3);align-self:flex-start;margin-bottom:14px}
+.sp .pin{width:22px;height:22px;border-radius:4px;background:var(--alert-700);display:grid;
+  place-items:center;box-shadow:var(--sx);margin-bottom:0;position:relative;z-index:2}
+.sp .stem{width:1px;height:14px;background:var(--alert-700);opacity:.45}
+
+/* ── the card ──────────────────────────────────────────── */
+.card{width:264px;max-width:100%;border-radius:4px;overflow:hidden;background:var(--surface);
+  border:1px solid var(--line);box-shadow:var(--ss);text-align:left}
+.card.sm{width:212px}
+.card.open{box-shadow:var(--sl)}
+.hd{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;font:inherit;
+  text-align:left;background:var(--alert-700);color:#fff;cursor:pointer}
+.hd .ic{width:24px;height:24px;border-radius:4px;background:rgba(255,255,255,.2);display:grid;
+  place-items:center;flex-shrink:0}
+.hd .tx{min-width:0;flex:1}
+.hd .t1{display:block;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.hd .t2{display:block;font-size:12px;font-weight:400;line-height:18px;opacity:.95}
+.hd .cv{flex-shrink:0;transition:transform .2s ease}
+.card.open .hd > .cv{transform:rotate(180deg)}
+
+.sec{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--surface-2);
+  border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
+.sec .lb{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink-3);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec .ct{font-size:10.5px;font-weight:700;color:var(--ink-2);background:var(--surface-3);
+  border-radius:4px;padding:0 7px;line-height:16px;flex-shrink:0}
+.sec .jump{color:var(--indigo);flex-shrink:0;display:grid;place-items:center}
+
+.iss{display:flex;gap:9px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line)}
+.iss .dt{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.iss .im{min-width:0;flex:1}
+.iss .im b{display:block;font-size:12px;font-weight:600;line-height:18px;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iss .im span{display:block;font-size:11px;line-height:16px;color:var(--ink-3);font-weight:400;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iss .tm{font-size:11px;font-weight:500;color:var(--ink-3);flex-shrink:0}
+
+.acts{display:flex;gap:8px;padding:10px 12px}
+.btn{appearance:none;font:inherit;font-size:12px;font-weight:600;line-height:18px;border-radius:4px;
+  padding:5px 13px;cursor:pointer;border:1px solid var(--line-2);background:var(--surface);color:var(--ink)}
+.btn:hover{background:var(--surface-2)}
+.btn.p{background:var(--cta);border-color:var(--cta);color:var(--cta-fg)}
+.btn.p:hover{background:var(--cta-hover);border-color:var(--cta-hover)}
+
+/* nested asset row */
+.ast{width:100%;display:flex;gap:9px;align-items:center;padding:8px 12px;cursor:pointer;
+  background:transparent;border:0;border-bottom:1px solid var(--line);font:inherit;text-align:left}
+.ast:hover{background:var(--surface-2)}
+.ast .am{min-width:0;flex:1}
+.ast .am b{display:block;font-size:12px;font-weight:600;line-height:18px;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ast .am span{display:block;font-size:11px;line-height:16px;color:var(--ink-3)}
+.ast .cv{flex-shrink:0;color:var(--ink-4);transition:transform .2s ease}
+.ast.open .cv{transform:rotate(180deg)}
+.nest{background:var(--surface-2)}
+.nest .iss{padding-left:26px}
+
+.hintline{text-align:center;font-size:11.5px;color:var(--ink-3);margin-top:14px}
+
+/* ── overlap illustration ──────────────────────────────── */
+.overlapdemo{position:relative;width:242px;height:118px;margin-bottom:4px}
+.overlapdemo .card{position:absolute;width:196px}
+.overlapdemo .card:nth-child(1){left:0;top:0;z-index:2}
+.overlapdemo .card:nth-child(2){left:34px;top:30px;z-index:3}
+.overlapdemo .card:nth-child(3){left:14px;top:62px;z-index:4}
+.badlabel{position:absolute;right:-4px;bottom:-2px;font-size:10.5px;font-weight:700;color:var(--err);
+  background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:2px 7px;z-index:9}
+
+/* ── spec ──────────────────────────────────────────────── */
+.spec{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:20px;
+  display:flex;flex-direction:column;gap:12px;box-shadow:var(--ss)}
+.spec h2{font-size:17px;font-weight:600;letter-spacing:-.015em}
+dl{margin:0}
+.nrow{display:grid;grid-template-columns:160px minmax(0,1fr);gap:8px 20px;align-items:baseline;
+  padding-block:11px;border-top:1px solid var(--line)}
+@media (max-width:620px){ .nrow{grid-template-columns:minmax(0,1fr);gap:4px} }
+.nrow dt{font-size:12px;font-weight:600;color:var(--ink)}
+.nrow dd{margin:0;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:11.5px;background:var(--surface-3);padding:1px 5px;
+  border-radius:4px;color:var(--ink)}
+.foot{font-size:12px;color:var(--ink-3);line-height:1.6}
+button:focus-visible{outline:2px solid transparent;box-shadow:0 0 0 4px rgba(68,76,231,.24)}
+</style>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Map · Grid Monitoring</div>
+    <h1>Two cards, both problems</h1>
+    <p class="lede">The map draws one card per <em>event</em> today, so a DT with three anomalies plus one
+      on its feeder produces four cards at one point. Both problems go away if the card belongs to the
+      <b>asset</b> and clubs what sits under it. Click any card to toggle it.</p>
+  </header>
+
+  <!-- ── Problem 1 ──────────────────────────────────────── -->
+  <section class="block">
+    <div class="bhead">
+      <div class="bnum">1</div>
+      <div style="min-width:0">
+        <h2>Many issues on one asset, including its sub-assets</h2>
+        <p class="pr">A DT has three of its own anomalies and one on the feeder that serves it. Today that
+          is four separate cards stacked at the same point, and the count grows with every event.</p>
+        <p class="sol"><b>One card per asset.</b> The header states the total — "4 issues" — and expanding
+          groups them by where they came from: the DT's own, then its feeder's, under a labelled divider
+          with a jump arrow. The feeder keeps its identity; it just stops needing a card of its own.</p>
+      </div>
+    </div>
+    <div class="specimens">
+      <div class="sp">
+        <div class="cap">Collapsed</div>
+        <div class="pin" id="p1"></div><div class="stem"></div>
+        <div id="c1a"></div>
+      </div>
+      <div class="sp">
+        <div class="cap">Expanded — grouped by asset and sub-asset</div>
+        <div class="pin" id="p2"></div><div class="stem"></div>
+        <div id="c1b"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Problem 2 ──────────────────────────────────────── -->
+  <section class="block">
+    <div class="bhead">
+      <div class="bnum">2</div>
+      <div style="min-width:0">
+        <h2>Two assets too close to each other</h2>
+        <p class="pr">Two DTs a few metres apart each get a card, and at normal zoom the cards sit on top
+          of one another — neither is readable and the one underneath can't be clicked.</p>
+        <p class="sol"><b>The same card, clubbed one level up.</b> When assets are closer than a card,
+          they share one: "2 assets · 5 issues". Each asset is a row inside it that expands to its own
+          issues, so nothing is moved to a fake position and nothing is hidden.</p>
+      </div>
+    </div>
+    <div class="specimens">
+      <div class="sp">
+        <div class="cap">Today — cards collide</div>
+        <div class="overlapdemo" id="c2bad"></div>
+      </div>
+      <div class="sp">
+        <div class="cap">Collapsed</div>
+        <div class="pin" id="p3"></div><div class="stem"></div>
+        <div id="c2a"></div>
+      </div>
+      <div class="sp">
+        <div class="cap">Expanded — one asset open</div>
+        <div class="pin" id="p4"></div><div class="stem"></div>
+        <div id="c2b"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="spec">
+    <h2>What engineering needs</h2>
+    <dl>
+      <div class="nrow">
+        <dt>Render unit</dt>
+        <dd>Key the map layer on <code>asset.id</code> instead of <code>event.id</code>. Build
+          <code>Map&lt;assetId, Event[]&gt;</code> per tick; the card reads <code>worst(events)</code> for
+          colour and <code>events.length</code> for the count. The event feed and the Activity Log API
+          are unchanged — this is a view-layer change.</dd>
+      </div>
+      <div class="nrow">
+        <dt>Sub-asset roll-up</dt>
+        <dd>An event on a feeder, RMU or switch attaches to the nearest <em>mapped</em> parent asset and
+          renders in that card under its own divider. Group order follows the network: the asset itself
+          first, then upstream. One event appears in exactly one card.</dd>
+      </div>
+      <div class="nrow">
+        <dt>Count copy</dt>
+        <dd><code>n === 1</code> → the event's own title. <code>n &gt; 1</code> → "<code>n</code> issues".
+          Clubbed assets → "<code>a</code> assets · <code>n</code> issues". A number alone on the map
+          reads as an ID, so the word carries it.</dd>
+      </div>
+      <div class="nrow">
+        <dt>Clubbing threshold</dt>
+        <dd>Single-link on screen distance, recomputed on zoom and pan, at <code>44 px</code> — pin width
+          plus a gap. Past that zoom the card splits on its own. Never club across voltage levels: an
+          11 kV RMU and a 440 V DT stay separate however close they sit.</dd>
+      </div>
+      <div class="nrow">
+        <dt>Expansion</dt>
+        <dd>Expands downward from the same anchor, so the pin never moves. One card open at a time —
+          opening another collapses the first, which is what stops the map re-crowding. Measured height
+          feeds back into label placement so an open card pushes neighbours aside rather than covering them.</dd>
+      </div>
+      <div class="nrow">
+        <dt>Nothing is hidden</dt>
+        <dd>Every event is still reachable in one click, and still listed in full in the Activity Log.
+          The count is a summary, never a filter — important where operators are accountable per event.</dd>
+      </div>
+    </dl>
+    <p class="foot">Built on Map · Grid Monitoring <code>995:24711</code> — Figtree, the Orange dark 400
+      alert pill reused as the card header, 22 px map pin, shadow-xs on the collapsed card and shadow-lg
+      when open.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var COL={ crit:"var(--alert-700)", major:"var(--alert)", minor:"var(--warn)", plan:"var(--ink-4)" };
+
+  var DT  = { name:"D_JNPJNP23001", kind:"DT", cons:103 };
+  var DT2 = { name:"D_JNPJNP23002", kind:"DT", cons:183 };
+  var OWN = [
+    { t:"AUTOTRIP ON",  src:"Unplanned",       at:"20:30", sev:"crit"  },
+    { t:"LD ON",        src:"Unplanned",       at:"20:28", sev:"major" },
+    { t:"LR ON",        src:"Planned",         at:"20:15", sev:"plan"  }
+  ];
+  var FEED = [
+    { t:"Current imbalance", src:"Network anomaly", at:"20:31", sev:"major" }
+  ];
+  var DT2EV = [
+    { t:"Unbalanced", src:"Network anomaly", at:"20:15", sev:"crit" },
+    { t:"LR ON",      src:"Planned",         at:"20:02", sev:"plan" }
+  ];
+
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function gZap(c,s){ s=s||15; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 16 16" fill="none" aria-hidden="true">'+
+    '<path d="M9.1 1.6 3.4 8.4h3.6l-.7 5.3 5.6-6.8H8.3z" stroke="'+c+'" stroke-width="1.3" stroke-linejoin="round"/>'+
+    '<path d="M1.8 1.8 14.2 14.2" stroke="'+c+'" stroke-width="1.3" stroke-linecap="round"/></svg>'; }
+  function gChev(c,s){ s=s||14; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 16 16" fill="none" aria-hidden="true">'+
+    '<path d="M4 6.2 8 10.2l4-4" stroke="'+c+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  function gArrow(c){ return '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">'+
+    '<path d="M5 11 11 5M11 5H6.2M11 5v4.8" stroke="'+c+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  function gCols(c){ return '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">'+
+    '<path d="M2.2 2.4v7.2M6 1.6v8.8M9.8 2.4v7.2" stroke="'+c+'" stroke-width="1.5" stroke-linecap="round"/></svg>'; }
+
+  function issRow(e){
+    return '<div class="iss"><span class="dt" style="background:'+COL[e.sev]+'"></span>'+
+      '<span class="im"><b>'+esc(e.t)+'</b><span>'+esc(e.src)+'</span></span>'+
+      '<span class="tm">'+esc(e.at)+'</span></div>';
+  }
+  function secBar(label,count,jump){
+    return '<div class="sec"><span class="lb">'+esc(label)+'</span>'+
+      '<span class="ct">'+count+'</span>'+
+      (jump?'<span class="jump">'+gArrow("var(--indigo)")+'</span>':"")+'</div>';
+  }
+  function acts(n){ return '<div class="acts"><button class="btn p">Review all '+n+'</button>'+
+    '<button class="btn">View Details</button></div>'; }
+
+  function header(t1,t2){
+    return '<span class="ic">'+gZap("#fff")+'</span><span class="tx">'+
+      '<span class="t1">'+esc(t1)+'</span><span class="t2">'+esc(t2)+'</span></span>'+
+      '<span class="cv">'+gChev("#fff")+'</span>';
+  }
+
+  /* a card whose header toggles its body */
+  function makeCard(opts){
+    var isOpen = opts.open === true;      /* local, so nothing outside can flip it */
+    var card=document.createElement("div");
+    card.className="card"+(opts.small?" sm":"");
+    var hd=document.createElement("button");
+    hd.className="hd";
+    hd.setAttribute("aria-label", opts.t1+", "+opts.t2);
+    hd.innerHTML=header(opts.t1,opts.t2);
+    card.appendChild(hd);
+
+    var body=null;
+    function draw(){
+      if (body){ body.remove(); body=null; }
+      card.classList.toggle("open", isOpen);
+      hd.setAttribute("aria-expanded", isOpen?"true":"false");
+      if (!isOpen) return;
+      body=document.createElement("div");
+      opts.build(body);
+      card.appendChild(body);
+    }
+    hd.onclick=function(){ isOpen=!isOpen; draw(); };
+    draw();
+    return card;
+  }
+
+  /* ── Card 1: one asset, its own issues + its feeder's ─── */
+  function buildAssetBody(host){
+    host.innerHTML =
+      secBar("On this DT", OWN.length, false) +
+      OWN.map(issRow).join("") +
+      secBar("On feeder JANA11B11133", FEED.length, true) +
+      FEED.map(issRow).join("") +
+      acts(OWN.length+FEED.length);
+  }
+
+  /* ── Card 2: two assets clubbed, each expandable ──────── */
+  function buildClubBody(host){
+    /* the nested level is this body's own state, so opening one asset
+       repaints the body in place and never rebuilds the outer card */
+    if (host.__open === undefined) host.__open = null;
+    paintClub(host);
+  }
+  function paintClub(host){
+    host.innerHTML = secBar("2 assets at this location", 2, false);
+
+    [[DT, OWN.concat(FEED)], [DT2, DT2EV]].forEach(function(pair){
+      var a=pair[0], list=pair[1], op = host.__open===a.name;
+      var row=document.createElement("button");
+      row.className="ast"+(op?" open":"");
+      row.setAttribute("aria-expanded", op?"true":"false");
+      row.setAttribute("aria-label", a.name+", "+list.length+" issues");
+      row.innerHTML='<span class="am"><b>'+esc(a.name)+'</b><span>'+esc(a.kind)+' · '+a.cons+
+        ' consumers · '+list.length+' issues</span></span>'+
+        '<span class="cv">'+gChev("var(--ink-4)",13)+'</span>';
+      row.onclick=function(ev){
+        ev.stopPropagation();
+        host.__open = op ? null : a.name;
+        paintClub(host);
+      };
+      host.appendChild(row);
+      if (op){
+        var nest=document.createElement("div");
+        nest.className="nest";
+        nest.innerHTML=list.map(issRow).join("");
+        host.appendChild(nest);
+      }
+    });
+
+    host.insertAdjacentHTML("beforeend", acts(5));
+  }
+
+  /* ── mount ────────────────────────────────────────────── */
+  var $=function(s){ return document.querySelector(s); };
+
+  ["#p1","#p2","#p3","#p4"].forEach(function(id){
+    var el=$(id); if(el) el.innerHTML=gCols("#fff");
+  });
+
+  $("#c1a").appendChild(makeCard({ t1:DT.name, t2:"4 issues", open:false, small:true,
+    build:buildAssetBody }));
+  $("#c1b").appendChild(makeCard({ t1:DT.name, t2:"4 issues", open:true,
+    build:buildAssetBody }));
+
+  $("#c2a").appendChild(makeCard({ t1:"2 assets", t2:"5 issues", open:false, small:true,
+    build:buildClubBody }));
+
+  var club=makeCard({ t1:"2 assets", t2:"5 issues", open:true, build:buildClubBody });
+  $("#c2b").appendChild(club);
+  /* open the first asset so the nested level is visible at rest */
+  var firstRow=club.querySelector(".ast");
+  if (firstRow) firstRow.click();
+
+  /* the "today" collision illustration — three cards, one per event */
+  var bad=$("#c2bad");
+  [["D_JNPJNP23001","AUTOTRIP ON"],["D_JNPJNP23001","LD ON"],["D_JNPJNP23002","Unbalanced"]]
+    .forEach(function(r){
+      var c=document.createElement("div");
+      c.className="card";
+      c.innerHTML='<span class="hd" style="cursor:default"><span class="ic">'+gZap("#fff")+
+        '</span><span class="tx"><span class="t1">'+esc(r[0])+'</span>'+
+        '<span class="t2">'+esc(r[1])+'</span></span></span>';
+      bad.appendChild(c);
+    });
+  /* appended last so the :nth-child positions above still address the cards */
+  bad.insertAdjacentHTML("beforeend", '<span class="badlabel">unreadable</span>');
+})();
+</script>

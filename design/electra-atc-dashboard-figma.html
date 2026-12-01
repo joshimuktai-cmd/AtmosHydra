@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electra — AT&amp;C Losses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Values read from EDGE_ELECTRA_Dashboard (SDSvTLaPZCTVgHcb0r1RKi, node 6066:23679). */
+:root{
+  --gray-25:#FCFCFD; --gray-50:#F9FAFB; --gray-100:#F2F4F7; --gray-200:#EAECF0;
+  --gray-300:#D0D5DD; --gray-400:#98A2B3; --gray-500:#667085; --gray-600:#475467;
+  --gray-700:#344054; --gray-800:#182230; --gray-900:#101828;
+  --indigo-50:#EEF4FF; --indigo-200:#C7D7FE;
+  --success-25:#F6FEF9; --success-50:#ECFDF3; --success-100:#DCFAE6; --success-200:#ABEFC6;
+  --success-500:#17B26A; --success-600:#079455; --success-700:#067647;
+  --warning-50:#FFFAEB; --warning-100:#FEF0C7; --warning-200:#FEDF89; --warning-300:#FEC84B;
+  --warning-500:#F79009; --warning-700:#B54708;
+  --error-25:#FFFBFA; --error-50:#FEF3F2; --error-100:#FEE4E2; --error-200:#FECDCA;
+  --error-300:#FDA29B; --error-400:#F97066; --error-500:#F04438; --error-700:#B42318;
+  /* the three loss series, straight from the donut */
+  --loss-td:#FF1493; --loss-billing:#32CD32; --loss-collection:#7B2CBF;
+  --shadow-ctl:0 1px 2px 0 rgba(16,24,40,.05);
+  --shadow-xs:0 2px 2px 0 rgba(112,120,143,.16);
+  --shadow-md:0 8px 20px -2px rgba(112,121,143,.12);
+  --shadow-head:0 8px 10px 0 rgba(112,121,143,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+body{font-family:'Figtree',system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--gray-900);
+  background:#fff;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input{font:inherit;color:inherit}
+svg{display:block;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh;background:#fff}
+.rail{width:80px;flex:none;border-right:1px solid var(--gray-200);background:#fff;
+  display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:4px;position:sticky;top:0;height:100vh}
+.rail-mark{width:40px;height:40px;border-radius:4px;background:var(--gray-900);display:grid;place-items:center;color:#fff;margin-bottom:16px}
+.rail-btn{width:40px;height:40px;border-radius:4px;display:grid;place-items:center;color:var(--gray-500)}
+.rail-btn:hover{background:var(--gray-50);color:var(--gray-700)}
+.rail-btn.is-active{background:var(--indigo-50);color:#3538CD}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+.rail-av{width:36px;height:36px;border-radius:999px;background:linear-gradient(135deg,#FEDF89,#FEC84B);
+  display:grid;place-items:center;font-size:12px;font-weight:700;color:#93370D}
+.main{flex:1;min-width:0}
+
+/* ---------- header section ---------- */
+.headsec{background:#fff;box-shadow:var(--shadow-head);padding:16px 0 24px;position:relative;z-index:5}
+.headsec-in{width:1360px;max-width:100%;padding:0 32px;display:flex;flex-direction:column;gap:24px}
+.page-head{display:flex;flex-direction:column;gap:16px}
+.crumbs{display:flex;align-items:center;gap:8px}
+.crumb{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:6px;
+  font-size:14px;line-height:20px;font-weight:500;color:var(--gray-600)}
+.crumb:hover{background:var(--gray-50)}
+.crumb-home{padding:4px;border-radius:6px;color:var(--gray-500);display:inline-flex}
+.crumb.is-current{background:var(--gray-50);color:var(--gray-700);font-weight:600}
+.crumb-sep{color:var(--gray-300)}
+.head-row{display:flex;flex-wrap:wrap;align-items:center;gap:20px 16px}
+.head-text{flex:1;min-width:320px;display:flex;flex-direction:column;gap:4px}
+.page-title{font-size:30px;line-height:38px;font-weight:600;color:var(--gray-900)}
+.page-sub{font-size:16px;line-height:24px;color:var(--gray-600)}
+.btn-scope{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:4px;
+  background:var(--indigo-50);border:1px solid var(--indigo-200);font-size:16px;line-height:24px;font-weight:600;color:#000}
+.user-chip{display:inline-flex;align-items:center;gap:8px;height:44px;padding:8px 16px;border:1px solid var(--gray-300);border-radius:4px}
+.user-av{width:24px;height:24px;border-radius:999px;background:linear-gradient(135deg,#FEDF89,#F79009);
+  display:grid;place-items:center;font-size:10px;font-weight:700;color:#93370D;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.user-name{font-size:14px;line-height:20px;font-weight:600;color:var(--gray-700)}
+.user-role{font-size:14px;line-height:20px;color:var(--gray-700);display:inline-flex;align-items:center;gap:8px}
+.user-role::before{content:'';width:3px;height:3px;border-radius:999px;background:var(--gray-700)}
+.hr{height:1px;background:var(--gray-200)}
+.filters{width:1304px;max-width:100%;display:flex;align-items:center;justify-content:space-between}
+.btn-date{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:10px 14px;border-radius:4px;
+  background:#fff;border:1px solid var(--gray-300);box-shadow:var(--shadow-ctl);
+  font-size:14px;line-height:20px;font-weight:600;color:var(--gray-700)}
+.filter-group{display:flex;align-items:center;gap:16px}
+.sel{display:flex;align-items:center;gap:8px;height:40px;padding:10px 16px;border-radius:4px;background:#fff;
+  border:1px solid var(--gray-300);font-size:16px;line-height:24px;white-space:nowrap}
+.sel .k{color:var(--gray-600);font-weight:400}
+.sel .v{color:var(--gray-800);font-weight:600}
+.sel-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;width:210px;padding:8px 16px;border-radius:4px;
+  background:var(--success-25);border:1px solid var(--success-100);font-size:16px;line-height:24px;font-weight:600;
+  color:var(--gray-800);white-space:nowrap}
+
+/* ---------- green alert bar ---------- */
+.alertbar{background:var(--success-50);border-bottom:1px solid var(--gray-300)}
+.alertbar-in{max-width:1280px;margin:0 auto;padding:12px;display:flex;align-items:center;gap:12px}
+.alert-ico{width:20px;height:20px;border-radius:999px;position:relative;flex:none;color:var(--success-500)}
+.alert-ico::before,.alert-ico::after{content:'';position:absolute;border:2px solid var(--success-500);border-radius:999px}
+.alert-ico::before{inset:-20%;opacity:.3}
+.alert-ico::after{inset:-45%;opacity:.1}
+.alert-txt{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:var(--success-700)}
+.alert-act{display:inline-flex;align-items:center;gap:8px}
+.alert-link{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.alert-arrow{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#000}
+.alert-arrow:hover{background:rgba(0,0,0,.05)}
+
+/* ---------- body ---------- */
+.body{width:1360px;max-width:100%;padding:24px 32px 64px;display:flex;flex-direction:column;gap:24px}
+.wrap{width:1304px;max-width:100%}
+.sec-label{font-size:16px;line-height:24px;font-weight:600;color:var(--gray-900);margin-bottom:12px}
+
+/* ---------- KPI cards ---------- */
+.kpis{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.kpi{position:relative;background:#fff;border:1px solid var(--gray-200);border-radius:4px;box-shadow:var(--shadow-xs);
+  padding:24px;min-width:320px;display:flex;flex-direction:column;gap:12px}
+.kpi.w-fixed{width:419px;flex:none}
+.kpi.w-flex{flex:1 0 0}
+.kpi-info{position:absolute;right:19px;top:19px;width:20px;height:20px;color:var(--gray-400)}
+.kpi-info:hover{color:var(--gray-600)}
+.kpi-label{font-size:14px;line-height:20px;font-weight:500;color:var(--gray-600);padding-right:28px}
+.kpi-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.kpi-val{font-size:24px;line-height:32px;font-weight:600;color:var(--gray-900);white-space:nowrap}
+.kpi-change{display:flex;align-items:center;gap:8px}
+.chg{display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:4px 8px;border-radius:999px;
+  font-size:14px;line-height:20px;font-weight:500;border:1px solid transparent}
+.chg.up-good,.chg.down-good{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
+.chg.bad{background:var(--error-50);border-color:var(--error-200);color:var(--error-700)}
+.kpi-vs{font-size:14px;line-height:20px;font-weight:500;color:var(--gray-600);white-space:nowrap}
+
+/* ---------- amber high-losses card ---------- */
+.amber{background:var(--warning-50);border:1px solid var(--warning-300);border-radius:2px;padding:16px 24px;
+  display:flex;align-items:flex-start;gap:24px}
+.amber-lead{display:flex;align-items:center;gap:12px;flex:none}
+.amber-ico{width:36px;height:36px;border-radius:999px;background:var(--warning-100);display:grid;place-items:center;color:var(--warning-500);flex:none}
+.amber-t{font-size:16px;line-height:24px;font-weight:600;color:#000}
+.amber-s{font-size:14px;line-height:24px;color:#000}
+.amber-stats{flex:1;min-width:0;display:flex;align-items:center;gap:36px;padding-left:25px;
+  border-left:1px solid rgba(226,232,240,.8);align-self:stretch}
+.amber-stat .k{font-family:'Inter',sans-serif;font-size:12px;line-height:16px;color:#62748E}
+.amber-stat .v{font-size:16px;line-height:20px;font-weight:600;color:#0F172B;margin-top:4px}
+.btn-black{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:10px 14px;border-radius:4px;
+  background:#000;color:#fff;font-size:14px;line-height:20px;font-weight:600;flex:none}
+
+/* ---------- cards + tables ---------- */
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:8px;box-shadow:var(--shadow-md);overflow:hidden}
+.card-4{border-radius:4px;box-shadow:none}
+table{width:100%;border-collapse:collapse}
+thead th{height:60px;background:var(--gray-50);border-bottom:1px solid var(--gray-200);padding:12px 16px;
+  text-align:center;font-size:12px;line-height:18px;font-weight:500;color:var(--gray-600);vertical-align:middle;white-space:nowrap}
+thead th.wrapz{white-space:normal}
+thead th.wrapz .th-in{align-items:flex-start;text-align:left}
+thead th.left{text-align:left}
+.th-in{display:inline-flex;align-items:center;gap:4px}
+.th-in .srt{color:var(--gray-400);flex:none}
+tbody td{height:72px;padding:16px 24px;border-bottom:1px solid var(--gray-200);text-align:center;
+  font-size:14px;line-height:20px;color:var(--gray-600);font-weight:400}
+tbody td.left{text-align:left}
+tbody td.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+tbody td.name{color:var(--gray-900);font-weight:500}
+tbody td.hm{color:#000;font-weight:500}
+tbody tr:last-child td{border-bottom:none}
+.lnk{color:var(--gray-900);font-weight:500;text-decoration:underline;cursor:pointer}
+.dot-cap{display:inline-block;width:20px;height:8px;border-radius:7px;flex:none}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:16px;font-size:12px;line-height:18px;font-weight:500;border:1px solid transparent}
+.pill-low{background:var(--error-50);border-color:var(--error-200);color:var(--error-700)}
+.pill-med{background:var(--warning-50);border-color:var(--warning-200);color:var(--warning-700)}
+.pill-high{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
+/* the heatmap scale, Error/400 down to Error/25 */
+.h5{background:var(--error-400)} .h4{background:var(--error-300)} .h3{background:var(--error-200)}
+.h2{background:var(--error-100)} .h1{background:var(--error-25)}
+
+/* ---------- donut row ---------- */
+.donut-row{display:flex;align-items:center;gap:36px;padding:24px;border-bottom:1px solid var(--gray-200)}
+.donut-wrap{position:relative;width:312px;height:312px;flex:none}
+.donut-lbl{position:absolute;height:38px;width:83px;border-radius:4px;background:rgba(255,255,255,.51);
+  box-shadow:0 5.321px 5.321px 0 rgba(0,0,0,.08);display:grid;place-items:center;
+  font-size:18px;line-height:28px;font-weight:600}
+.donut-tbl{flex:1;min-width:0}
+
+/* ---------- trend chart ---------- */
+.chart-card{background:#fff;border:1px solid var(--gray-200);border-radius:8px;box-shadow:var(--shadow-md);padding:24px}
+.chart-area{display:flex;gap:12px}
+.y-lab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;line-height:18px;color:var(--gray-600);
+  align-self:center;white-space:nowrap}
+.plot{flex:1;min-width:0}
+.legend{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200)}
+.leg{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;color:var(--gray-700)}
+.leg .sw{width:20px;height:8px;border-radius:7px}
+
+/* ---------- metrics table ---------- */
+.metrics{background:#fff;border:1px solid var(--gray-200);border-radius:8px;box-shadow:var(--shadow-md);overflow:hidden;margin-top:24px}
+.metrics-head{display:flex;align-items:center;gap:8px;padding:16px 24px;font-size:14px;line-height:20px;font-weight:500;color:var(--gray-700)}
+.cbx{width:16px;height:16px;border-radius:4px;border:1px solid var(--gray-300);display:grid;place-items:center;flex:none;color:#fff}
+.cbx.on{background:var(--gray-900);border-color:var(--gray-900)}
+.cbx.pink{background:var(--loss-td);border-color:var(--loss-td)}
+.cbx.green{background:var(--loss-billing);border-color:var(--loss-billing)}
+.cbx.purple{background:var(--loss-collection);border-color:var(--loss-collection)}
+.cbx.grey{background:var(--gray-300);border-color:var(--gray-300)}
+
+/* ---------- in-charge hover card (Figma 6066:24315) ---------- */
+.pcard{position:absolute;z-index:80;width:300px;height:362px;background:#fff;border-radius:2px;
+  border-bottom:1px solid var(--gray-200);box-shadow:0 12px 14px 0 rgba(108,116,137,.12);
+  opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease}
+.pcard.is-open{opacity:1;visibility:visible;transform:none}
+.pcard-img{position:absolute;left:0;right:0;top:0;height:70px;overflow:hidden;border-radius:2px 2px 0 0}
+.pcard-img i{position:absolute;left:0;right:0;top:0;height:88px;display:block;
+  background:linear-gradient(163.65deg,#EEF4FF 0%,#A4BCFD 100%)}
+.pcard-top{position:absolute;left:0;top:34px;width:300px;padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.pcard-avwrap{height:72px;position:relative}
+.pcard-av{position:absolute;left:98px;top:0;width:72px;height:72px;border-radius:200px;
+  border:3px solid #fff;box-shadow:0 8px 20px -2px rgba(112,121,143,.12);
+  background:linear-gradient(135deg,#C7D7FE,#6172F3);display:grid;place-items:center;
+  color:#fff;font-size:22px;font-weight:600}
+.pcard-tick{position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:999px;
+  background:#2E90FA;border:2px solid #fff;display:grid;place-items:center;color:#fff}
+.pcard-name{display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:18px;line-height:28px;font-weight:600;color:var(--gray-900)}
+.pcard-dot{width:10px;height:10px;border-radius:5px;background:var(--success-500);border:1.5px solid #fff;flex:none}
+.pcard-sub{font-size:12px;line-height:18px;color:var(--gray-600);text-align:center}
+.pcard-acts{position:absolute;left:24px;top:184px;display:flex;align-items:center;gap:12px}
+.pcard-btn{width:120px;padding:8px 12px;border-radius:8px;font-size:12px;line-height:18px;font-weight:400;
+  display:inline-flex;align-items:center;justify-content:center}
+.pcard-btn.ghost{background:#fff;border:1px solid var(--gray-300);color:var(--gray-700)}
+.pcard-btn.solid{background:#6172F3;color:#fff}
+.pcard-rows{position:absolute;left:0;top:236px;width:299.2px;border-top:1px solid var(--gray-200)}
+.pcard-row{height:63px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--gray-200)}
+.pcard-row .ic{width:16px;height:16px;color:var(--gray-500);flex:none}
+.pcard-k{font-size:12px;line-height:18px;color:var(--gray-500)}
+.pcard-v{font-size:12px;line-height:18px;font-weight:500;color:var(--gray-700)}
+
+/* ---------- search + tabs ---------- */
+.sec-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.search{position:relative;width:360px;max-width:45vw}
+.search input{width:100%;height:40px;border:1px solid var(--gray-300);border-radius:4px;padding:0 12px 0 38px;
+  box-shadow:var(--shadow-ctl);font-size:14px;color:var(--gray-900)}
+.search input::placeholder{color:var(--gray-500)}
+.search input:focus{outline:none;box-shadow:0 0 0 4px rgba(152,162,179,.14)}
+.search svg{position:absolute;left:12px;top:10px;color:var(--gray-500)}
+.tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;background:var(--gray-50);border-radius:4px}
+.tab{padding:0 12px;height:32px;border-radius:4px;font-size:14px;font-weight:500;color:var(--gray-500);display:inline-flex;align-items:center}
+.tab.on{background:#fff;color:var(--gray-900);font-weight:600;box-shadow:var(--shadow-ctl)}
+.btn-sm{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 12px;border-radius:4px;
+  border:1px solid var(--gray-300);background:#fff;box-shadow:var(--shadow-ctl);font-size:13px;font-weight:600;color:var(--gray-700)}
+.btn-sm:hover{background:var(--gray-50)}
+.viewmore{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:8px 14px;border-radius:4px;
+  border:1px solid var(--gray-300);background:#fff;box-shadow:var(--shadow-ctl);font-size:14px;font-weight:600;color:var(--gray-700)}
+.sub{display:block;font-size:12px;line-height:18px;color:var(--gray-500);font-weight:400}
+</style>
+</head>
+<body>
+<svg class="sr" aria-hidden="true"><defs>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-.5 8.5L19 10.5h-6.5L13 2z" fill="currentColor"/></symbol>
+<symbol id="i-home" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 8 7.5-5.8L17.5 8v7.5a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7V8z"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></symbol>
+<symbol id="i-chev-d" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7.5 5 5 5-5"/></symbol>
+<symbol id="i-pin" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18s6-5.2 6-9.5a6 6 0 1 0-12 0C4 12.8 10 18 10 18z"/><circle cx="10" cy="8.4" r="2.2"/></symbol>
+<symbol id="i-cal" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="13.5" rx="2"/><path d="M2.5 8h15M6.5 2v3.5M13.5 2v3.5"/></symbol>
+<symbol id="i-verified" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 10.5 1.7 1.7 3.5-3.7"/><path d="M10 2.2 12 4l2.6-.3.8 2.5 2.2 1.4-1 2.4 1 2.4-2.2 1.4-.8 2.5L12 16l-2 1.8L8 16l-2.6.3-.8-2.5-2.2-1.4 1-2.4-1-2.4 2.2-1.4.8-2.5L8 4l2-1.8z"/></symbol>
+<symbol id="i-info" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 13.3V9.6M10 6.8v.1"/></symbol>
+<symbol id="i-arr-up" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></symbol>
+<symbol id="i-arr-dn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5v11M14.5 11 10 15.5 5.5 11"/></symbol>
+<symbol id="i-arr-r" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11.5 5.5 16 10l-4.5 4.5"/></symbol>
+<symbol id="i-arr-ur" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14 14 6M7 6h7v7"/></symbol>
+<symbol id="i-alert-c" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="M10 6.5v4M10 13.4v.1"/></symbol>
+<symbol id="i-warn" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7v4M10 14v.1"/><circle cx="10" cy="10" r="7.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M5 2.5 2.8 4.8M5 2.5l2.2 2.3M11 13.5v-11M11 13.5l-2.2-2.3M11 13.5l2.2-2.3"/></symbol>
+<symbol id="i-search" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="m17 17-3.6-3.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.4"/></symbol>
+<symbol id="i-minus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 8h8"/></symbol>
+<symbol id="i-plus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4.5v11M4.5 10h11"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5zM3 16l9 5 9-5M3 12l9 5 9-5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.3A3.2 3.2 0 0 1 16 14M17.5 20c0-2.4-.9-4.2-2.3-5.3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 2.8 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.3a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1Z"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <aside class="rail">
+    <span class="rail-mark"><svg width="20" height="20"><use href="#i-bolt"/></svg></span>
+    <button class="rail-btn" title="Home"><svg width="22" height="22"><use href="#i-home"/></svg></button>
+    <button class="rail-btn is-active" title="Dashboard"><svg width="22" height="22"><use href="#i-chart"/></svg></button>
+    <button class="rail-btn" title="Catalog"><svg width="22" height="22"><use href="#i-layers"/></svg></button>
+    <button class="rail-btn" title="Reports"><svg width="22" height="22"><use href="#i-copy"/></svg></button>
+    <button class="rail-btn" title="History"><svg width="22" height="22"><use href="#i-clock"/></svg></button>
+    <button class="rail-btn" title="Directory"><svg width="22" height="22"><use href="#i-users"/></svg></button>
+    <div class="rail-foot">
+      <button class="rail-btn" title="Targets"><svg width="22" height="22"><use href="#i-target"/></svg></button>
+      <button class="rail-btn" title="Settings"><svg width="22" height="22"><use href="#i-gear"/></svg></button>
+      <span class="rail-av">AD</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- ============ HEADER ============ -->
+    <header class="headsec">
+      <div class="headsec-in">
+        <div class="page-head">
+          <nav class="crumbs">
+            <span class="crumb-home"><svg width="20" height="20"><use href="#i-home"/></svg></span>
+            <svg class="crumb-sep" width="16" height="16"><use href="#i-chev-r"/></svg>
+            <button class="crumb">Dashboard</button>
+            <svg class="crumb-sep" width="16" height="16"><use href="#i-chev-r"/></svg>
+            <button class="crumb">...</button>
+            <svg class="crumb-sep" width="16" height="16"><use href="#i-chev-r"/></svg>
+            <span class="crumb is-current">AT&amp;C Losses - Kota Circle</span>
+          </nav>
+          <div class="head-row">
+            <div class="head-text">
+              <h1 class="page-title">AT&amp;C Losses</h1>
+              <p class="page-sub">Monitor AT&amp;C Losses against selected jurisdiction</p>
+            </div>
+            <button class="btn-scope"><svg width="20" height="20"><use href="#i-pin"/></svg>Kota Circle<svg width="20" height="20"><use href="#i-chev-d"/></svg></button>
+            <span class="user-chip"><span class="user-av">AD</span><span class="user-name">Amit Desai</span><span class="user-role">CE</span></span>
+          </div>
+          <div class="hr"></div>
+        </div>
+        <div class="filters">
+          <button class="btn-date"><svg width="20" height="20"><use href="#i-cal"/></svg>Jan 2026 - Jun 2026</button>
+          <div class="filter-group">
+            <div class="sel" style="width:198px"><span class="k">Voltage Level</span><span class="v">11 kV</span><svg width="20" height="20" style="margin-left:auto;color:var(--gray-500)"><use href="#i-chev-d"/></svg></div>
+            <div class="sel" style="width:195px"><span class="k">Currency</span><span class="v">INR (₹)</span><svg width="20" height="20" style="margin-left:auto;color:var(--gray-500)"><use href="#i-chev-d"/></svg></div>
+            <div class="sel-ok"><span style="display:inline-flex;align-items:center;gap:8px"><svg width="20" height="20" style="color:var(--success-600)"><use href="#i-verified"/></svg>High Data Accuracy</span><svg width="20" height="20" style="color:var(--gray-500)"><use href="#i-chev-d"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ GREEN ALERT ============ -->
+    <div class="alertbar">
+      <div class="alertbar-in">
+        <span class="alert-ico"><svg width="20" height="20"><use href="#i-alert-c"/></svg></span>
+        <p class="alert-txt">75 % • 6,543 / 8,987 Feeders have High Data Accuracy • Data confidence is only on feeder with high data accuracy</p>
+        <span class="alert-act">
+          <button class="alert-link">View Non Verified DTs</button>
+          <span class="alert-arrow"><svg width="20" height="20"><use href="#i-arr-ur"/></svg></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="body">
+      <!-- ============ KPIs ============ -->
+      <div class="kpis">
+        <div class="kpi w-fixed"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+          <div class="kpi-label">Total Energy Input</div>
+          <div class="kpi-row"><span class="kpi-val">29,430 MWh</span>
+            <span class="kpi-change"><span class="chg up-good"><svg width="20" height="20"><use href="#i-arr-up"/></svg>10%</span><span class="kpi-vs">vs last month</span></span></div></div>
+        <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+          <div class="kpi-label">Average AT&amp;C Losses</div>
+          <div class="kpi-row"><span class="kpi-val">12.4 %</span>
+            <span class="kpi-change"><span class="chg down-good"><svg width="20" height="20"><use href="#i-arr-dn"/></svg>4%</span><span class="kpi-vs">vs last month</span></span></div></div>
+        <div class="kpi w-fixed"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+          <div class="kpi-label">Total Energy <span style="white-space:nowrap">Loss (<b>₹</b>)</span></div>
+          <div class="kpi-row"><span class="kpi-val">₹2.4 L</span>
+            <span class="kpi-change"><span class="chg bad"><svg width="20" height="20"><use href="#i-arr-dn"/></svg>6%</span><span class="kpi-vs">vs last month</span></span></div></div>
+        <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+          <div class="kpi-label">Average T&amp;D Loss (11kV)</div>
+          <div class="kpi-row"><span class="kpi-val">10.2%</span>
+            <span class="kpi-change"><span class="chg down-good"><svg width="20" height="20"><use href="#i-arr-dn"/></svg>5%</span><span class="kpi-vs">vs last month</span></span></div></div>
+        <div class="kpi w-flex"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+          <div class="kpi-label">Average Billing &amp; LT (415V) T&amp;D Loss</div>
+          <div class="kpi-row"><span class="kpi-val">6.2%</span>
+            <span class="kpi-change"><span class="chg down-good"><svg width="20" height="20"><use href="#i-arr-dn"/></svg>2%</span><span class="kpi-vs">vs last month</span></span></div></div>
+        <div class="kpi w-fixed"><button class="kpi-info"><svg width="20" height="20"><use href="#i-info"/></svg></button>
+          <div class="kpi-label">Average Collection Loss</div>
+          <div class="kpi-row"><span class="kpi-val">6.2%</span>
+            <span class="kpi-change"><span class="chg bad"><svg width="20" height="20"><use href="#i-arr-up"/></svg>4%</span><span class="kpi-vs">vs last month</span></span></div></div>
+      </div>
+
+      <!-- ============ AMBER CARD ============ -->
+      <div class="amber wrap">
+        <div class="amber-lead">
+          <span class="amber-ico"><svg width="20" height="20"><use href="#i-warn"/></svg></span>
+          <span><span class="amber-t">High AT&amp;C Losses</span><br><span class="amber-s">List of High Data Accuracy Feeders with Potentially High AT&amp;C Losses.</span></span>
+        </div>
+        <div class="amber-stats">
+          <div class="amber-stat"><div class="k">High AT&amp;C Losses Feeders</div><div class="v">6,560</div></div>
+          <div class="amber-stat"><div class="k">Total</div><div class="v">34,543</div></div>
+          <div class="amber-stat"><div class="k">Share</div><div class="v">19.0%</div></div>
+        </div>
+        <button class="btn-black">View Feeders<svg width="20" height="20"><use href="#i-arr-r"/></svg></button>
+      </div>
+
+      <!-- ============ BY TYPES ============ -->
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses by Types</h2>
+        <div class="card">
+          <div class="donut-row">
+            <div class="donut-wrap">
+              <svg width="312" height="312" viewBox="0 0 312 312" aria-label="T&amp;D Loss 48.3 percent, Billing and LT 32.6 percent, Collection Loss 19.1 percent">
+                <g transform="rotate(-90 156 156)" fill="none" stroke-width="26" stroke-linecap="round">
+                  <circle cx="156" cy="156" r="120" stroke="#FF1493" stroke-dasharray="354.2 399.8" stroke-dashoffset="0"/>
+                  <circle cx="156" cy="156" r="120" stroke="#32CD32" stroke-dasharray="235.8 518.2" stroke-dashoffset="-364.2"/>
+                  <circle cx="156" cy="156" r="120" stroke="#7B2CBF" stroke-dasharray="134.0 620.0" stroke-dashoffset="-610.0"/>
+                </g>
+              </svg>
+              <span class="donut-lbl" style="left:222px;top:42px;color:#FF1493">48.3%</span>
+              <span class="donut-lbl" style="left:2px;top:42px;color:#7B2CBF">19.1%</span>
+              <span class="donut-lbl" style="left:0;top:232px;color:#32CD32">32.6%</span>
+            </div>
+            <div class="donut-tbl">
+              <table>
+                <thead><tr>
+                  <th class="left" style="height:48px;background:#fff">Loss Type</th>
+                  <th style="height:48px;background:#fff;width:200px">Energy Loss (MWh)</th>
+                  <th style="height:48px;background:#fff;width:200px">Energy Loss (%)</th>
+                  <th style="height:48px;background:#fff;width:200px">Energy <span style="white-space:nowrap">Loss (<b>₹</b>)</span></th>
+                </tr></thead>
+                <tbody>
+                  <tr><td class="left" style="color:var(--gray-600);font-weight:500;font-size:16px;line-height:24px"><span style="display:inline-flex;align-items:center;gap:12px"><span class="dot-cap" style="background:#FF1493"></span>T&amp;D Loss (11kV)</span></td><td style="color:#000;font-weight:500">1,243</td><td style="color:#000;font-weight:500">24</td><td style="color:#000;font-weight:500">1.4 L</td></tr>
+                  <tr style="background:var(--gray-50)"><td class="left" style="color:var(--gray-600);font-weight:500;font-size:16px;line-height:24px"><span style="display:inline-flex;align-items:center;gap:12px"><span class="dot-cap" style="background:#32CD32"></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td style="color:#000;font-weight:500">2,547</td><td style="color:#000;font-weight:500">24</td><td style="color:#000;font-weight:500">1.0 L</td></tr>
+                  <tr><td class="left" style="color:var(--gray-600);font-weight:500;font-size:16px;line-height:24px"><span style="display:inline-flex;align-items:center;gap:12px"><span class="dot-cap" style="background:#7B2CBF"></span>Collection Loss</span></td><td style="color:#000;font-weight:500">1,243</td><td style="color:#000;font-weight:500">24</td><td style="color:#000;font-weight:500">1.4 L</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TREND ============ -->
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses Trend</h2>
+        <div class="chart-card">
+          <div class="chart-area">
+            <span class="y-lab">Energy Losses (kWh)</span>
+            <div class="plot"><svg id="trend" viewBox="0 0 1180 300" width="100%" height="300" role="img"
+              aria-label="Stacked monthly AT&amp;C losses for January to December"></svg></div>
+          </div>
+          <div style="text-align:center;font-size:12px;color:var(--gray-600);margin-top:4px">Month</div>
+          <div class="legend">
+            <span class="leg"><span class="sw" style="background:var(--gray-300)"></span>Total AT&amp;C Loss</span>
+            <span class="leg"><span class="sw" style="background:#FF1493"></span>T&amp;D Loss (11kV)</span>
+            <span class="leg"><span class="sw" style="background:#32CD32"></span>Billing &amp; LT (415V) T&amp;D Loss</span>
+            <span class="leg"><span class="sw" style="background:#7B2CBF"></span>Collection Loss</span>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metrics-head"><span class="cbx on"><svg width="12" height="12"><use href="#i-minus"/></svg></span>Show 3 of 3 Metrics</div>
+          <table>
+            <thead><tr id="metrics-head"></tr></thead>
+            <tbody id="metrics-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ BY DIVISION ============ -->
+      <section class="wrap">
+        <div class="sec-bar">
+          <h2 class="sec-label" style="margin:0">AT&amp;C Losses by Division</h2>
+          <span class="search"><svg width="20" height="20"><use href="#i-search"/></svg><input placeholder="Search by Division Name" aria-label="Search by division name"></span>
+        </div>
+        <div class="card card-4">
+          <table>
+            <thead><tr>
+              <th class="left" style="width:140px">Divisions</th>
+              <th class="left"><span class="th-in">In-Charge<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in">Input (kWh)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in">Total Loss (kWh)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in"><span style="white-space:nowrap">Loss (<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:136px"><span class="th-in">AT&amp;C Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:136px"><span class="th-in">T&amp;D Loss (11kV)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:134px"><span class="th-in">Billing &amp; LT (415V) T&amp;D Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:138px"><span class="th-in">Collection Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:124px"><span class="th-in">Data Accuracy<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="left name">Kota</td><td class="left ell"><span class="lnk">Rajesh Chouhan</span></td><td>1,00,123</td><td>10,123</td><td>1,00,123</td><td class="hm h5">16%</td><td class="hm h5">9%</td><td class="hm h2">5%</td><td class="hm h2">5%</td><td><span class="pill pill-low">Low</span></td></tr>
+              <tr><td class="left name">XEN_AD_Mandi</td><td class="left ell">Neeraj Kapoor</td><td>1,00,456</td><td>9,456</td><td>1,00,456</td><td class="hm h4">12%</td><td class="hm h4">8%</td><td class="hm h1">2%</td><td class="hm h1">2%</td><td><span class="pill pill-low">Low</span></td></tr>
+              <tr><td class="left name">Sangod</td><td class="left ell">Deep Iyer</td><td>1,02,678</td><td>102678</td><td>1,02,678</td><td class="hm h4">12%</td><td class="hm h2">4%</td><td class="hm h3">6%</td><td class="hm h3">6%</td><td><span class="pill pill-med">Medium</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ BY FEEDER ============ -->
+      <section class="wrap">
+        <h2 class="sec-label">AT&amp;C Losses by Feeder</h2>
+        <div class="sec-bar">
+          <span class="tabs"><button class="tab">33kV Feeders</button><button class="tab on">11kV Feeders</button></span>
+          <span class="search"><svg width="20" height="20"><use href="#i-search"/></svg><input placeholder="Search by Feeder Name or Code" aria-label="Search by feeder name or code"></span>
+        </div>
+        <div class="card card-4">
+          <table>
+            <thead><tr>
+              <th class="left" style="width:170px">Feeders</th>
+              <th class="left" style="width:110px">Divisions</th>
+              <th><span class="th-in">Input (kWh)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in">Loss (kWh)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th><span class="th-in"><span style="white-space:nowrap">Loss (<b>₹</b>)</span><svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:130px"><span class="th-in">AT&amp;C Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:130px"><span class="th-in">T&amp;D Losses (11kV)<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th class="wrapz" style="width:126px"><span class="th-in">Billing &amp; LT (415V) T&amp;D Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:126px"><span class="th-in">Collection Loss<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:116px"><span class="th-in">Data Accuracy<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span></th>
+              <th style="width:110px"></th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="left name">Kota (11kV)<span class="sub">XYX Substation</span></td><td class="left">Kota</td><td>1,00,123</td><td>10,123</td><td>1,00,123</td><td class="hm h5">16%</td><td class="hm h5">9%</td><td class="hm h2">5%</td><td class="hm h2">5%</td><td><span class="pill pill-low">Low</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name">Jaipur (11kV)<span class="sub">XYX Substation</span></td><td class="left">Mandi</td><td>1,00,456</td><td>9,456</td><td>1,00,456</td><td class="hm h4">12%</td><td class="hm h4">8%</td><td class="hm h1">2%</td><td class="hm h1">2%</td><td><span class="pill pill-low">Low</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name">Court GSS (11kV)<span class="sub">XYX Substation</span></td><td class="left">Mandi</td><td>1,00,789</td><td>7,789</td><td>1,00,789</td><td class="hm h4">12%</td><td class="hm h2">4%</td><td class="hm h3">6%</td><td class="hm h1">2%</td><td><span class="pill pill-med">Medium</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name">Bharatpur (11kV)<span class="sub">XYX Substation</span></td><td class="left">Sangod</td><td>1,02,345</td><td>102345</td><td>1,02,345</td><td class="hm h3">7%</td><td class="hm h2">5%</td><td class="hm h1">2%</td><td class="hm h3">6%</td><td><span class="pill pill-med">Medium</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+              <tr><td class="left name">Bharatpur (11kV)<span class="sub">XYX Substation</span></td><td class="left">Sangod</td><td>1,02,678</td><td>102678</td><td>1,02,678</td><td class="hm h4">11%</td><td class="hm h1">3%</td><td class="hm h3">6%</td><td class="hm h3">6%</td><td><span class="pill pill-high">High</span></td><td><button class="btn-sm">Resolve<svg width="14" height="14"><use href="#i-chev-r"/></svg></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <button class="viewmore">View More<svg width="20" height="20"><use href="#i-plus"/></svg></button>
+      </section>
+    </div>
+  </div>
+
+<div class="pcard" id="pcard" role="dialog" aria-label="Division in-charge">
+  <span class="pcard-img"><i></i></span>
+  <div class="pcard-top">
+    <div class="pcard-avwrap">
+      <span class="pcard-av"><span id="pc-ini">RG</span>
+        <span class="pcard-tick"><svg width="12" height="12"><use href="#i-check"/></svg></span>
+      </span>
+    </div>
+    <div>
+      <div class="pcard-name"><span id="pc-name">Rakesh Gupta</span><span class="pcard-dot"></span></div>
+      <p class="pcard-sub">Executive Engineer &#8901; ID 12345678</p>
+    </div>
+  </div>
+  <div class="pcard-acts">
+    <button class="pcard-btn ghost">View Profile</button>
+    <button class="pcard-btn solid">Contact</button>
+  </div>
+  <div class="pcard-rows">
+    <div class="pcard-row">
+      <span class="ic"><svg width="16" height="16"><use href="#i-pin"/></svg></span>
+      <span><span class="pcard-k">Jurisdiction</span><br><span class="pcard-v" id="pc-juris">Kota Division &#8901; Kota Circle</span></span>
+    </div>
+    <div class="pcard-row">
+      <span class="ic"><svg width="16" height="16"><use href="#i-users"/></svg></span>
+      <span><span class="pcard-k">Contact</span><br><span class="pcard-v">+ 91 9878699321 &#8901; Vikram@jvvnl.com</span></span>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+'use strict';
+var PINK = '#FF1493', GREEN = '#32CD32', PURPLE = '#7B2CBF';
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+/* [T&D (11kV), Billing & LT (415V), Collection] per month, stacked bottom-up */
+var TREND = [[30,28,20],[34,32,24],[26,24,18],[32,28,22],[28,26,18],[34,30,24],
+             [30,28,22],[32,30,22],[30,28,22],[32,30,24],[34,32,24],[28,26,18]];
+
+(function trend(){
+  var W = 1180, H = 300, L = 44, R = 10, T = 10, B = 36;
+  var pw = W - L - R, ph = H - T - B, max = 100;
+  var y = function(v){ return T + ph - (v / max) * ph; };
+  var slot = pw / MONTHS.length, bw = 22;
+  var out = [];
+
+  /* gridlines and y ticks */
+  [0,20,40,60,80,100].forEach(function(v){
+    out.push('<line x1="' + L + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - R) + '" y2="' + y(v).toFixed(1) +
+             '" stroke="#EAECF0"/>');
+    out.push('<text x="' + (L - 10) + '" y="' + (y(v) + 4).toFixed(1) +
+             '" text-anchor="end" font-size="12" fill="#475467">' + v + '</text>');
+  });
+
+  TREND.forEach(function(d, i){
+    var cx = L + slot * i + slot / 2, base = 0;
+    [[d[0], PINK], [d[1], GREEN], [d[2], PURPLE]].forEach(function(seg){
+      var v = seg[0];
+      var top = y(base + v), bot = y(base);
+      out.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) +
+               '" width="' + bw + '" height="' + (bot - top).toFixed(1) +
+               '" fill="' + seg[1] + '"><title>' + MONTHS[i] + ' · ' + v + ' kWh</title></rect>');
+      base += v;
+    });
+    out.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 12) +
+             '" text-anchor="middle" font-size="12" fill="#475467">' + MONTHS[i] + '</text>');
+  });
+  document.getElementById('trend').innerHTML = out.join('');
+})();
+
+/* The In-Charge name opens the division's profile card (Figma 6066:24315).
+   Note: the Figma draws the card with its own placeholder identity, so the name
+   here follows the row it was opened from; the rest is verbatim from the design. */
+(function inCharge(){
+  var card = document.getElementById('pcard');
+  if(!card) return;
+  var open = null, hideT = null;
+
+  function initials(n){
+    return n.trim().split(/\s+/).slice(0,2).map(function(w){ return w[0]; }).join('').toUpperCase();
+  }
+  function show(cell){
+    var name = cell.textContent.trim();
+    var row = cell.closest('tr');
+    var div = row ? row.querySelector('td').textContent.trim() : '';
+    document.getElementById('pc-name').textContent = name;
+    document.getElementById('pc-ini').textContent = initials(name);
+    document.getElementById('pc-juris').textContent = (div ? div + ' Division' : 'Kota Division') + ' \u22c5 Kota Circle';
+    var r = cell.getBoundingClientRect();
+    var x = Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - 316);
+    card.style.left = Math.max(8, x) + 'px';
+    card.style.top = (r.bottom + window.scrollY + 6) + 'px';
+    card.classList.add('is-open');
+    open = cell;
+  }
+  function hide(){ card.classList.remove('is-open'); open = null; }
+
+  document.querySelectorAll('td.ell').forEach(function(cell){
+    cell.style.cursor = 'pointer';
+    cell.addEventListener('mouseenter', function(){ clearTimeout(hideT); show(cell); });
+    cell.addEventListener('mouseleave', function(){ hideT = setTimeout(hide, 180); });
+    cell.addEventListener('click', function(){ open === cell ? hide() : show(cell); });
+  });
+  card.addEventListener('mouseenter', function(){ clearTimeout(hideT); });
+  card.addEventListener('mouseleave', function(){ hideT = setTimeout(hide, 180); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hide(); });
+})();
+
+(function metrics(){
+  var cols = ['Average','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'];
+  var rows = [
+    {k:'grey',   label:'Total AT&C Loss',               v:['35%','23%','22%','25%','27%','21%','26%','23%','24%','20%','25%','22%']},
+    {k:'pink',   label:'T&D Loss (11kV)',               v:['23%','12%','10%','14%','10%','13%','24%','10%','10%','10%','10%','10%']},
+    {k:'green',  label:'Billing & LT (415V) T&D Loss',  v:['10%','14%','14%','10%','14%','14%','14%','14%','14%','14%','14%','14%']},
+    {k:'purple', label:'Collection  Loss',              v:['10%','14%','14%','10%','14%','14%','14%','14%','14%','14%','14%','14%']}
+  ];
+  var esc = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
+
+  document.getElementById('metrics-head').innerHTML =
+    '<th class="left" style="width:300px"></th>' +
+    cols.map(function(c, i){
+      return '<th>' + (i === 0
+        ? '<span class="th-in">' + c + '<svg class="srt" width="16" height="16"><use href="#i-sort"/></svg></span>'
+        : c) + '</th>';
+    }).join('');
+
+  document.getElementById('metrics-body').innerHTML = rows.map(function(r){
+    return '<tr><td class="left name"><span style="display:inline-flex;align-items:center;gap:12px">' +
+      '<span class="cbx ' + r.k + '"><svg width="12" height="12"><use href="#i-check"/></svg></span>' +
+      esc(r.label) + '</span></td>' +
+      r.v.map(function(v){ return '<td style="color:var(--gray-900);font-weight:500">' + v + '</td>'; }).join('') +
+      '</tr>';
+  }).join('');
+})();
+</script>
+</body>
+</html>
