@@ -1081,7 +1081,7 @@
       'class="h-11 w-[232px] px-3 bg-white rounded border border-gray-300 shadow-xs flex items-center gap-2 text-left">' +
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="shrink-0"><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z" stroke="#667085" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="11" r="2" stroke="#667085" stroke-width="1.6"/></svg>' +
       '<span class="flex flex-col flex-1 min-w-0 leading-tight">' +
-      '<span class="text-2xs font-semibold text-gray-400 tracking-wide">Jurisdiction</span>' +
+      '<span class="text-2xs font-semibold text-gray-500 tracking-wide">Jurisdiction</span>' +
       '<span class="text-sm font-medium text-gray-900 truncate">' + esc(scopeLabel()) + '</span></span>' +
       '<svg width="11" height="11" viewBox="0 0 12 12" class="shrink-0 ml-0.5' + (jurOpen ? ' rotate-180' : '') + '">' +
       '<path d="M2 4 L6 8 L10 4" stroke="#98A2B3" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
@@ -1095,7 +1095,7 @@
     var trigger = '<button type="button" data-js="' + key + '" ' +
       'class="w-full h-11 px-3 rounded border bg-white flex items-center justify-between gap-2 text-left ' +
       (open ? 'border-gray-400 shadow-ring-gray' : 'border-gray-300 shadow-xs') + '">' +
-      '<span class="truncate text-md ' + (value ? 'text-gray-900' : 'text-gray-400') + '">' + esc(value || 'Select…') + '</span>' +
+      '<span class="truncate text-md ' + (value ? 'text-gray-900' : 'text-gray-500') + '">' + esc(value || 'Select…') + '</span>' +
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" class="shrink-0"><circle cx="11" cy="11" r="7" stroke="#667085" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#667085" stroke-width="2" stroke-linecap="round"/></svg>' +
       '</button>';
     if (!open) return trigger;
@@ -1112,7 +1112,7 @@
     var q = jsQuery.trim().toLowerCase();
     var value = jsel[key];
     var opts = optionsFor(key).filter(function (o) { return !q || o.toLowerCase().indexOf(q) >= 0; });
-    if (!opts.length) return '<div class="px-3 py-2 text-md text-gray-400">No match</div>';
+    if (!opts.length) return '<div class="px-3 py-2 text-md text-gray-500">No match</div>';
     return opts.map(function (o) {
       return '<button type="button" data-jsval="' + key + '|' + esc(o) + '" class="w-full px-3 py-2 flex items-center gap-2 hover:bg-gray-100 text-left">' +
         '<span class="flex-1 truncate text-md text-gray-900">' + esc(o) + '</span>' +
@@ -1315,7 +1315,7 @@
             '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
             (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
               ? '<span class="block text-xs text-gray-500 truncate">on ' + esc(NODES[feederOf(n)].name) + '</span>' : '') +
-            '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-400 tabular-nums">' + n.asset_code + '</span>' : '') +
+            '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-500 tabular-nums">' + n.asset_code + '</span>' : '') +
             '</button>';
         }).join('') +
         (m.length > 20 ? '<div class="px-3 py-2 border-t border-gray-200 text-xs text-gray-500">Showing 20 of ' + num(m.length) + ' matches</div>' : '')
@@ -1332,7 +1332,7 @@
       '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a feeder, pole or DT" ' +
       'class="h-11 w-full pl-10 pr-10 bg-white rounded text-sm outline-none">' +
       '<button type="button" data-act="find-close" title="Close search" ' +
-      'class="absolute right-2 w-7 h-7 grid place-items-center text-gray-400 hover:text-black">\u2715</button></div>' +
+      'class="absolute right-2 w-7 h-7 grid place-items-center text-gray-500 hover:text-gray-900">\u2715</button></div>' +
       list + '</div>';
   }
 
@@ -2239,7 +2239,7 @@
        set below, and each row there jumps to the asset on the diagram. */
     function countCell(r, kind, n) {
       var open = reportList && reportList.fid === r.feeder.id && reportList.kind === kind;
-      if (!n) return '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-400">0</td>';
+      if (!n) return '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-500">0</td>';
       return '<td class="px-4 py-3 text-right">' +
         '<button type="button" data-act="report-list:' + r.feeder.id + '|' + kind + '" ' +
         'class="text-md tabular-nums font-medium rounded px-1.5 py-0.5 underline decoration-dotted ' +
@@ -2250,7 +2250,8 @@
     var body = rows.map(function (r) {
       var big = r.lost > 0;
       var openLost = reportList && reportList.fid === r.feeder.id && reportList.kind === 'lost';
-      return '<tr class="border-t border-gray-200"' + (big ? ' style="background:#FFFBFA"' : '') + '>' +
+      return '<tr class="border-t border-gray-200 transition-colors hover:bg-gray-25"' +
+        (big ? ' style="background:#FFFBFA"' : '') + '>' +
         '<td class="px-4 py-3"><button type="button" data-id="' + r.feeder.id + '" class="text-left">' +
         '<div class="text-md font-semibold text-gray-900">' + esc(r.feeder.name) + '</div>' +
         '<div class="text-xs text-gray-500">' + kv(r.feeder.voltage) + ' Feeder</div></button></td>' +
@@ -2268,7 +2269,7 @@
                'class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-sm font-semibold ' +
                'hover:brightness-95 ' + (openLost ? 'ring-2 ring-offset-1' : '') + '" ' +
                'style="background:#FEE4E2;color:' + CHANGE_INK.cut + '">' + num(r.lost) + ' off supply</button>'
-             : '<span class="text-md text-gray-400">0</span>') + '</td></tr>';
+             : '<span class="text-md text-gray-500">0</span>') + '</td></tr>';
     }).join('');
 
     /* Live's report shell (Report > Outages, read 1 Dec 2026): a breadcrumb,
@@ -2332,7 +2333,7 @@
       var label = r[0], was = r[1], now = r[2], show = r[3], sense = r[4];
       if (sense === 'na') {
         return '<tr class="border-t border-gray-200"><td class="px-4 py-3 text-gray-900">' + label + '</td>' +
-          '<td class="px-4 py-3 text-right text-gray-400" colspan="3">Not modelled in this base</td>' +
+          '<td class="px-4 py-3 text-right text-gray-500" colspan="3">Not modelled in this base</td>' +
           '<td class="px-4 py-3 text-right"><span class="inline-flex items-center h-6 px-2 rounded ' +
           'bg-gray-100 text-gray-500 text-xs font-medium">No data</span></td></tr>';
       }
@@ -2342,11 +2343,11 @@
         : sense === 'neutral' ? ['bg-gray-100', 'text-gray-700', d > 0 ? 'Increased' : 'Decreased']
         : d > 0 ? ['bg-error-50', 'text-error-700', 'Worse']
                 : ['bg-success-50', 'text-success-700', 'Better'];
-      return '<tr class="border-t border-gray-200">' +
+      return '<tr class="border-t border-gray-200 transition-colors hover:bg-gray-25">' +
         '<td class="px-4 py-3 text-gray-900">' + label + '</td>' +
         '<td class="px-4 py-3 text-right tabular-nums text-gray-700">' + fmt(label, was) + '</td>' +
         '<td class="px-4 py-3 text-right tabular-nums text-gray-900 font-medium">' + fmt(label, now) + '</td>' +
-        '<td class="px-4 py-3 text-right tabular-nums ' + (d && Math.abs(d) > 1e-9 ? 'text-gray-900' : 'text-gray-400') + '">' +
+        '<td class="px-4 py-3 text-right tabular-nums ' + (d && Math.abs(d) > 1e-9 ? 'text-gray-900' : 'text-gray-500') + '">' +
         (d == null ? '\u2014' : (d > 0 ? '+' : '') + show(d)) + '</td>' +
         '<td class="px-4 py-3 text-right"><span class="inline-flex items-center h-6 px-2 rounded ' +
         tone[0] + ' ' + tone[1] + ' text-xs font-medium">' + tone[2] + '</span></td></tr>';
@@ -2413,12 +2414,12 @@
     return '<div class="max-w-5xl mx-auto mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
       '<div class="px-6 py-4 flex items-start justify-between gap-4">' +
       '<div><div class="text-lg font-semibold text-gray-900">' + meta[0] + ' \u00b7 ' +
-      esc(r.feeder.name) + ' <span class="text-gray-400 font-normal">(' + num(ids.length) + ')</span></div>' +
+      esc(r.feeder.name) + ' <span class="text-gray-500 font-normal">(' + num(ids.length) + ')</span></div>' +
       '<div class="text-xs text-gray-500 mt-0.5">' + meta[2] + '</div></div>' +
       '<button type="button" data-act="report-list-close" class="shrink-0 h-8 px-3 rounded border ' +
       'border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Close</button></div>' +
       (items ? '<ul>' + items + '</ul>'
-             : '<div class="px-6 pb-5 text-md text-gray-400">Nothing to list.</div>') + '</div>';
+             : '<div class="px-6 pb-5 text-md text-gray-500">Nothing to list.</div>') + '</div>';
   }
 
   /* Layers and Changes have no counterpart on live -- they are this build's,
@@ -2465,13 +2466,13 @@
           '</div>';
       }).join('');
       return '<div class="bg-white rounded border border-gray-200 overflow-hidden mb-3">' +
-        '<button type="button" data-id="' + id + '" class="w-full px-4 py-3 text-left flex items-center gap-2 hover:bg-gray-25 transition-colors">' +
+        '<button type="button" data-id="' + id + '" class="group w-full px-4 py-3 text-left flex items-center gap-2 hover:bg-gray-25 transition-colors">' +
         '<div class="min-w-0 flex-1">' +
         '<div class="text-sm font-semibold text-gray-900 truncate">' + esc(n.name || 'Asset') + '</div>' +
         '<div class="text-xs text-gray-500">' + (KIND[n.type] || 'Asset') + '</div></div>' +
         '<span class="shrink-0 h-5 px-1.5 rounded bg-gray-100 text-gray-600 text-[11px] font-semibold grid place-items-center">' +
         num(byAsset[id].length) + '</span>' +
-        '<span class="shrink-0 text-gray-300">' + glyph('chevR') + '</span></button>' +
+        '<span class="shrink-0 text-gray-400 group-hover:text-gray-600">' + glyph('chevR') + '</span></button>' +
         rows + '</div>';
     }).join('');
 
