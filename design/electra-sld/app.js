@@ -656,8 +656,14 @@
       shareArrow: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>',
       printer: '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>',
       crosshair: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
-      plus: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><path d="M12 5v14M5 12h14"/></svg>',
-      minus: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><path d="M5 12h14"/></svg>',
+      /* These two sit ON the canvas, which is scaled by a CSS transform, so a
+         2px stroke drops below half a pixel when the drawing is zoomed out and
+         the mark disappears. Drawn as FILLED bars, they survive any zoom. */
+      plus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
+        '<rect x="10.6" y="4" width="2.8" height="16" rx="1"/>' +
+        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
+      minus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
+        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
       dots: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
       /* live's own git-commit.svg: a HORIZONTAL run through the circle, on a
          27 x 12 viewBox -- the build had drawn it vertical */
@@ -936,15 +942,6 @@
       esc(name) + '">' + esc(name) + '</div></div>' +
       '<div class="justify-center text-gray-400 text-base font-medium leading-6">' +
       esc(sub) + '</div></div>' + (extra || '') + '</div>';
-  }
-
-  /* Live's Edit Mode does not edit in place: it creates a simulation and opens
-     it. The simulation reads "<scenario> / Simulation Mode" here. */
-  function sldTitleCard() {
-    var n = NODES[PROPS.substation_id];
-    if (!n) return '';
-    return EDIT ? titleCardHTML(SCENARIO_NAME, 'Simulation Mode', '', 'top-[73px]')
-                : titleCardHTML(n.name, 'Network SLD', '', 'top-[73px]');
   }
 
   /* live heads the L2 with the substation's name over "Substation SLD"; the
@@ -1239,7 +1236,7 @@
      on the drawing's own card instead. Search and the two icons
      — marker-pin-04 and dots-grid — are on the Network View only; on the SLD the
      header is the menu button alone. */
-  function header() {
+  function header(eff) {
     /* Muktai's rule: on the SLD the jurisdiction widget and the search sit in
        the top bar itself, as the Atmos map module has them, and the hamburger
        goes. The Network View keeps live's own header. */
@@ -1248,7 +1245,8 @@
        on the Network View it is there for the jurisdiction alone. */
     return '<header class="absolute top-0 left-0 z-40 flex items-center gap-2 px-3 py-2 min-h-[65px]">' +
       '<div class="relative shrink-0">' + jurisPill() + jurisPopover() + '</div>' +
-      (view === 'sld' ? '<div class="relative">' + findCard() + '</div>' : '') + '</header>';
+      ((eff || view) === 'sld' || (eff || view) === 'network'
+        ? '<div class="relative">' + findCard() + '</div>' : '') + '</header>';
   }
 
   /* The SLD's own title, as live draws it: a 384px card pinned to the canvas,
@@ -1942,6 +1940,91 @@
   var CHANGES = [];          // in order, newest last
   var CUT = {};              // poleId -> the pole it was cut from
   var reportList = null;     // {fid, kind} - which count the report has open
+  var reportDetail = null;   // which feeder's parameter table is open
+
+  /* Live's report compares the real grid with the simulated one. Our changes
+     mutate the tree in place, so the "real grid" has to be reconstructed:
+     every change is inverted, the figure is taken, and the changes are put
+     back in their original order. Nothing is left altered. */
+  function withBaseline(fn) {
+    var redo = [];
+    for (var i = CHANGES.length - 1; i >= 0; i--) {
+      var c = CHANGES[i];
+      if (c.kind === 'relink') {
+        (function (c) {
+          var dt = NODES[c.dt], to = NODES[c.to], from = NODES[c.from];
+          if (to) to.children = (to.children || []).filter(function (k) { return k !== c.dt; });
+          if (from) (from.children = from.children || []).push(c.dt);
+          if (dt) dt.parent = c.from;
+          redo.push(function () {
+            if (from) from.children = (from.children || []).filter(function (k) { return k !== c.dt; });
+            if (to) (to.children = to.children || []).push(c.dt);
+            if (dt) dt.parent = c.to;
+          });
+        })(c);
+      } else if (c.kind === 'edit') {
+        (function (c) {
+          var n = NODES[c.dt]; if (!n) return;
+          var was = n[c.field];
+          n[c.field] = c.from;
+          redo.push(function () { n[c.field] = was; });
+        })(c);
+      } else if (c.kind === 'cut') {
+        (function (c) {
+          var at = NODES[c.at]; var had = CUT[c.next];
+          if (at && (at.children || []).indexOf(c.next) < 0) at.children.push(c.next);
+          delete CUT[c.next];
+          redo.push(function () {
+            if (at) at.children = (at.children || []).filter(function (k) { return k !== c.next; });
+            if (had !== undefined) CUT[c.next] = had;
+          });
+        })(c);
+      }
+    }
+    var out;
+    try { out = fn(); } finally { redo.reverse().forEach(function (f) { f(); }); }
+    return out;
+  }
+
+  /* every DT under a feeder, following the tree as it stands right now */
+  function dtsUnder(fid) {
+    var out = [], seen = {};
+    (function walk(id) {
+      var n = NODES[id];
+      if (!n || seen[id]) return;
+      seen[id] = 1;
+      if (n.type === 'dist_substation') out.push(n);
+      (n.children || []).forEach(walk);
+    })(fid);
+    return out;
+  }
+
+  /* the six parameters live reports, taken twice: once against the network as
+     it was, once as the scenario leaves it */
+  function feederParams(fid) {
+    function snap(res) {
+      var dts = dtsUnder(fid);
+      var kva = dts.reduce(function (a, d) { return a + (Number(d.power_rating) || 0); }, 0) / 1000;
+      var drops = dts.map(function (d) {
+        return res && res.byDT[d.id] ? res.byDT[d.id].vr : null;
+      }).filter(function (v) { return v != null; });
+      return {
+        count: dts.length,
+        kva: kva,
+        peak: drops.length ? Math.max.apply(null, drops) : null,
+        over8: drops.filter(function (v) { return v > 8; }).length,
+        over6: drops.filter(function (v) { return v > 6; }).length
+      };
+    }
+    var now = snap(RUN && RUN.out);
+    var was = withBaseline(function () {
+      var base = RUN ? (RUN.kind === 'lf'
+        ? computeAll(function (f) { return lfFactor(f, RUN.day, RUN.slot); })
+        : computeAll(null)) : null;
+      return snap(base);
+    });
+    return { was: was, now: now };
+  }
   var affectedOnly = false;  // the canvas is filtered to the feeders touched
 
   var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009' };
@@ -2175,6 +2258,12 @@
         countCell(r, 'edited', r.edits) +
         '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-900">' + num(r.cuts) + '</td>' +
         '<td class="px-4 py-3 text-right whitespace-nowrap">' +
+        '<button type="button" data-act="report-detail:' + r.feeder.id + '" ' +
+        'class="h-7 px-2.5 rounded border text-xs font-medium whitespace-nowrap ' +
+        (reportDetail === r.feeder.id
+          ? 'border-gray-900 bg-gray-900 text-white'
+          : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">View details</button></td>' +
+        '<td class="px-4 py-3 text-right whitespace-nowrap">' +
         (big ? '<button type="button" data-act="report-list:' + r.feeder.id + '|lost" ' +
                'class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-sm font-semibold ' +
                'hover:brightness-95 ' + (openLost ? 'ring-2 ring-offset-1' : '') + '" ' +
@@ -2197,16 +2286,88 @@
       (rows.length === 1 ? ' feeder' : ' feeders') + '</div></div></div>' +
       (rows.length
         ? '<table class="w-full border-collapse text-left text-sm"><thead class="border-y border-gray-200 bg-gray-25"><tr>' +
-          th('Feeder') + th('DTs moved', true) + th('Reconfigured', true) + th('Unlinks', true) + th('Off supply', true) +
+          th('Feeder') + th('DTs moved', true) + th('Reconfigured', true) + th('Unlinks', true) +
+          th('', true) + th('Off supply', true) +
           '</tr></thead><tbody>' + body + '</tbody></table>'
         : '<div class="px-6 py-16 text-center text-sm text-gray-500">No changes yet, so there is nothing to report.</div>') +
       '</div>' +
       '<div class="mt-4 text-sm text-gray-500">Sorted by impact. Counts cover every change in this scenario.</div>' +
-      reportListCard(rows);
+      reportDetailCard() + reportListCard(rows);
   }
 
   /* the set behind a clicked count: every DT named, with the figures that
      matter for the scenario, and a jump to it on the diagram. */
+  /* Live's per-feeder table, as seen in its Simulations Report on 1 Dec 2026:
+     Parameter / Real grid / Simulated grid / Change / Impact. Two departures,
+     both deliberate. Capacity is labelled kVA, because 197 DTs do not total
+     3473 MVA and live's MVA label is review finding R10. And Impact is
+     coloured by MEANING rather than direction -- a deeper voltage drop reads
+     as a worsening, not as a green "Increased", which is finding R9. */
+  function reportDetailCard() {
+    if (!reportDetail) return '';
+    var f = NODES[reportDetail];
+    if (!f) return '';
+    var p = feederParams(reportDetail);
+    var pct = function (v) { return v == null ? null : v.toFixed(2) + ' %'; };
+
+    var rows = [
+      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad'],
+      ['Total DTs capacity', p.was.kva, p.now.kva,
+        function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral'],
+      ['Peak voltage drop', p.was.peak, p.now.peak,
+        function (d) { return d.toFixed(2) + ' %'; }, 'up-bad'],
+      ['Peak voltage rise', null, null, null, 'na'],
+      ['Count of DTs with VR > 8%', p.was.over8, p.now.over8, function (d) { return num(d); }, 'up-bad'],
+      ['Count of DTs with VR > 6%', p.was.over6, p.now.over6, function (d) { return num(d); }, 'up-bad']
+    ];
+
+    var fmt = function (label, v) {
+      if (v == null) return '\u2014';
+      if (/capacity/.test(label)) return v.toFixed(1) + ' kVA';
+      if (/voltage/.test(label)) return v.toFixed(2) + ' %';
+      return num(v);
+    };
+
+    var body = rows.map(function (r) {
+      var label = r[0], was = r[1], now = r[2], show = r[3], sense = r[4];
+      if (sense === 'na') {
+        return '<tr class="border-t border-gray-200"><td class="px-4 py-3 text-gray-900">' + label + '</td>' +
+          '<td class="px-4 py-3 text-right text-gray-400" colspan="3">Not modelled in this base</td>' +
+          '<td class="px-4 py-3 text-right"><span class="inline-flex items-center h-6 px-2 rounded ' +
+          'bg-gray-100 text-gray-500 text-xs font-medium">No data</span></td></tr>';
+      }
+      var d = (was == null || now == null) ? null : now - was;
+      var tone = d == null ? ['bg-gray-100', 'text-gray-500', 'No data']
+        : Math.abs(d) < 1e-9 ? ['bg-gray-100', 'text-gray-600', 'No change']
+        : sense === 'neutral' ? ['bg-gray-100', 'text-gray-700', d > 0 ? 'Increased' : 'Decreased']
+        : d > 0 ? ['bg-error-50', 'text-error-700', 'Worse']
+                : ['bg-success-50', 'text-success-700', 'Better'];
+      return '<tr class="border-t border-gray-200">' +
+        '<td class="px-4 py-3 text-gray-900">' + label + '</td>' +
+        '<td class="px-4 py-3 text-right tabular-nums text-gray-700">' + fmt(label, was) + '</td>' +
+        '<td class="px-4 py-3 text-right tabular-nums text-gray-900 font-medium">' + fmt(label, now) + '</td>' +
+        '<td class="px-4 py-3 text-right tabular-nums ' + (d && Math.abs(d) > 1e-9 ? 'text-gray-900' : 'text-gray-400') + '">' +
+        (d == null ? '\u2014' : (d > 0 ? '+' : '') + show(d)) + '</td>' +
+        '<td class="px-4 py-3 text-right"><span class="inline-flex items-center h-6 px-2 rounded ' +
+        tone[0] + ' ' + tone[1] + ' text-xs font-medium">' + tone[2] + '</span></td></tr>';
+    }).join('');
+
+    return '<div class="mt-4 rounded border border-gray-200 bg-white overflow-hidden">' +
+      '<div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between gap-3">' +
+      '<div><div class="text-sm font-semibold text-gray-900">' + esc(f.name) + '</div>' +
+      '<div class="text-xs text-gray-500">Real grid against this scenario' +
+      (RUN ? '' : ' \u00b7 run an analysis for the voltage rows') + '</div></div>' +
+      '<button type="button" data-act="report-detail-close" class="h-8 px-3 rounded border border-gray-300 ' +
+      'text-sm font-medium text-gray-700 hover:bg-gray-100">Close</button></div>' +
+      '<table class="w-full border-collapse text-left text-sm"><thead class="bg-gray-25 border-b border-gray-200"><tr>' +
+      '<th class="px-4 py-3 font-medium text-gray-600">Parameter</th>' +
+      '<th class="px-4 py-3 font-medium text-gray-600 text-right">Real grid</th>' +
+      '<th class="px-4 py-3 font-medium text-gray-600 text-right">Simulated grid</th>' +
+      '<th class="px-4 py-3 font-medium text-gray-600 text-right">Change</th>' +
+      '<th class="px-4 py-3 font-medium text-gray-600 text-right">Impact</th>' +
+      '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+
   function reportListCard(rows) {
     if (!reportList) return '';
     var r = null;
@@ -2470,7 +2631,10 @@
 
   function popover(body, wide) {
     var w = wide === true ? 'w-[520px]' : (wide || 'min-w-[200px]');
-    return '<div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-6 z-40 bg-white rounded shadow-lg border border-gray-200 overflow-hidden ' +
+    /* The camera bar floats between the tool bar and these menus, so a menu
+       opening at the old mb-6 ran straight through it. The offset clears the
+       bar's band (bottom 92 + 52 tall) with room to spare. */
+    return '<div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-[76px] z-40 bg-white rounded shadow-lg border border-gray-200 overflow-hidden ' +
       w + '">' + body + '</div>';
   }
 
@@ -2525,6 +2689,8 @@
     ['Load Flow', 'Backward-Forward Sweep',
      'Performs steady-state analysis of voltage, current, real and reactive power in the grid.']
   ];
+
+  var analyticPick = null;
 
   function analyticMenu() {
     /* Live's badge: a bordered chip, text-xs font-medium slate-600, used both
@@ -2604,11 +2770,25 @@
       tab('Analytics', true) + tab('Monitoring', false, true) + '</div>' +
       '<div class="flex flex-col w-full border-t border-l border-gray-300 ' +
       'overflow-y-auto overflow-x-hidden min-w-[350px] p-2">' +
-      mode('run-vr', 'Voltage Regulation', 'KVA - Length Method',
-        'Displays voltage levels across grid nodes to catch deviations and violations.') +
-      mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
-        'Performs steady-state analysis of voltage, current, real and reactive power in the grid.') +
-      picker +
+      /* Step one is live's own list, and nothing else: picking a mode is not
+         the same question as choosing the window to run it over. */
+      (analyticPick
+        ? '<div class="flex items-center gap-2 px-2 pt-1 pb-2">' +
+          '<button type="button" data-act="run-back" aria-label="Back" ' +
+          'class="shrink-0 w-7 h-7 grid place-items-center rounded text-gray-500 hover:bg-gray-100">' +
+          '<svg viewBox="0 0 24 24" class="w-4 h-4" stroke="currentColor" stroke-width="2" fill="none" ' +
+          'stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>' +
+          '<span class="text-sm font-medium text-gray-900">' +
+          (analyticPick === 'vr' ? 'Voltage Regulation' : 'Load Flow') + '</span>' +
+          badge(analyticPick === 'vr' ? 'KVA - Length Method' : 'Backward-Forward Sweep') + '</div>' +
+          picker +
+          '<div class="px-2 pt-2"><button type="button" data-act="run-go" ' +
+          'class="h-9 w-full rounded bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700">' +
+          'Run analysis</button></div>'
+        : mode('run-vr', 'Voltage Regulation', 'KVA - Length Method',
+            'Displays voltage levels across grid nodes to catch deviations and violations.') +
+          mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
+            'Performs steady-state analysis of voltage, current, real and reactive power in the grid.')) +
       (RUN ? '<div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between gap-3">' +
         '<span class="text-sm text-gray-600">Showing ' + (RUN.kind === 'vr' ? 'Voltage Regulation' : 'Load Flow') + '</span>' +
         '<button type="button" data-act="run-clear" class="h-8 px-2.5 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Clear</button></div>' : '') +
@@ -2916,14 +3096,14 @@
     var isSld = under === 'sld';
     document.getElementById('app').innerHTML =
       sidebar() +
-      '<div class="flex-1 min-w-0 flex flex-col relative">' + header() +
+      '<div class="flex-1 min-w-0 flex flex-col relative">' + header(under) +
       '<div class="flex-1 relative flex min-h-0">' +
       '<div id="canvas" class="flex-1 relative ' +
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
       (isSld || under === 'l2' ? cameraBar() : '') +
-      (under === 'l2' ? l2TitleCard() : isSld ? sldTitleCard() : '') + toolbar() + '</div>' +
+      (under === 'l2' ? l2TitleCard() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : panel())
         : under === 'l2' ? panel() : '') +
       '</div></div>' + (reportOpen ? reportModal() : '');
@@ -3096,8 +3276,14 @@
         LAYERS.badge = !lOn; LAYERS.expand = !lOn; render();
       }
       else if (a === 'bar-edit') { EDIT = !EDIT; pickFor = null; if (!EDIT && barTab === 'changes') barTab = null; render(); }
-      else if (a === 'run-vr') { runVR(); barTab = null; render(); }
-      else if (a === 'run-lf') { runLF(); barTab = null; render(); }
+      /* picking a mode opens its window step; the run happens from there */
+      else if (a === 'run-vr') { analyticPick = 'vr'; render(); }
+      else if (a === 'run-lf') { analyticPick = 'lf'; render(); }
+      else if (a === 'run-back') { analyticPick = null; render(); }
+      else if (a === 'run-go') {
+        if (analyticPick === 'lf') runLF(); else runVR();
+        analyticPick = null; barTab = null; render();
+      }
       else if (a === 'run-clear') { RUN = null; metricMode = 'off'; render(); }
       else if (a.indexOf('lf-day:') === 0) { lfDay = a.slice(7); render(); }
       else if (a.indexOf('lf-slot:') === 0) { lfSlot = a.slice(8); render(); }
@@ -3111,6 +3297,12 @@
         render();
       }
       else if (a === 'report-list-close') { reportList = null; render(); }
+      else if (a.indexOf('report-detail:') === 0) {
+        var fid = a.slice(14);
+        reportDetail = reportDetail === fid ? null : fid;
+        render();
+      }
+      else if (a === 'report-detail-close') { reportDetail = null; render(); }
       else if (a.indexOf('report-goto:') === 0) {
         /* jumping to the asset closes the report, since the thing to look at
            is the drawing behind it */

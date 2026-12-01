@@ -510,3 +510,108 @@ Ported from `src/app/components/map/UnifiedMapControlBar.tsx`, not eyeballed:
   `0 1px 2px`.
 
 Only the radius departs: Atmos uses 6px there, Electra is 4px.
+
+## Analysis mode and the report — reached at last, 1 Dec 2026
+
+Muktai approved creating one scenario on live. It settled two things.
+
+### Edit Mode is still read-only
+
+A brand-new scenario of our own fires exactly the same events as the old one:
+`clear`, `copy_current_url`, `recenter_view`, `set_move_tool`, `toggle_sidebar`,
+`update_selected_action`. No relink, no unlink, no configure. The earlier
+reading was not an artefact of using someone else's simulation.
+
+### Running an analysis opens a mode nobody had seen
+
+`run_analysis_vra_kdrop` rewrites the URL to
+`?mode=analysis&metric=voltage_deviation&analysis_mode=vra_kdrop`, retitles the
+canvas card **"VRA Preview - <scenario>" / "Voltage Regulation Analysis"**, and
+**grows the bar from 5 tools to 11**:
+
+| tool | action | state |
+|---|---|---|
+| Move Tools | popover | |
+| Share Line View | popover | |
+| Line View | `view` | disabled |
+| Information | `information` | **disabled** |
+| Compare Metrics | `compare_metrics` | enabled |
+| Settings | — | **disabled** |
+| Time Travel | — | **disabled** |
+| **Report** | `display_report` | **enabled** |
+| Variable Selection | popover | |
+| Analytic Tools | popover | |
+| Edit Mode | `edit` | enabled |
+
+A new event appears, `set_metric`. Four of the eleven are disabled stubs.
+
+### The report
+
+`display_report=true` opens a **full-bleed dialog** —
+`bg-white rounded-lg shadow-xl w-full h-full overflow-auto`, no max width and
+no dimmed backdrop. Head `flex items-start justify-between p-6`: the title row
+is `flex items-center gap-3 mb-2` holding `h1.text-2xl font-semibold` **
+"Simulations Report"**, the analysis name beside it and a **"KVA - Length
+Method"** badge, with the substation under it; on the right a share button, a
+**Download** (disabled until a feeder is chosen) and a close.
+
+Two sections, each headed `h2.text-lg font-semibold`:
+
+1. **Grid Change Log** — "No changes made to the network" when the scenario is
+   untouched.
+2. **Voltage Regulation Analysis Results** — a **"Select a feeder"** picker
+   (a plain alphabetical list of ~78 feeders, **no search**), then a table:
+
+   | Parameter | Real grid | Simulated grid | Change | Impact |
+   |---|---|---|---|---|
+   | Total DT count | 197 | 197 | 0 | No Change |
+   | Total DTs capacity | 3473.0 MVA | 3473.0 MVA | 0.0 MVA | No Change |
+   | Peak voltage drop | 4.99 % | 4.99 % | 0.0 % | No Change |
+   | Peak voltage rise | 0.0 % | 0.0 % | 0.0 % | No Change |
+   | Count of DTs with VR > 8% | 0 | 0 | 0 | No Change |
+   | Count of DTs with VR > 6% | 0 | 0 | 0 | No Change |
+
+   A dark **View Details** button sits at the section's top right. It opens a
+   **right-hand slideover**, "Voltage Regulation Analysis - Results / DT level
+   details", with its own Download and a **"Select a variable"** picker — and
+   **an empty body until a variable is chosen**.
+
+### What this confirms, and what it means for the build
+
+Three review findings are now verified against the product rather than taken
+from the review's text: **R7** (no search over ~78 feeders), **R10** (capacity
+labelled MVA while 197 DTs clearly total kVA), and **R12** (the DT details panel
+opens blank).
+
+**This build's report deliberately differs.** Live shows one feeder at a time,
+which is review finding **R8**; ours lists every affected feeder at once, worst
+first, because that is what the review asked for. What live has and this build
+does not is the **Real grid / Simulated grid / Change / Impact** comparison per
+feeder — a good shape, and the obvious next thing to fold in as the per-feeder
+detail behind our overview.
+
+### Live's parameter table, folded into our report — 1 Dec 2026
+
+Each feeder row in the Scenario report now carries **View details**, which
+opens live's own table beneath it: **Parameter / Real grid / Simulated grid /
+Change / Impact**, over live's six rows.
+
+Getting a "real grid" column needed work this build did not have. Changes
+mutate `NODES` in place, so `withBaseline(fn)` inverts every change in reverse
+order, takes the figure, then re-applies them in their original order; the
+analysis is re-run inside that window, with the same mode and slot as the
+scenario run. Verified: opening the table twice returns identical figures, and
+a 16 kVA -> 250 kVA edit reads `240.0 kVA -> 474.0 kVA  +234.0 kVA`.
+
+Two deliberate departures from live:
+
+- **capacity is labelled kVA**, not live's MVA. 197 DTs do not total 3473 MVA;
+  the MVA label is review finding R10 and is not worth copying.
+- **Impact is coloured by meaning, not direction.** A deeper voltage drop reads
+  "Worse" in red and a shallower one "Better" in green, where live tags a
+  worsening as a green "Increased" — review finding R9. Counts and capacity,
+  where more is not inherently worse, stay neutral.
+
+**Peak voltage rise** reads "Not modelled in this base" rather than live's
+`0.0 %`: this engine computes drop only, and printing a zero would imply a
+figure that was never calculated.
