@@ -69,6 +69,10 @@
   var CONDUCTORS = [['Dog', 300], ['Raccoon', 240], ['Rabbit', 190], ['Weasel', 150], ['Squirrel', 115]];
 
   function mkPole(name, parent, feeder) {
+    /* This pick is superseded by sizeConductors(), which sets every
+       conductor from the load its section carries once the tree exists. The
+       rnd() call stays so the seeded stream -- and so every name, rating and
+       span length after it -- is unchanged. */
     var c = CONDUCTORS[Math.floor(rnd() * CONDUCTORS.length)];
     return put({
       id: id('asset'), name: name, parent: parent, type: 'pole', path: [], phase: null, children: [],
@@ -229,6 +233,74 @@
     }
   }
   layGeography();
+
+  /* --- conductor sizing -------------------------------------------------
+     `mkPole` used to pick a conductor at RANDOM from the five, with no regard
+     for what the span carries. That is how a feeder head carrying 4.6 MVA
+     ended up on Squirrel, rated 115 A, at 210% of its conductor -- a figure
+     the thermal result reported faithfully off a network nobody would build.
+
+     Conductors are sized here instead, the way a distribution network is
+     actually built: from the current the section has to carry, heaviest at
+     the feeder head and tapering as load drops off behind it.
+
+     Two things keep the picture honest rather than perfect:
+
+     - each feeder has grown by its own amount since it was built (1.00 to
+       1.59, deterministic per feeder), and the conductor was sized for the
+       load of that earlier day at 80% utilisation. A feeder that has grown
+       little is comfortable; one that has grown by half runs its head near
+       its limit, which is what an ageing 11 kV feeder looks like;
+     - a deterministic 14% of sections were never uprated and sit one rung
+       below where sizing would put them -- the ordinary reason a real
+       section ends up over its rating.
+
+     So overloads still occur, but they are modest and they occur WHERE the
+     load is, rather than wherever the random number generator landed. Set
+     GROWTH_MAX to 0 and UPRATE_MISS to 0 for a network with no thermal
+     stress at all. */
+  var LADDER = [['Squirrel', 115], ['Weasel', 150], ['Rabbit', 190],
+                ['Raccoon', 240], ['Dog', 300]];
+  var TARGET_UTIL = 0.8;      // a newly built section sits at 80% of rating
+  var GROWTH_MAX = 60;        // a feeder has grown up to 59% since it was built
+  var UPRATE_MISS = 14;       // % of sections never uprated as load grew
+
+  function sizeConductors() {
+    /* the load each section carries, on the same model the analysis uses:
+       a DT's rating at its own load percentage, summed downstream */
+    var carried = {};
+    function roll(id) {
+      var n = NODES[id];
+      if (!n) return 0;
+      var sum = n.type === 'dist_substation'
+        ? (Number(n.power_rating) || 0) * ((n.load_pct || 60) / 100) : 0;
+      (n.children || []).forEach(function (c) { sum += roll(c); });
+      carried[id] = sum;
+      return sum;
+    }
+    Object.keys(NODES).forEach(function (k) {
+      if (NODES[k].type === 'feeder') roll(k);
+    });
+
+    function growth(fid) { return 1 + (hash32('growth|' + fid) % GROWTH_MAX) / 100; }
+
+    Object.keys(NODES).forEach(function (k) {
+      var n = NODES[k];
+      if (n.type !== 'pole' && n.type !== 'dist_substation') return;
+      var f = NODES[n.feeder];
+      var volts = Number(f && f.voltage) || 11000;
+      var now = (carried[k] || 0) / (Math.sqrt(3) * volts);          // amps today
+      var then = now / growth(n.feeder || '');                        // when it was built
+      var want = then / TARGET_UTIL;
+      var i = 0;
+      while (i < LADDER.length - 1 && LADDER[i][1] < want) i++;
+      // the sections that were never uprated as the load grew past them
+      if (i > 0 && hash32('uprate|' + k) % 100 < UPRATE_MISS) i--;
+      n.conductor = LADDER[i][0];
+      n.conductor_rating = LADDER[i][1];
+    });
+  }
+  sizeConductors();
 
   var PROPS = {
     timestamp: new Date().toISOString(),

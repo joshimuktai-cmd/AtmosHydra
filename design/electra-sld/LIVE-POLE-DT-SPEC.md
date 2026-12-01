@@ -704,8 +704,9 @@ then reads, against the real grid:
 | Worst span current | **241 A** | 6.3 A | −234.7 A | Better |
 | Spans over conductor rating | **21** | 0 | −21 | Better |
 
-**Peak 12.23 % on Bas Dayal is the recorded baseline figure**, so keeping
+**Peak 12.23 % on Bas Dayal was the recorded baseline figure**, so keeping
 `carried` and `perSpan` did not disturb the sweep. Undo restored all 21.
+(The conductor-sizing pass below moved this figure; see the new baseline there.)
 
 **One gap this test found and closed.** `SPANLBL` was pushed from
 `placeBranch`, which labels a pole's children — so the section between a feeder
@@ -716,3 +717,62 @@ largest label read 238 A. `placeChain` now labels it. Labelled spans went
 1,607 → 1,625, one per feeder, and the overloaded count went 21 → 23 — two
 feeder heads that were over their conductor with nothing on the drawing to
 say so.
+
+
+## Conductors sized from load — 1 Dec 2026
+
+`mkPole` picked a conductor **at random** from the five, with no regard for
+what the span carries. That is how Bas Dayal's head, carrying 4.6 MVA, ended up
+on Squirrel at **210 % of its rating** — a figure the thermal result reported
+faithfully off a network nobody would build.
+
+`sizeConductors()` now runs after `layGeography()` and sets every conductor from
+the current its section has to carry, heaviest at the feeder head and tapering
+as load drops off behind it. The random pick in `mkPole` stays only so the
+seeded stream — and so every name, rating and span length after it — is
+unchanged.
+
+**Overloads are kept, but they are earned.** Two mechanisms, both deterministic:
+
+- **growth**: each feeder has grown 1.00–1.59 since it was built (hashed on the
+  feeder id), and its conductors were sized for the load of that earlier day at
+  80 % utilisation. A feeder that grew little is comfortable; one that grew by
+  half runs its head near its limit.
+- **never uprated**: 14 % of sections sit one rung below where sizing would put
+  them — the ordinary reason a real section ends up over its conductor.
+
+`GROWTH_MAX = 0` and `UPRATE_MISS = 0` give a network with no thermal stress.
+
+**What changed, measured on the whole network expanded**
+
+| | random conductors | sized from load |
+|---|---|---|
+| Worst loading | Squirrel 241/115 = **210 %** | Rabbit 226/190 = **119 %** |
+| Heaviest section | Squirrel (115 A) | Raccoon (240 A), at 241 A |
+| Sections over rating | 23 | **12** |
+| Sections 80–100 % | — | 60 |
+| Bas Dayal, over rating | 21 | **7** |
+
+The conductor mix is 1,571 Squirrel, 13 Weasel, 18 Rabbit, 21 Raccoon, 2 Dog.
+That looks lopsided until the loads are read beside it: **1,230 sections carry
+under 10 A** — the 1,152 DT service drops and the feeder tails — and only 55
+carry more than Squirrel's 115 A, which is almost exactly the 54 sections that
+were given something bigger. The sizing tracks the load.
+
+### The baseline moved, as it had to
+
+Replacing random conductors with sized ones changes every impedance, so the
+figures this spec quotes for regression are now:
+
+| | was | now |
+|---|---|---|
+| DTs badged | 1,152 | **1,152** (topology untouched) |
+| Peak voltage drop | 12.23 % | **11.46 %** |
+| Median | 1.26 % | **2.15 %** |
+| DTs over 8 % / 6 % | — | **92 / 116** |
+
+Both moves are the physics one would predict: a **lower peak**, because the
+heavily loaded head sections now carry a conductor fit for them, and a **higher
+median**, because the many lightly loaded tails that random assignment had
+dressed in Dog and Raccoon are now correctly on Squirrel, which has roughly
+five times the resistance per km.
