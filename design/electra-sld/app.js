@@ -457,16 +457,20 @@
                    ' L' + col + ',' + (ny + CHAIN.cap));
         /* review, High: "Lines on the SLD carry no conductor or length labels,
            so the user cannot judge a voltage-drop result." Now a layer. */
-        if (LAYERS.spans) {
-          SPANLBL.push({ x: col + 14, y: (ty + ny) / 2,
-            t: (c.pole.conductor || 'Rabbit') + ' \u00b7 ' + (c.pole.span_length || 50) + ' m' });
-        }
+        /* The label keeps the node's id rather than a finished string, so the
+           draw can read the current run and add the section's current. */
+        if (LAYERS.spans) SPANLBL.push({ x: col + 14, y: (ty + ny) / 2, id: c.pole.id });
         right = Math.max(right, placeBranch(c.pole, col, ny));
         return;
       }
 
       var cy = ty + CHAIN.drop;
       var cardX = col + CHAIN.cardGap;
+      /* A DT's service drop is swept by the analysis -- it has its own
+         conductor and span -- but SPANLBL was built for pole->pole runs only,
+         so the drop was the one section on the drawing that never said what
+         it was. */
+      if (LAYERS.spans) SPANLBL.push({ x: col + 14, y: (ty + cy) / 2, id: c.dt.id });
       LAID.push({ node: c.dt, x: cardX, y: cy - DTB.h / 2, w: DTB.w, h: DTB.h,
                   cx: cardX + DTB.w / 2 });
       WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy);
@@ -513,6 +517,15 @@
   function mva(v) { return v == null ? '—' : (Number(v) / 1e6) + ' MVA'; }
   function kva(v) { return v == null ? '—' : (Number(v) / 1000) + ' kVA'; }
   function num(n) { return Number(n).toLocaleString('en-IN'); }
+  function amps(a) {
+    /* A 33 kV section often carries well under 10 A, where rounding to a
+       whole amp prints "0 A" for a current that is really there. */
+    return a == null ? '\u2014' : (a < 10 ? a.toFixed(1) : String(Math.round(a))) + ' A';
+  }
+  function ampsBare(a) { return a == null ? '' : a < 10 ? a.toFixed(1) : String(Math.round(a)); }
+  /* A conductor's rating is a limit, not a target: comfortable below 80%,
+     worth watching to 100%, over it the section is beyond its conductor. */
+  function ampInk(pct) { return pct == null ? '#475467' : pct > 100 ? '#B42318' : pct > 80 ? '#B54708' : '#475467'; }
   function stat(n) { var v = Number(n) || 0; return v < 10 ? '0' + v : num(v); }
 
   function statChip(v, muted) {
@@ -809,12 +822,28 @@
         '<path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="' + CHANGE_INK.cut + '" stroke-width="3" stroke-linecap="round"/></g>' +
         cutChip(c) + '</g>';
     }).join('');
+    /* The label used to read `Weasel - 87 m` and stop there. The analysis has
+       always compared that span's current against that conductor's rating and
+       thrown both figures away; they are kept now, so the label can say
+       whether the section is within its conductor. With no run it reads
+       exactly as it did before. */
     var spans = SPANLBL.map(function (l) {
+      var n = NODES[l.id]; if (!n) return '';
+      var sp = metricMode !== 'off' && RUN && RUN.out.bySpan ? RUN.out.bySpan[l.id] : null;
+      var head = (n.conductor || 'Rabbit') + ' \u00b7 ' + (n.span_length || 50) + ' m';
       /* bare text sat straight on the dot grid and the conductors. The halo
          (a white stroke painted UNDER the glyphs via paint-order) is the
          standard map-label device and makes it legible over anything. */
-      return '<text x="' + l.x + '" y="' + l.y + '" font-size="15" font-weight="500" fill="#475467" ' +
-        'class="sld-label">' + esc(l.t) + '</text>';
+      var out = '<text x="' + l.x + '" y="' + l.y + '" font-size="15" font-weight="500" fill="#475467" ' +
+        'class="sld-label">' + esc(head);
+      if (sp) {
+        out += '<tspan fill="' + ampInk(sp.pct) + '" font-weight="600"> \u00b7 ' +
+          ampsBare(sp.amps) + ' / ' + sp.rating + ' A' + (sp.pct > 100 ? ' \u26a0' : '') + '</tspan>';
+        var car = RUN.out.byCarried[l.id];
+        if (car) out += '<tspan x="' + l.x + '" dy="17" fill="#667085" font-weight="500">carrying ' +
+          esc(kva(Math.round(car / 1000) * 1000)) + '</tspan>';
+      }
+      return out + '</text>';
     }).join('');
     paths += ghosts + fresh + cuts + spans;
 
@@ -830,8 +859,25 @@
            out of it. A selected pole takes an indigo edge and a soft halo
            ring instead of only a colour change. */
         var psel = selected === n.id;
+        /* The sweep has always computed the drop at every node, poles
+           included -- `perNode` -- and only DT cards ever carried a badge, so
+           a feeder could be seen to be bad without it being visible WHERE it
+           went bad. The pole now carries its own figure, in the same bands
+           and the same heat as the DT card's badge, on the line below its
+           name where the drawing has room. Hidden when no run has been made,
+           so a fresh canvas is untouched. */
+        var pvr = metricMode !== 'off' && RUN && RUN.out.byNode
+          ? RUN.out.byNode[n.id] : null;
+        var pbadge = '';
+        if (pvr != null) {
+          var pt = pvr.toFixed(2) + '%', pw = 16 + pt.length * 9.5, px = it.x + 24, py = it.y + 10;
+          pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
+            'fill="' + heatOf(pvr) + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
+            '" text-anchor="middle" font-size="15" font-weight="700" fill="' + heatOf(pvr) +
+            '">' + pt + '</text></g>';
+        }
         return '<g><text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
-          'fill="#101828" class="sld-label">' + esc(n.name) + '</text>' +
+          'fill="#101828" class="sld-label">' + esc(n.name) + '</text>' + pbadge +
           (psel ? '<rect x="' + (it.x - 5) + '" y="' + (it.y - 5) + '" width="' + (it.w + 10) +
             '" height="' + (it.h + 10) + '" rx="' + (POLE.rx + 5) +
             '" fill="none" stroke="#6172F3" stroke-width="2" opacity="0.28"></rect>' : '') +
@@ -1498,7 +1544,13 @@
     Squirrel: { r: 1.3740, x: 0.360, amps: 115 }
   };
   var PF = 0.85, SINPHI = Math.sqrt(1 - 0.85 * 0.85);
-  var VR_WARN = 5, VR_BAD = 10;
+  /* The product used to speak two threshold vocabularies: the canvas legend
+     banded at 5 and 10 %, while the report counted DTs over 6 % and over 8 %
+     -- live's own rows. The same DT could read green on the drawing and count
+     as a breach in the report. These are now live's two figures, and every
+     band, badge, legend and headroom figure derives from them, so one
+     vocabulary runs through the whole module. */
+  var VR_WARN = 6, VR_BAD = 8;
 
   /* The merged app only ever analysed 11 kV feeders because that was the only
      level it modelled below. Here a 33 kV feeder can carry DTs directly, so
@@ -1535,20 +1587,28 @@
     })(fid);
 
     var base = Number(f.voltage) || 11000;
+    /* `carried` and `perSpan` are kept rather than discarded. Both were
+       already derived inside the sweep below -- the kVA rollup to size the
+       current, and the current itself against the conductor's rating -- and
+       both were thrown away when the function returned, which is why no
+       surface in the module could show a loading figure. Nothing about the
+       physics changes here; only what survives the call. */
     var res = { id: fid, name: f.name, dts: 0, connected: 0, peakDrop: 0,
-                over5: 0, over10: 0, worstAmps: 0, overloadedSpans: 0, perDT: {}, perNode: {} };
+                over6: 0, over8: 0, worstAmps: 0, overloadedSpans: 0,
+                perDT: {}, perNode: {}, carried: {}, perSpan: {} };
     (function fwd(id, dropV) {
       var n = NODES[id];
       // every node, not just DTs: a pole's drop is what headroom is measured from
       res.perNode[id] = dropV / base * 100;
+      res.carried[id] = load[id] || 0;            // VA flowing through this node
       if (n.type === 'dist_substation') {
         var vr = dropV / base * 100;
         res.dts++;
         res.connected += Number(n.power_rating) || 0;
         res.perDT[id] = { vr: vr, feeder: fid, kva: Number(n.power_rating) || 0 };
         if (vr > res.peakDrop) res.peakDrop = vr;
-        if (vr > VR_WARN) res.over5++;
-        if (vr > VR_BAD) res.over10++;
+        if (vr > VR_WARN) res.over6++;
+        if (vr > VR_BAD) res.over8++;
       }
       (n.children || []).forEach(function (c) {
         var k = NODES[c];
@@ -1557,14 +1617,20 @@
         var amps = (load[c] || 0) / (Math.sqrt(3) * base);
         if (amps > res.worstAmps) res.worstAmps = amps;
         if (amps > z.amps) res.overloadedSpans++;
-        fwd(c, dropV + Math.sqrt(3) * amps * (z.r * PF + z.x * SINPHI) * km);
+        /* the section's own volt drop, keyed by the node the span feeds --
+           a span is identified by its far end, the way SPANLBL labels it */
+        var vdrop = Math.sqrt(3) * amps * (z.r * PF + z.x * SINPHI) * km;
+        res.perSpan[c] = { amps: amps, rating: z.amps, conductor: k.conductor,
+                           m: Number(k.span_length) || 50,
+                           pct: z.amps ? amps / z.amps * 100 : 0, drop: vdrop };
+        fwd(c, dropV + vdrop);
       });
     })(fid, 0);
     return res;
   }
 
   function computeAll(factorFor) {
-    var out = { byFeeder: {}, byDT: {}, byNode: {}, noData: [] };
+    var out = { byFeeder: {}, byDT: {}, byNode: {}, byCarried: {}, bySpan: {}, noData: [] };
     feeders11().forEach(function (fid) {
       var fac = factorFor ? factorFor(fid) : 1;
       if (fac == null) { out.noData.push(fid); return; }
@@ -1573,6 +1639,8 @@
       out.byFeeder[fid] = r;
       Object.keys(r.perDT).forEach(function (d) { out.byDT[d] = r.perDT[d]; });
       Object.keys(r.perNode).forEach(function (d) { out.byNode[d] = r.perNode[d]; });
+      Object.keys(r.carried).forEach(function (d) { out.byCarried[d] = r.carried[d]; });
+      Object.keys(r.perSpan).forEach(function (d) { out.bySpan[d] = r.perSpan[d]; });
     });
     return out;
   }
@@ -1617,16 +1685,43 @@
 
   function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
 
+  /* A figure on screen never said which run produced it: `at`, `day` and
+     `slot` were recorded on every run and printed nowhere. These two say so.
+     runShort is for a heading, runSkipped for what the run left out. */
+  function clock(d) {
+    return d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+  }
+  function runShort() {
+    if (!RUN) return 'no run';
+    return (RUN.kind === 'vr' ? 'Voltage Regulation' : 'Load Flow') +
+      (RUN.kind === 'lf' && RUN.day ? ' \u00b7 ' + RUN.day + ', ' + RUN.slot : '') +
+      ' \u00b7 ' + clock(RUN.at);
+  }
+  /* `noData` lists the feeders a Load Flow skipped for want of meter data. It
+     was collected on every run and dropped, so a feeder missing from the
+     results looked exactly like a feeder with nothing wrong. */
+  function runSkipped() {
+    if (!RUN || !RUN.out.noData || !RUN.out.noData.length) return '';
+    var k = RUN.out.noData.length;
+    return k + (k === 1 ? ' feeder was' : ' feeders were') + ' skipped for want of meter data';
+  }
+
+  /* `seq` is how many changes the scenario had when the run was made. The
+     report reads its "Simulated grid" column straight off the stored run, so
+     a change made afterwards leaves every voltage figure describing a grid
+     that no longer exists -- and nothing said so. Comparing seq against
+     CHANGES.length is enough to tell the reader the run is behind. */
   function runVR() {
-    RUN = { kind: 'vr', at: new Date(), out: computeAll(null) };
+    RUN = { kind: 'vr', at: new Date(), seq: CHANGES.length, out: computeAll(null) };
     metricMode = 'vr';
   }
   function runLF() {
     var day = lfDay || meterDays()[13];
     var out = computeAll(function (fid) { return lfFactor(fid, day, lfSlot); });
-    RUN = { kind: 'lf', at: new Date(), day: day, slot: lfSlot, out: out };
+    RUN = { kind: 'lf', at: new Date(), day: day, slot: lfSlot, seq: CHANGES.length, out: out };
     metricMode = 'lf';
   }
+  function runStale() { return !!(RUN && RUN.seq != null && RUN.seq !== CHANGES.length); }
 
   /* ===================================================================
      EDIT MODE — the review's 13 scenario findings land here. A change is
@@ -1719,7 +1814,7 @@
 
   /* review, Medium: "No suggestion of nearby poles or their distance; the user
      has to hunt on the map." -> the 5 nearest, with distance, feeder and the
-     headroom left to the 10% limit. review, High: "a pole several spans away
+     headroom left to the VR_BAD limit. review, High: "a pole several spans away
      was accepted ... no length shown and no warning" -> each candidate carries
      its own warnings, and the far ones are marked before they are picked.
      review, Low: "The From / To card covers the top-left of the map." -> it is
@@ -2033,12 +2128,18 @@
       var drops = dts.map(function (d) {
         return res && res.byDT[d.id] ? res.byDT[d.id].vr : null;
       }).filter(function (v) { return v != null; });
+      /* The thermal side of the same run. `computeFeeder` has always
+         compared each section's current against its conductor's rating; the
+         two figures simply never left the function. No new physics. */
+      var fr = res && res.byFeeder ? res.byFeeder[fid] : null;
       return {
         count: dts.length,
         kva: kva,
         peak: drops.length ? Math.max.apply(null, drops) : null,
         over8: drops.filter(function (v) { return v > 8; }).length,
-        over6: drops.filter(function (v) { return v > 6; }).length
+        over6: drops.filter(function (v) { return v > 6; }).length,
+        amps: fr ? fr.worstAmps : null,
+        overSpans: fr ? fr.overloadedSpans : null
       };
     }
     var now = snap(RUN && RUN.out);
@@ -2241,7 +2342,15 @@
       '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Scenario report</h1>' +
       '<div class="mt-0.5 text-sm text-gray-500">Every feeder this scenario touches, worst first. ' +
       'Click any count to see the assets behind it. Voltage drop comes from the analysis run in ' +
-      'Analytic Tools, not from this page.</div></div>' +
+      'Analytic Tools, not from this page.</div>' +
+      /* which run these figures came from, rather than leaving the reader to
+         remember what was last pressed */
+      '<div class="mt-1.5 text-sm ' + (RUN ? 'text-gray-600' : 'text-gray-500') + '">' +
+      (RUN ? esc(runShort()) : 'No analysis has been run, so the voltage rows are empty.') +
+      (runSkipped() ? ' \u00b7 <span class="text-warn-700">' + esc(runSkipped()) + '</span>' : '') +
+      (runStale() ? ' \u00b7 <span class="text-warn-700">the scenario has changed since this run, so the ' +
+        'voltage and current rows are behind it</span>' : '') +
+      '</div></div>' +
       '<button type="button" data-act="report-back" aria-label="Close" ' +
       'class="shrink-0 w-9 h-9 grid place-items-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900">' +
       glyph('close') + '</button></div>' +
@@ -2337,25 +2446,38 @@
     var pct = function (v) { return v == null ? null : v.toFixed(2) + ' %'; };
 
     var rows = [
-      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad'],
+      /* The sixth value is the epsilon: a change smaller than the column's
+         own precision is no change. Without it a delta of 0.0004 % printed
+         as "+0.00 %" and was still tagged Worse, which is a figure arguing
+         with its own label. */
+      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad', 0.5],
       ['Total DTs capacity', p.was.kva, p.now.kva,
-        function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral'],
+        function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral', 0.05],
       ['Peak voltage drop', p.was.peak, p.now.peak,
-        function (d) { return d.toFixed(2) + ' %'; }, 'up-bad'],
+        function (d) { return d.toFixed(2) + ' %'; }, 'up-bad', 0.005],
       ['Peak voltage rise', null, null, null, 'na'],
-      ['Count of DTs with VR > 8%', p.was.over8, p.now.over8, function (d) { return num(d); }, 'up-bad'],
-      ['Count of DTs with VR > 6%', p.was.over6, p.now.over6, function (d) { return num(d); }, 'up-bad']
+      ['Count of DTs with VR > 8%', p.was.over8, p.now.over8, function (d) { return num(d); }, 'up-bad', 0.5],
+      ['Count of DTs with VR > 6%', p.was.over6, p.now.over6, function (d) { return num(d); }, 'up-bad', 0.5],
+      /* Live's table stops at voltage. These two are this build's: the run
+         already compares every section's current against its conductor, and
+         a span pushed past its rating by a scenario is the other way a change
+         can break a feeder. */
+      ['Worst span current', p.was.amps, p.now.amps,
+        function (d) { return amps(d); }, 'up-bad', 0.05],
+      ['Spans over conductor rating', p.was.overSpans, p.now.overSpans,
+        function (d) { return num(d); }, 'up-bad', 0.5]
     ];
 
     var fmt = function (label, v) {
       if (v == null) return '\u2014';
       if (/capacity/.test(label)) return v.toFixed(1) + ' kVA';
+      if (/current/.test(label)) return amps(v);
       if (/voltage/.test(label)) return v.toFixed(2) + ' %';
       return num(v);
     };
 
     var body = rows.map(function (r) {
-      var label = r[0], was = r[1], now = r[2], show = r[3], sense = r[4];
+      var label = r[0], was = r[1], now = r[2], show = r[3], sense = r[4], eps = r[5];
       if (sense === 'na') {
         return '<tr class="border-t border-gray-200"><td class="px-4 py-3 text-gray-900">' + label + '</td>' +
           '<td class="px-4 py-3 text-right text-gray-500" colspan="3">Not modelled in this base</td>' +
@@ -2363,8 +2485,9 @@
           'bg-gray-100 text-gray-500 text-xs font-medium">No data</span></td></tr>';
       }
       var d = (was == null || now == null) ? null : now - was;
+      var same = d == null || Math.abs(d) < (eps || 1e-9);
       var tone = d == null ? ['bg-gray-100', 'text-gray-500', 'No data']
-        : Math.abs(d) < 1e-9 ? ['bg-gray-100', 'text-gray-600', 'No change']
+        : same ? ['bg-gray-100', 'text-gray-600', 'No change']
         : sense === 'neutral' ? ['bg-gray-100', 'text-gray-700', d > 0 ? 'Increased' : 'Decreased']
         : d > 0 ? ['bg-error-50', 'text-error-700', 'Worse']
                 : ['bg-success-50', 'text-success-700', 'Better'];
@@ -2372,7 +2495,7 @@
         '<td class="px-4 py-3 text-gray-900">' + label + '</td>' +
         '<td class="px-4 py-3 text-right tabular-nums text-gray-700">' + fmt(label, was) + '</td>' +
         '<td class="px-4 py-3 text-right tabular-nums text-gray-900 font-medium">' + fmt(label, now) + '</td>' +
-        '<td class="px-4 py-3 text-right tabular-nums ' + (d && Math.abs(d) > 1e-9 ? 'text-gray-900' : 'text-gray-500') + '">' +
+        '<td class="px-4 py-3 text-right tabular-nums ' + (same ? 'text-gray-500' : 'text-gray-900') + '">' +
         (d == null ? '\u2014' : (d > 0 ? '+' : '') + show(d)) + '</td>' +
         '<td class="px-4 py-3 text-right"><span class="inline-flex items-center h-6 px-2 rounded ' +
         tone[0] + ' ' + tone[1] + ' text-xs font-medium">' + tone[2] + '</span></td></tr>';
@@ -2634,7 +2757,7 @@
       group('Feeders', feederRows) + group('Assets', assetRows) +
       group('Styling', styleRows) + group('Labels', labelRows) +
       (q ? '' : group('Changes', changeKeys)) +
-      (q ? '' : group(RUN ? 'Voltage drop' : 'Voltage drop · no run', bandKeys)) +
+      (q ? '' : group('Voltage drop \u00b7 ' + runShort() + (runStale() ? ' \u00b7 behind the scenario' : ''), bandKeys)) +
       '</div>' +
 
       (q ? '' : '<div class="flex flex-col gap-1">' +
@@ -2816,7 +2939,10 @@
           mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
             'Performs steady-state analysis of voltage, current, real and reactive power in the grid.')) +
       (RUN ? '<div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between gap-3">' +
-        '<span class="text-sm text-gray-600">Showing ' + (RUN.kind === 'vr' ? 'Voltage Regulation' : 'Load Flow') + '</span>' +
+        '<span class="text-sm text-gray-600">Showing ' + esc(runShort()) +
+        (runSkipped() ? '<br><span class="text-warn-700">' + esc(runSkipped()) + '</span>' : '') +
+        (runStale() ? '<br><span class="text-warn-700">Changed since this run \u00b7 run it again</span>' : '') +
+        '</span>' +
         '<button type="button" data-act="run-clear" class="h-8 px-2.5 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Clear</button></div>' : '') +
       '</div></div>',
       /* live's analytic popover has no fixed width: the left rail is w-fit and
@@ -2954,10 +3080,31 @@
     var rating = n.power_rating
       ? (n.type === 'substation' ? mva(n.power_rating) : kva(n.power_rating)) : null;
 
+    /* A pole's panel used to carry no conductor and no span at all, though
+       both are on the node and both are what the analysis sweeps. And the
+       run's own figures for this asset -- what it carries, its drop, its
+       headroom -- were reachable only from the pole-pick card. They belong
+       here, where the asset is being read. */
+    var hasSpan = isPole || isDT;
+    var nvr = RUN && RUN.out.byNode ? RUN.out.byNode[n.id] : null;
+    var ncar = RUN && RUN.out.byCarried ? RUN.out.byCarried[n.id] : null;
+    var nspan = RUN && RUN.out.bySpan ? RUN.out.bySpan[n.id] : null;
+    var nhr = headroomAt(n.id);
+
     var summary = section('Summary',
       field('Rating', rating) +
       field('Phase', n.phase ? n.phase + ' Phase' : null) +
       field('Load Percentage', isDT ? n.load_pct : null) +
+      (hasSpan ? field(isDT ? 'Service drop' : 'Conductor and span',
+        (n.conductor || '\u2014') + ' \u00b7 ' + (n.span_length || 50) + ' m' +
+        (nspan ? ' \u00b7 rated ' + nspan.rating + ' A' : '')) : '') +
+      (RUN && hasSpan
+        ? field('Carrying', ncar ? kva(Math.round(ncar / 1000) * 1000) +
+            (nspan ? ' \u00b7 ' + amps(nspan.amps) +
+              (nspan.pct > 100 ? ' (over its conductor)' : '') : '') : null) +
+          field('Voltage drop here', nvr == null ? null : nvr.toFixed(2) + ' %') +
+          field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
+        : '') +
       field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
       field('Parent Pole', n.parent && NODES[n.parent] && NODES[n.parent].type === 'pole'
         ? NODES[n.parent].name : null));
@@ -2979,7 +3126,9 @@
           field('Ground Clearance', null) + field('Crossing', null) + field('Joints', null))
       : isDT
         ? section('Other Details',
-            field('No. of Consumer Meter', null) + field('DT Mounting', null) +
+            /* the fixture models a consumer count on every DT; this field
+               was hardcoded null, so a figure that existed read as NA */
+            field('No. of Consumer Meter', n.consumers) + field('DT Mounting', null) +
             field('DT Type', null) + field('Dist Substation Ownership', null) +
             field('Commission Year', n.commission_year) +
             field('Capacity simulation%', null))
@@ -2996,7 +3145,9 @@
       : isPole
         ? field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Power Rating', rating) +
-          field('Phase', n.phase ? n.phase + ' Phase' : null)
+          field('Phase', n.phase ? n.phase + ' Phase' : null) +
+          field('Wire', n.conductor) +
+          field('Span Length', n.span_length ? n.span_length + ' m' : null)
         : field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Outgoing Voltage', volt(n.outgoing_voltage)) +
           field('Power Rating', rating) +

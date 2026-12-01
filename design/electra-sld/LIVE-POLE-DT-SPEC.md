@@ -632,3 +632,45 @@ Appearance only; geometry, positions and live's measured values are unchanged.
 
 The drop is one shared `<filter id="sldLift">` on the SVG. Measured at 5 ms to
 repaint with 224 filtered capsules, so it is safe on the 206-pole feeder.
+
+## Information pass — 1 Dec 2026
+
+An audit of the module found that the engine knew more than the screen ever
+said. Nothing here changes the physics; what changes is what survives the
+sweep and what reaches a surface.
+
+**Kept rather than discarded** (`computeFeeder`). `res.carried[id]` is the kVA
+rolled up to each node — previously built, used to size the current, and thrown
+away. `res.perSpan[id]` is `{ amps, rating, conductor, m, pct, drop }` for every
+section, keyed by the node the span feeds. Both roll into `computeAll` as
+`byCarried` and `bySpan`. Verified unchanged: 80 kVA on a 33 kV section reads
+1.4 A, which is `80000 / (√3 × 33000)`.
+
+**What now reaches a surface**
+
+| surface | was | now |
+|---|---|---|
+| Pole capsule | name only | name plus its own drop badge, same bands and heat as the DT card. `perNode` had always held it; only DTs were badged, so a feeder could be seen to be bad without it being visible where |
+| Span label | `Weasel · 87 m` | adds `· 1.4 / 240 A` (amber at 80 % of rating, red over it) and a second line `carrying 80 kVA`. A DT's service drop is labelled too — it is swept, and was the one section that never said what it was |
+| Pole panel | no conductor, no span | conductor, span, rating, carried load, current, drop here, headroom. The headroom figure existed only inside the pole-pick card |
+| DT panel | `No. of Consumer Meter: NA` | the modelled figure; the field was hardcoded `null` while every DT carries one |
+| Report | six voltage rows | plus **Worst span current** and **Spans over conductor rating** — live's table stops at voltage; the thermal comparison is this build's |
+| Report, legend, analytic menu | no provenance | which run produced the figures (`Voltage Regulation · 18:18`), what it skipped for want of meter data, and whether the scenario has changed since |
+
+**One threshold vocabulary.** The legend banded at 5 and 10 % while the report
+counted DTs over 6 % and over 8 % — live's rows — so the same DT could read
+green on the drawing and count as a breach in the report. `VR_WARN` and
+`VR_BAD` are now **6 and 8**, live's two figures, and every band, badge, legend
+and headroom figure derives from them. This supersedes the legend verified
+under review finding 19.
+
+**Two corrections found while testing.** A run is now tagged with the scenario's
+change count, because the report reads its "Simulated grid" column straight off
+the stored run: a change made afterwards left every voltage figure describing a
+grid that no longer existed, and nothing said so. And the Impact column gained a
+per-row epsilon — a delta of 0.0004 % printed as `+0.00 %` and was still tagged
+**Worse**, a figure arguing with its own label.
+
+**Not done, deliberately.** No mark encodes quantity: a 5 kVA DT keeps the same
+276 x 116 card as a 100 kVA one, spans keep their constant 64px pitch, and
+conductors keep one width. Live's geometry stands; only what it says changed.
