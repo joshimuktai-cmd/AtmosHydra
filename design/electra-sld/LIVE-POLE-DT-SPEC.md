@@ -615,3 +615,20 @@ Two deliberate departures from live:
 **Peak voltage rise** reads "Not modelled in this base" rather than live's
 `0.0 %`: this engine computes drop only, and printing a zero would imply a
 figure that was never calculated.
+
+## Canvas marks — polish pass (1 Dec 2026)
+
+Appearance only; geometry, positions and live's measured values are unchanged.
+
+| Mark | Was | Now | Why |
+|---|---|---|---|
+| Conductor | square mitres and caps | round join + cap | an orthogonal corner reads as a bend, and a wire ends in its joint |
+| Joint | r10 grey under r6 white | plus an r3.2 filled core | two flat discs read as a blob; three rings read as a terminal. Filled, so it survives the canvas's CSS scale |
+| Pole capsule | 4px flat grey on white | 3.25px edge, #FDFDFE fill, soft blue-grey drop | sits on the canvas instead of being cut out of it |
+| Pole, selected | indigo edge only | indigo edge, #F5F8FF fill, 28%-opacity halo ring | the selection is not colour-alone |
+| Pole, hovered | no response | edge to indigo-300, fill to gray-50 | the chain answers the cursor like the panels do |
+| Pole name | 20px #000 | 20px #101828 with a white halo | EDGE never uses pure black; the halo clears the dot grid |
+| Span / feeder / change labels | bare text | white halo via `paint-order` | legible over conductors and the grid without a box |
+
+The drop is one shared `<filter id="sldLift">` on the SVG. Measured at 5 ms to
+repaint with 224 filtered capsules, so it is safe on the 206-pole feeder.

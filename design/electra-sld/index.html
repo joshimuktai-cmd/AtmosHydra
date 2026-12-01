@@ -69,7 +69,20 @@ tailwind.config = {
   html, body { height: 100%; }
   body { margin: 0; font-family: Figtree, system-ui, sans-serif; overflow: hidden; background: #fff; }
   /* the one place the real module leaves Tailwind: the SLD conductor */
-  .sld-edge { fill: none; stroke-width: 6px; stroke: var(--sld-conductor); }
+  /* Round joins turn every orthogonal corner of the chain from a hard mitre
+     into a bend, which is how a conductor actually runs. Caps are round too,
+     so a wire ends in the joint rather than stopping square beside it. */
+  .sld-edge { fill: none; stroke-width: 6px; stroke: var(--sld-conductor);
+              stroke-linejoin: round; stroke-linecap: round; }
+  /* Canvas labels sit on a dot grid and over conductors. paint-order puts a
+     white stroke UNDERNEATH the glyphs, so the text reads over anything
+     without a box around it. */
+  .sld-label { paint-order: stroke fill; stroke: #fff; stroke-width: 4px;
+               stroke-linejoin: round; }
+  /* A pole capsule that is hovered lifts its edge, so the whole chain
+     responds to the cursor the way the panels now do. */
+  .sld-pole { transition: stroke 140ms ease, fill 140ms ease; }
+  .sld-pole:hover { stroke: #A4BCFD; fill: #F9FAFB; }
   .pz { transform-origin: 0 0; will-change: transform; }
   .pz-host { touch-action: none; cursor: grab; }
   .pz-host:active { cursor: grabbing; }

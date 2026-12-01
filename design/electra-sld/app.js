@@ -729,7 +729,7 @@
       if (LAYERS.fnames && fid && NODES[fid]) {
         // the name sits on the drop into the asset, clear of the bus
         p += '<text x="' + (e.to.cx + 8) + '" y="' + (e.busY + 22) + '" fill="' + ink +
-          '" font-size="16" font-weight="600">' + esc(NODES[fid].name) + '</text>';
+          '" font-size="16" font-weight="600" class="sld-label">' + esc(NODES[fid].name) + '</text>';
       }
       return p;
     }).join('');
@@ -737,9 +737,15 @@
     var wires = WIRES.map(function (d) {
       return '<path d="' + d + '" class="sld-edge"></path>';
     }).join('');
+    /* A joint was two flat discs, which read as a blob at any zoom. It is
+       drawn as a terminal instead: a conductor-coloured ring, a white gap,
+       and a small solid core, so the eye reads a connection point. The core
+       is filled, so it survives the canvas's CSS scale (same reason the
+       plus mark is filled). */
     var joints = JOINTS.map(function (j) {
-      return '<circle cx="' + j.x + '" cy="' + j.y + '" r="10" fill="var(--sld-conductor)"></circle>' +
-        '<circle cx="' + j.x + '" cy="' + j.y + '" r="6" fill="#fff"></circle>';
+      return '<g><circle cx="' + j.x + '" cy="' + j.y + '" r="10" fill="var(--sld-conductor)"></circle>' +
+        '<circle cx="' + j.x + '" cy="' + j.y + '" r="6.5" fill="#fff"></circle>' +
+        '<circle cx="' + j.x + '" cy="' + j.y + '" r="3.2" fill="var(--sld-conductor)"></circle></g>';
     }).join('');
     paths += wires;
 
@@ -759,14 +765,14 @@
       if (a && b && c.fromFeeder !== c.toFeeder) bits.push('Moved: ' + a + ' \u2192 ' + b);
       var lbl = bits.length
         ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 - 10) + '" text-anchor="middle" ' +
-          'font-size="17" font-weight="600" fill="#667085">' + esc(bits.join(' \u00b7 ')) + '</text>'
+          'font-size="17" font-weight="600" fill="#475467" class="sld-label">' + esc(bits.join(' \u00b7 ')) + '</text>'
         : '';
       var warn = [];
       if (c.m != null && c.m > LONG_SPAN) warn.push('Span over ' + LONG_SPAN + ' m');
       if (c.crossing) warn.push('Crosses ' + c.crossing);
       var wl = warn.length
         ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 + 14) + '" text-anchor="middle" ' +
-          'font-size="16" font-weight="600" fill="#B54708">' + esc(warn.join(' \u00b7 ')) + '</text>'
+          'font-size="16" font-weight="600" fill="#B54708" class="sld-label">' + esc(warn.join(' \u00b7 ')) + '</text>'
         : '';
       return '<path d="M' + x1 + ',' + y1 + ' L' + g.x + ',' + g.y + '" fill="none" stroke="' +
         CHANGE_INK.ghost + '" stroke-width="4" stroke-dasharray="10 8"></path>' + lbl + wl;
@@ -804,7 +810,11 @@
         cutChip(c) + '</g>';
     }).join('');
     var spans = SPANLBL.map(function (l) {
-      return '<text x="' + l.x + '" y="' + l.y + '" font-size="15" font-weight="500" fill="#667085">' + esc(l.t) + '</text>';
+      /* bare text sat straight on the dot grid and the conductors. The halo
+         (a white stroke painted UNDER the glyphs via paint-order) is the
+         standard map-label device and makes it legible over anything. */
+      return '<text x="' + l.x + '" y="' + l.y + '" font-size="15" font-weight="500" fill="#475467" ' +
+        'class="sld-label">' + esc(l.t) + '</text>';
     }).join('');
     paths += ghosts + fresh + cuts + spans;
 
@@ -814,11 +824,21 @@
       if (it.shape === 'pole') {
         /* live puts the name to the RIGHT of the capsule, its baseline on the
            capsule's top edge (x = rect.x + 24, y = rect.y), not above-left */
-        return '<g><text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" fill="#000">' +
-          esc(n.name) + '</text>' +
+        /* The capsule was a flat 4px grey outline on white. It keeps live's
+           geometry and gains a faint lift, a hairline-thinner edge and a
+           barely-tinted fill, so it sits ON the canvas rather than being cut
+           out of it. A selected pole takes an indigo edge and a soft halo
+           ring instead of only a colour change. */
+        var psel = selected === n.id;
+        return '<g><text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
+          'fill="#101828" class="sld-label">' + esc(n.name) + '</text>' +
+          (psel ? '<rect x="' + (it.x - 5) + '" y="' + (it.y - 5) + '" width="' + (it.w + 10) +
+            '" height="' + (it.h + 10) + '" rx="' + (POLE.rx + 5) +
+            '" fill="none" stroke="#6172F3" stroke-width="2" opacity="0.28"></rect>' : '') +
           '<rect data-id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h +
-          '" rx="' + POLE.rx + '" fill="#fff" stroke="' + (selected === n.id ? '#6172F3' : POLE.stroke) +
-          '" stroke-width="4" class="cursor-pointer"></rect></g>';
+          '" rx="' + POLE.rx + '" fill="' + (psel ? '#F5F8FF' : '#FDFDFE') + '" stroke="' +
+          (psel ? '#6172F3' : POLE.stroke) + '" stroke-width="3.25" filter="url(#sldLift)" ' +
+          'class="cursor-pointer sld-pole"></rect></g>';
       }
       var inner = n.type === 'substation' ? substationCard(n, selected === n.id)
         : n.type === 'dist_substation' ? dtCard(n, selected === n.id)
@@ -831,8 +851,13 @@
       }
       return out + '</g>';
     }).join('');
+    /* One shared soft drop — EDGE's blue-grey, never black. Declared on the
+       svg so every mark that wants a lift can reference it. */
+    var defs = '<defs><filter id="sldLift" x="-40%" y="-40%" width="180%" height="180%">' +
+      '<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#70798F" flood-opacity="0.22"/>' +
+      '</filter></defs>';
     return '<svg viewBox="' + vb.join(',') + '" width="' + vb[2] + '" height="' + vb[3] + '">' +
-      paths + joints + fos + '</svg>';
+      defs + paths + joints + fos + '</svg>';
   }
 
   /* ===================================================================
