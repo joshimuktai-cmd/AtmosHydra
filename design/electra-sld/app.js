@@ -491,6 +491,13 @@
   function placeChain(parent, pole, top) {
     WIRES.push('M' + parent.cx + ',' + (parent.y + parent.h) +
                ' L' + parent.cx + ',' + (top + CHAIN.cap));
+    /* The feeder's own first span. SPANLBL was pushed from placeBranch, which
+       only labels a pole's CHILDREN, so the section between the feeder and
+       its first pole -- the one carrying the whole feeder's load, and so the
+       most loaded section on the feeder -- was the single span on the drawing
+       with no label. It is what `worstAmps` reports, which is how the gap
+       showed up: the report named a current the canvas could not. */
+    if (LAYERS.spans) SPANLBL.push({ x: parent.cx + 14, y: (parent.y + parent.h + top) / 2, id: pole.id });
     placeBranch(pole, parent.cx, top);
   }
 

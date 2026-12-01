@@ -674,3 +674,45 @@ per-row epsilon — a delta of 0.0004 % printed as `+0.00 %` and was still tagge
 **Not done, deliberately.** No mark encodes quantity: a 5 kVA DT keeps the same
 276 x 116 card as a 100 kVA one, spans keep their constant 64px pitch, and
 conductors keep one width. Live's geometry stands; only what it says changed.
+
+### The thermal result, tested on an 11 kV feeder — 1 Dec 2026
+
+Overloaded spans occur in the base without any scenario edit. Expanding the
+whole network and running Voltage Regulation gives **23 sections over their
+conductor's rating**, and the worst is on **Bas Dayal**, the 206-DT 11 kV
+feeder:
+
+| | |
+|---|---|
+| section | the feeder's own head span, `Squirrel · 93 m` |
+| carrying | 4,592 kVA |
+| current | **241 A against a 115 A rating — 210 %** |
+| checked by hand | `4 592 000 / (√3 × 11 000)` = 241.0 A ✓ |
+
+The pole's panel reads `4592 kVA · 241 A (over its conductor)`, the span label
+draws in the error colour with a ⚠, and the report's **Spans over conductor
+rating** row agrees with the count of red labels on the canvas.
+
+Unlinking after Pole-3 on that feeder strands 201 DTs, and the parameter table
+then reads, against the real grid:
+
+| Parameter | Real grid | Simulated grid | Change | Impact |
+|---|---|---|---|---|
+| Total DT count | 206 | 5 | −201 | Better |
+| Peak voltage drop | **12.23 %** | 0.02 % | −12.22 % | Better |
+| Count of DTs with VR > 8% | 132 | 0 | −132 | Better |
+| Worst span current | **241 A** | 6.3 A | −234.7 A | Better |
+| Spans over conductor rating | **21** | 0 | −21 | Better |
+
+**Peak 12.23 % on Bas Dayal is the recorded baseline figure**, so keeping
+`carried` and `perSpan` did not disturb the sweep. Undo restored all 21.
+
+**One gap this test found and closed.** `SPANLBL` was pushed from
+`placeBranch`, which labels a pole's children — so the section between a feeder
+and its first pole was never labelled, though the analysis has always swept it.
+That is the section carrying the whole feeder's load, and therefore the one
+`worstAmps` almost always names: the report said 241 A while the canvas's
+largest label read 238 A. `placeChain` now labels it. Labelled spans went
+1,607 → 1,625, one per feeder, and the overloaded count went 21 → 23 — two
+feeder heads that were over their conductor with nothing on the drawing to
+say so.
