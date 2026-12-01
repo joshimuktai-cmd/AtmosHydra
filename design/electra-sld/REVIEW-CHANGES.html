@@ -56,6 +56,17 @@
 
   .group{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 
+  table.cmp{width:100%;border-collapse:collapse;font-size:14px;margin:0}
+  table.cmp th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;letter-spacing:.04em;
+  text-transform:uppercase;padding:0 22px 8px;border-bottom:1px solid var(--line)}
+  table.cmp td{padding:12px 22px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+  table.cmp tr:last-child td{border-bottom:0}
+  table.cmp td:first-child{color:var(--ink);font-weight:600;width:27%}
+  table.cmp td.live{color:var(--mute);width:33%}
+  table.cmp b{color:var(--ink);font-weight:600}
+  .item > .body.flush{padding:20px 0 4px}
+  .why{padding:14px 22px 2px;margin:0;color:var(--mute);font-size:13.5px}
+
   footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
   footer b{color:var(--ink2)}
   a{color:var(--indigo)}
@@ -69,8 +80,9 @@
   <div class="eyebrow">For UI review</div>
   <h1>SLD Simulation — what changed, and why</h1>
   <p class="lede">Every change in this build that came from the UX review of 16 Nov 2026, with the screen it produced.
-  Each entry names the finding, quotes what the review said, and shows the result. Nothing here is a change made to
-  mirror the live app — those are listed separately at the end, outside the scope of this review.</p>
+  Each entry names the finding, quotes what the review said, and shows the result. Changes made to mirror the live app
+  answer no finding and are not listed individually — but <b>where this build deliberately departs from live</b> is set
+  out at the end.</p>
   <div class="meta">
     <span class="pill">Build <b>Electra SLD Simulation</b></span>
     <span class="pill">Review <b>16 Nov 2026</b> · 60 findings</span>
@@ -337,11 +349,138 @@
   </div>
 </div>
 
+
+<h2>Where this build departs from live</h2>
+
+<div class="note">
+  <h3>What this section is</h3>
+  <p>Most of this build mirrors <code>jvvnl-electra.edgehq.in</code> deliberately, down to the class strings — the pole
+  and DT geometry, the asset panel's field lists, the bottom bar and its three menus, the Analytic Tools card, the canvas
+  title card, the Network View and the report's shell. The entries below are the places it <b>does not</b>, each one a
+  decision rather than a drift. Live was re-read on 1 Dec 2026 and every figure quoted here was measured off it.</p>
+</div>
+
+<div class="item">
+  <div class="body"><h3>The drawing</h3></div>
+  <table class="cmp">
+    <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
+    <tbody>
+      <tr><td>Conductor</td>
+          <td class="live">#98A2B3 at 6px, <b>butt caps, miter joins</b></td>
+          <td>Same colour and width, <b>round caps and joins</b>, so a corner reads as a bend and a wire ends in its joint</td></tr>
+      <tr><td>Canvas ground</td>
+          <td class="live">Flat <code>#F5F8FF</code>, no pattern</td>
+          <td>The same wash under a faint dot grid, so pan and zoom have something to move against</td></tr>
+      <tr><td>Pole capsule</td>
+          <td class="live">A flat 4px <code>#9CA3AF</code> outline on white; no hover</td>
+          <td>A 3.25px edge with a soft blue-grey lift, a hover, and a halo ring when selected</td></tr>
+      <tr><td>Canvas labels</td>
+          <td class="live">Bare text</td>
+          <td>A white halo painted under the glyphs, so a label stays legible over conductors and the grid</td></tr>
+      <tr><td>Type scale</td>
+          <td class="live">12 / 14 / 16 / 18 / 20</td>
+          <td>Each step about <b>2px smaller</b>, keeping the same ratios. Chosen deliberately on 1 Dec; compare the classes, not the pixels</td></tr>
+    </tbody>
+  </table>
+  <p class="why">The first four are finish. The fifth is a standing decision, and the reason the two apps will never
+  screenshot-match at the same zoom.</p>
+</div>
+
+<div class="item">
+  <div class="body"><h3>What the drawing says</h3></div>
+  <table class="cmp">
+    <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
+    <tbody>
+      <tr><td>Pole</td>
+          <td class="live">Its name. Nothing else, ever</td>
+          <td>Its name, and after a run <b>its own voltage drop</b>, in the same bands as a DT</td></tr>
+      <tr><td>Span</td>
+          <td class="live">No label of any kind</td>
+          <td><code>Weasel · 87 m · 171 / 150 A</code> over <code>carrying 186 kVA</code> — amber at 80% of the
+          conductor's rating, red above it</td></tr>
+      <tr><td>Colour, before a run</td>
+          <td class="live">None</td>
+          <td>None. Both apps keep the drawing neutral until there is a result to show</td></tr>
+      <tr><td>Legend</td>
+          <td class="live">No legend anywhere</td>
+          <td>The Layers panel, built on Atmos's own pattern</td></tr>
+    </tbody>
+  </table>
+  <p class="why">Live computes a voltage result and paints it on DTs alone. The drop at every pole, the current in every
+  section and the load carried at each point were all being computed here too and thrown away; they are kept now, which
+  is the single biggest difference between the two drawings.</p>
+</div>
+
+<div class="item">
+  <div class="body"><h3>The report</h3></div>
+  <table class="cmp">
+    <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
+    <tbody>
+      <tr><td>Scope</td>
+          <td class="live">One feeder at a time, from a picker of ~78 with no search</td>
+          <td>Every affected feeder at once, worst first — the review's finding #21</td></tr>
+      <tr><td>Capacity units</td>
+          <td class="live"><code>3473.0 MVA</code> for 197 DTs</td>
+          <td><b>kVA.</b> 197 DTs do not total 3,473 MVA; live's label is review finding #10 and is not worth copying</td></tr>
+      <tr><td>Impact colour</td>
+          <td class="live">A deeper voltage drop reads as a green <b>“Increased”</b></td>
+          <td>Coloured by <b>meaning</b>: a deeper drop is “Worse” in red, a shallower one “Better”. Counts and
+          capacity, where more is not inherently worse, stay neutral</td></tr>
+      <tr><td>Peak voltage rise</td>
+          <td class="live"><code>0.0 %</code></td>
+          <td><b>“Not modelled in this base.”</b> This engine computes drop only, and printing a zero would imply a
+          figure that was never calculated</td></tr>
+      <tr><td>Rows</td>
+          <td class="live">Six, all voltage</td>
+          <td>Eight. <b>Worst span current</b> and <b>Spans over conductor rating</b> are added, because the run already
+          compares every section against its conductor</td></tr>
+      <tr><td>Provenance</td>
+          <td class="live">Figures carry no statement of which run produced them</td>
+          <td>Which analysis, which day and slot, the time it ran, how many feeders it skipped for want of meter data,
+          and <b>whether the scenario has changed since</b></td></tr>
+      <tr><td>Long tables</td>
+          <td class="live">Paginated (Report&nbsp;&rsaquo;&nbsp;Outages)</td>
+          <td>One scrolling list with the count beside the name, following the Figma</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="item">
+  <div class="body"><h3>Things live has no equivalent for</h3>
+  <p class="did">Four of these answer review findings; the rest exist because the review's scenarios could not be shown
+  without them.</p></div>
+  <table class="cmp">
+    <tbody>
+      <tr><td>Search in the canvas</td>
+          <td>Live has none at this level — finding #5</td></tr>
+      <tr><td>A day and time for the run</td>
+          <td>Live offers no way to choose the window an analysis covers — finding #23</td></tr>
+      <tr><td>Change log and scenario report</td>
+          <td>Live's Edit Mode writes a simulation to the server; its report is reachable only by running an analysis
+          inside a saved scenario. This build keeps the whole scenario in the page</td></tr>
+      <tr><td>Thermal result</td>
+          <td>Live's analysis mode offers voltage deviation only; Compare Metrics, Variable Selection, Settings and
+          Time&nbsp;Travel are present but disabled</td></tr>
+      <tr><td>One threshold vocabulary</td>
+          <td>Live's report counts breaches at <b>6%</b> and <b>8%</b>. This build now bands its legend, badges and
+          headroom on those same two figures, so one DT cannot read green on the drawing and as a breach in the report</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="note">
+  <h3>What the numbers are, and are not</h3>
+  <p>The network is a model of the Bansur GSS carrying <b>1,152 DTs across 18 feeders</b>, not JVVNL's plant. Loads, span lengths and conductors are
+  modelled attributes; coordinates are laid out from the span lengths, so a distance is true <i>within the model</i> but
+  is not survey data. Conductors are sized from the current each section carries, with a feeder's growth since it was
+  built and a minority of never-uprated sections left in, so some sections run over their rating — as they do in a real
+  distribution network. The physics is real: published ACSR impedances, a backward-forward sweep, and figures that
+  reconcile by hand.</p>
+</div>
+
 <footer>
-  <p><b>Not in this document.</b> A second body of work ran on 30 Nov – 1 Dec to make this build mirror the live app
-  exactly — the pole and DT geometry, the asset panel's field lists, the bottom bar and its three menus, the Analytic
-  Tools card, the canvas title card, the Network View's chips and icons, and the report's shell. Those changes answer no
-  review finding and are recorded separately in <code>LIVE-POLE-DT-SPEC.md</code>.</p>
+  <p><b>Where the detail lives.</b> The live-mirroring work and every departure above are recorded span by span, class by
+  class, in <code>LIVE-POLE-DT-SPEC.md</code>, together with the measurements they were taken from.</p>
   <p><b>Also worth knowing.</b> The review's 31 dev findings are untouched here — search returning nothing for a DT name,
   the raw <code>:not_found</code> on save, Load Flow ending silently, and link / unlink / load-level changes missing from
   the product's own change log are server and data behaviour, not things this build can carry.</p>
