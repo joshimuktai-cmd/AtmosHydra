@@ -76,8 +76,67 @@ tailwind.config = {
   /* the L2's ground: live draws the schematic on a dotted grid */
   .l2-grid { background-color: #fff; background-image: radial-gradient(#D0D5DD 1px, transparent 1px);
              background-size: 24px 24px; }
+  /* ---------------------------------------------------------------
+     POLISH LAYER — appearance only. Nothing here changes behaviour:
+     it is elevation, type colour, focus, hover and motion.
+     --------------------------------------------------------------- */
+
+  /* Figtree's own refinements, and figures that line up in columns */
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv05' 1, 'ss01' 1;
+  }
+  /* every number in a table, a chip or a metric aligns on its digits */
+  table, .tabular-nums, [class*="tabular"] { font-variant-numeric: tabular-nums; }
+  /* headings tighten very slightly; small text opens up */
+  h1, h2, .text-2xl, .text-xl { letter-spacing: -0.012em; }
+  .text-xs, .text-2xs { letter-spacing: 0.005em; }
+
+  /* The canvas gets a ground rather than a flat wash: a faint dot grid,
+     the same device the L2 schematic already uses, at a lighter weight. */
+  .pz-host:not(.l2-grid) {
+    background-image: radial-gradient(rgba(97,114,243,.13) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* Elevation, EDGE's blue-gray tint, in three steps. Applied by Tailwind
+     class so the existing markup picks it up unchanged. */
+  .shadow-xs { box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 2px 4px rgba(112,121,143,.10) !important; }
+  .shadow-sm { box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 12px rgba(112,121,143,.10) !important; }
+  .shadow-lg { box-shadow: 0 2px 4px rgba(16,24,40,.03), 0 12px 28px rgba(108,116,137,.16) !important; }
+  .shadow-xl { box-shadow: 0 4px 8px rgba(16,24,40,.04), 0 24px 48px -12px rgba(112,121,143,.34) !important; }
+
+  /* Interaction: everything that responds, responds at the same speed. */
+  button, [role="switch"], [data-act], a { transition:
+      background-color 140ms ease, border-color 140ms ease, color 140ms ease,
+      box-shadow 140ms ease, transform 140ms ease; }
+  button:active:not(:disabled), [data-act]:active { transform: translateY(0.5px); }
+
+  /* One focus ring for the whole module, keyboard only — EDGE's 4px soft ring */
+  :focus { outline: none; }
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(97,114,243,.28), 0 1px 2px rgba(16,24,40,.08) !important;
+    border-radius: 4px;
+  }
+
+  /* No entrance animations. This module re-renders its whole DOM on every
+     interaction, so any keyframe on a panel, bar or dialog replays on each
+     click and reads as flicker. Motion lives in the transitions above, which
+     only fire on the property that actually changed. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+  }
+
+  /* Selection and scrollbars in the product's own colour */
+  ::selection { background: rgba(97,114,243,.18); }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: #D0D5DD; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #D0D5DD; border-radius: 999px; border: 2px solid transparent;
+                              background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #98A2B3; background-clip: padding-box; }
 </style>
 </head>
 <body>
