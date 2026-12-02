@@ -776,3 +776,35 @@ heavily loaded head sections now carry a conductor fit for them, and a **higher
 median**, because the many lightly loaded tails that random assignment had
 dressed in Dog and Raccoon are now correctly on Squirrel, which has roughly
 five times the resistance per km.
+
+## The Layers panel, rebuilt against Atmos
+
+The panel was styled by eye and matched Atmos on nothing. Every value below is
+read from this repo's own source — `src/app/components/pages/MapViewPage.tsx`
+(`MapLayersLegendPanel` 3029, `ToggleSwitch` 3240, `FilterChip` 3262) and the
+resolved tokens in `src/styles/theme.css`.
+
+| | Was | Now (Atmos) |
+|---|---|---|
+| Width | 480 | **360**, `content-box` |
+| Switch | 22×12, indigo `#6172F3` | **32×18**, `#101828` on / `#D0D5DD` off, 14px white knob |
+| Switch side | left of the row | **right** |
+| Row | bordered button, tinted when on | **label row**, 28×28 glyph tile `#F8FAFC` on `#EAECF0`, 13px/500 |
+| Section | bare group, two-column grid | **one card per section**, single column, `0 8px 16px rgba(16,24,40,0.10)`, with a **master toggle** |
+| Presets | full-width rows with a check | **999-radius pills**, 12px/600 |
+| Header | indigo layers icon, 22px close | no icon, **28×28** close, subtitle 12px `#475467` |
+| Expand | bordered buttons | **FilterChip**: 12px, `4px 8px`, 24 high, radius 4 |
+
+The one departure kept: radius stays **4px**, Electra's rule throughout, where
+Atmos cards use the same 4 but its chips use 999 only for the preset pills.
+
+Each master toggle turns its whole section off if anything in it is on, and
+turns everything on otherwise.
+
+## One thing open at a time
+
+Live and Atmos both keep the right-hand slot to a single occupant — Atmos's own
+comment reads *"RIGHT SIDE PANEL — unified, mutually exclusive"*. The build let a
+bar popover (Move, Share, Analytic) stand beside an open asset panel. Now any
+bar item clears the asset panel, and picking an asset closes the bar item. The
+selection itself survives, so closing the popover brings the asset panel back.

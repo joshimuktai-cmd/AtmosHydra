@@ -1437,7 +1437,7 @@
     // a hidden layer would keep it off the canvas
     var t = NODES[id];
     if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
-    selected = id; focusId = id; findOpen = false; findQ = '';
+    selected = id; focusId = id; findOpen = false; findQ = ''; barTab = null;
   }
 
   function centreOn(id) {
@@ -2729,126 +2729,171 @@
      22x12 switch and a 12px/500 label. Everything is 12px Figtree. The only
      departure is the radius: Atmos uses 6px, Electra is 4px throughout. */
   function layersPanel() {
+    /* Atmos's ToggleSwitch, MapViewPage.tsx:3240 — 32x18, near-black when on */
     var sw = function (on, act) {
       return '<span data-act="' + act + '" role="switch" aria-checked="' + (on ? 'true' : 'false') +
-        '" class="shrink-0 cursor-pointer relative rounded-full transition-colors" ' +
-        'style="width:22px;height:12px;background:' + (on ? '#6172F3' : '#EAECF0') + '">' +
-        '<span class="absolute rounded-full bg-white transition-all" style="top:2px;left:' +
-        (on ? '12px' : '2px') + ';width:8px;height:8px;box-shadow:0 1px 2px rgba(16,24,40,0.2)"></span></span>';
+        '" class="shrink-0 cursor-pointer relative" style="width:32px;height:18px;border-radius:999px;' +
+        'box-sizing:border-box;padding:2px;background:' + (on ? '#101828' : '#D0D5DD') +
+        ';transition:background-color 150ms">' +
+        '<span class="block" style="width:14px;height:14px;border-radius:50%;background:#fff;' +
+        'box-shadow:0 1px 2px rgba(16,24,40,0.2);transition:transform 150ms;transform:translateX(' +
+        (on ? '14px' : '0px') + ')"></span></span>';
     };
 
-    /* one toggle row */
+    /* the 28x28 glyph tile Atmos puts at the head of every layer row */
+    var tile = function (inner) {
+      return '<span class="shrink-0 grid place-items-center" style="width:28px;height:28px;' +
+        'border-radius:4px;background:#F8FAFC;border:1px solid #EAECF0">' + inner + '</span>';
+    };
+    var svg = function (body) {
+      return '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' + body + '</svg>';
+    };
+    var MARK = {
+      pole: svg('<path d="M7 1.5V12.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>' +
+                '<path d="M3.5 4H10.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>'),
+      dt: svg('<rect x="2" y="3.5" width="10" height="7" rx="1.5" stroke="#475467" stroke-width="1.4"/>' +
+              '<path d="M4.5 10.5V12M9.5 10.5V12" stroke="#475467" stroke-width="1.4" stroke-linecap="round"/>'),
+      colour: svg('<path d="M2 4H12" stroke="#6172F3" stroke-width="1.8" stroke-linecap="round"/>' +
+                  '<path d="M2 7H12" stroke="#17B26A" stroke-width="1.8" stroke-linecap="round"/>' +
+                  '<path d="M2 10H12" stroke="#F79009" stroke-width="1.8" stroke-linecap="round"/>'),
+      name: '<span style="font-size:11px;font-weight:700;color:#475467;line-height:1">Aa</span>',
+      span: svg('<path d="M1.5 7H4.5M6 7H8M9.5 7H12.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>'),
+      badge: svg('<rect x="1.5" y="4.5" width="11" height="5" rx="2.5" fill="#F79009"/>'),
+      expand: svg('<path d="M5 3L9 7L5 11" stroke="#475467" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')
+    };
+
+    /* one layer row — label on the left, switch on the right, as Atmos has it */
     var row = function (label, on, act, mark) {
-      return '<button type="button"' + (act ? ' data-act="' + act + '"' : '') +
-        ' class="w-full flex items-center gap-2 text-left rounded border border-gray-200 transition-colors" ' +
-        'style="padding:8px;background:' + (on ? 'rgba(97,114,243,.06)' : 'transparent') + '">' +
-        sw(on, act) + (mark || '') +
-        '<span class="text-sm font-medium text-gray-900 truncate">' + label + '</span></button>';
+      return '<label class="flex items-center cursor-pointer" style="gap:10px;padding:7px 0">' +
+        tile(mark || '') +
+        '<span class="flex-1 min-w-0 truncate" style="font-size:13px;font-weight:500;color:#101828">' +
+        label + '</span>' + sw(on, act) + '</label>';
     };
 
-    var group = function (title, rows) {
+    /* one section — a card with its own master toggle */
+    var card = function (title, rows, master, mact) {
       if (!rows) return '';
-      return '<div><div class="text-sm font-bold uppercase text-gray-500 mb-2" ' +
-        'style="letter-spacing:.08em">' + title + '</div>' +
-        '<div class="flex flex-col gap-1">' + rows + '</div></div>';
+      return '<div style="background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
+        'box-shadow:0 8px 16px rgba(16,24,40,0.10);margin-bottom:12px;overflow:hidden">' +
+        '<div class="flex items-center" style="gap:8px;padding:12px">' +
+        '<span class="flex-1 min-w-0" style="font-size:14px;font-weight:700;color:#101828">' + title + '</span>' +
+        (mact ? sw(!!master, mact) : '') + '</div>' +
+        '<div style="border-top:1px solid #EAECF0;padding:6px 12px 8px">' + rows + '</div></div>';
     };
 
     var q = layerQ.toLowerCase();
     var keep = function (t) { return !q || t.toLowerCase().indexOf(q) >= 0; };
 
-    /* allFeeders() returns ids, not nodes */
-    var feederRows = allFeeders().map(function (id) { return NODES[id]; })
+    var fids = allFeeders();
+    var feederRows = fids.map(function (id) { return NODES[id]; })
       .filter(function (n) { return n && keep(n.name); })
       .map(function (n) {
         return row(esc(n.name), fOn(n.id), 'lyr-f:' + n.id,
-          '<span class="shrink-0 rounded-full" style="width:10px;height:3px;background:' + feederInk(n.id) + '"></span>');
+          '<span style="width:14px;height:3px;border-radius:999px;background:' + feederInk(n.id) + '"></span>');
       }).join('');
+    var anyFeeder = fids.some(function (id) { return fOn(id); });
 
-    var assetRows = [['Poles', tOn('pole'), 'lyr-t:pole'], ['DTs', tOn('dist_substation'), 'lyr-t:dist_substation']]
+    var assetRows = [['Poles', tOn('pole'), 'lyr-t:pole', MARK.pole],
+                     ['DTs', tOn('dist_substation'), 'lyr-t:dist_substation', MARK.dt]]
       .filter(function (r) { return keep(r[0]); })
-      .map(function (r) { return row(r[0], r[1], r[2]); }).join('');
+      .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
-    var styleRows = [['Colour by feeder', LAYERS.byFeeder, 'lyr-bf'],
-                     ['Feeder names', LAYERS.fnames, 'lyr-fn'],
-                     ['Conductor and length', LAYERS.spans, 'lyr-spans']]
+    var styleRows = [['Colour by feeder', LAYERS.byFeeder, 'lyr-bf', MARK.colour],
+                     ['Feeder names', LAYERS.fnames, 'lyr-fn', MARK.name],
+                     ['Conductor and length', LAYERS.spans, 'lyr-spans', MARK.span]]
       .filter(function (r) { return keep(r[0]); })
-      .map(function (r) { return row(r[0], r[1], r[2]); }).join('');
+      .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
-    var labelRows = [['Voltage badges', LAYERS.badge, 'lyr-badge'],
-                     ['Expand controls', LAYERS.expand, 'lyr-expand']]
+    var labelRows = [['Voltage badges', LAYERS.badge, 'lyr-badge', MARK.badge],
+                     ['Expand controls', LAYERS.expand, 'lyr-expand', MARK.expand]]
       .filter(function (r) { return keep(r[0]); })
-      .map(function (r) { return row(r[0], r[1], r[2]); }).join('');
+      .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
-    /* the legends stay — they answer the review — in Atmos's own key style */
+    /* the legends stay — they answer the review — as rows without a switch */
     var key = function (mark, label) {
-      return '<div class="flex items-center gap-2" style="padding:6px 8px">' + mark +
-        '<span class="text-sm text-gray-700">' + label + '</span></div>';
+      return '<div class="flex items-center" style="gap:10px;padding:7px 0">' + tile(mark) +
+        '<span class="flex-1 min-w-0" style="font-size:13px;font-weight:500;color:#101828">' + label + '</span></div>';
     };
     var dash = function (ink, d) {
-      return '<svg width="18" height="8" class="shrink-0"><line x1="1" y1="4" x2="17" y2="4" stroke="' +
-        ink + '" stroke-width="3"' + (d ? ' stroke-dasharray="' + d + '"' : '') + '/></svg>';
+      return '<svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="7" x2="13" y2="7" stroke="' +
+        ink + '" stroke-width="2.5"' + (d ? ' stroke-dasharray="' + d + '"' : '') + '/></svg>';
     };
-    var changeKeys = [['New connection', dash(CHANGE_INK.relink, '8 6')],
-                      ['Was here — old connection', dash(CHANGE_INK.ghost, '6 6')],
-                      ['Cut — off supply', dash(CHANGE_INK.cut, '8 6')],
-                      ['Moved asset', '<span class="shrink-0 rounded border-2" style="width:18px;height:10px;border-color:' + CHANGE_INK.moved + '"></span>']]
+    var changeKeys = [['New connection', dash(CHANGE_INK.relink, '5 4')],
+                      ['Was here — old connection', dash(CHANGE_INK.ghost, '4 4')],
+                      ['Cut — off supply', dash(CHANGE_INK.cut, '5 4')],
+                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>']]
       .filter(function (k) { return keep(k[0]); })
       .map(function (k) { return key(k[1], k[0]); }).join('');
     var bandKeys = [['Under ' + VR_WARN + '%', '#17B26A'], [VR_WARN + '–' + VR_BAD + '%', '#F79009'],
                     ['Over ' + VR_BAD + '%', '#F04438']]
       .filter(function (k) { return keep(k[0]); })
       .map(function (k) {
-        return key('<span class="shrink-0 rounded-full" style="width:10px;height:10px;background:' + k[1] + '"></span>', k[0]);
+        return key('<span style="width:10px;height:10px;border-radius:50%;background:' + k[1] + '"></span>', k[0]);
       }).join('');
 
-    return '<aside class="w-[480px] shrink-0 bg-white border-l border-gray-200 flex flex-col min-h-0">' +
-      /* Atmos's section head */
-      '<div class="shrink-0 flex items-center gap-2 border-b border-gray-200" style="padding:12px 16px">' +
-      '<span class="shrink-0 text-indigo-500" style="width:14px;height:14px">' + glyph('layers14') + '</span>' +
-      '<div class="flex-1 min-w-0 flex flex-col">' +
-      '<span class="text-sm font-bold text-gray-900">Layers</span>' +
-      '<span class="text-sm font-medium text-gray-500">What the drawing shows</span></div>' +
+    /* Atmos's FilterChip, MapViewPage.tsx:3262 */
+    var chip = function (label, act, on) {
+      return '<button type="button" data-act="' + act + '" style="font-size:12px;font-weight:' +
+        (on ? '600' : '500') + ';padding:4px 8px;height:24px;border-radius:4px;box-sizing:border-box;' +
+        (on ? 'border:1.5px solid #101828;background:rgba(16,24,40,0.06);color:#101828'
+            : 'border:1px solid #EAECF0;background:transparent;color:#475467') + '">' + label + '</button>';
+    };
+
+    return '<aside class="shrink-0 flex flex-col min-h-0" style="width:360px;box-sizing:content-box;' +
+      'background:#fff;border-left:1px solid #EAECF0;border-radius:4px;' +
+      'box-shadow:0 4px 12px rgba(112,121,143,0.12)">' +
+
+      /* header */
+      '<div class="shrink-0 flex items-start justify-between" style="gap:10px;padding:14px 12px;' +
+      'border-bottom:1px solid #EAECF0">' +
+      '<div class="min-w-0">' +
+      '<div style="font-size:14px;font-weight:700;color:#101828">Layers</div>' +
+      '<div style="font-size:12px;color:#475467">Toggle a whole section, a preset, or one layer</div></div>' +
       '<button type="button" data-act="bar-close" aria-label="Close" ' +
-      'class="shrink-0 grid place-items-center rounded border border-gray-200 text-gray-500 hover:bg-gray-50" ' +
-      'style="width:22px;height:22px">' + glyph('close') + '</button></div>' +
+      'class="shrink-0 grid place-items-center" style="width:28px;height:28px;border-radius:4px;' +
+      'border:1px solid #EAECF0;background:#fff;color:#475467">' +
+      '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' +
+      '<path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+      '</button></div>' +
 
-      '<div class="flex-1 min-h-0 overflow-auto" style="padding:12px;display:flex;flex-direction:column;gap:8px">' +
-      /* presets, Atmos's row form */
-      (q ? '' : '<div class="flex flex-col gap-1">' + PRESETS.map(function (p, i) {
-        var on = presetOn(p[1]);
-        return '<button type="button" data-act="lyr-p:' + i + '" ' +
-          'class="w-full flex items-center gap-2 text-left rounded border border-gray-200 hover:bg-gray-50" ' +
-          'style="padding:8px">' +
-          '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-gray-900">' + p[0] + '</div>' +
-          '<div class="text-sm text-gray-500">' + (p[2] || 'Layer preset') + '</div></div>' +
-          (on ? '<span class="shrink-0 text-indigo-500" style="width:12px;height:12px">' + glyph('check12') + '</span>' : '') +
-          '</button>';
-      }).join('') + '</div>') +
+      '<div class="flex-1 min-h-0 overflow-y-auto" style="padding:12px">' +
 
-      /* search, Atmos's bordered row */
-      '<div class="flex items-center gap-2 rounded border border-gray-200 bg-white" style="padding:8px">' +
-      '<span class="shrink-0 text-gray-500" style="width:12px;height:12px">' + glyph('search12') + '</span>' +
-      '<input id="lyr-q" type="search" value="' + esc(layerQ) + '" placeholder="Search layers…" ' +
-      'class="w-full border-0 outline-none bg-transparent text-sm text-gray-900 placeholder:text-gray-500"></div>' +
+      /* presets as 999-radius pills */
+      (q ? '' : '<div style="font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
+        'color:#475467;margin-bottom:8px">Presets</div>' +
+        '<div class="flex flex-wrap" style="gap:8px;margin-bottom:16px">' +
+        PRESETS.map(function (p, i) {
+          var on = presetOn(p[1]);
+          return '<button type="button" data-act="lyr-p:' + i + '" title="' + esc(p[2] || '') + '" ' +
+            'style="padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;box-sizing:border-box;' +
+            (on ? 'border:1.5px solid #101828;background:rgba(16,24,40,0.06);color:#101828'
+                : 'border:1px solid #EAECF0;background:transparent;color:#475467') + '">' + p[0] + '</button>';
+        }).join('') + '</div>') +
 
-      /* the toggles, two columns as Atmos lays them out */
-      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">' +
-      group('Feeders', feederRows) + group('Assets', assetRows) +
-      group('Styling', styleRows) + group('Labels', labelRows) +
-      (q ? '' : group('Changes', changeKeys)) +
-      (q ? '' : group('Voltage drop \u00b7 ' + runShort() + (runStale() ? ' \u00b7 behind the scenario' : ''), bandKeys)) +
-      '</div>' +
+      /* search */
+      '<div class="flex items-center" style="gap:8px;padding:8px 10px;border:1px solid #EAECF0;' +
+      'border-radius:4px;background:#fff;margin-bottom:12px">' +
+      '<span class="shrink-0" style="width:14px;height:14px;color:#475467">' +
+      '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' +
+      '<circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.5"/>' +
+      '<path d="M9.2 9.2L12.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>' +
+      '<input id="lyr-q" type="search" value="' + esc(layerQ) + '" placeholder="Search layers" ' +
+      'class="w-full border-0 outline-none bg-transparent" ' +
+      'style="font-size:13px;color:#101828"></div>' +
 
-      (q ? '' : '<div class="flex flex-col gap-1">' +
-        '<div class="text-sm font-bold uppercase text-gray-500 mb-1" style="letter-spacing:.08em">Expand</div>' +
-        '<div class="flex flex-wrap gap-1">' +
-        ['Collapse all|lyr-collapse', 'To pole level|lyr-expand-poles', 'Everything|lyr-expand-all']
-          .map(function (b) {
-            var bits = b.split('|');
-            return '<button type="button" data-act="' + bits[1] + '" ' +
-              'class="rounded border border-gray-200 bg-white text-sm font-medium text-gray-900 hover:bg-gray-50" ' +
-              'style="padding:8px">' + bits[0] + '</button>';
-          }).join('') + '</div></div>') +
+      card('Feeders', feederRows, anyFeeder, 'lyr-m:feeders') +
+      card('Assets', assetRows, tOn('pole') || tOn('dist_substation'), 'lyr-m:assets') +
+      card('Styling', styleRows, LAYERS.byFeeder || LAYERS.fnames || LAYERS.spans, 'lyr-m:styling') +
+      card('Labels', labelRows, LAYERS.badge || LAYERS.expand, 'lyr-m:labels') +
+      (q ? '' : card('Changes', changeKeys)) +
+      (q ? '' : card('Voltage drop · ' + runShort() + (runStale() ? ' · behind the scenario' : ''), bandKeys)) +
+
+      (q ? '' : '<div style="font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
+        'color:#475467;margin-bottom:8px">Expand</div>' +
+        '<div class="flex flex-wrap" style="gap:8px">' +
+        chip('Collapse all', 'lyr-collapse') + chip('To pole level', 'lyr-expand-poles') +
+        chip('Everything', 'lyr-expand-all') + '</div>') +
+
       '</div></aside>';
   }
 
@@ -3360,7 +3405,7 @@
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
       (isSld || under === 'l2' ? cameraBar() : '') +
       (under === 'l2' ? l2TitleCard() : '') + toolbar() + '</div>' +
-      (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : panel())
+      (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
       '</div></div>' + (reportOpen ? reportModal() : '');
     sizeGrid();
@@ -3500,6 +3545,23 @@
       else if (a === 'bar-share') { barTab = barTab === 'share' ? null : 'share'; render(); }
       else if (a === 'bar-analytic') { barTab = barTab === 'analytic' ? null : 'analytic'; render(); }
       else if (a === 'bar-layers') { barTab = barTab === 'layers' ? null : 'layers'; render(); }
+      else if (a.indexOf('lyr-m:') === 0) {
+        var grp = a.slice(6);
+        if (grp === 'feeders') {
+          var ids = allFeeders(); var any = ids.some(function (i) { return fOn(i); });
+          ids.forEach(function (i) { LAYERS.feeder[i] = !any; });
+        } else if (grp === 'assets') {
+          var anyA = tOn('pole') || tOn('dist_substation');
+          LAYERS.type.pole = !anyA; LAYERS.type.dist_substation = !anyA;
+        } else if (grp === 'styling') {
+          var anyS = LAYERS.byFeeder || LAYERS.fnames || LAYERS.spans;
+          LAYERS.byFeeder = !anyS; LAYERS.fnames = !anyS; LAYERS.spans = !anyS;
+        } else if (grp === 'labels') {
+          var anyL = LAYERS.badge || LAYERS.expand;
+          LAYERS.badge = !anyL; LAYERS.expand = !anyL;
+        }
+        render();
+      }
       else if (a.indexOf('lyr-p:') === 0) { applyPreset(PRESETS[Number(a.slice(6))][1]); render(); }
       else if (a.indexOf('lyr-f:') === 0) { var fid = a.slice(6); LAYERS.feeder[fid] = !fOn(fid); render(); }
       else if (a.indexOf('lyr-t:') === 0) { var ty = a.slice(6); LAYERS.type[ty] = !tOn(ty); render(); }
@@ -3649,8 +3711,8 @@
         render(); return;
       }
       selected = hit;
-      // picking an asset hands the slot back to its panel
-      if (barTab === 'layers' || barTab === 'changes') barTab = null;
+      // one thing at a time on the right: picking an asset takes the slot back
+      barTab = null;
       render(); return;
     }
   });
