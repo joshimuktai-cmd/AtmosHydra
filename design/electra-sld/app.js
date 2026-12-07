@@ -3401,7 +3401,9 @@
       var on = panelTab === t[0];
       return '<a href="#sld-asset-' + t[1] + '" data-tab="' + t[0] + '" class="w-full">' +
         '<button type="button" class="w-full h-9 px-3 py-2 rounded text-sm font-semibold transition-colors ' +
-        (on ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:bg-gray-100') + '">' + t[0] + '</button></a>';
+        (on ? 'text-gray-900' : 'text-gray-500 hover:bg-gray-50') + '" style="background:#fff' +
+        (on ? ';box-shadow:0 1px 2px rgba(16,24,40,0.06), 0 2px 8px rgba(112,121,143,0.16)' : '') +
+        '">' + t[0] + '</button></a>';
     }).join('');
 
     /* review, Medium: "The preview does not say what will be cut off: no count
@@ -3481,8 +3483,13 @@
       (KIND[n.type] || 'Asset') + '</div>' +
       (acts ? '<div class="flex gap-2">' + acts + '</div>' : '') + editRow + '</div>' +
       '<div class="px-4 pt-3 pb-3 bg-white shrink-0">' +
-      '<nav class="flex flex-row p-1 rounded bg-white gap-1 ' +
-      'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' + tabs + '</nav></div>' +
+      /* The strip itself is plain white with NOTHING on it -- no fill, no
+         shadow, no rule. The panel behind it is white too, so anything here
+         reads as a grey band. The ACTIVE tab carries the only mark, and it is
+         inline rather than an arbitrary Tailwind class so it cannot silently
+         fail to generate. */
+      '<nav class="flex flex-row p-1 rounded gap-1" style="background:#fff">' +
+      tabs + '</nav></div>' +
       '<div id="sld-asset-panel-content" class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-4 py-6 flex flex-col gap-6">' +
       general + tech + conns + '</div></aside>';
   }
@@ -3581,7 +3588,11 @@
   function goto(v) {
     view = v;
     selected = null;
-    panelTab = 'Summary';
+    /* 'Summary' is not one of the three tabs, so setting it here left the
+       strip with NOTHING selected -- three identical items and no state,
+       which is most of why the strip read as a grey band. The General tab
+       owns the Summary block, so General is the resting tab. */
+    panelTab = 'General';
     if (v === 'sld') { PROPS.shown_nodes = [PROPS.substation_id]; jsel = jurisOfLive(); }
     jurOpen = false; jsOpen = null; jsQuery = '';
     cam.x = 0; cam.y = 0; cam.k = 1;

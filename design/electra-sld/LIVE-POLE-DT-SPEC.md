@@ -1051,3 +1051,23 @@ card clipped a name 41px before it had to.
 
 **How to apply:** if a fourth line is ever added, redo this table first. Do not
 change `DTB.h` (116) — the tap pitch is built on it; change the outer padding.
+
+## The panel tab strip — 7 Dec 2026
+
+Reported as "tab background has to be white and not grey". Two causes, both
+real:
+
+1. The strip carried `shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]`. On a white
+   panel that is a band, not a lift.
+2. **Nothing was selected.** `goto()` set `panelTab = 'Summary'`, which is not
+   one of the three tabs (`General`, `Tech`, `Connections`), so no tab lit —
+   three identical items with no state, which is most of what read as grey.
+
+Now: the strip is plain white with no fill, shadow or rule, and the **active**
+tab carries the only mark — `0 1px 2px rgba(16,24,40,.06), 0 2px 8px
+rgba(112,121,143,.16)`, set **inline**. The arbitrary Tailwind class was
+computing to `none` in the browser, so an inline style is what makes it
+dependable. `goto()` rests on `General`, which owns the Summary block.
+
+**How to apply:** on a white panel, a container that needs to be seen is wrong;
+mark the selected child instead.
