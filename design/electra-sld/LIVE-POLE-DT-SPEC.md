@@ -988,3 +988,29 @@ that only existed in the patch script. `node --check` passes on it -- the syntax
 is valid -- so it took a browser run to catch: `panel()` threw a ReferenceError
 and the asset panel silently stopped opening. **`node --check` proves syntax, not
 that identifiers resolve.** Load the page after any patch that builds markup.
+
+## The overlapping cards — found, 7 Dec 2026
+
+Reported from a screenshot showing pairs of DT cards with the same name sitting
+almost on top of one another. Measured rather than guessed, by laying out every
+card and testing all pairs for intersection.
+
+**The current build does not do it.** Across 22 distinct expansion states, up to
+**207 cards over 90 poles**, zero intersecting pairs.
+
+**The pre-accordion build does, from the second feeder onward.** At `0516881~1`
+the first overlap appears at 33 cards and reaches 143 pairs at 1,153 cards. Every
+pair has:
+
+- **different node ids** — nothing is drawn twice;
+- **the same name**;
+- **dy = 0** and **dx = 8**.
+
+So it is two feeders' chains laid over each other, 8px apart: the fixture carries
+a duplicate DT record per feeder for the same physical lateral, and before "one
+feeder open at a time" both chains drew at once. The accordion keeps it off the
+screen; the duplicate records are still in the data.
+
+**How to apply:** this is a data duplication, not a layout fault. Do not go
+looking for it in `placeBranch` — the packing is correct, and the measurement
+above is the way to re-check it.
