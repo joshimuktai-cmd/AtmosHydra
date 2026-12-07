@@ -808,3 +808,32 @@ comment reads *"RIGHT SIDE PANEL — unified, mutually exclusive"*. The build le
 bar popover (Move, Share, Analytic) stand beside an open asset panel. Now any
 bar item clears the asset panel, and picking an asset closes the bar item. The
 selection itself survives, so closing the popover brings the asset panel back.
+
+## The two bars, sized to Atmos
+
+Both read from `src/app/components/pages/MapViewPage.tsx`.
+
+**Camera bar** (`CameraPopover`, 2784): card radius **10**, padding **6**,
+gap **4**, shadow `0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)`;
+buttons **40×40**, radius **6**, 18px glyphs, colour `#344054`, hover `#F8FAFC`,
+pressed `#101828` at 10%; rule **1×24**, margin `0 4px`. **52 high.**
+Groups follow Atmos's own order — down/up, left/right, zoom in/out — then
+Reset. Atmos's rotate, tilt and altitude pairs stay out: this canvas is a flat
+diagram, so they would be dead controls.
+
+**Tool bar** (floating toolbar, 1008): card radius **4**, padding **8**,
+gap **4**, shadow `0 4px 24px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)`;
+buttons **40×40**; rule **1×28**. **56 high** — this is a departure from live,
+whose bar is 80 (56px buttons on 12px padding).
+
+**Both bars now show on the Network View**, which live leaves bare. The network
+screen pans and zooms like any other, so the camera bar applies to it. The four
+tools that need an open line — Edit Mode, Change log, Analytic Tools, Layers —
+are left out there rather than shown dead.
+
+## One feeder open at a time
+
+Expanding a feeder now collapses the others and everything hanging off them, so
+the drawing never fans out across eleven lines at once. Live expands without
+limit. The camera does not move when a feeder opens: refitting the view to the
+new branch zoomed out far enough to shrink every card to a hairline.

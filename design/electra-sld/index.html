@@ -81,6 +81,9 @@ tailwind.config = {
                stroke-linejoin: round; }
   /* A pole capsule that is hovered lifts its edge, so the whole chain
      responds to the cursor the way the panels now do. */
+  /* Atmos's camera button, MapViewPage.tsx CameraPopover */
+  .cam-btn:hover { background: #F8FAFC !important; }
+  .cam-btn:active { background: color-mix(in srgb, #101828 10%, transparent) !important; color: #101828 !important; }
   .sld-pole { transition: stroke 140ms ease, fill 140ms ease; }
   .sld-pole:hover { stroke: #A4BCFD; fill: #F9FAFB; }
   .pz { transform-origin: 0 0; will-change: transform; }

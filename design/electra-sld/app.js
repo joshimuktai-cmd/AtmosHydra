@@ -1499,23 +1499,25 @@
      and active fill. Atmos's rotate / tilt / altitude pairs are left out --
      this canvas is a flat diagram, so they would be dead controls. */
   var CAM_GROUPS = [
+    [['cam-down', 'cbDown', 'Pan down'], ['cam-up', 'cbUp', 'Pan up']],
     [['cam-left', 'cbLeft', 'Pan left'], ['cam-right', 'cbRight', 'Pan right']],
-    [['cam-up', 'cbUp', 'Pan up'], ['cam-down', 'cbDown', 'Pan down']],
     [['zi', 'cbIn', 'Zoom in'], ['zo', 'cbOut', 'Zoom out']],
     [['recenter', 'cbReset', 'Reset view']]
   ];
 
   function cameraBar() {
     var body = CAM_GROUPS.map(function (g, gi) {
-      return (gi ? '<div class="w-px h-6 shrink-0 bg-gray-200 mx-1"></div>' : '') +
+      return (gi ? '<div class="shrink-0" style="width:1px;height:24px;background:#EAECF0;margin:0 4px"></div>' : '') +
         g.map(function (b) {
           return '<button type="button" data-act="' + b[0] + '" title="' + b[2] + '" aria-label="' + b[2] + '" ' +
-            'class="w-10 h-10 shrink-0 grid place-items-center rounded border-0 bg-transparent ' +
-            'text-gray-700 hover:bg-slate-50 transition-colors duration-150">' + glyph(b[1]) + '</button>';
+            'class="cam-btn shrink-0 grid place-items-center" ' +
+            'style="width:40px;height:40px;border-radius:6px;border:none;background:transparent;' +
+            'color:#344054;cursor:pointer;transition:background-color 140ms ease">' + glyph(b[1]) + '</button>';
         }).join('');
     }).join('');
-    return '<div class="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 bg-white p-1.5 rounded" ' +
-      'style="bottom:92px;box-shadow:0 8px 32px rgba(112,121,143,0.20), 0 0 0 1px rgba(112,121,143,0.10)">' + body + '</div>';
+    return '<div class="absolute left-1/2 -translate-x-1/2 z-30 flex items-center" ' +
+      'style="bottom:84px;gap:4px;background:#fff;border-radius:10px;padding:6px;' +
+      'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' + body + '</div>';
   }
 
   function recenterBtn() {
@@ -3075,29 +3077,40 @@
   }
 
   function toolbar() {
-    if (view !== 'sld' && view !== 'l2') return '';
+    if (view !== 'sld' && view !== 'l2' && view !== 'network') return '';
     var tool = function (label, act, icon, state, menu) {
       // state: 'on' | 'off' | 'disabled'
       var cls = state === 'on' ? 'bg-indigo-500 text-white'
         : state === 'disabled' ? 'pointer-events-none opacity-50 text-gray-700'
         : 'hover:bg-gray-100 text-gray-700';
       var btn = '<div ' + (state === 'disabled' ? '' : 'data-act="' + act + '" ') +
-        'class="cursor-pointer rounded p-4 size-14 grid place-items-center relative group ' + cls + '">' +
+        'class="cursor-pointer rounded size-10 grid place-items-center relative group ' + cls + '">' +
         '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
         label + '</span>' + glyph(icon) + '</div>';
       return menu ? '<div class="relative inline-block">' + btn + menu + '</div>' : btn;
     };
+    var rule = '<div class="shrink-0" style="width:1px;height:28px;background:#EAECF0;margin:0 4px"></div>';
+    /* The network view is a drawing too -- it pans and zooms -- so the bar
+       belongs there. The four tools that need an open line are left out
+       rather than shown dead. */
+    var tools = view === 'sld'
+      ? tool('Move Tools', 'bar-move', 'navigate', 'on', barTab === 'move' ? moveMenu() : '') +
+        tool('Share Line View', 'bar-share', 'share', 'off', barTab === 'share' ? shareMenu() : '') +
+        tool('Line View', '', 'dataflow', 'disabled') + rule +
+        tool('Edit Mode', 'bar-edit', 'bezier', EDIT ? 'on' : 'off') +
+        tool('Change log', 'bar-changes', 'clipboard', barTab === 'changes' ? 'on' : 'off') +
+        tool('Analytic Tools', 'bar-analytic', 'indent', 'off', barTab === 'analytic' ? analyticMenu() : '') +
+        tool('Layers', 'bar-layers', 'layers', barTab === 'layers' ? 'on' : 'off')
+      : tool('Move Tools', 'bar-move', 'navigate', 'on', barTab === 'move' ? moveMenu() : '') +
+        tool('Share Line View', 'bar-share', 'share', 'off', barTab === 'share' ? shareMenu() : '') +
+        tool('Line View', '', 'dataflow', 'disabled');
+    /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
+       40px button, so the card stands 56 high, and a 4px gap between. */
     return '<div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 inline-flex flex-col justify-center items-center gap-1.5">' +
-      '<div class="inline-flex justify-center items-center gap-1.5 rounded p-3 bg-white shadow-ring-gray shadow-lg">' +
-      tool('Move Tools', 'bar-move', 'navigate', 'on', barTab === 'move' ? moveMenu() : '') +
-      tool('Share Line View', 'bar-share', 'share', 'off', barTab === 'share' ? shareMenu() : '') +
-      tool('Line View', '', 'dataflow', 'disabled') +
-      '<div class="w-px h-[60px] bg-gray-200"></div>' +
-      tool('Edit Mode', 'bar-edit', 'bezier', EDIT ? 'on' : 'off') +
-      tool('Change log', 'bar-changes', 'clipboard', barTab === 'changes' ? 'on' : 'off') +
-      tool('Analytic Tools', 'bar-analytic', 'indent', 'off', barTab === 'analytic' ? analyticMenu() : '') +
-      tool('Layers', 'bar-layers', 'layers', barTab === 'layers' ? 'on' : 'off') +
-      '</div></div>';
+      '<div class="inline-flex justify-center items-center bg-white" ' +
+      'style="gap:4px;border-radius:4px;padding:8px;' +
+      'box-shadow:0 4px 24px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' +
+      tools + '</div></div>';
   }
 
   /* --- the asset side panel: Electra's three tabs, Electra's field list,
@@ -3403,7 +3416,7 @@
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
-      (isSld || under === 'l2' ? cameraBar() : '') +
+      cameraBar() +
       (under === 'l2' ? l2TitleCard() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
@@ -3502,7 +3515,22 @@
     if (tog) {
       var nid = tog.getAttribute('data-toggle');
       var i = PROPS.shown_nodes.indexOf(nid);
-      if (i >= 0) PROPS.shown_nodes.splice(i, 1); else PROPS.shown_nodes.push(nid);
+      if (i >= 0) PROPS.shown_nodes.splice(i, 1);
+      else {
+        /* One feeder open at a time: opening a feeder shuts the others and
+           everything hanging off them, so the drawing never fans out across
+           eleven lines at once. */
+        if (NODES[nid] && NODES[nid].type === 'feeder') {
+          PROPS.shown_nodes = PROPS.shown_nodes.filter(function (k) {
+            var n = NODES[k];
+            if (!n || k === PROPS.substation_id) return true;
+            return feederOf(n) === nid;
+          });
+        }
+        PROPS.shown_nodes.push(nid);
+      }
+      /* no refit here: expanding must not move the camera, or the cards
+         shrink to hairlines as the view zooms out to hold the new branch */
       render(); return;
     }
     var jsv = t.closest('[data-jsval]');
