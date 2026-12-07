@@ -88,7 +88,7 @@
     <span class="pill">Design scope <b>29</b></span>
     <span class="pill">Built <b>27</b></span>
     <span class="pill">Closed by decision <b>2</b></span>
-    <span class="pill">Build changes <b>1–7 Dec</b> · 16 points</span>
+    <span class="pill">Build changes <b>1–7 Dec</b> · 17 points</span>
     <span class="pill">Live read <b>7 Dec 2026</b> · 55 rows</span>
   </div>
 </header>
@@ -593,6 +593,30 @@ several deliberately move <i>away</i> from live.</p>
   </div>
   <img class="shot" src="review-shots/07-badges.jpg" alt="Lateral after a Voltage Regulation run: every DT card and every pole carrying its own figure, 0.0051 to 0.013 percent, the pole badges rising down the feeder">
   <div class="cap">Same feeder, every figure distinct &mdash; and the pole badges rise with distance from the source.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Canvas</span><span class="tag">Icons</span></div>
+    <h3>The icons that read as empty boxes</h3>
+    <p class="did">The expand toggle on a collapsed feeder showed a <b>blank rounded square</b>. The glyph was there
+    all along. Icons on the drawing sit in <code>foreignObject</code> inside the pan-zoom transform, so they shrink
+    with everything else: at the fitted zoom the scale is <b>0.371</b>, and a 2.8-unit bar in a 16px box came out
+    <b>0.69 CSS px</b> of ink, which antialiases to pale grey. The <code>plus</code> and <code>minus</code> bars went
+    to 4.8 units in a <code>w-5</code> box &mdash; <b>1.49px</b>. The DT card kebab was three 1-unit stroked rings,
+    ring and gap each about 0.74px; it is <b>three solid circles</b> now, 1.41px.</p>
+    <p class="did">Then a check of <b>every other icon in the app</b> &mdash; every <code>&lt;svg&gt;</code> in the
+    document across <b>25 screens</b>, not only the canvas ones: the rail, the header, all six bar tools, search,
+    jurisdiction, three asset panels across three tabs, edit mode, the pole picker, the change log, affected feeders,
+    the report and both its cards. <b>Nothing wrong.</b> No icon is empty, zero-sized, unpainted, clipped or
+    low-contrast, and <b>38 glyph names were requested with none unresolved</b>.</p>
+    <p class="did">The stroked line icons in the substation card were <b>left alone</b> &mdash; thinnest at 0.66px,
+    checked by eye at that zoom, and a thin stroke is their design. So were the two canvas glyphs on the
+    whole-network fit, where they measure 2.7&ndash;3.2px: at that zoom the entire DT card is <b>37&nbsp;&times;&nbsp;5
+    px</b>, so no glyph and no label is legible. That is the view being small, not the icons being hidden.</p>
+  </div>
+  <img class="shot" src="review-shots/35-icons.jpg" alt="Two collapsed 33 kV feeders on the drawing, each carrying a clearly drawn plus toggle, with the camera bar's chevron, zoom and recentre icons below">
+  <div class="cap">The toggles read at a working zoom &mdash; and the camera bar's own icons, which were never at fault.</div>
 </div>
 
 <h2>Every difference from live</h2>
