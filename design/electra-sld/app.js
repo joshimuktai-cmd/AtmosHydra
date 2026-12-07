@@ -1494,8 +1494,9 @@
   /* Live pins a Recenter button to the bottom-right of the canvas. */
   /* Atmos's camera bar, ported token for token from
      src/app/components/pages/MapViewPage.tsx: one card, grouped icon buttons
-     with a 1x24 rule between groups. 40px buttons, 18px glyphs, 6px button
-     radius, 10px card radius, 6px padding, 4px gaps, and Atmos's own shadow
+     with a 1x24 rule between groups. 40px buttons, 18px glyphs, 6px padding,
+     4px gaps, and Atmos's own shadow. The radii are Electra's 4, not Atmos's
+     10 card / 6 button: 4px is this build's rule throughout
      and active fill. Atmos's rotate / tilt / altitude pairs are left out --
      this canvas is a flat diagram, so they would be dead controls. */
   var CAM_GROUPS = [
@@ -1511,12 +1512,12 @@
         g.map(function (b) {
           return '<button type="button" data-act="' + b[0] + '" title="' + b[2] + '" aria-label="' + b[2] + '" ' +
             'class="cam-btn shrink-0 grid place-items-center" ' +
-            'style="width:40px;height:40px;border-radius:6px;border:none;background:transparent;' +
+            'style="width:40px;height:40px;border-radius:4px;border:none;background:transparent;' +
             'color:#344054;cursor:pointer;transition:background-color 140ms ease">' + glyph(b[1]) + '</button>';
         }).join('');
     }).join('');
     return '<div class="absolute left-1/2 -translate-x-1/2 z-30 flex items-center" ' +
-      'style="bottom:84px;gap:4px;background:#fff;border-radius:10px;padding:6px;' +
+      'style="bottom:84px;gap:4px;background:#fff;border-radius:4px;padding:6px;' +
       'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' + body + '</div>';
   }
 

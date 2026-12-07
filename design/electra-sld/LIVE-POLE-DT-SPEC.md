@@ -813,13 +813,16 @@ selection itself survives, so closing the popover brings the asset panel back.
 
 Both read from `src/app/components/pages/MapViewPage.tsx`.
 
-**Camera bar** (`CameraPopover`, 2784): card radius **10**, padding **6**,
+**Camera bar** (`CameraPopover`, 2784): card radius **4**, padding **6**,
 gap **4**, shadow `0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)`;
-buttons **40×40**, radius **6**, 18px glyphs, colour `#344054`, hover `#F8FAFC`,
+buttons **40×40**, radius **4**, 18px glyphs, colour `#344054`, hover `#F8FAFC`,
 pressed `#101828` at 10%; rule **1×24**, margin `0 4px`. **52 high.**
 Groups follow Atmos's own order — down/up, left/right, zoom in/out — then
 Reset. Atmos's rotate, tilt and altitude pairs stay out: this canvas is a flat
 diagram, so they would be dead controls.
+
+The radii are the one departure here: Atmos uses 10 on the card and 6 on the
+buttons, where this build uses **4 throughout**, its own rule.
 
 **Tool bar** (floating toolbar, 1008): card radius **4**, padding **8**,
 gap **4**, shadow `0 4px 24px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)`;
