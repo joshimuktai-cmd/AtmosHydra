@@ -1445,7 +1445,11 @@
     if (!roots.length) {
       return '<div class="px-6 pb-6 pt-24"><div class="text-md text-gray-500">No substation in this jurisdiction.</div></div>';
     }
-    return '<div class="flex flex-wrap gap-6 px-6 pb-6 pt-24">' +
+    /* 152px, not pb-6: the dock's column is 56 (tools) + 8 + 52 (camera) and
+       sits 20 off the bottom, so 136 of the canvas is spoken for. The extra 16
+       is the gap a card keeps from it. This is the reason the Network View had
+       no dock before -- a card's Show footer ended underneath it. */
+    return '<div class="flex flex-wrap gap-6 px-6 pt-24" style="padding-bottom:152px">' +
       roots.map(function (z) { return jurisFrame(z, 0); }).join('') + '</div>';
   }
 
@@ -3222,11 +3226,12 @@
   }
 
   function toolbar() {
-    /* The Network View gets the camera bar only. Its grid is dense, so a
-       second bar floated over the cards and covered a card's Show footer --
-       on the line view the canvas bottom is empty, so nothing is hidden.
-       Live shows no bar there at all. */
-    if (view !== 'sld' && view !== 'l2') return '';
+    /* The Network View used to get the camera bar only: its grid is dense, so
+       a second bar floated over the cards and covered a card's Show footer.
+       Muktai's call, 7 Dec 2026: put the dock there too. The footer problem is
+       solved where it belongs -- networkGrid() now reserves the stack's own
+       height at the bottom of the grid, so no card can end underneath it.
+       A DEPARTURE FROM LIVE, which shows no bar on that page at all. */
     var tool = function (label, act, icon, state, menu) {
       // state: 'on' | 'off' | 'disabled'
       var cls = state === 'on' ? 'bg-indigo-500 text-white'
@@ -3244,14 +3249,23 @@
        state now: whatever the bar has open wins, then Edit Mode, then Move. */
     var lit = litTool();
     var on = function (k) { return lit === k ? 'on' : 'off'; };
+    /* Every tool but Move needs a line to act on, and the jurisdiction page
+       has none: its panels are all built behind `isSld`. So the dock keeps all
+       SEVEN slots there and disables six, rather than showing a short bar that
+       changes width and position the moment you open a substation. The dock
+       stays put and lights up as you go deeper, which is what makes it read as
+       one control rather than two. 'Line View' is already disabled everywhere,
+       so the pattern is the build's own. */
+    var deep = view === 'sld' || view === 'l2';
+    var dim = function (state) { return deep ? state : 'disabled'; };
     var tools =
       tool('Move Tools', 'bar-move', 'navigate', on('move')) +
-      tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
+      tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '') +
       tool('Line View', '', 'dataflow', 'disabled') + rule +
-      tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
-      tool('Change log', 'bar-changes', 'clipboard', on('changes')) +
-      tool('Analytic Tools', 'bar-analytic', 'indent', on('analytic'), barTab === 'analytic' ? analyticMenu() : '') +
-      tool('Layers', 'bar-layers', 'layers', on('layers'));
+      tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit'))) +
+      tool('Change log', 'bar-changes', 'clipboard', dim(on('changes'))) +
+      tool('Analytic Tools', 'bar-analytic', 'indent', dim(on('analytic')), deep && barTab === 'analytic' ? analyticMenu() : '') +
+      tool('Layers', 'bar-layers', 'layers', dim(on('layers')));
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
     /* 8px between the two bars, the same gap both bars use between their own
@@ -3579,7 +3593,7 @@
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
-      (view === 'sld' || view === 'l2' ? '' : cameraBar(true)) +
+      /* the camera bar is a row of the dock's column on every view now */
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +

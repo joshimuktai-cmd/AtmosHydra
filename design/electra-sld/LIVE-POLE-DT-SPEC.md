@@ -1289,3 +1289,37 @@ not a repair, and nothing observed in this build needed it.
 **For next time:** before reasoning from a screenshot's geometry, find the
 viewport that reproduces it. Two sizes 14px apart told completely different
 stories, and only one of them was true.
+
+### The dock on the landing page — added 7 Dec 2026
+
+Muktai's call, after the finding above: **put the dock on the jurisdiction
+page.** A departure from live, which shows no bar there at all, and a reversal
+of this build's own earlier decision. Both recorded rather than quietly undone.
+
+**All seven slots, six disabled.** Every tool but Move Tools needs a line to act
+on — Share, Edit Mode, Change log, Analytic Tools and Layers all render behind
+`isSld`, and Line View is disabled everywhere already. A short three-slot bar
+would change width and position the moment you opened a substation; the full
+dock stays put and lights up as you go deeper, so it reads as one control rather
+than two. Move Tools is lit, which keeps the camera bar above it, exactly as on
+the line view.
+
+**The reason it was left off is handled.** The old comment said a second bar
+"covered a card's Show footer". `networkGrid()` now ends in `padding-bottom:
+152px` — the column is 56 (tools) + 8 + 52 (camera) = 116, sitting 20 off the
+bottom, plus 16 of air. The standalone `cameraBar(true)` is gone; the camera bar
+is a row of the dock's column on every view now, so the two can no longer drift
+apart or collide.
+
+**Verified** at 1440x900, 1416x886, 1280x720, 708x457, 708x443, 652x821 and
+1600x1000, on the landing page and after entering a substation: the column is
+116 tall with a **20px gap on every one**, one live tool on the landing page and
+six after. `node --check` clean.
+
+**One honest limit.** The dock floats over a canvas that pans, so a card can
+still end up beneath it — that is what a floating dock means, and the line view
+has always behaved this way. The 152px only guarantees the grid's **last** row
+is clear. Measured on first landing: the non-live cards' grey Show labels can
+sit under the dock at tall viewports; **the one live card's Show button does
+not**, at any size tested. It is off to the right of the fold on first landing
+and reached by panning, which was true before this change too.
