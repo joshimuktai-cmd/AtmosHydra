@@ -1246,3 +1246,46 @@ the fitted **line** view (scale 0.371) the toggle svg is 7.43 px with 1.49 px of
 ink and reads; zoomed out six steps (scale 0.097) it is 1.95 px, as is
 everything around it. **No change made** — the icons are not hidden, the view is
 small.
+
+## The tool bar below the fold — 7 Dec 2026
+
+Muktai, from a screenshot: "is there a glitch here, I am not able to see the
+bottom bar." The camera bar was on screen; the tool bar under it was cut off at
+the bottom edge.
+
+**Not reproducible on this machine.** Measured at 1440x900, 1416x886, 1280x720,
+800x500, 708x443 and 652x821, in the network view and after entering a
+substation: the stack is 116px tall and sits at a **20px gap in every one**,
+nothing overflows the viewport, and no element in its containing chain is taller
+than the shell.
+
+**What the screenshot itself says.** Its chrome renders at exactly 2x this
+build's CSS sizes, so the capture is a 2x shot of a **708 x 443 CSS viewport**.
+The stack is anchored `bottom-5` to a shell of `h-screen`, so its top should be
+at `443 - 136 = 307`. In the screenshot it is at **385**, and the tool bar's
+bottom lands near 501 — about 58px past the visible edge. 385 is what you get
+when `100vh` resolves to **521** while only 443 is on screen: a 78px difference,
+the size of a browser's own overlaying chrome or an embedding frame shorter than
+the height it reports.
+
+**Fixed by measuring the viewport that is actually visible.** `100vh` is the
+*largest* the viewport gets; `100dvh` is its height right now. Added to
+`index.html` after the existing rule so it wins, inside `@supports (height:
+100dvh)` so `100vh` stays the fallback:
+
+```css
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+  #app.h-screen { height: 100dvh; }
+}
+```
+
+**What is verified and what is not.** Every viewport listed above still reports
+a 20px gap with both bars fully on screen, so the change costs nothing on a
+desktop. The failing case itself could **not** be reproduced here — headless
+Chrome resolves `dvh` and `vh` identically, so there is no way to make the two
+disagree. The fix is reasoned from the screenshot's own geometry, not observed
+working. If the bar is still cut off, the next thing to read is
+`getComputedStyle(document.getElementById('app')).height` against
+`innerHeight` in the window where it happens: if they differ, something else is
+setting the shell's height.
