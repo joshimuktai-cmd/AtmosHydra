@@ -1071,3 +1071,77 @@ dependable. `goto()` rests on `General`, which owns the Summary block.
 
 **How to apply:** on a white panel, a container that needs to be seen is wrong;
 mark the selected child instead.
+
+## The report's off-supply list — 7 Dec 2026
+
+Muktai: "below table should be end to end."
+
+`reportListCard` was the only thing in the Scenario report wrapped in
+`max-w-5xl mx-auto`. The Affected feeders table above it is full width, so the
+expanded list sat inset on both sides and read as a separate, lesser panel
+rather than as the same list, opened. The cap is removed.
+
+Measured after the change, at 1440 x 900:
+
+| Card | Left | Right | Width |
+|---|---|---|---|
+| Affected feeders | 145 | 1285 | 1140 |
+| Off supply · 33 kva Holawas | 145 | 1285 | 1140 |
+
+Flush on both edges. Nothing else in the report carried a width cap, so this
+was the only place it applied.
+
+## Load Flow reads 0.00% on 33 kV feeders — checked, not a fault
+
+Raised on 7 Dec because a Load Flow run badged every node on screen 0.00%.
+Both runs were dumped feeder by feeder and the engine is sound:
+
+| Run | Feeders | DTs | Peak drop | Median | Skipped |
+|---|---|---|---|---|---|
+| Voltage Regulation | 19 | 1,152 | 11.46 % | 1.91 % | — |
+| Load Flow, 2026-12-07 12:00 | 15 | 1,140 | 4.53 % | 1.35 % | 4 |
+
+The feeder on screen was **33 kva Holawas**, a 33 kV feeder. Every 33 kV feeder
+in the fixture lands between **0.003 % and 0.014 %**: 8–15 DTs totalling
+240–544 kVA, drawing 2–6 A at 33 kV. The 11 kV feeders, with 91–206 DTs, drop
+1.95–4.53 %. The physics is right; `toFixed(2)` simply cannot show a figure
+that small.
+
+**Known, not fixed:** on a 33 kV feeder every badge therefore reads `0.00%`,
+and a reader cannot tell "negligible" from "not computed". Left alone pending
+a decision — changing the precision would change every badge on the canvas.
+
+## Three marks corrected — 7 Dec 2026
+
+**The pole's drop badge.** It sat below the pole's name at `it.x + 24`, which
+is exactly the capsule's right edge — so it touched the pole, and the pole's
+first tap leaves the capsule at that same height, so the conductor ran through
+the badge. It is drawn **above** the name now, left edge aligned with it, 7px
+of air between. The only thing near that spot is the riser, drawn at the
+capsule's own x.
+
+**The cut chip.** The pill was a `<rect>` sized `30 + text.length * 7.6` — a
+guess at the rendered width, usually wrong, and on `Cut: Pole-3 → Pole-4 · 9
+DTs off supply` it over-ran the text and left a blank stretch at the pill's
+right end. It is a `foreignObject` holding an inline-flex pill, so it measures
+itself and is exactly as wide as what it says. The box is laid out from the
+right (`justify-content:flex-end`, 560 wide) so the pill's right edge still
+lands 12px short of the cut.
+
+**The moved card's note.** Measured, the card was already right: column inset
+13px top and 13px bottom, 74px of content in 96px of room. The complaint was
+optical — at `line-height:14px` the note's line box hugged its glyphs, so the
+gap below read tighter than the gap above, where the name's 28px line box adds
+leading. Note leading is **16px** now; the column grows 72 → 74 and still fits.
+
+## Screens are captured headlessly — 7 Dec 2026
+
+Every screen in the review doc is taken by `scratchpad/capture.mjs`, a
+Playwright script driving `localhost:4181` through Chrome at **1440 × 900,
+deviceScaleFactor 2**, written out as JPEG q92. The browser pane downscales a
+1440-wide viewport to its own 800px frame, which is why the earlier captures
+looked soft. Close-ups are `page.screenshot({ clip })` around a measured
+element rect, not crops of a downscaled frame.
+
+The script is reproducible: `node capture.mjs` re-shoots all 29, or
+`node capture.mjs 14-report-list` re-shoots one.

@@ -47,8 +47,6 @@
   .tag.med{background:var(--med-bg);color:var(--med)}
   .tag.id{background:var(--indigo-bg);color:var(--indigo)}
   .item h3{margin:0 0 10px;font-size:18px;font-weight:600;letter-spacing:-.01em}
-  .said{margin:0 0 12px;padding-left:14px;border-left:2px solid var(--line2);color:var(--mute);font-size:14px}
-  .said b{color:var(--ink2);font-weight:600}
   .did{margin:0;color:var(--ink2);font-size:15px}
   .did b{color:var(--ink);font-weight:600}
   .shot{display:block;width:100%;border-top:1px solid var(--line);background:var(--bg)}
@@ -80,8 +78,8 @@
   <div class="eyebrow">For UI review</div>
   <h1>SLD Simulation — what changed, and why</h1>
   <p class="lede">Three parts. The first answers the <b>UX review of 16 Nov 2026</b> — each entry names the finding,
-  quotes what the review said, and shows the result. The second, <b>from your feedback, 1–7 December</b>, covers
-  everything asked for directly while looking at the build. The third is the complete
+  quotes what the review said, and shows the result. The second, <b>changed in the build, 1&ndash;7 December</b>,
+  lists each change point by point with the screen it produced. The third is the complete
   <b>live-versus-this inventory</b>: every difference from <code>jvvnl-electra.edgehq.in</code> in seven tables, with
   a final table of what is deliberately identical, so the scope of the differences is bounded.</p>
   <div class="meta">
@@ -90,7 +88,7 @@
     <span class="pill">Design scope <b>29</b></span>
     <span class="pill">Built <b>27</b></span>
     <span class="pill">Closed by decision <b>2</b></span>
-    <span class="pill">Your feedback <b>1–7 Dec</b> · 15 changes</span>
+    <span class="pill">Build changes <b>1–7 Dec</b> · 15 points</span>
     <span class="pill">Live read <b>7 Dec 2026</b> · 55 rows</span>
   </div>
 </header>
@@ -110,8 +108,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#5</span><span class="tag high">High</span><span class="tag">Canvas · 6</span></div>
     <h3>Search inside the diagram</h3>
-    <p class="said">The review: <b>“No search inside the canvas.”</b> With a feeder expanded there was no way to reach a
-    named pole or DT except by eye.</p>
     <p class="did">A search sits in the header. Results carry a <b>type badge</b> and the feeder the asset sits on, so
     two poles with the same number are told apart. Picking a result <b>expands its ancestors and centres it</b> — you do
     not have to find and open the branch yourself first.</p>
@@ -124,8 +120,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#27</span><span class="tag">Low</span><span class="tag">Asset panel · 3</span></div>
     <h3>The panel opens on what matters</h3>
-    <p class="said">The review: the panel <b>“opens on General — coordinates and IDs”</b>, not on the figures a planner
-    is actually looking for.</p>
     <p class="did">A <b>Summary</b> block is now the first thing in General: rating, phase, load percentage, the feeder
     and the parent pole. The identifiers are still there, below it, untouched.</p>
   </div>
@@ -139,8 +133,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#6</span><span class="tag high">High</span><span class="tag id">#10</span><span class="tag high">High</span><span class="tag id">#14</span><span class="tag med">Medium</span><span class="tag id">#19</span><span class="tag med">Medium</span></div>
     <h3>A Layers panel — the legend the drawing never had</h3>
-    <p class="said">The review, four times over: <b>“all lines one colour, no feeder names”</b>; <b>“no conductor type or
-    length on the lines”</b>; <b>“no legend for line colours”</b>; <b>“no legend or thresholds”</b> for the analysis badges.</p>
     <p class="did">One panel answers all four. <b>Styling</b> turns on colour by feeder, feeder names and conductor and
     length. <b>Voltage drop</b> states the three bands the badges are coloured against. <b>Changes</b> names each edit
     mark. Every group has a master switch and each row its own.</p>
@@ -165,11 +157,10 @@
   <div class="body">
     <div class="tags"><span class="tag id">#14</span><span class="tag med">Medium</span></div>
     <h3>Zoom controls</h3>
-    <p class="said">The review: <b>“no zoom in / out buttons”</b>.</p>
     <p class="did">Zoom In and Zoom Out sit in <b>Move Tools</b>, with the camera controls, below Recenter View — which
     is where the product already keeps that kind of action.</p>
   </div>
-  <img class="shot" src="review-shots/05-zoom.png" alt="The camera bar above the tool bar: pan down, pan up, pan left, pan right, zoom in, zoom out and reset view">
+  <img class="shot" src="review-shots/05-zoom.jpg" alt="The camera bar above the tool bar: pan down, pan up, pan left, pan right, zoom in, zoom out and reset view">
   <div class="cap">Move Tools. The top two rows are the product's; the zoom pair is the review's.</div>
 </div>
 
@@ -177,7 +168,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#18</span><span class="tag med">Medium</span></div>
     <h3>Voltage-drop badges you can actually read</h3>
-    <p class="said">The review: the compare badges are <b>“tiny, about 7px, and overlap the DT cards”</b>.</p>
     <p class="did">The badge is <b>inside the DT card</b> at full size, tinted by its own band. It sits in the card's
     own layout, so it cannot collide with the name or the voltage pair however far you zoom out.</p>
   </div>
@@ -189,7 +179,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#23</span><span class="tag med">Medium</span></div>
     <h3>Say whether there is meter data before the run</h3>
-    <p class="said">The review: <b>“the date chip gives no hint whether meter data exists for that time.”</b></p>
     <p class="did">Day and time are chosen here. <b>Slots with no data are disabled</b> and labelled, and the coverage is
     stated in words before you run anything — <i>“Meter data for 17 of 19 feeders, 76% of DTs reporting.”</i></p>
   </div>
@@ -203,7 +192,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#15</span><span class="tag med">Medium</span></div>
     <h3>Named actions instead of bare icons</h3>
-    <p class="said">The review: the panel's actions are <b>“icons only, with no reason given for the disabled one.”</b></p>
     <p class="did">Every action in this build is <b>written out</b> — <i>Move to another pole</i>, the rating values, the
     phase values — and the current value is shown as selected rather than left to be guessed.</p>
   </div>
@@ -215,8 +203,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#16</span><span class="tag med">Medium</span><span class="tag id">#4</span><span class="tag high">High</span><span class="tag id">#7</span><span class="tag high">High</span></div>
     <h3>Choosing where to move it</h3>
-    <p class="said">The review: <b>“no suggestion of nearby poles or their distance”</b>, and <b>“a pole several spans
-    away was accepted … no length shown and no warning.”</b></p>
     <p class="did">Picking a new pole opens a card listing the <b>five nearest</b>, each with its distance, its feeder and
     its headroom to the 10% limit. Anything over the <b>100 m guide is flagged in amber before you pick it</b>, as is a
     candidate whose line would cross another feeder. You can still pick any pole on the drawing.</p>
@@ -229,8 +215,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#17</span><span class="tag med">Medium</span><span class="tag id">#24</span><span class="tag med">Medium</span></div>
     <h3>Before and after, and what an unlink would cost</h3>
-    <p class="said">The review: <b>“the canvas jumped … the old position is out of view”</b>, and the unlink preview
-    <b>“does not say what is lost.”</b></p>
     <p class="did">A <b>Before and after</b> mini-map shows both poles, the DT and the lines around them at true relative
     positions, with a scale bar — the old position stays in view whatever the canvas does. And the unlink button states
     the cost in its own label: <b>“Unlink after Pole-4 · 2 DTs lose supply”</b>, before you press it.</p>
@@ -243,8 +227,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#1</span><span class="tag high">High</span><span class="tag id">#2</span><span class="tag high">High</span><span class="tag id">#8</span><span class="tag high">High</span><span class="tag id">#9</span><span class="tag high">High</span></div>
     <h3>A change you can see on the drawing</h3>
-    <p class="said">The review: <b>“one style for every change type”</b>; <b>“the old connection vanishes, no before and
-    after”</b>; <b>“the re-linked asset looks untouched”</b>; <b>“the new line is not highlighted.”</b></p>
     <p class="did">Four marks, one per kind. The <b>new connection is green dashed</b>; the <b>old one stays as a grey
     dashed ghost</b> running back to the pole the DT left; the <b>moved asset carries an amber edge</b> and a
     <i>moved from Pole-4</i> line on its card. The ghost is labelled with the distance and both feeders.</p>
@@ -257,8 +239,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#3</span><span class="tag high">High</span><span class="tag id">#12</span><span class="tag high">High</span></div>
     <h3>The cut point is marked, and counted</h3>
-    <p class="said">The review: <b>“the cut point is not marked”</b> and <b>“the cut segment looks unchanged, with no
-    count of the DTs cut off.”</b></p>
     <p class="did">A ✕ marker sits on the cut, labelled <b>“Cut: Pole-4 → Pole-5 · 2 DTs off supply”</b>. The count is
     the DTs the model actually strands beyond that point, not an estimate.</p>
   </div>
@@ -273,7 +253,7 @@
     <p class="did">Every one of those marks is named in <b>Layers → Changes</b>, so the drawing is not asking anyone to
     learn the colours by trial.</p>
   </div>
-  <img class="shot" src="review-shots/16-changes-legend.png" alt="Layers panel Changes group listing New connection, Was here old connection, Cut off supply and Moved asset">
+  <img class="shot" src="review-shots/16-changes-legend.jpg" alt="Layers panel Changes group listing New connection, Was here old connection, Cut off supply and Moved asset">
   <div class="cap">The legend beside the drawing it explains.</div>
 </div>
 
@@ -281,8 +261,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#11</span><span class="tag high">High</span></div>
     <h3>Both ends of a cross-feeder move in one view</h3>
-    <p class="said">The review: <b>“the canvas still shows one feeder at a time … the user never sees the move from one
-    feeder to the other.”</b></p>
     <p class="did"><b>Affected feeders</b> in the change log filters the canvas to just the feeders the scenario touches —
     here the two ends of the move, side by side, with the ghost and the cut both on screen.</p>
   </div>
@@ -296,8 +274,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#13</span><span class="tag med">Medium</span><span class="tag id">#11</span><span class="tag high">High</span><span class="tag id">#20</span><span class="tag med">Medium</span></div>
     <h3>A change log that reads like a record</h3>
-    <p class="said">The review: <b>“no list of the changes made so far”</b>; <b>“modified shows only the new values”</b>;
-    <b>“the same DT appears three times with no order or description.”</b></p>
     <p class="did">Actions are <b>grouped per asset</b> and numbered within the group, each described in words. A
     reconfigure reads <b>before → after</b> — <code>Rating 16 kVA → 250 kVA</code>. Every row has its own Undo, and
     clicking a group jumps to that asset on the drawing.</p>
@@ -310,8 +286,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#21</span><span class="tag med">Medium</span><span class="tag id">#22</span><span class="tag med">Medium</span></div>
     <h3>Every affected feeder at once, worst first</h3>
-    <p class="said">The review: <b>“results for one feeder at a time”</b>, and <b>“nothing draws attention to the big
-    change; the Change column is cut off on the right.”</b></p>
     <p class="did">One table, <b>every feeder the scenario touches</b>, sorted by impact. A feeder that strands DTs is
     <b>tinted and carries an “N off supply” pill</b>. All five columns fit without scrolling.</p>
   </div>
@@ -323,12 +297,11 @@
   <div class="body">
     <div class="tags"><span class="tag id">#26</span><span class="tag">Low</span></div>
     <h3>Every count opens the assets behind it</h3>
-    <p class="said">The review: <b>“DT count −4, with no link to which DTs.”</b></p>
     <p class="did">Each count is a button. It opens the set, naming every DT with its rating, phase and parent pole.
     A stranded DT is not drawn on the canvas, so its row reads <b>View cut point</b> and lands on the pole where supply
     stops — which is the place a planner needs anyway.</p>
   </div>
-  <img class="shot" src="review-shots/14-report-list.jpg" alt="Report with the Off supply count expanded listing the DT with its rating, phase, parent pole and a View cut point button">
+  <img class="shot" src="review-shots/14-report-list.jpg" alt="Report with the Off supply count expanded, the list card running the full width of the table above it, each DT showing its rating, phase, parent pole and a View cut point button">
   <div class="cap">“Off supply · AEN BANSUR (2)”, opened from the count.</div>
 </div>
 
@@ -338,8 +311,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#25</span><span class="tag">Low</span></div>
     <h3>The nested Network View boxes stay</h3>
-    <p class="said">The review suggested replacing the nested Zone / Circle / Division frames with a breadcrumb and a grid,
-    because <b>“they take much of the screen.”</b></p>
     <p class="did"><b>Rejected on 30 Nov.</b> The nesting is how the product shows jurisdiction, and the frames stay.</p>
   </div>
 </div>
@@ -348,7 +319,6 @@
   <div class="body">
     <div class="tags"><span class="tag id">#15</span><span class="tag med">Medium</span></div>
     <h3>The five icon-only panel actions</h3>
-    <p class="said">The review photographed five icon-only actions in the asset panel with one disabled and unexplained.</p>
     <p class="did">Those five actions <b>are not in the product's panel any more</b> — it was checked again on 1 Dec, in
     both normal and simulation mode, and the panel carries no action row at all. Everything this build puts there is
     written out, so the substance of the finding is answered; there is nothing left to redesign.</p>
@@ -356,18 +326,16 @@
 </div>
 
 
-<h2>From your feedback — 1–7 December</h2>
+<h2>Changed in the build — 1 to 7 December</h2>
 
-<p>Everything above answers the written UX review. This section is the second pass: changes made from what you
-asked for directly while looking at the build. None of these came from the review, and several deliberately
-move <i>away</i> from live.</p>
+<p>Everything above answers the written UX review. Below is the second pass: what changed in the build between
+1 and 7 December, point by point, each with the screen it produced. None of these came from the review, and
+several deliberately move <i>away</i> from live.</p>
 
 <div class="item">
   <div class="body">
     <div class="tags"><span class="tag">Layers</span><span class="tag">Atmos</span></div>
     <h3>The Layers panel is Atmos's, value for value</h3>
-    <p class="said">You said: <b>“the layers panel does not look exactly like Atmos layers panel UI wise — colors fonts
-    everything fix it”</b>.</p>
     <p class="did">Rebuilt from Atmos's own source rather than by eye — <code>MapViewPage.tsx</code>'s
     <code>MapLayersLegendPanel</code>, <code>ToggleSwitch</code> and <code>FilterChip</code>, with the tokens resolved
     out of <code>theme.css</code>. It had agreed with Atmos on nothing: <b>360 wide</b> not 480; the switch
@@ -384,10 +352,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Bars</span><span class="tag">Atmos</span></div>
     <h3>Both bars sized to Atmos, and only one tool ever lit</h3>
-    <p class="said">You said: <b>“the movement of zoom in out etc should look like this on SLD, exactly like EDGE
-    Atmos”</b>, then <b>“make the bottom bar height exactly same as Edge Atmos”</b>, <b>“make corner radius as 4”</b>,
-    <b>“make the camera bar gap 8 as well”</b>, and <b>“2 things will never be selected it always 1 option at a
-    time”</b>.</p>
     <p class="did">The camera bar carries Atmos's <code>CameraPopover</code> values — <b>40×40 buttons, 18px glyphs</b>,
     <code>#344054</code> text, <code>#F8FAFC</code> hover, a pressed fill of <code>#101828</code> at 10%, and a 1×24
     rule between groups — in Atmos's own order: down/up, left/right, zoom in/out, then Reset. The tool bar took Atmos's
@@ -402,7 +366,7 @@ move <i>away</i> from live.</p>
     own width against the canvas, so they drifted apart and collided. They are one flex column now &mdash; the camera
     bar is a row of the tool bar's own wrapper &mdash; with an <b>8px</b> gap set inline rather than by a utility
     class. Measured: both centres at the same pixel, 8px clear.</p>
-  <img class="shot" src="review-shots/25-bars-stacked.png" alt="The camera bar directly above the tool bar, both white with 4px corners, concentric and separated by a small gap, with Move lit">
+  <img class="shot" src="review-shots/25-bars-stacked.jpg" alt="The camera bar directly above the tool bar, both white with 4px corners, concentric and separated by a small gap, with Move lit">
   <div class="cap">One column, shared centre, 8px apart. Camera bar 52 high, tool bar 56.</div>
 </div>
 
@@ -410,8 +374,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Icons</span></div>
     <h3>The tool glyphs set to one optical size</h3>
-    <p class="said">You said: <b>“the icon sizes visually dont look balanced some look bigger small, increase the
-    distance a bit as well”</b>.</p>
     <p class="did">Measured rather than guessed. With <code>getBBox</code> inside the shared 24 viewBox the ink ran from
     <b>15 to 20 units</b>, and <b>clipboard was drawn in a 20px box</b> while the other six used 24 — so it read about
     a sixth smaller than its neighbours, and layers sat 1.5 units high in its box. Each glyph now carries a transform
@@ -427,8 +389,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Surfaces</span></div>
     <h3>White on white, with shadows instead of grey</h3>
-    <p class="said">You said: <b>“make it white everywhere dont randomely use grey should be white on white with
-    shadows”</b>.</p>
     <p class="did">Every grey <i>surface</i> is gone. The asset panel's tab strip was a <code>bg-gray-50</code> band
     holding a bordered <code>bg-gray-50</code> nav — both are white now, the nav lifted on
     <code>0 2px 8px rgba(112,121,143,0.12)</code>. The panel itself carried a <code>gray-300</code> left border, which
@@ -456,9 +416,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
     <h3>No title card — and a small simulation mark instead</h3>
-    <p class="said">You said: <b>“remove this widget already told many times”</b>, then, of the simulation version,
-    <b>“rather than putting untitled simulation like this keep it on right side and smaller”</b> and <b>“allign on
-    top”</b>.</p>
     <p class="did">Live heads the canvas top-left with a <code>w-96</code> card — the substation's name over “Network
     SLD”. This build draws <b>none</b>. I had read its earlier deletion as an accident and restored it; that was wrong,
     and it is out again, with a note in the code and in my own memory so a future comparison against live does not put
@@ -476,8 +433,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
     <h3>Move Tools <i>is</i> the camera bar &mdash; not a third strip</h3>
-    <p class="said">You said: <b>&ldquo;this still is not correct it has to be horizontal one&rdquo;</b>, then
-    <b>&ldquo;what is this why there are 3????&rdquo;</b>.</p>
     <p class="did">Move Tools opened a vertical dropdown carrying Move and Recenter View &mdash; a shape from another
     product, and a duplicate of two controls the camera bar already had. It became a horizontal strip, which was
     still a <b>third bar</b> stacked over the other two. The popover is gone: <b>Move Tools now simply toggles the
@@ -489,8 +444,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
     <h3>One feeder open at a time</h3>
-    <p class="said">You said: <b>“if I click on 1 view of 1 flow of lets say 33kv all other should automatically
-    collapse”</b>.</p>
     <p class="did">Opening a feeder now closes the others and everything hanging off them, so the drawing never fans
     out across eleven lines at once. Live expands without limit. The camera deliberately does <b>not</b> move when a
     feeder opens — refitting the view to the new branch zoomed out far enough to shrink every DT card to a hairline.</p>
@@ -501,8 +454,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Chrome</span><span class="tag">Departs from live</span></div>
     <h3>The camera bar on the first screen &mdash; and only the camera bar</h3>
-    <p class="said">You said: <b>&ldquo;the bar should be visible on the first landing screen of SLD as well&rdquo;</b>,
-    then <b>&ldquo;Camera bar only&rdquo;</b>.</p>
     <p class="did">Live shows no bar at all on the Network View. That screen pans and zooms like any other drawing, so
     the camera bar applies to it. The tool bar came too at first, and the network grid is dense enough that at shorter
     window heights a second bar floated over the cards and covered a card's <i>Show</i> footer. <b>The Network View
@@ -517,7 +468,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Canvas</span><span class="tag">Fixed</span></div>
     <h3>Pole level opens again</h3>
-    <p class="said">You said: <b>&ldquo;i am unable to see pole level things its not opening&rdquo;</b>.</p>
     <p class="did">A real bug, and mine. The &ldquo;one feeder open at a time&rdquo; filter above kept only the nodes
     belonging to the feeder being opened &mdash; which threw away the <b>33 kV feeder and the 33 kV substation above
     it</b>. Opening an 11 kV feeder closed its own parents, so nothing appeared to happen. The filter keeps ancestors
@@ -531,7 +481,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Change marks</span><span class="tag">Departs from live</span></div>
     <h3>The cut mark, made subtle</h3>
-    <p class="said">You said: <b>&ldquo;this looks really bad improve UI make it subtle&rdquo;</b>.</p>
     <p class="did">A red dashed 6px line, a white disc with a 3px red edge and a red cross, and a pill with a red
     border <i>and</i> red 16px semibold text &mdash; all of it beside a DT card whose border is amber and whose footer
     read <i>moved from Pole-3</i> in amber semibold. Four alarms in one corner for two facts.</p>
@@ -540,7 +489,7 @@ move <i>away</i> from live.</p>
     card's footer goes <b>gray-500</b> &mdash; the amber border is already the legend's <i>Moved asset</i> key, so it
     does not need saying twice.</p>
   </div>
-  <img class="shot" src="review-shots/30-cut-subtle.png" alt="Close-up of the cut marker: a small red circle-cross on a thin dashed line, beside a white pill reading Cut Pole-3 to Pole-4, 4 DTs off supply, and the moved DT card with a grey footer">
+  <img class="shot" src="review-shots/30-cut-subtle.jpg" alt="Close-up of the cut marker: a small red circle-cross on a thin dashed line, beside a white pill reading Cut Pole-3 to Pole-4, 4 DTs off supply, and the moved DT card with a grey footer">
   <div class="cap">One red dot, one small cross. The rest is grey.</div>
 </div>
 
@@ -548,15 +497,13 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Panel</span><span class="tag">Map reference</span></div>
     <h3>The before-and-after map, white like everything else</h3>
-    <p class="said">You said: <b>&ldquo;i had given visual referances for this map view previouslyt, it has to be end
-    to end with the suggested styling&rdquo;</b>.</p>
     <p class="did">The map was drawn on a cream <code>#FAF6F0</code> paper inside a bordered card &mdash; the one grey
     box in a module that is otherwise white on white with shadows. The paper is <b>white on a faint dot ground</b>,
     the border is gone for a <code>0 2px 8px</code> shadow, and the heading is an uppercase 11px section label like
     the ones in the Layers panel. The map board's own inks are unchanged: magenta feeders, blue for the worked
     line.</p>
   </div>
-  <img class="shot" src="review-shots/29-minimap-white.png" alt="Before and after map on white with a dot ground, magenta feeder runs, a blue dashed old link and solid new link, a 120 m pill and a 50 m scale bar">
+  <img class="shot" src="review-shots/29-minimap-white.jpg" alt="Before and after map on white with a dot ground, magenta feeder runs, a blue dashed old link and solid new link, a 120 m pill and a 50 m scale bar">
   <div class="cap">White paper, dot ground, no border.</div>
 </div>
 
@@ -564,7 +511,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">DT card</span><span class="tag">Departs from live</span></div>
     <h3>One card, not two</h3>
-    <p class="said">You said: <b>&ldquo;what does these 2 cards mean?&rdquo;</b></p>
     <p class="did">It was always one card. Live sets the DT card's shadow to <code>0 0 12px 4px</code> at 20%, and
     that <b>4px spread</b> paints a solid ring in the card's own shape before the blur begins &mdash; on this
     near-white canvas it read as a second card sitting behind the first. Same elevation, no spread:
@@ -579,7 +525,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">DT card</span><span class="tag">Fixed</span></div>
     <h3>The moved card, aligned to the pixel</h3>
-    <p class="said">You said: <b>&ldquo;overall allignment of this looks off, fix it make it pixel perfect&rdquo;</b>.</p>
     <p class="did">It was off, and the arithmetic says why. The card is the 276&times;116 box inset by its outer
     padding, so at <code>p-4</code> it is <b>244&times;84</b>; after a 2px border and 8px of <code>py</code> that
     leaves <b>64px</b> for text. Two lines need 26 + 8 + 24 = <b>58</b>, so a plain card has 6px of slack and sits
@@ -608,7 +553,7 @@ move <i>away</i> from live.</p>
     <b>143px</b>, takes the column's full <b>184px</b> &mdash; it was clipping <i>SUNDA URF SU&hellip;</i> 41px
     before it had to, with empty card to its right.</p>
   </div>
-  <img class="shot" src="review-shots/33-card-alignment.png" alt="A moved DT card beside a plain one: same width, names starting at the same offset, the moved note sitting tight under the voltage with clear space above and below">
+  <img class="shot" src="review-shots/33-card-alignment.jpg" alt="A moved DT card beside a plain one: same width, names starting at the same offset, the moved note sitting tight under the voltage with clear space above and below">
   <div class="cap">Moved and plain, side by side. Same width, same name offset, no overflow.</div>
 </div>
 
@@ -616,7 +561,6 @@ move <i>away</i> from live.</p>
   <div class="body">
     <div class="tags"><span class="tag">Canvas</span><span class="tag">Investigated</span></div>
     <h3>The overlapping cards &mdash; what they actually were</h3>
-    <p class="said">You said: <b>&ldquo;why the cards are overlapping?&rdquo;</b></p>
     <p class="did">Measured rather than guessed: every card laid out, every pair tested for intersection. Across
     <b>22 expansion states, up to 207 cards over 90 poles</b>, the current build has <b>zero</b> intersecting pairs.
     Serving the build from before &ldquo;one feeder open at a time&rdquo; reproduced it at once &mdash; first overlap

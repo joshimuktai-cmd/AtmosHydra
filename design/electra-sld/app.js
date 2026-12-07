@@ -711,7 +711,11 @@
       '<div class="text-lg font-normal leading-6">' + esc(volts || 'NA') + '</div>' +
       /* The card's amber border is the legend's "Moved asset" key, so this
          line does not need to shout it a second time in amber semibold. */
-      (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:14px">moved from ' +
+      /* 16px, not 14: at 14 the line box hugged the glyphs, so the note read
+           as sitting closer to the bottom edge than the name does to the top
+           even though both are 14px from it. The 2px of leading evens the two
+           out optically; the column grows 72 -> 74 against 76 of room. */
+        (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">moved from ' +
         esc(was.name) + '</div>' : '') +
       '</div></div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
@@ -912,16 +916,27 @@
          conductors, so a chip centred on the marker ends up underneath one.
          It is anchored to the LEFT of the marker instead, where the drawing
          is empty, and vertically centred on it. */
-      var w = 30 + t.length * 7.6, x = c.x - w - 12, y = c.y - 14;
       /* Subtle, not loud. A red pill with red text beside the card's amber
          border read as three alarms in one corner. The pill is white on a
          gray hairline like every other floating surface in the module; the
-         red is spent on one 3px dot, and the label is gray-700. */
-      return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="28" rx="4" ' +
-        'fill="#fff" stroke="#EAECF0" stroke-width="1"/>' +
-        '<circle cx="' + (x + 14) + '" cy="' + (y + 14) + '" r="3" fill="' + CHANGE_INK.cut + '"/>' +
-        '<text x="' + (x + 24) + '" y="' + (y + 19) + '" font-size="13" font-weight="500" fill="#344054">' +
-        esc(t) + '</text></g>';
+         red is spent on one 3px dot, and the label is gray-700.
+         It is a foreignObject, not a <rect> sized by `30 + text.length * 7.6`.
+         That estimate was a guess at the rendered width and was usually wrong
+         -- on this label it over-ran the text and left a blank stretch inside
+         the pill's right end. An inline-flex box measures itself, so the pill
+         is exactly as wide as what it says, whatever it says. The box is laid
+         out from the right so the pill's right edge still lands 12px short of
+         the cut; BOX is simply enough room for the longest label. */
+      var BOX = 560, y = c.y - 20;
+      return '<foreignObject x="' + (c.x - 12 - BOX) + '" y="' + y + '" width="' + BOX + '" height="40" ' +
+        'style="overflow:visible">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" ' +
+        'style="display:flex;justify-content:flex-end;align-items:center;height:40px">' +
+        '<div style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;' +
+        'background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
+        'font-size:13px;font-weight:500;color:#344054;white-space:nowrap;line-height:1">' +
+        '<span style="width:6px;height:6px;border-radius:999px;flex:none;background:' +
+        CHANGE_INK.cut + '"></span>' + esc(t) + '</div></div></foreignObject>';
     }
 
     var cuts = CUTMARK.map(function (c) {
@@ -981,7 +996,16 @@
           ? RUN.out.byNode[n.id] : null;
         var pbadge = '';
         if (pvr != null) {
-          var pt = pvr.toFixed(2) + '%', pw = 16 + pt.length * 9.5, px = it.x + 24, py = it.y + 10;
+          /* The badge sat BELOW the name, at the capsule's right edge. Both
+             were wrong: it touched the pole, and the pole's first tap leaves
+             the capsule at exactly that height, so the conductor ran straight
+             through the badge. It goes ABOVE the name instead, where the only
+             thing nearby is the riser -- and that is drawn at the capsule's
+             own x, well left of this. Left edge aligned with the name, 7px of
+             air between the two. The NAME keeps live's x; only the badge
+             moved. */
+          var pt = pvr.toFixed(2) + '%', pw = 16 + pt.length * 9.5,
+              px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
             'fill="' + heatOf(pvr) + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
             '" text-anchor="middle" font-size="15" font-weight="700" fill="' + heatOf(pvr) +
@@ -2716,7 +2740,11 @@
         (reportList.kind === 'lost' ? 'View cut point' : 'View on diagram') + '</button></li>';
     }).join('');
 
-    return '<div class="max-w-5xl mx-auto mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
+    /* This card was the only thing in the report capped at max-w-5xl, so it
+       sat inset from the Affected feeders table it belongs to and read as a
+       separate, lesser panel. It is the SAME list, opened -- it runs the full
+       width of the report, flush with the table above it. */
+    return '<div class="mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
       '<div class="px-6 py-4 flex items-start justify-between gap-4">' +
       '<div><div class="text-lg font-semibold text-gray-900">' + meta[0] + ' \u00b7 ' +
       esc(r.feeder.name) + ' <span class="text-gray-500 font-normal">(' + num(ids.length) + ')</span></div>' +
