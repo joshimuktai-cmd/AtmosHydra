@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Electra Help Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, product prototype for the team
+   IDEA the real Electra shell, three windows onto one ticket store
+   PICTURE the live screens: phone, web app, support console
+   COLOUR EDGE neutrals, EDGE blue for action, status colours only on pills
+   TYPE Figtree throughout
+   LAYOUT switcher bar on top, the chosen surface fills the stage; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f5,#0d1117);--surf:light-dark(#fff,#161b22);--surf2:light-dark(#f6f8fa,#1c222b);
+--ink:light-dark(#101828,#e6edf3);--mut:light-dark(#5b6676,#8b96a5);--line:light-dark(#dde2e8,#2b333e);
+--pri:light-dark(#1f5fd6,#5b8ff0);--priInk:#fff;--priSoft:light-dark(#e8effc,#1a2a48);
+--ok:light-dark(#137a43,#4cc38a);--okS:light-dark(#e4f5ec,#12321f);
+--warn:light-dark(#a65d00,#f0a54a);--warnS:light-dark(#fdf1df,#3a2a12);
+--info:light-dark(#1f5fd6,#7aa6f5);--infoS:light-dark(#e8effc,#18294a);
+--crit:light-dark(#c3261c,#f2766d);--critS:light-dark(#fde8e6,#3d1715);
+--neu:light-dark(#475467,#a3adba);--neuS:light-dark(#eef0f3,#252c36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mut);margin:0;max-width:60ch}
+.seg{display:flex;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:4px;gap:4px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--priInk)}
+.stage{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) 280px;align-items:start}
+.notes{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:16px}
+.notes h3{margin:0 0 8px;font-size:16px}.notes ol{margin:0;padding-left:18px;color:var(--mut)}.notes li{margin-bottom:6px}
+.notes li b{color:var(--ink);font-weight:600}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+/* shared UI */
+.btn{border:1px solid var(--line);background:var(--surf);padding:9px 14px;border-radius:4px;cursor:pointer;font-weight:600;min-height:40px}
+.btn.p{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,.row:focus-visible,.nav button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.fld{display:block;margin-bottom:14px}.fld span{display:block;font-weight:600;margin-bottom:6px}.fld span i{color:var(--crit);font-style:normal}
+.fld select,.fld input,.fld textarea{width:100%;border:1px solid var(--line);background:var(--surf);border-radius:4px;padding:10px 12px;font-size:16px}
+.fld textarea{min-height:96px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:4px;padding:8px 12px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--pri);background:var(--priSoft);color:var(--pri);font-weight:600}
+.drop{border:1px dashed var(--line);border-radius:4px;padding:16px;text-align:center;color:var(--mut);cursor:pointer;display:block}
+.drop input{display:none}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumb{position:relative;width:64px;height:64px;border-radius:4px;border:1px solid var(--line);background:var(--surf2) center/cover}
+.thumb button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:999px;border:0;background:var(--ink);color:var(--surf);cursor:pointer;font-size:12px;line-height:1}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.s-Open{background:var(--infoS);color:var(--info)}.s-InProgress{background:var(--warnS);color:var(--warn)}
+.s-OnHold{background:var(--neuS);color:var(--neu)}.s-Resolved{background:var(--okS);color:var(--ok)}.s-Closed{background:var(--neuS);color:var(--neu)}
+.pr-High{color:var(--crit)}.pr-Medium{color:var(--warn)}.pr-Low{color:var(--mut)}
+.row{display:block;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:12px;margin-bottom:8px;cursor:pointer}
+.row:hover{border-color:var(--pri)}
+.rh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.id{color:var(--mut);font-size:12px;font-weight:600}
+.t{font-weight:600;margin:4px 0 2px}.m{color:var(--mut);font-size:13px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:12px;cursor:pointer}
+.opt:hover{border-color:var(--pri)}
+.ico{width:40px;height:40px;border-radius:4px;background:var(--priSoft);color:var(--pri);display:grid;place-items:center;flex:none}
+.opt b{display:block}.opt small{color:var(--mut);font-size:13px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 16px 22px}
+.tl li::before{content:"";position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:999px;background:var(--pri)}
+.tl li::after{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:12px 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.ok{text-align:center;padding:24px 8px}
+.ok .big{width:56px;height:56px;border-radius:999px;background:var(--okS);color:var(--ok);display:grid;place-items:center;margin:0 auto 12px}
+.ok h2{margin:0 0 4px;font-size:20px}
+.back{border:0;background:none;color:var(--pri);font-weight:600;cursor:pointer;padding:4px 0;margin-bottom:8px}
+.tabs2{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs2 button{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:var(--mut);border-bottom:2px solid transparent}
+.tabs2 button[aria-pressed=true]{color:var(--pri);border-color:var(--pri)}
+.empty{color:var(--mut);text-align:center;padding:24px}
+/* phone */
+.phoneWrap{display:flex;justify-content:center}
+.phone{width:min(380px,100%);height:760px;border:10px solid #0f141b;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sb{display:flex;justify-content:space-between;padding:8px 20px 4px;font-size:12px;font-weight:600}
+.ab{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surf);border-bottom:1px solid var(--line)}
+.ab h2{font-size:17px;margin:0;flex:1}
+.hb{border:0;background:none;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:4px}
+.pbody{flex:1;overflow:auto;padding:16px}
+.drawer{position:absolute;inset:0;display:flex;z-index:3}
+.drawer .pan{width:78%;background:var(--surf);padding:20px 12px;display:flex;flex-direction:column;gap:2px}
+.drawer .scrim{flex:1;background:rgb(0 0 0/.4);border:0}
+.drawer .who{padding:4px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.dItem{display:flex;gap:12px;align-items:center;border:0;background:none;padding:12px 8px;border-radius:4px;cursor:pointer;text-align:left;font-weight:500}
+.dItem:hover,.dItem.on{background:var(--priSoft);color:var(--pri)}
+.mapStub{height:100%;min-height:300px;border-radius:4px;background:repeating-linear-gradient(45deg,var(--surf2) 0 12px,var(--surf) 12px 24px);display:grid;place-items:center;color:var(--mut);border:1px solid var(--line)}
+/* web */
+.web{display:grid;grid-template-columns:64px minmax(0,1fr);height:720px;background:var(--surf);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.nav{background:#0f1b2d;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px}
+.nav button{width:44px;height:44px;border:0;border-radius:4px;background:none;color:#9fb0c8;cursor:pointer;display:grid;place-items:center}
+.nav button.on,.nav button:hover{background:#1f3352;color:#fff}
+.nav .sp{flex:1}
+.wmain{display:flex;flex-direction:column;min-height:0}
+.wh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.wh h2{margin:0;font-size:20px}
+.wb{flex:1;overflow:auto;padding:20px;background:var(--bg)}
+.wcol{max-width:640px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.two{grid-template-columns:1fr}.web{height:auto;min-height:640px}}
+/* support */
+.sup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.sup{grid-template-columns:minmax(0,1fr)}}
+.tbl{width:100%;border-collapse:collapse;background:var(--surf)}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{color:var(--mut);font-weight:600;font-size:13px}
+.tbl tr.sel td{background:var(--priSoft)}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover td{background:var(--surf2)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:13px}
+.shots{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surf);padding:10px 16px;border-radius:4px;font-weight:600;z-index:9}
+.small{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>Electra Help Centre</h1>
+      <p class="sub">Raise an issue from mobile or web, then track it. The Support Console works the same tickets: assign, set ETA, change status. All three views share one ticket list.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Surface">
+      <button data-v="mobile" aria-pressed="true">Mobile</button>
+      <button data-v="web" aria-pressed="false">Web</button>
+      <button data-v="support" aria-pressed="false">Support Console</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div id="view"></div>
+    <aside class="notes" id="notes"></aside>
+  </div>
+  <p class="small" style="margin-top:16px">Sample tickets, names and modules for the prototype. Nothing is sent anywhere.</p>
+</div>
+<script>
+{
+const I={
+ menu:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+ help:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
+ map:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',
+ sld:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6M6 9h12M6 9v6M18 9v6M6 15v6M18 15v6"/></svg>',
+ rep:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>',
+ dash:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ plus:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+ list:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+ check:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5 9-10"/></svg>'
+};
+const MODULES=['Network Map','SLD','Reports','AT&C Dashboard','DT Health','DT Indexing','Login and Access'];
+const TYPES=['Data Mismatch','Something Is Broken','Slow or Not Loading','Access Problem','Feature Request','Other'];
+const AGENTS=['Unassigned','Ravi Kulkarni','Ananya Rao','Faizan Sheikh','Meera Iyer'];
+const STATUSES=['Open','In Progress','On Hold','Resolved','Closed'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Not set';
+const now=Date.now(),H=36e5;
+let seq=1043;
+const tickets=[
+ {id:'ELC-1042',module:'DT Health',type:'Data Mismatch',priority:'High',title:'DT 33/0.4 kV Shivaji Nagar shows Critical but load is normal',desc:'Load in the last 4 weeks is under 60% but the label is Critical. Feeder F-12.',shots:2,by:'Sanjay Patil',role:'Field Engineer',src:'Mobile',status:'In Progress',agent:'Ananya Rao',eta:now+30*H,log:[{t:now-50*H,x:'Ticket raised from Mobile'},{t:now-46*H,x:'Assigned to Ananya Rao'},{t:now-45*H,x:'ETA set to '+fmtD(now+30*H)},{t:now-20*H,x:'Status changed to In Progress'}]},
+ {id:'ELC-1039',module:'Reports',type:'Slow or Not Loading',priority:'Medium',title:'Feeder loss report takes over a minute to open',desc:'Happens for the December range only.',shots:0,by:'Sanjay Patil',role:'Field Engineer',src:'Web',status:'Resolved',agent:'Faizan Sheikh',eta:now-24*H,log:[{t:now-120*H,x:'Ticket raised from Web'},{t:now-118*H,x:'Assigned to Faizan Sheikh'},{t:now-30*H,x:'Status changed to Resolved'}]},
+ {id:'ELC-1041',module:'SLD',type:'Something Is Broken',priority:'Low',title:'Zoom resets when switching to line view',desc:'',shots:1,by:'Priya Deshmukh',role:'Circle Officer',src:'Web',status:'Open',agent:'Unassigned',eta:null,log:[{t:now-6*H,x:'Ticket raised from Web'}]}
+];
+const ME='Sanjay Patil';
+let surface='mobile',toastT;
+const st={mobile:{screen:'home',drawer:false,sel:null,tab:'open',form:null},web:{screen:'home',sel:null,tab:'open',form:null},support:{sel:'ELC-1042',filter:'All'}};
+const blank=()=>({module:'',type:'',priority:'Medium',title:'',desc:'',shots:[]});
+const pill=s=>`<span class="pill s-${s.replace(/ /g,'')}">${esc(s)}</span>`;
+const toast=m=>{clearTimeout(toastT);let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.append(el)}el.textContent=m;toastT=setTimeout(()=>el.remove(),2200)};
+
+/* user-side screens, shared by mobile and web */
+function helpHome(){return `
+ <button class="opt" data-go="raise"><span class="ico">${I.plus}</span><span><b>Raise an Issue</b><small>Report a problem with any Electra module</small></span></button>
+ <button class="opt" data-go="list"><span class="ico">${I.list}</span><span><b>My Issues</b><small>${tickets.filter(t=>t.by===ME&&!['Resolved','Closed'].includes(t.status)).length} open, ${tickets.filter(t=>t.by===ME).length} in all</small></span></button>
+ <div class="card" style="margin-top:8px"><b>Need it faster?</b><p class="m" style="margin:4px 0 0">Call the Electra desk on 1800 555 0142, 9 am to 7 pm.</p></div>`}
+function raiseForm(f){const ok=f.module&&f.type&&f.title.trim();return `
+ <form id="rf">
+ <label class="fld"><span>Module <i>*</i></span><select id="f-module"><option value="">Select module</option>${MODULES.map(m=>`<option ${f.module===m?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
+ <div class="fld"><span>Issue Type <i>*</i></span><div class="chips">${TYPES.map(t=>`<button type="button" class="chip" data-type="${esc(t)}" aria-pressed="${f.type===t}">${esc(t)}</button>`).join('')}</div></div>
+ <div class="fld"><span>Priority</span><div class="chips">${['Low','Medium','High'].map(p=>`<button type="button" class="chip" data-pri="${p}" aria-pressed="${f.priority===p}">${p}</button>`).join('')}</div></div>
+ <label class="fld"><span>Subject <i>*</i></span><input id="f-title" maxlength="90" placeholder="E.g. DT label wrong on feeder F-12" value="${esc(f.title)}"></label>
+ <label class="fld"><span>Details</span><textarea id="f-desc" placeholder="What happened, and where">${esc(f.desc)}</textarea></label>
+ <div class="fld"><span>Screenshots <small class="m">up to 5</small></span>
+  <label class="drop">Tap to add images<input type="file" id="f-shots" accept="image/*" multiple></label>
+  <div class="thumbs">${f.shots.map((s,i)=>`<div class="thumb" style="background-image:url('${s}')"><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join('')}</div></div>
+ <button class="btn p" style="width:100%" ${ok?'':'disabled'}>Submit</button>
+ </form>`}
+function confirmS(t){return `<div class="ok"><div class="big">${I.check}</div><h2>Issue Raised</h2><p class="m">Ticket <b>${esc(t.id)}</b> is with the Electra support team. You will see updates under My Issues.</p>
+ <dl class="kv" style="text-align:left"><dt>Module</dt><dd>${esc(t.module)}</dd><dt>Type</dt><dd>${esc(t.type)}</dd><dt>Status</dt><dd>${pill(t.status)}</dd></dl>
+ <div style="display:grid;gap:8px"><button class="btn p" data-open="${esc(t.id)}">Track This Issue</button><button class="btn" data-go="home">Back to Help</button></div></div>`}
+function myList(s){const mine=tickets.filter(t=>t.by===ME),done=t=>['Resolved','Closed'].includes(t.status);const rows=mine.filter(t=>s.tab==='open'?!done(t):done(t));return `
+ <div class="tabs2"><button data-tab="open" aria-pressed="${s.tab==='open'}">Open</button><button data-tab="closed" aria-pressed="${s.tab==='closed'}">Resolved</button></div>
+ ${rows.length?rows.map(t=>`<button class="row" data-open="${esc(t.id)}"><div class="rh"><span class="id">${esc(t.id)} · ${esc(t.module)}</span>${pill(t.status)}</div><div class="t">${esc(t.title)}</div><div class="m">ETA ${fmtD(t.eta)}</div></button>`).join(''):'<p class="empty">Nothing here yet.</p>'}`}
+function detail(t){return `
+ <div class="rh"><span class="id">${esc(t.id)}</span>${pill(t.status)}</div>
+ <h3 style="margin:6px 0 4px;font-size:18px">${esc(t.title)}</h3>
+ ${t.desc?`<p class="m" style="margin:0">${esc(t.desc)}</p>`:''}
+ <dl class="kv"><dt>Module</dt><dd>${esc(t.module)}</dd><dt>Type</dt><dd>${esc(t.type)}</dd><dt>Assigned To</dt><dd>${t.agent==='Unassigned'?'Awaiting assignment':esc(t.agent)}</dd><dt>Estimated Fix</dt><dd>${fmtD(t.eta)}</dd><dt>Screenshots</dt><dd>${(t.shotUrls||[]).length||t.shots||0}</dd></dl>
+ <h4 style="margin:16px 0 8px">Activity</h4>
+ <ol class="tl">${[...t.log].reverse().map(l=>`<li><b style="font-weight:600">${esc(l.x)}</b><div class="m">${fmt(l.t)}</div></li>`).join('')}</ol>`}
+function userBody(s){
+ if(s.screen==='home')return helpHome();
+ if(s.screen==='raise')return raiseForm(s.form);
+ if(s.screen==='done')return confirmS(tickets.find(t=>t.id===s.sel));
+ if(s.screen==='list')return myList(s);
+ if(s.screen==='detail')return detail(tickets.find(t=>t.id===s.sel));
+}
+const titles={home:'Help',raise:'Raise an Issue',done:'Issue Raised',list:'My Issues',detail:'Issue Details'};
+const parent={raise:'home',list:'home',detail:'list',done:'home'};
+
+function renderMobile(){const s=st.mobile;const inHelp=s.screen!=='app';return `<div class="phoneWrap"><div class="phone">
+ <div class="sb"><span>9:41</span><span>5G 82%</span></div>
+ <div class="ab">${inHelp&&parent[s.screen]?`<button class="hb" data-back aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>`:`<button class="hb" data-drawer aria-label="Open menu">${I.menu}</button>`}<h2>${inHelp?titles[s.screen]:'Network Map'}</h2></div>
+ <div class="pbody">${inHelp?userBody(s):`<div class="mapStub">Network Map<br>Tap the menu to find Help</div>`}</div>
+ ${s.drawer?`<div class="drawer"><div class="pan"><div class="who"><b>${ME}</b><div class="m">Field Engineer · Pune Circle</div></div>
+   ${[['map','Network Map','app'],['sld','SLD','app'],['rep','Reports','app'],['dash','AT&C Dashboard','app'],['help','Help','home']].map(([i,l,g])=>`<button class="dItem ${(g==='home'&&inHelp)||(l==='Network Map'&&!inHelp)?'on':''}" data-nav="${g}">${I[i]}${l}</button>`).join('')}
+ </div><button class="scrim" data-drawer aria-label="Close menu"></button></div>`:''}
+ </div></div>`}
+function renderWeb(){const s=st.web;const inHelp=s.screen!=='app';return `<div class="web">
+ <nav class="nav">${[['map','Network Map'],['sld','SLD'],['rep','Reports'],['dash','AT&C Dashboard']].map(([i,l])=>`<button title="${l}" aria-label="${l}" data-nav="app" class="${!inHelp&&i==='map'?'on':''}">${I[i]}</button>`).join('')}<span class="sp"></span><button title="Help" aria-label="Help" data-nav="home" class="${inHelp?'on':''}">${I.help}</button></nav>
+ <div class="wmain"><div class="wh"><div>${inHelp&&parent[s.screen]?`<button class="back" data-back>← ${titles[parent[s.screen]]}</button>`:''}<h2>${inHelp?titles[s.screen]:'Network Map'}</h2></div>${inHelp&&s.screen==='home'?'':inHelp&&s.screen!=='raise'?`<button class="btn p" data-go="raise">Raise an Issue</button>`:''}</div>
+ <div class="wb">${inHelp?`<div class="wcol">${s.screen==='raise'||s.screen==='detail'||s.screen==='done'?`<div class="card">${userBody(s)}</div>`:userBody(s)}</div>`:`<div class="mapStub">Network Map. Help lives at the bottom of the side bar.</div>`}</div></div></div>`}
+function renderSupport(){const s=st.support;const f=s.filter;const rows=tickets.filter(t=>f==='All'||t.status===f);const t=tickets.find(x=>x.id===s.sel)||rows[0];
+ const c=k=>tickets.filter(x=>x.status===k).length;
+ return `<div class="kpis"><div class="kpi"><b>${c('Open')}</b><span>Open</span></div><div class="kpi"><b>${c('In Progress')}</b><span>In Progress</span></div><div class="kpi"><b>${tickets.filter(x=>x.agent==='Unassigned').length}</b><span>Unassigned</span></div><div class="kpi"><b>${c('Resolved')+c('Closed')}</b><span>Resolved</span></div></div>
+ <div class="sup"><div><div class="chips" style="margin-bottom:10px">${['All',...STATUSES].map(x=>`<button class="chip" data-filter="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}</div>
+ <div class="scroll"><table class="tbl"><thead><tr><th>Ticket</th><th>Module</th><th>Priority</th><th>Assignee</th><th>Status</th></tr></thead><tbody>
+ ${rows.map(x=>`<tr data-sel="${esc(x.id)}" class="${t&&x.id===t.id?'sel':''}"><td><b>${esc(x.id)}</b></td><td>${esc(x.module)}</td><td class="pr-${x.priority}"><b>${x.priority}</b></td><td>${esc(x.agent)}</td><td>${pill(x.status)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No tickets</td></tr>'}
+ </tbody></table></div></div>
+ ${t?`<div class="card"><div class="rh"><span class="id">${esc(t.id)} · from ${esc(t.src)}</span><span class="pr-${t.priority}"><b>${t.priority}</b></span></div>
+  <h3 style="margin:6px 0 4px;font-size:18px">${esc(t.title)}</h3><p class="m" style="margin:0">${esc(t.by)}, ${esc(t.role)} · ${esc(t.module)} · ${esc(t.type)}</p>
+  ${t.desc?`<p style="margin:8px 0">${esc(t.desc)}</p>`:''}
+  ${t.shotUrls&&t.shotUrls.length?`<div class="shots">${t.shotUrls.map(u=>`<div class="thumb" style="background-image:url('${u}')"></div>`).join('')}</div>`:t.shots?`<p class="small">${t.shots} screenshot${t.shots>1?'s':''} attached</p>`:''}
+  <div class="two" style="margin-top:12px">
+   <label class="fld"><span>Assigned To</span><select id="s-agent">${AGENTS.map(a=>`<option ${t.agent===a?'selected':''}>${a}</option>`).join('')}</select></label>
+   <label class="fld"><span>Estimated Fix</span><input type="date" id="s-eta" value="${t.eta?new Date(t.eta).toISOString().slice(0,10):''}"></label>
+  </div>
+  <label class="fld"><span>Status</span><select id="s-status">${STATUSES.map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}</select></label>
+  <button class="btn p" id="s-save">Save Changes</button>
+  <h4 style="margin:16px 0 8px">Activity</h4><ol class="tl">${[...t.log].reverse().map(l=>`<li><b style="font-weight:600">${esc(l.x)}</b><div class="m">${fmt(l.t)}</div></li>`).join('')}</ol></div>`:''}</div>`}
+
+const NOTES={
+ mobile:['<b>Hamburger</b> opens the drawer; Help sits last in the list.','<b>Help</b> offers Raise an Issue or My Issues.','<b>Form</b>: module, type, priority, subject, details, screenshots.','<b>Confirmation</b> gives the ticket ID and a Track button.','<b>Issue Details</b> shows assignee, ETA and activity.'],
+ web:['<b>Help icon</b> is pinned to the bottom of the side bar.','Same flow as mobile, in a 640px column.','<b>Raise an Issue</b> stays in the header on list and detail.'],
+ support:['<b>Queue</b> filters by status; counts on top.','<b>Assign</b>, set <b>ETA</b> and change <b>Status</b>, then Save.','Every change writes to Activity, which the user sees in Issue Details. Switch to Mobile to check.']};
+
+const view=document.getElementById('view'),notes=document.getElementById('notes');
+function render(){view.innerHTML=surface==='mobile'?renderMobile():surface==='web'?renderWeb():renderSupport();
+ notes.innerHTML=`<h3>${surface==='support'?'Support Console':surface==='web'?'Web Flow':'Mobile Flow'}</h3><ol>${NOTES[surface].map(n=>`<li>${n}</li>`).join('')}</ol>`;
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===surface))}
+const S=()=>st[surface];
+function go(scr){const s=S();if(scr==='raise'&&s.screen!=='raise')s.form=blank();s.screen=scr;s.drawer=false;render()}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){surface=b.dataset.v;render()}});
+view.addEventListener('click',e=>{const el=e.target.closest('button,tr');if(!el)return;const s=S(),d=el.dataset;
+ if('drawer' in d){s.drawer=!s.drawer;render()}
+ else if(d.nav){s.screen=d.nav;s.drawer=false;render()}
+ else if('back' in d){go(parent[s.screen])}
+ else if(d.go){go(d.go)}
+ else if(d.open){s.sel=d.open;s.screen='detail';render()}
+ else if(d.tab){s.tab=d.tab;render()}
+ else if(d.type){s.form.type=d.type;render()}
+ else if(d.pri){s.form.priority=d.pri;render()}
+ else if(d.rm){s.form.shots.splice(+d.rm,1);render()}
+ else if(d.filter){s.filter=d.filter;render()}
+ else if(d.sel){s.sel=d.sel;render()}
+ else if(el.id==='s-save'){const t=tickets.find(x=>x.id===st.support.sel)||tickets[0];const a=view.querySelector('#s-agent').value,et=view.querySelector('#s-eta').value,sv=view.querySelector('#s-status').value;const ch=[];
+  if(a!==t.agent){t.agent=a;ch.push(a==='Unassigned'?'Unassigned':'Assigned to '+a)}
+  const etv=et?new Date(et+'T18:00').getTime():null;if(fmtD(etv)!==fmtD(t.eta)){t.eta=etv;ch.push(etv?'ETA set to '+fmtD(etv):'ETA cleared')}
+  if(sv!==t.status){t.status=sv;ch.push('Status changed to '+sv)}
+  ch.forEach(x=>t.log.push({t:Date.now(),x}));toast(ch.length?'Ticket updated':'No changes');render()}});
+view.addEventListener('input',e=>{const s=S();if(!s.form)return;const id=e.target.id;
+ if(id==='f-title'||id==='f-desc'){s.form[id.slice(2)]=e.target.value;const btn=view.querySelector('#rf .btn.p');if(btn)btn.disabled=!(s.form.module&&s.form.type&&s.form.title.trim())}});
+view.addEventListener('change',e=>{const s=S();if(e.target.id==='f-module'){s.form.module=e.target.value;render()}
+ if(e.target.id==='f-shots'){const fs=[...e.target.files].slice(0,5-s.form.shots.length);let n=fs.length;if(!n)return;fs.forEach(f=>{const r=new FileReader();r.onload=()=>{s.form.shots.push(r.result);if(--n===0)render()};r.readAsDataURL(f)})}});
+view.addEventListener('submit',e=>{e.preventDefault();const s=S(),f=s.form;if(!(f.module&&f.type&&f.title.trim()))return;
+ const t={id:'ELC-'+(seq++),module:f.module,type:f.type,priority:f.priority,title:f.title.trim(),desc:f.desc.trim(),shots:f.shots.length,shotUrls:f.shots.slice(),by:ME,role:'Field Engineer',src:surface==='web'?'Web':'Mobile',status:'Open',agent:'Unassigned',eta:null,log:[{t:Date.now(),x:'Ticket raised from '+(surface==='web'?'Web':'Mobile')}]};
+ tickets.unshift(t);s.sel=t.id;st.support.sel=t.id;s.screen='done';render()});
+render();
+}
+</script>
+</body>
+</html>

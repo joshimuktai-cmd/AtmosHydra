@@ -2949,6 +2949,25 @@
   }
 
   function moveMenu() {
+    /* Horizontal, like Atmos's camera control and like the bar it hangs off.
+       A tall vertical list of two rows read as a dropdown from another
+       product; this is a strip of the same 40px buttons the camera bar uses. */
+    var item = function (act, icon, label, lit) {
+      return '<button type="button" data-act="' + act + '" title="' + label + '" aria-label="' + label + '" ' +
+        'class="cam-btn shrink-0 grid place-items-center" ' +
+        'style="width:40px;height:40px;border-radius:4px;border:none;cursor:pointer;' +
+        'background:' + (lit ? '#EEF2FF' : 'transparent') + ';color:' + (lit ? '#444CE7' : '#344054') + '">' +
+        glyph(icon) + '</button>';
+    };
+    return '<div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-[76px] z-40 flex items-center bg-white" ' +
+      'style="gap:8px;border-radius:4px;padding:6px;' +
+      'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' +
+      item('', 'navigate', 'Move', true) +
+      '<div class="shrink-0" style="width:1px;height:24px;background:#EAECF0;margin:0 2px"></div>' +
+      item('recenter', 'crosshair', 'Recenter View', false) + '</div>';
+  }
+
+  function moveMenuOld() {
     var item = function (act, icon, label) { return menuRow(label, icon, false, act); };
     var rule = '<div class="h-px w-full bg-slate-100"></div>';
     /* review, design task (Medium): "No zoom in / out buttons and no legend for
@@ -3101,7 +3120,11 @@
   }
 
   function toolbar() {
-    if (view !== 'sld' && view !== 'l2' && view !== 'network') return '';
+    /* The Network View gets the camera bar only. Its grid is dense, so a
+       second bar floated over the cards and covered a card's Show footer --
+       on the line view the canvas bottom is empty, so nothing is hidden.
+       Live shows no bar there at all. */
+    if (view !== 'sld' && view !== 'l2') return '';
     var tool = function (label, act, icon, state, menu) {
       // state: 'on' | 'off' | 'disabled'
       var cls = state === 'on' ? 'bg-indigo-500 text-white'
@@ -3119,20 +3142,14 @@
        state now: whatever the bar has open wins, then Edit Mode, then Move. */
     var lit = barTab || (EDIT ? 'edit' : 'move');
     var on = function (k) { return lit === k ? 'on' : 'off'; };
-    /* The network view is a drawing too -- it pans and zooms -- so the bar
-       belongs there. The four tools that need an open line are left out
-       rather than shown dead. */
-    var tools = view === 'sld'
-      ? tool('Move Tools', 'bar-move', 'navigate', on('move'), barTab === 'move' ? moveMenu() : '') +
-        tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
-        tool('Line View', '', 'dataflow', 'disabled') + rule +
-        tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
-        tool('Change log', 'bar-changes', 'clipboard', on('changes')) +
-        tool('Analytic Tools', 'bar-analytic', 'indent', on('analytic'), barTab === 'analytic' ? analyticMenu() : '') +
-        tool('Layers', 'bar-layers', 'layers', on('layers'))
-      : tool('Move Tools', 'bar-move', 'navigate', on('move'), barTab === 'move' ? moveMenu() : '') +
-        tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
-        tool('Line View', '', 'dataflow', 'disabled');
+    var tools =
+      tool('Move Tools', 'bar-move', 'navigate', on('move'), barTab === 'move' ? moveMenu() : '') +
+      tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
+      tool('Line View', '', 'dataflow', 'disabled') + rule +
+      tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
+      tool('Change log', 'bar-changes', 'clipboard', on('changes')) +
+      tool('Analytic Tools', 'bar-analytic', 'indent', on('analytic'), barTab === 'analytic' ? analyticMenu() : '') +
+      tool('Layers', 'bar-layers', 'layers', on('layers'));
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
     return '<div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 inline-flex flex-col justify-center items-center gap-1.5">' +
