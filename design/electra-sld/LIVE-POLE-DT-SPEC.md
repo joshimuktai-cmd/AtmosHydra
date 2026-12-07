@@ -837,3 +837,28 @@ Expanding a feeder now collapses the others and everything hanging off them, so
 the drawing never fans out across eleven lines at once. Live expands without
 limit. The camera does not move when a feeder opens: refitting the view to the
 new branch zoomed out far enough to shrink every card to a hairline.
+
+## The tool bar's glyphs, set to one optical size
+
+They were drawn at whatever size each source icon happened to be. Measured with
+`getBBox` inside the shared 24 viewBox, the ink ran from 15 to 20 units, and
+`clipboard` was rendered in a 20px box while the other six used 24 — so it read
+noticeably smaller and `dataflow`, `share` and `bezier` noticeably larger.
+
+Each glyph now carries a `transform` that scales its **larger dimension to 18**
+and centres the ink on (12,12), with `stroke-width` divided by the same factor
+so every stroke still renders at 2. Verified in the browser: all seven measure
+18 on their long side.
+
+| glyph | ink was | scale |
+|---|---|---|
+| navigate | 19.23 × 19.23 | 0.936 |
+| share | 18 × 20 | 0.900 |
+| dataflow | 20 × 20 | 0.900 |
+| bezier | 20 × 14 | 0.900 |
+| clipboard | 14 × 19, in a 20px box | 0.947, box 24 |
+| indent | 18 × 16 | 1.000 |
+| layers | 18 × 15, sitting 1.5 high | 1.000, nudged down |
+
+Gap between tools went 4 → **8**, with the rule's margin 4 → 2 so the group
+break still reads as wider than the gap. The bar stays **56** high.
