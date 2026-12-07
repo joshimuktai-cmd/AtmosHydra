@@ -1528,11 +1528,11 @@
       'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' + body + '</div>';
   }
 
-  function recenterBtn() {
-    return '<button type="button" data-act="recenter" title="Recenter view" aria-label="Recenter" ' +
-      'class="absolute bottom-4 right-4 z-20 h-9 px-4 py-2 inline-flex items-center justify-center rounded border border-gray-300 bg-white shadow-lg text-gray-600 hover:bg-gray-100">' +
-      glyph('crosshair') + '</button>';
-  }
+  /* Live pins a Recenter button bottom-right (50x36, rounded-md, a
+     lucide-crosshair at size-4). This build does not: the camera bar's Reset
+     view and Move Tools' Recenter View already do it, and a third would be
+     one too many. The function that drew it was dead for months and is gone;
+     'recenter' is still a live data-act, from those two places. */
 
   /* ===================================================================
      THE CONTROL BAR — the EDGE dock, as Atmos and Indus use it

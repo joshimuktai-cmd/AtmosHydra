@@ -929,12 +929,17 @@ VSS@[132 KV GSS BANSUR], the same substation this fixture mirrors.
    `shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]`. This build had
    `border-l border-gray-300`, which reads as a seam. **Fixed.**
 2. **Panel section cards.** Live uses `rounded-xl` — **12px**, not 4. This
-   build uses `rounded`. Left alone and raised instead, because 4px is the
-   rule being applied across this build and the two cannot both hold.
+   build uses `rounded`. **Settled 7 Dec: hold 4px.** It is this build's rule
+   throughout, so the line view's one 12px card is logged here as a known
+   divergence and left alone. Note this makes "the shipped app is 4px
+   everywhere" too strong a claim — true of the map screens it was read from,
+   not of this card.
 3. **Recenter view button.** Live pins one bottom-right: `BUTTON` 50×36,
    `rounded-md`, `lucide-crosshair size-4`, `title="Recenter view"`. This
-   build defines `recenterBtn()` and never calls it — dead code. The camera
-   bar's Reset does the same job, so this is a choice to confirm, not a bug.
+   build drew none — `recenterBtn()` was defined and never called. **Settled
+   7 Dec: no third control.** The camera bar's Reset view and Move Tools'
+   Recenter View already do it, so the dead function is deleted; `recenter`
+   stays a live `data-act` from those two places.
 
 ### Departures confirmed by measurement
 
