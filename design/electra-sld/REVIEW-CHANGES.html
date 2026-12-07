@@ -350,14 +350,153 @@
 </div>
 
 
+<h2>From your feedback — 1–7 December</h2>
+
+<p>Everything above answers the written UX review. This section is the second pass: changes made from what you
+asked for directly while looking at the build. None of these came from the review, and several deliberately
+move <i>away</i> from live.</p>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Layers</span><span class="tag">Atmos</span></div>
+    <h3>The Layers panel is Atmos's, value for value</h3>
+    <p class="said">You said: <b>“the layers panel does not look exactly like Atmos layers panel UI wise — colors fonts
+    everything fix it”</b>.</p>
+    <p class="did">Rebuilt from Atmos's own source rather than by eye — <code>MapViewPage.tsx</code>'s
+    <code>MapLayersLegendPanel</code>, <code>ToggleSwitch</code> and <code>FilterChip</code>, with the tokens resolved
+    out of <code>theme.css</code>. It had agreed with Atmos on nothing: <b>360 wide</b> not 480; the switch
+    <b>32×18 in near-black #101828</b>, not 22×12 indigo; the switch on the <b>right</b> of a plain label row, not the
+    left of a bordered button; sections as <b>single-column cards with a master toggle</b>, not a bare two-column grid;
+    presets as <b>999-radius pills</b>, not full-width rows. A master toggle turns its whole section off if anything in
+    it is on, and on otherwise.</p>
+  </div>
+  <img class="shot" src="review-shots/19-layers-atmos.jpg" alt="Layers panel at 360 wide with pill presets, a search field, and a Feeders card carrying a master toggle over one row per feeder">
+  <div class="cap">Presets as pills, one card per section, Atmos's 32×18 switch on the right of each row.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Bars</span><span class="tag">Atmos</span></div>
+    <h3>Both bars sized to Atmos, and only one tool ever lit</h3>
+    <p class="said">You said: <b>“the movement of zoom in out etc should look like this on SLD, exactly like EDGE
+    Atmos”</b>, then <b>“make the bottom bar height exactly same as Edge Atmos”</b>, <b>“make corner radius as 4”</b>,
+    <b>“make the camera bar gap 8 as well”</b>, and <b>“2 things will never be selected it always 1 option at a
+    time”</b>.</p>
+    <p class="did">The camera bar carries Atmos's <code>CameraPopover</code> values — <b>40×40 buttons, 18px glyphs</b>,
+    <code>#344054</code> text, <code>#F8FAFC</code> hover, a pressed fill of <code>#101828</code> at 10%, and a 1×24
+    rule between groups — in Atmos's own order: down/up, left/right, zoom in/out, then Reset. The tool bar took Atmos's
+    floating-toolbar geometry: <b>56 high</b> on <b>40×40</b> buttons, against live's 80 on 56. Radii are <b>4</b>
+    throughout and both gaps are <b>8</b>, which is this build's rule rather than Atmos's 10/6 and 4.</p>
+    <p class="did">Move Tools used to be hardcoded lit, so it stayed on underneath everything else. It is the resting
+    state now: whatever the bar has open wins, then Edit Mode, then Move — so <b>exactly one tool is lit at any
+    moment</b>. Opening a bar tool also closes the asset panel and vice versa, which is Atmos's own rule for that slot;
+    the selection survives, so closing the tool brings the panel back.</p>
+  </div>
+  <img class="shot" src="review-shots/20-bars.png" alt="The camera bar above the tool bar, both white with 4px corners, a single indigo-lit tool on the right">
+  <div class="cap">Camera bar 52 high, tool bar 56, one lit tool.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Icons</span></div>
+    <h3>The tool glyphs set to one optical size</h3>
+    <p class="said">You said: <b>“the icon sizes visually dont look balanced some look bigger small, increase the
+    distance a bit as well”</b>.</p>
+    <p class="did">Measured rather than guessed. With <code>getBBox</code> inside the shared 24 viewBox the ink ran from
+    <b>15 to 20 units</b>, and <b>clipboard was drawn in a 20px box</b> while the other six used 24 — so it read about
+    a sixth smaller than its neighbours, and layers sat 1.5 units high in its box. Each glyph now carries a transform
+    scaling its <b>longer side to exactly 18</b> and centring the ink, with <code>stroke-width</code> divided by the
+    same factor so every stroke still renders at 2. Gap between tools went <b>4 → 8</b>, with the rule's margin pulled
+    to 2 so a group break still reads wider than a gap.</p>
+    <p class="did">Worth knowing: live's own glyphs are CSS masks in a uniform <code>size-6</code> box, so live has the
+    same unevenness. This is better than live, not a match to it.</p>
+  </div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Surfaces</span></div>
+    <h3>White on white, with shadows instead of grey</h3>
+    <p class="said">You said: <b>“make it white everywhere dont randomely use grey should be white on white with
+    shadows”</b>.</p>
+    <p class="did">Every grey <i>surface</i> is gone. The asset panel's tab strip was a <code>bg-gray-50</code> band
+    holding a bordered <code>bg-gray-50</code> nav — both are white now, the nav lifted on
+    <code>0 2px 8px rgba(112,121,143,0.12)</code>. The panel itself carried a <code>gray-300</code> left border, which
+    read as a seam; it is white with live's own <code>0 0 12px 4px rgba(112,121,143,0.12)</code>, which is what live
+    actually does. The change log panel, the report body, the table heads, the analytic footer and the Layers panel's
+    glyph tiles all follow. The greys that remain are <b>hover and disabled states only</b> — those earn their colour.</p>
+  </div>
+  <img class="shot" src="review-shots/18-panel-white.jpg" alt="Asset panel with a white tab strip, white section cards and no borders, separated by soft shadows">
+  <div class="cap">The asset panel: white on white, structure carried by shadow.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Surfaces</span></div>
+    <h3>The same pass on the change log</h3>
+    <p class="did">The change log panel was <code>bg-gray-25</code> behind a grey left border. It now matches the asset
+    panel exactly — white, no border, the same spread shadow — so the two right-hand panels read as one surface rather
+    than two different ones.</p>
+  </div>
+  <img class="shot" src="review-shots/21-changelog-white.jpg" alt="Change log panel, white with a shadow edge, reading Nothing changed yet">
+  <div class="cap">Change log, same treatment.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
+    <h3>No title card — and a small simulation mark instead</h3>
+    <p class="said">You said: <b>“remove this widget already told many times”</b>, then, of the simulation version,
+    <b>“rather than putting untitled simulation like this keep it on right side and smaller”</b> and <b>“allign on
+    top”</b>.</p>
+    <p class="did">Live heads the canvas top-left with a <code>w-96</code> card — the substation's name over “Network
+    SLD”. This build draws <b>none</b>. I had read its earlier deletion as an accident and restored it; that was wrong,
+    and it is out again, with a note in the code and in my own memory so a future comparison against live does not put
+    it back a third time.</p>
+    <p class="did">A simulation still needs saying, because the drawing is no longer the real grid. It says it as a
+    <b>small chip on the right</b> — the scenario name at 14/600 over “Simulation Mode” at 11/500, about 129×52 — sitting
+    at <code>top-4</code>, <b>level with the jurisdiction control</b> on the other side of the header rather than below
+    it.</p>
+  </div>
+  <img class="shot" src="review-shots/22-sim-chip.jpg" alt="Canvas in Edit Mode with a small Untitled Simulation chip top right, level with the jurisdiction control, and only Edit Mode lit on the bar">
+  <div class="cap">Edit Mode: the chip top-right, nothing top-left, one tool lit.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
+    <h3>One feeder open at a time</h3>
+    <p class="said">You said: <b>“if I click on 1 view of 1 flow of lets say 33kv all other should automatically
+    collapse”</b>.</p>
+    <p class="did">Opening a feeder now closes the others and everything hanging off them, so the drawing never fans
+    out across eleven lines at once. Live expands without limit. The camera deliberately does <b>not</b> move when a
+    feeder opens — refitting the view to the new branch zoomed out far enough to shrink every DT card to a hairline.</p>
+  </div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Chrome</span><span class="tag">Departs from live</span></div>
+    <h3>Both bars on the first screen</h3>
+    <p class="said">You said: <b>“the bar should be visible on the first landing screen of SLD as well”</b>.</p>
+    <p class="did">Live shows no bar at all on the Network View. That screen pans and zooms like any other drawing, so
+    the camera bar now applies to it, and the tool bar comes with it carrying <b>Move Tools, Share Line View and the
+    disabled Line View</b>. The four tools that need an open line — Edit Mode, Change log, Analytic Tools, Layers — are
+    left out there rather than shown dead.</p>
+    <p class="did"><b>One cost worth deciding on.</b> The network grid is dense, so at shorter window heights the bars
+    float over the cards and can cover a card's <i>Show</i> footer. On the line view the canvas bottom is empty, so
+    nothing is hidden. If that proves annoying, the camera bar alone on that screen would fix it.</p>
+  </div>
+</div>
+
 <h2>Where this build departs from live</h2>
 
 <div class="note">
   <h3>What this section is</h3>
   <p>Most of this build mirrors <code>jvvnl-electra.edgehq.in</code> deliberately, down to the class strings — the pole
-  and DT geometry, the asset panel's field lists, the bottom bar and its three menus, the Analytic Tools card, the canvas
-  title card, the Network View and the report's shell. The entries below are the places it <b>does not</b>, each one a
-  decision rather than a drift. Live was re-read on 1 Dec 2026 and every figure quoted here was measured off it.</p>
+  and DT geometry, the asset panel's field lists and shell, the bottom bar's three menus, the Analytic Tools card, the
+  Network View and the report's shell. The entries below are the places it <b>does not</b>, each one a decision rather
+  than a drift. Live was re-read signed in on <b>7 Dec 2026</b> and every figure quoted here was measured off it.</p>
 </div>
 
 <div class="item">
@@ -380,6 +519,15 @@
       <tr><td>Type scale</td>
           <td class="live">12 / 14 / 16 / 18 / 20</td>
           <td>Each step about <b>2px smaller</b>, keeping the same ratios. Chosen deliberately on 1 Dec; compare the classes, not the pixels</td></tr>
+      <tr><td>Joint</td>
+          <td class="live"><code>r=10</code> in <code>#98A2B3</code> under <code>r=6</code> white</td>
+          <td><b>Three circles</b>, so a joint still reads as a joint at any zoom</td></tr>
+      <tr><td>Canvas title card</td>
+          <td class="live">A <code>w-96</code> card top-left: the substation over &ldquo;Network SLD&rdquo;</td>
+          <td><b>None.</b> A simulation shows a small chip on the right instead</td></tr>
+      <tr><td>Expanding a feeder</td>
+          <td class="live">No limit &mdash; every feeder can be open at once</td>
+          <td><b>One at a time.</b> Opening one closes the rest</td></tr>
     </tbody>
   </table>
   <p class="why">The first four are finish. The fifth is a standing decision, and the reason the two apps will never
@@ -461,6 +609,16 @@
       <tr><td>Thermal result</td>
           <td>Live's analysis mode offers voltage deviation only; Compare Metrics, Variable Selection, Settings and
           Time&nbsp;Travel are present but disabled</td></tr>
+      <tr><td>A camera bar</td>
+          <td>Live keeps zoom inside the Move Tools menu and pins a single <b>Recenter view</b> button bottom-right. This build gives the camera a bar of its own, in Atmos's shape, and drops the corner button rather than offer a third way to recentre</td></tr>
+      <tr><td>Bar sizing</td>
+          <td>Live's bar stands <b>80 high on 56&times;56 buttons</b> with five tools. This build runs <b>56 on 40&times;40</b> with seven &mdash; Atmos's geometry, asked for directly</td></tr>
+      <tr><td>Layers and the change log</td>
+          <td>Neither exists on live. Both are this build's, and Layers is now Atmos's panel value for value</td></tr>
+      <tr><td>Panel card radius</td>
+          <td>Live's asset-panel section cards ship at <code>rounded-xl</code> &mdash; <b>12px</b>. This build holds <b>4px</b>, its rule throughout. Settled 7 Dec; the one place the 4px rule overrides a measured live value</td></tr>
+      <tr><td>Bars on the Network View</td>
+          <td>Live shows no bar there at all. This build shows both, with the four tools that need an open line left out</td></tr>
       <tr><td>One threshold vocabulary</td>
           <td>Live's report counts breaches at <b>6%</b> and <b>8%</b>. This build now bands its legend, badges and
           headroom on those same two figures, so one DT cannot read green on the drawing and as a breach in the report</td></tr>

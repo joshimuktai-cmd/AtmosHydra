@@ -1094,12 +1094,27 @@
       esc(sub) + '</div></div>' + (extra || '') + '</div>';
   }
 
-  /* NO title card on the line view. Live draws one -- the substation's name
-     over "Network SLD" -- and this build deliberately does not: Muktai has
-     asked for it gone more than once. The header already names the
-     jurisdiction, and the card ate the top-left of the canvas. Do not
-     reinstate it from a live comparison; this is a decision, not drift.
-     The L2 view keeps its own card, which was not part of that call. */
+  /* NO title card on the line view. Live draws one top-left -- the
+     substation's name over "Network SLD" -- and this build deliberately does
+     not: Muktai has asked for it gone more than once. The header already
+     names the jurisdiction, and the card ate the top-left of the drawing. Do
+     not reinstate it from a live comparison; this is a decision, not drift.
+     The L2 view keeps its own card, which was not part of that call.
+
+     A simulation DOES need saying, since the drawing is no longer the real
+     grid -- but as a small mark on the RIGHT, not live's w-96 card on the
+     left. Name at 13/600 over "Simulation Mode" at 11/500. It sits at top-4,
+     level with the jurisdiction control on the other side of the header --
+     the header floats its controls over the canvas rather than filling a
+     band, so there is nothing to clear. */
+  function simChip() {
+    if (!EDIT) return '';
+    return '<div class="absolute top-4 right-4 z-40 bg-white rounded text-right ' +
+      'shadow-[0px_12px_28px_0px_rgba(108,116,137,0.12)]" style="padding:8px 12px">' +
+      '<div class="text-sm font-semibold leading-5 text-gray-900 line-clamp-1" title="' +
+      esc(SCENARIO_NAME) + '">' + esc(SCENARIO_NAME) + '</div>' +
+      '<div class="text-gray-400 font-medium leading-4" style="font-size:11px">Simulation Mode</div></div>';
+  }
 
   /* live heads the L2 with the substation's name over "Substation SLD"; the
      Back button stands in for its open-in-a-new-tab */
@@ -1961,7 +1976,7 @@
       '<div class="px-4 pt-4 pb-3 border-b border-gray-100">' +
       '<div class="text-base font-semibold text-gray-900">Link Asset</div>' +
       '<div class="text-sm text-gray-500 mt-0.5">Select a pole to link ' + esc(dt.name) + ' to</div></div>' +
-      '<div class="px-4 py-4 bg-gray-25 flex flex-col gap-3">' + rows +
+      '<div class="px-4 py-4 bg-white flex flex-col gap-3">' + rows +
       '<div class="text-xs text-gray-500 pt-1">Or pick any pole on the drawing.</div>' +
       '<button type="button" data-act="edit-move-cancel" class="h-9 w-full rounded border ' +
       'border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>' +
@@ -2443,7 +2458,7 @@
       '<button type="button" data-act="report-back" aria-label="Close" ' +
       'class="shrink-0 w-9 h-9 grid place-items-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900">' +
       glyph('close') + '</button></div>' +
-      '<div class="flex-1 min-h-0 overflow-auto bg-gray-25 px-6 py-6">' + renderReport() + '</div>' +
+      '<div class="flex-1 min-h-0 overflow-auto bg-white px-6 py-6">' + renderReport() + '</div>' +
       '</div></div>';
   }
 
@@ -2509,7 +2524,7 @@
       '<div class="text-sm text-gray-500">' + num(rows.length) +
       (rows.length === 1 ? ' feeder' : ' feeders') + '</div></div></div>' +
       (rows.length
-        ? '<table class="w-full border-collapse text-left text-sm"><thead class="border-y border-gray-200 bg-gray-25"><tr>' +
+        ? '<table class="w-full border-collapse text-left text-sm"><thead class="border-y border-gray-200 bg-white"><tr>' +
           th('Feeder') + th('DTs moved', true) + th('Reconfigured', true) + th('Unlinks', true) +
           th('', true) + th('Off supply', true) +
           '</tr></thead><tbody>' + body + '</tbody></table>'
@@ -2597,7 +2612,7 @@
       (RUN ? '' : ' \u00b7 run an analysis for the voltage rows') + '</div></div>' +
       '<button type="button" data-act="report-detail-close" class="h-8 px-3 rounded border border-gray-300 ' +
       'text-sm font-medium text-gray-700 hover:bg-gray-100">Close</button></div>' +
-      '<table class="w-full border-collapse text-left text-sm"><thead class="bg-gray-25 border-b border-gray-200"><tr>' +
+      '<table class="w-full border-collapse text-left text-sm"><thead class="bg-white border-b border-gray-200"><tr>' +
       '<th class="px-4 py-3 font-medium text-gray-600">Parameter</th>' +
       '<th class="px-4 py-3 font-medium text-gray-600 text-right">Real grid</th>' +
       '<th class="px-4 py-3 font-medium text-gray-600 text-right">Simulated grid</th>' +
@@ -2720,7 +2735,8 @@
         '">' + (affectedOnly ? 'Show all feeders' : 'Affected feeders') + '</button>' +
         '<button type="button" data-act="open-report" class="shrink-0 h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">Report</button>'
       : '';
-    return '<aside class="w-[480px] shrink-0 bg-gray-25 border-l border-gray-200 flex flex-col min-h-0">' +
+    return '<aside class="w-[480px] shrink-0 bg-white flex flex-col min-h-0 relative z-10 ' +
+      'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]">' +
       sidePanelHead('Change log',
         (CHANGES.length ? num(CHANGES.length) + (CHANGES.length === 1 ? ' change on ' : ' changes on ') + num(order.length) +
           (order.length === 1 ? ' asset' : ' assets') : 'Nothing changed yet'), acts) +
@@ -2753,7 +2769,7 @@
     /* the 28x28 glyph tile Atmos puts at the head of every layer row */
     var tile = function (inner) {
       return '<span class="shrink-0 grid place-items-center" style="width:28px;height:28px;' +
-        'border-radius:4px;background:#F8FAFC;border:1px solid #EAECF0">' + inner + '</span>';
+        'border-radius:4px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,0.10)">' + inner + '</span>';
     };
     var svg = function (body) {
       return '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' + body + '</svg>';
@@ -3034,7 +3050,7 @@
               : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">' + d.slice(5) + '</button>';
     }).join('');
     var cov = coverageFor(fids, day, lfSlot);
-    var picker = '<div class="px-4 py-3 border-t border-gray-200 bg-gray-25">' +
+    var picker = '<div class="px-4 py-3 border-t border-gray-200 bg-white">' +
       '<div class="text-xs font-semibold text-gray-500 mb-1.5">Day</div>' +
       '<div class="flex flex-wrap gap-1.5 mb-3">' + dayRow + '</div>' +
       '<div class="text-xs font-semibold text-gray-500 mb-1.5">Time</div>' +
@@ -3098,19 +3114,24 @@
       return menu ? '<div class="relative inline-block">' + btn + menu + '</div>' : btn;
     };
     var rule = '<div class="shrink-0" style="width:1px;height:28px;background:#EAECF0;margin:0 2px"></div>';
+    /* Exactly ONE tool is lit, always. Move Tools used to be hardcoded on, so
+       it stayed lit underneath whatever else was open. It is the resting
+       state now: whatever the bar has open wins, then Edit Mode, then Move. */
+    var lit = barTab || (EDIT ? 'edit' : 'move');
+    var on = function (k) { return lit === k ? 'on' : 'off'; };
     /* The network view is a drawing too -- it pans and zooms -- so the bar
        belongs there. The four tools that need an open line are left out
        rather than shown dead. */
     var tools = view === 'sld'
-      ? tool('Move Tools', 'bar-move', 'navigate', 'on', barTab === 'move' ? moveMenu() : '') +
-        tool('Share Line View', 'bar-share', 'share', 'off', barTab === 'share' ? shareMenu() : '') +
+      ? tool('Move Tools', 'bar-move', 'navigate', on('move'), barTab === 'move' ? moveMenu() : '') +
+        tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
         tool('Line View', '', 'dataflow', 'disabled') + rule +
-        tool('Edit Mode', 'bar-edit', 'bezier', EDIT ? 'on' : 'off') +
-        tool('Change log', 'bar-changes', 'clipboard', barTab === 'changes' ? 'on' : 'off') +
-        tool('Analytic Tools', 'bar-analytic', 'indent', 'off', barTab === 'analytic' ? analyticMenu() : '') +
-        tool('Layers', 'bar-layers', 'layers', barTab === 'layers' ? 'on' : 'off')
-      : tool('Move Tools', 'bar-move', 'navigate', 'on', barTab === 'move' ? moveMenu() : '') +
-        tool('Share Line View', 'bar-share', 'share', 'off', barTab === 'share' ? shareMenu() : '') +
+        tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
+        tool('Change log', 'bar-changes', 'clipboard', on('changes')) +
+        tool('Analytic Tools', 'bar-analytic', 'indent', on('analytic'), barTab === 'analytic' ? analyticMenu() : '') +
+        tool('Layers', 'bar-layers', 'layers', on('layers'))
+      : tool('Move Tools', 'bar-move', 'navigate', on('move'), barTab === 'move' ? moveMenu() : '') +
+        tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
         tool('Line View', '', 'dataflow', 'disabled');
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
@@ -3405,8 +3426,9 @@
         ? kv(n.voltage || n.incoming_voltage).replace(' ', '') + ' \u00b7 ' : '') +
       (KIND[n.type] || 'Asset') + '</div>' +
       (acts ? '<div class="flex gap-2">' + acts + '</div>' : '') + editRow + '</div>' +
-      '<div class="px-4 pt-3 pb-2 bg-gray-50 border-b border-gray-200 shrink-0">' +
-      '<nav class="flex flex-row p-1 rounded border border-gray-200 bg-gray-50 gap-1">' + tabs + '</nav></div>' +
+      '<div class="px-4 pt-3 pb-3 bg-white shrink-0">' +
+      '<nav class="flex flex-row p-1 rounded bg-white gap-1 ' +
+      'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' + tabs + '</nav></div>' +
       '<div id="sld-asset-panel-content" class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-4 py-6 flex flex-col gap-6">' +
       general + tech + conns + '</div></aside>';
   }
@@ -3429,7 +3451,7 @@
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
       cameraBar() +
-      (under === 'l2' ? l2TitleCard() : '') + toolbar() + '</div>' +
+      (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
       '</div></div>' + (reportOpen ? reportModal() : '');

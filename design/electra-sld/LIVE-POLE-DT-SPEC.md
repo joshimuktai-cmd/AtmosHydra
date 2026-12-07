@@ -957,3 +957,34 @@ long side to 18 is therefore a deliberate improvement on live, not a match to it
 Also still true: live has no camera bar, no Layers panel and no change log, and
 its popovers sit at `mb-6` where this build uses `mb-[76px]` to clear the
 camera bar.
+
+## The December feedback pass — 7 Dec 2026
+
+Changes made from Muktai's direct feedback, not from the written review. All of
+them are on the review page (https://claude.ai/artifact/TBmFis1wEtFdMj4rxaynBN)
+with screenshots, under "From your feedback".
+
+- **Layers panel** rebuilt value for value from `MapLayersLegendPanel`.
+- **Both bars** on Atmos's geometry: camera 52 high, tool bar 56, 40x40 buttons,
+  radius 4 and gap 8 throughout (this build's rule, not Atmos's 10/6 and 4).
+- **One tool lit at a time.** Move Tools was hardcoded on, so it stayed lit
+  underneath everything. `lit = barTab || (EDIT ? 'edit' : 'move')`.
+- **Glyphs** scaled so every long side is 18, stroke-width divided by the same
+  factor. Gap 4 -> 8, rule margin 4 -> 2.
+- **White on white.** Every grey *surface* is gone -- the asset panel's tab
+  strip, its left border, the change log panel, the report body, the table
+  heads, the analytic footer, the Layers glyph tiles. Greys that remain are
+  hover and disabled states only.
+- **No title card**, and a small simulation chip top-right at `top-4` instead,
+  level with the jurisdiction control.
+- **One feeder open at a time**, with no refit (refitting shrank every card).
+- **Both bars on the Network View.** Known cost: at short window heights they
+  float over the cards and can cover a card's Show footer.
+
+### A bug this pass introduced and fixed
+
+The white-surface patch emitted `' + SH + '` into app.js, referencing a variable
+that only existed in the patch script. `node --check` passes on it -- the syntax
+is valid -- so it took a browser run to catch: `panel()` threw a ReferenceError
+and the asset panel silently stopped opening. **`node --check` proves syntax, not
+that identifiers resolve.** Load the page after any patch that builds markup.
