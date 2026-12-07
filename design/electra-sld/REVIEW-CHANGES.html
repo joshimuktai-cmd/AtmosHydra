@@ -585,9 +585,23 @@ move <i>away</i> from live.</p>
     3px off the top. The <i>moved from&hellip;</i> line took the content to <b>86</b> &mdash; <b>22px of
     overflow</b>, which is why the name pressed against the top border and the note against the bottom.</p>
     <p class="did">The moved card keeps <code>px-4</code>, so every card in a column is the same 244 wide, and drops
-    to <code>py-2</code>, so it stands <b>100</b> tall: 80px of room for 26 + 8 + (24 + 2 + 14) = <b>74</b>, the
-    <b>same 6px of slack</b>. Measured in the build: both kinds start the name <b>3px</b> below the padding box, the
-    kebab is <b>0px</b> off the card's centre, and the card's centre is <b>0px</b> off the joint it hangs from.</p>
+    to <code>py-2</code>, so it stands <b>100</b> tall rather than 84.</p>
+    <p class="did"><b>Then the padding itself.</b> The card carried <code>px-3 py-2</code> &mdash; 12px at the sides
+    against 8 top and bottom &mdash; so the text sat tighter to the top and bottom edges than to the left, which is
+    what still read as crammed. It is <code>py-3</code> now, and the 4px that buys is paid for out of the line gap,
+    8px&nbsp;&rarr;&nbsp;6. Measured in the build, <b>both</b> kinds of card:</p>
+    <table class="cmp">
+      <thead><tr><th>&nbsp;</th><th>Plain</th><th>Moved</th></tr></thead>
+      <tbody>
+        <tr><td>Card</td><td>244 &times; 84</td><td>244 &times; 100</td></tr>
+        <tr><td>Text column</td><td>184 &times; 56</td><td>184 &times; 72</td></tr>
+        <tr><td>Padding top / bottom / left</td><td><b>12 / 12 / 12</b></td><td><b>12 / 12 / 12</b></td></tr>
+        <tr><td>Overflow</td><td>0</td><td>0</td></tr>
+        <tr><td>Kebab off the card's centre</td><td>0px</td><td>0px</td></tr>
+      </tbody>
+    </table>
+    <p class="did">So the padding is <b>12px on all four sides</b> of every DT card, moved or not, with the content
+    filling the remainder exactly.</p>
     <p class="did">Two smaller things went with it. The note is now a <b>caption 2px under the voltage</b> rather
     than a third peer line, so the column still reads as two blocks 8px apart. And the name, which live clamps to
     <b>143px</b>, takes the column's full <b>184px</b> &mdash; it was clipping <i>SUNDA URF SU&hellip;</i> 41px
@@ -681,7 +695,10 @@ move <i>away</i> from live.</p>
           <td>The column&rsquo;s full <b>184px</b>. Live&rsquo;s clamp was clipping a name 41px before it had to, with empty card to its right</td></tr>
       <tr><td>A moved asset</td>
           <td class="live">No such state &mdash; live&rsquo;s Edit Mode writes to the server</td>
-          <td>An <b>amber border</b> (the legend&rsquo;s <i>Moved asset</i> key) and a grey caption 2px under the voltage. The card drops to <code>py-2</code> so it stands <b>100</b> tall at the same 244 width, leaving both kinds of card the <b>same 6px of slack</b></td></tr>
+          <td>An <b>amber border</b> (the legend&rsquo;s <i>Moved asset</i> key) and a grey caption 2px under the voltage. The card drops to <code>py-2</code> so it stands <b>100</b> tall at the same 244 width</td></tr>
+      <tr><td>Card padding</td>
+          <td class="live"><code>px-3 py-2</code> &mdash; 12px at the sides, <b>8</b> top and bottom</td>
+          <td><code>px-3 py-3</code> &mdash; <b>12px on all four sides</b>, measured, on both kinds of card. The 4px is paid for out of the line gap, 8&nbsp;&rarr;&nbsp;6</td></tr>
       <tr><td>Voltage-drop badge</td>
           <td class="live">A badge outside the card, about <b>7px</b> text, overlapping it</td>
           <td>A full-size badge <b>inside</b> the card, heat-coloured &mdash; review finding on badge legibility</td></tr>

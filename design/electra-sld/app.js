@@ -686,14 +686,19 @@
        therefore starts 3px below the padding box on both kinds of card. */
     var outerPad = was ? 'px-4 py-2' : 'p-4';
     return '<div class="' + outerPad + ' w-full h-full cursor-pointer">' +
-      '<div data-id="' + n.id + '" class="w-full h-full bg-white border-2 rounded px-3 py-2 ' +
+      /* py-3, so the card's padding is 12px on ALL FOUR sides and matches the
+         px-3 already on the sides. At py-2 the text sat 11px off the top and
+         bottom against 12 at the sides, which is what read as crammed. */
+      '<div data-id="' + n.id + '" class="w-full h-full bg-white border-2 rounded px-3 py-3 ' +
       'flex gap-2 justify-between items-center cursor-pointer ' +
       /* Live sets a 12px blur with a 4px SPREAD at 20%. Spread paints a solid
          ring the shape of the card, so on this near-white canvas it read as a
          SECOND card sitting behind the first. Same elevation, no spread. */
       'shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(112,121,143,0.14)]' + (selected ? ' ring-2 ring-indigo-200' : '') +
       '" style="border-color:' + edge + '">' +
-      '<div class="flex flex-col gap-2 flex-grow text-black min-w-0">' +
+      /* 6px, not 8: the 12px padding is paid for out of the gap, so the block
+         stays the exact height the card has room for. */
+      '<div class="flex flex-col gap-1.5 flex-grow text-black min-w-0">' +
       /* Live clamps the name to 143px. Our column is 184 wide, so that clipped
          a name 41px before it had to -- "SUNDA URF SU..." with empty card to
          its right. It takes the column's width now and truncates only when it

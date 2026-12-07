@@ -1024,16 +1024,23 @@ different feeders, that is the fixture, not a fault.
 
 The card is the 276x116 foreignObject inset by its outer padding.
 
+Corrected again the same day: the card was `px-3 py-2`, so the text sat 12px
+off the sides but only 8 off the top and bottom, which still read as crammed.
+It is `py-3`, and the 4px is paid for out of the line gap (8 -> 6).
+
 | | plain | moved |
 |---|---|---|
 | outer padding | `p-4` | `px-4 py-2` |
 | visible card | 244 x 84 | 244 x **100** |
-| text room (less 2px border, 8px `py`) | 64 | 80 |
-| content | 26 + 8 + 24 = 58 | 26 + 8 + (24 + 2 + 14) = 74 |
-| slack | 6 | 6 |
+| card padding | `px-3 py-3` | `px-3 py-3` |
+| text room (less 2px border, 12px `py`) | 56 | 72 |
+| content | 26 + 6 + 24 = 56 | 26 + 6 + (24 + 2 + 14) = 72 |
+| overflow | 0 | 0 |
 
-Both therefore start the name **3px** below the padding box. Measured in the
-build: kebab 0px off the card's centre, card centre 0px off the joint.
+Measured in the build, both kinds: padding **12 / 12 / 12** top, bottom and
+left — **12px on all four sides** — kebab 0px off the card's centre, card
+centre 0px off the joint. The content fills the remainder exactly, so a change
+to any line's size or the gap must be taken back out of the other.
 
 The third line used to be a peer in the `gap-2` column, which made the content
 86 against 64 of room — a **22px overflow**, with the name on the top border and

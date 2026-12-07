@@ -3,292 +3,516 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="claude:viewport-fit-sides" content="cover">
 <title>Electra Help Centre</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work, product prototype for the team
-   IDEA the real Electra shell, three windows onto one ticket store
-   PICTURE the live screens: phone, web app, support console
-   COLOUR EDGE neutrals, EDGE blue for action, status colours only on pills
-   TYPE Figtree throughout
-   LAYOUT switcher bar on top, the chosen surface fills the stage; phone stacks */
-:root{color-scheme:light dark;
---bg:light-dark(#eef1f5,#0d1117);--surf:light-dark(#fff,#161b22);--surf2:light-dark(#f6f8fa,#1c222b);
---ink:light-dark(#101828,#e6edf3);--mut:light-dark(#5b6676,#8b96a5);--line:light-dark(#dde2e8,#2b333e);
---pri:light-dark(#1f5fd6,#5b8ff0);--priInk:#fff;--priSoft:light-dark(#e8effc,#1a2a48);
---ok:light-dark(#137a43,#4cc38a);--okS:light-dark(#e4f5ec,#12321f);
---warn:light-dark(#a65d00,#f0a54a);--warnS:light-dark(#fdf1df,#3a2a12);
---info:light-dark(#1f5fd6,#7aa6f5);--infoS:light-dark(#e8effc,#18294a);
---crit:light-dark(#c3261c,#f2766d);--critS:light-dark(#fde8e6,#3d1715);
---neu:light-dark(#475467,#a3adba);--neuS:light-dark(#eef0f3,#252c36)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-button,input,select,textarea{font:inherit;color:inherit}
-.band{padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
-h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
-.sub{color:var(--mut);margin:0;max-width:60ch}
-.seg{display:flex;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:4px;gap:4px}
-.seg button{border:0;background:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-weight:600;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--pri);color:var(--priInk)}
-.stage{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) 280px;align-items:start}
-.notes{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:16px}
-.notes h3{margin:0 0 8px;font-size:16px}.notes ol{margin:0;padding-left:18px;color:var(--mut)}.notes li{margin-bottom:6px}
-.notes li b{color:var(--ink);font-weight:600}
-@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
-/* shared UI */
-.btn{border:1px solid var(--line);background:var(--surf);padding:9px 14px;border-radius:4px;cursor:pointer;font-weight:600;min-height:40px}
-.btn.p{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn:focus-visible,.seg button:focus-visible,.row:focus-visible,.nav button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.fld{display:block;margin-bottom:14px}.fld span{display:block;font-weight:600;margin-bottom:6px}.fld span i{color:var(--crit);font-style:normal}
-.fld select,.fld input,.fld textarea{width:100%;border:1px solid var(--line);background:var(--surf);border-radius:4px;padding:10px 12px;font-size:16px}
-.fld textarea{min-height:96px;resize:vertical}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--surf);border-radius:4px;padding:8px 12px;cursor:pointer}
-.chip[aria-pressed=true]{border-color:var(--pri);background:var(--priSoft);color:var(--pri);font-weight:600}
-.drop{border:1px dashed var(--line);border-radius:4px;padding:16px;text-align:center;color:var(--mut);cursor:pointer;display:block}
+/* Tokens and components copied from the shipped Electra builds:
+   web = design/electra-merged report module (rail, crumbs, table card, right panel, modal, toast)
+   mobile = DT Indexing build from EDGE_ELECTRA_Mobile-App (status bar, app bar, tabs, cards, badges, bottom bar).
+   Electra is a light-only product, so this page is too. */
+:root{color-scheme:light;
+  --g25:#FCFCFD;--g50:#F9FAFB;--g100:#F2F4F7;--g200:#EAECF0;--g300:#D0D5DD;--g400:#98A2B3;--g500:#667085;--g600:#475467;--g700:#344054;--g900:#101828;--slate800:#1D2939;
+  --ind25:#F5F8FF;--ind50:#EEF4FF;--ind200:#C7D7FE;--ind300:#A4BCFD;--ind500:#6172F3;--ind700:#3538CD;
+  --succ50:#ECFDF3;--succ200:#ABEFC6;--succ500:#17B26A;--succ700:#067647;
+  --warn50:#FFFAEB;--warn200:#FEDF89;--warn700:#B54708;
+  --err50:#FEF3F2;--err200:#FECDCA;--err600:#D92D20;--err700:#B42318;
+  --sh-xs:0 1px 2px 0 rgba(16,24,40,.05);--sh-sm:0 2px 4px 0 rgba(112,120,143,.16);--sh-lg:0 12px 28px -4px rgba(112,121,143,.18);--sh-xl:0 24px 48px -12px rgba(16,24,40,.22);
+  --ring:0 0 0 4px rgba(152,162,179,.14);
+  --m-card:0 4px 12px 0 rgba(112,121,143,.12);--m-head:0 4px 6px 0 rgba(112,121,143,.12);--m-bot:0 4px 20px 0 rgba(92,101,122,.12),0 -2px 20px 0 rgba(92,101,122,.12)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Figtree,system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--g900);background:var(--g900);-webkit-font-smoothing:antialiased}
+p,h1,h2,h3,dl,dd,ol{margin:0}
+button{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+svg{display:block;flex:none}
+:focus-visible{outline:none;box-shadow:var(--ring)}
+[hidden]{display:none!important}
+
+/* ---------- prototype bar (not part of Electra) ---------- */
+.proto{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;color:#fff}
+.proto b{font-size:14px;font-weight:600}
+.proto span{color:var(--g400);font-size:13px}
+.seg{margin-left:auto;display:flex;gap:4px;padding:4px;background:#1D2939;border-radius:4px}
+.seg button{height:32px;padding:0 12px;border-radius:4px;color:var(--g300);font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;color:var(--g900);font-weight:600}
+.stage{height:calc(100% - 56px);min-height:640px;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
+
+/* ---------- web shell ---------- */
+.web{position:relative;width:100%;max-width:1440px;height:100%;display:flex;background:#fff;overflow:hidden;border-radius:4px}
+.rail{width:80px;flex:none;border-right:1px solid var(--g200);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:8px;background:#fff}
+.rail-mark{width:40px;height:40px;border-radius:4px;background:var(--g900);display:grid;place-items:center;color:#fff;margin-bottom:16px}
+.rail-btn{width:44px;height:44px;border-radius:4px;display:grid;place-items:center;color:var(--g500);position:relative}
+.rail-btn:hover{background:var(--g50);color:var(--g700)}
+.rail-btn.is-active{background:var(--g100);color:var(--g900)}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+.rail-av{width:40px;height:40px;border-radius:999px;background:linear-gradient(135deg,#C7D7FE,#A4BCFD);display:grid;place-items:center;font-weight:600;color:var(--ind700);font-size:13px}
+.tip{position:absolute;left:52px;top:50%;transform:translateY(-50%);background:var(--g900);color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:4px;white-space:nowrap;opacity:0;pointer-events:none;z-index:70}
+.rail-btn:hover .tip{opacity:1}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;position:relative;background:var(--g25)}
+.main-scroll{flex:1;overflow-y:auto}
+.crumbs{display:flex;align-items:center;gap:8px;padding:20px 32px 0;color:var(--g500)}
+.crumb{font-size:13px;font-weight:500;color:var(--g600);padding:4px 8px;border-radius:4px}
+button.crumb:hover{background:var(--g50);color:var(--g700)}
+.crumb.is-current{background:var(--g100);color:var(--g700);font-weight:600}
+.crumb-sep{color:var(--g300)}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;padding:16px 32px 0}
+.page-title{font-size:30px;line-height:38px;font-weight:600;letter-spacing:-.4px}
+.page-sub{color:var(--g600);margin-top:4px;font-size:16px;line-height:24px}
+.head-actions{margin-left:auto;display:flex;align-items:center;gap:12px;padding-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:4px;font-weight:600;white-space:nowrap}
+.btn-sec{border:1px solid var(--g300);background:#fff;color:var(--g700);box-shadow:var(--sh-xs)}
+.btn-sec:hover{background:var(--g50)}
+.btn-dark{background:var(--g900);color:#fff}
+.btn-dark:hover{background:#000}
+.btn-dark:disabled{background:var(--g200);color:var(--g400);cursor:not-allowed}
+.btn-primary{background:var(--g900);color:#fff;height:44px;width:100%}
+.btn-primary:hover{background:#000}
+.btn-primary:disabled{background:var(--g200);color:var(--g400);cursor:not-allowed}
+.user-chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;border:1px solid var(--g300);border-radius:4px;background:#fff;box-shadow:var(--sh-xs)}
+.user-chip .av{width:28px;height:28px;border-radius:999px;background:linear-gradient(135deg,#FEDF89,#FEC84B);display:grid;place-items:center;font-size:11px;font-weight:700;color:#93370D}
+.user-chip .role{color:var(--g500);font-weight:500}
+/* option tiles on Help home */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:24px 32px 0;max-width:900px}
+.tile{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);padding:20px}
+.tile:hover{border-color:var(--g300);background:var(--g50)}
+.sec-ico{width:40px;height:40px;border-radius:4px;background:var(--ind50);border:1px solid var(--ind200);display:grid;place-items:center;color:var(--ind700);flex:none}
+.tile-t{font-size:16px;line-height:24px;font-weight:600}
+.tile-s{color:var(--g600);margin-top:4px}
+.tile .go{margin-left:auto;color:var(--g400);align-self:center}
+.helpline{margin:16px 32px 32px;max-width:836px;display:flex;gap:12px;align-items:center;padding:12px 16px;border:1px solid var(--g200);border-radius:4px;background:#fff;color:var(--g600)}
+/* table card */
+.card{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);margin:24px 32px 32px;overflow:hidden}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:20px 24px}
+.card-title{font-size:20px;line-height:30px;font-weight:600}
+.count-pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:var(--ind50);border:1px solid var(--ind200);color:var(--ind700);font-size:12px;line-height:18px;font-weight:500}
+.ptabs{display:flex;gap:4px;padding:4px;background:var(--g50);border-radius:4px}
+.ptab{height:36px;padding:0 14px;border-radius:4px;font-weight:500;color:var(--g500);white-space:nowrap}
+.ptab:hover{color:var(--g700)}
+.ptab.is-on{background:#fff;color:var(--g900);font-weight:600;box-shadow:var(--sh-xs)}
+.card-head .ptabs{margin-left:auto}
+.search{position:relative;width:280px;max-width:100%}
+.search input{width:100%;height:40px;border:1px solid var(--g300);border-radius:4px;padding:0 12px 0 40px;box-shadow:var(--sh-xs);font-weight:500}
+.search input::placeholder{color:var(--g400)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--g500)}
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:860px}
+thead th{height:44px;background:var(--g50);border-top:1px solid var(--g200);border-bottom:1px solid var(--g200);padding:12px 16px;text-align:left;font-size:12px;line-height:18px;font-weight:500;color:var(--g600);white-space:nowrap}
+thead th:first-child,tbody td:first-child{padding-left:24px}
+tbody td{height:72px;padding:12px 16px;border-bottom:1px solid var(--g200);vertical-align:middle;color:var(--g600);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--g50)}
+tbody tr.is-sel td{background:var(--ind25);border-top:1px solid var(--ind300);border-bottom-color:var(--ind300)}
+tbody tr:last-child td{border-bottom:none}
+.cell-lead{color:var(--g900);font-weight:500}
+.cell-sub{color:var(--g600);font-size:13px}
+.trunc{display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.prio{display:inline-flex;align-items:center;gap:6px;color:var(--g700);font-weight:500}
+.prio i{width:6px;height:6px;border-radius:999px;background:var(--g400)}
+.prio.High i{background:var(--err600)}.prio.Medium i{background:#F79009}
+.pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.p-ind{background:var(--ind50);border-color:var(--ind200);color:var(--ind700)}
+.p-ok{background:var(--succ50);border-color:var(--succ200);color:var(--succ700)}
+.p-warn{background:var(--warn50);border-color:var(--warn200);color:var(--warn700)}
+.p-err{background:var(--err50);border-color:var(--err200);color:var(--err700)}
+.p-gray{background:var(--g50);border-color:var(--g200);color:var(--g600)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px}
+.empty-ico{width:48px;height:48px;border-radius:4px;background:var(--g100);display:grid;place-items:center;color:var(--g500);margin-bottom:16px}
+.empty-title{font-size:16px;line-height:24px;font-weight:600}
+.empty-sub{color:var(--g600);max-width:352px;margin-top:4px}
+/* form page */
+.form-card{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);margin:24px 32px 32px;max-width:720px}
+.form-body{padding:8px 24px}
+.form-foot{display:flex;justify-content:flex-end;gap:12px;padding:16px 24px;border-top:1px solid var(--g200)}
+.fld{padding:16px 0;border-bottom:1px solid var(--g200)}
+.fld:last-child{border-bottom:none}
+.fld-lbl{font-size:13px;color:var(--g600);margin-bottom:6px;display:block;font-weight:500}
+.req{color:var(--err600);margin-left:2px}
+.fld-hint{font-size:12px;line-height:18px;color:var(--g500);margin-top:6px}
+.fld-ro{font-weight:600;color:var(--g900)}
+.ctl{width:100%;height:44px;border:1px solid var(--g300);border-radius:4px;background:#fff;padding:0 12px;box-shadow:var(--sh-xs);color:var(--g900);font-weight:500;font-size:14px}
+textarea.ctl{height:auto;min-height:104px;padding:10px 12px;resize:vertical;line-height:20px}
+.ctl::placeholder{color:var(--g400)}
+.ctl:focus{outline:none;box-shadow:var(--ring)}
+select.ctl{appearance:none;cursor:pointer;padding-right:38px;background:#fff url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23667085' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+.radios{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.radios.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.radio{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--g300);border-radius:4px;background:#fff;font-weight:500;color:var(--g700)}
+.radio:hover{background:var(--g50)}
+.radio .dot{width:18px;height:18px;border-radius:999px;border:1px solid var(--g300);flex:none}
+.radio.is-on{border-color:var(--ind500);background:var(--ind25);color:var(--g900)}
+.radio.is-on .dot{border:5px solid var(--ind500)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px;border:1px dashed var(--g300);border-radius:4px;background:var(--g25);color:var(--g600);text-align:center;cursor:pointer}
+.drop:hover{background:var(--g50)}
+.drop b{color:var(--ind700);font-weight:600}
 .drop input{display:none}
-.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.thumb{position:relative;width:64px;height:64px;border-radius:4px;border:1px solid var(--line);background:var(--surf2) center/cover}
-.thumb button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:999px;border:0;background:var(--ink);color:var(--surf);cursor:pointer;font-size:12px;line-height:1}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.s-Open{background:var(--infoS);color:var(--info)}.s-InProgress{background:var(--warnS);color:var(--warn)}
-.s-OnHold{background:var(--neuS);color:var(--neu)}.s-Resolved{background:var(--okS);color:var(--ok)}.s-Closed{background:var(--neuS);color:var(--neu)}
-.pr-High{color:var(--crit)}.pr-Medium{color:var(--warn)}.pr-Low{color:var(--mut)}
-.row{display:block;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:12px;margin-bottom:8px;cursor:pointer}
-.row:hover{border-color:var(--pri)}
-.rh{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.id{color:var(--mut);font-size:12px;font-weight:600}
-.t{font-weight:600;margin:4px 0 2px}.m{color:var(--mut);font-size:13px}
-.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:12px;cursor:pointer}
-.opt:hover{border-color:var(--pri)}
-.ico{width:40px;height:40px;border-radius:4px;background:var(--priSoft);color:var(--pri);display:grid;place-items:center;flex:none}
-.opt b{display:block}.opt small{color:var(--mut);font-size:13px}
-.tl{list-style:none;margin:0;padding:0}
-.tl li{position:relative;padding:0 0 16px 22px}
-.tl li::before{content:"";position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:999px;background:var(--pri)}
-.tl li::after{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--line)}
+.drop .up{width:40px;height:40px;border-radius:4px;border:1px solid var(--g200);background:#fff;display:grid;place-items:center;color:var(--g600);box-shadow:var(--sh-xs)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.thumb{position:relative;width:72px;height:72px;border-radius:4px;border:1px solid var(--g200);background:var(--g100) center/cover}
+.thumb.ph{display:grid;place-items:center;color:var(--g400)}
+.thumb button{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:999px;background:#fff;border:1px solid var(--g300);display:grid;place-items:center;color:var(--g600);box-shadow:var(--sh-xs)}
+/* right panel */
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(412px,100%);background:#fff;border-left:1px solid var(--g200);box-shadow:var(--sh-xl);display:flex;flex-direction:column;z-index:50;transform:translateX(100%);transition:transform .22s cubic-bezier(.32,.72,0,1);visibility:hidden}
+.panel.is-open{transform:none;visibility:visible}
+.panel-head{padding:20px 20px 16px;flex:none;border-bottom:1px solid var(--g200)}
+.panel-top{display:flex;align-items:flex-start;gap:12px}
+.panel-id{font-size:13px;color:var(--g600);font-weight:500;display:flex;align-items:center;gap:8px}
+.panel-title{font-size:20px;line-height:30px;font-weight:600;margin-top:4px}
+.icon-btn{width:36px;height:36px;border-radius:4px;display:grid;place-items:center;color:var(--g500);margin-left:auto;flex:none}
+.icon-btn:hover{background:var(--g50);color:var(--g700)}
+.ctx-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;margin-top:12px;border:1px solid var(--g300);border-radius:4px;background:#fff;font-size:13px;font-weight:500;color:var(--g700)}
+.panel-body{flex:1;overflow-y:auto;padding:20px;background:var(--g25)}
+.panel-foot{flex:none;padding:16px 20px;border-top:1px solid var(--g200);background:#fff}
+.sec-head{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.sec-head .sec-ico{width:28px;height:28px}
+.sec-name{font-size:16px;line-height:24px;font-weight:600}
+.sec-card{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:4px 16px;margin-bottom:20px;box-shadow:var(--sh-xs)}
+.kv{padding:14px 0;border-bottom:1px solid var(--g200)}
+.kv:last-child{border-bottom:none}
+.kv-k{font-size:13px;color:var(--g600)}
+.kv-v{margin-top:4px;font-weight:600;color:var(--g900);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kv-v.muted{color:var(--g500);font-weight:500}
+.desc{padding:14px 0;color:var(--g700)}
+.tl{list-style:none;padding:12px 0}
+.tl li{position:relative;padding:0 0 16px 24px}
+.tl li::before{content:"";position:absolute;left:4px;top:5px;width:10px;height:10px;border-radius:999px;background:#fff;border:2px solid var(--ind500)}
+.tl li:first-child::before{background:var(--ind500)}
+.tl li::after{content:"";position:absolute;left:8px;top:19px;bottom:-1px;width:2px;background:var(--g200)}
+.tl li:last-child{padding-bottom:0}
 .tl li:last-child::after{display:none}
-.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:12px 0}
-.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
-.ok{text-align:center;padding:24px 8px}
-.ok .big{width:56px;height:56px;border-radius:999px;background:var(--okS);color:var(--ok);display:grid;place-items:center;margin:0 auto 12px}
-.ok h2{margin:0 0 4px;font-size:20px}
-.back{border:0;background:none;color:var(--pri);font-weight:600;cursor:pointer;padding:4px 0;margin-bottom:8px}
-.tabs2{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.tabs2 button{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:var(--mut);border-bottom:2px solid transparent}
-.tabs2 button[aria-pressed=true]{color:var(--pri);border-color:var(--pri)}
-.empty{color:var(--mut);text-align:center;padding:24px}
-/* phone */
-.phoneWrap{display:flex;justify-content:center}
-.phone{width:min(380px,100%);height:760px;border:10px solid #0f141b;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative}
-.sb{display:flex;justify-content:space-between;padding:8px 20px 4px;font-size:12px;font-weight:600}
-.ab{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surf);border-bottom:1px solid var(--line)}
-.ab h2{font-size:17px;margin:0;flex:1}
-.hb{border:0;background:none;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:4px}
-.pbody{flex:1;overflow:auto;padding:16px}
-.drawer{position:absolute;inset:0;display:flex;z-index:3}
-.drawer .pan{width:78%;background:var(--surf);padding:20px 12px;display:flex;flex-direction:column;gap:2px}
-.drawer .scrim{flex:1;background:rgb(0 0 0/.4);border:0}
-.drawer .who{padding:4px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
-.dItem{display:flex;gap:12px;align-items:center;border:0;background:none;padding:12px 8px;border-radius:4px;cursor:pointer;text-align:left;font-weight:500}
-.dItem:hover,.dItem.on{background:var(--priSoft);color:var(--pri)}
-.mapStub{height:100%;min-height:300px;border-radius:4px;background:repeating-linear-gradient(45deg,var(--surf2) 0 12px,var(--surf) 12px 24px);display:grid;place-items:center;color:var(--mut);border:1px solid var(--line)}
-/* web */
-.web{display:grid;grid-template-columns:64px minmax(0,1fr);height:720px;background:var(--surf);border:1px solid var(--line);border-radius:4px;overflow:hidden}
-.nav{background:#0f1b2d;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px}
-.nav button{width:44px;height:44px;border:0;border-radius:4px;background:none;color:#9fb0c8;cursor:pointer;display:grid;place-items:center}
-.nav button.on,.nav button:hover{background:#1f3352;color:#fff}
-.nav .sp{flex:1}
-.wmain{display:flex;flex-direction:column;min-height:0}
-.wh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
-.wh h2{margin:0;font-size:20px}
-.wb{flex:1;overflow:auto;padding:20px;background:var(--bg)}
-.wcol{max-width:640px}
-.card{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:16px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:600px){.two{grid-template-columns:1fr}.web{height:auto;min-height:640px}}
-/* support */
-.sup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
-@media(max-width:820px){.sup{grid-template-columns:minmax(0,1fr)}}
-.tbl{width:100%;border-collapse:collapse;background:var(--surf)}
-.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-.tbl th{color:var(--mut);font-weight:600;font-size:13px}
-.tbl tr.sel td{background:var(--priSoft)}
-.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover td{background:var(--surf2)}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px;margin-bottom:12px}
-.kpi{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
-.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:13px}
-.shots{display:flex;gap:8px;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surf);padding:10px 16px;border-radius:4px;font-weight:600;z-index:9}
-.small{font-size:13px;color:var(--mut)}
+.tl b{font-weight:600;color:var(--g900)}
+.tl small{display:block;font-size:12px;line-height:18px;color:var(--g500);margin-top:2px}
+/* modal + toast */
+.scrim{position:absolute;inset:0;background:rgba(255,255,255,.72);backdrop-filter:blur(1px);z-index:90}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100;width:420px;max-width:calc(100% - 32px);background:#fff;border-radius:4px;box-shadow:var(--sh-xl);overflow:hidden}
+.modal-body{padding:32px 24px 24px;text-align:center;position:relative}
+.modal-x{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:4px;display:grid;place-items:center;color:var(--g400)}
+.modal-ico{width:56px;height:56px;border-radius:999px;background:var(--succ50);display:grid;place-items:center;color:var(--succ500);margin:0 auto 20px}
+.modal-title{font-size:18px;line-height:28px;font-weight:600}
+.modal-sub{color:var(--g600);margin-top:8px}
+.modal-foot{padding:0 24px 24px;display:grid;gap:8px}
+.toast{position:absolute;right:24px;bottom:24px;z-index:110;width:408px;max-width:calc(100% - 32px);background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-lg);padding:16px;display:flex;gap:12px}
+.web.panel-open .toast{right:436px}
+.toast-ico{width:38px;height:38px;border-radius:999px;flex:none;display:grid;place-items:center;background:var(--succ50);color:var(--succ700)}
+.toast-title{font-weight:600;color:var(--g900)}
+.toast-sub{color:var(--g600);font-size:13px;line-height:19px;margin-top:2px}
+@media(max-width:900px){.web.panel-open .toast{right:24px;bottom:96px}.crumbs,.page-head{padding-left:20px;padding-right:20px}.card,.form-card{margin-left:20px;margin-right:20px}.tiles{padding-left:20px;padding-right:20px}.helpline{margin-left:20px;margin-right:20px}}
+
+/* ---------- mobile (EDGE_ELECTRA_Mobile-App) ---------- */
+.app{position:relative;width:360px;height:min(800px,100%);background:var(--g25);overflow:hidden;display:flex;flex-direction:column;color:var(--g900);border-radius:4px}
+.statusbar{flex:none;height:44px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0}
+.statusbar .t{font-size:15px;font-weight:600;color:#000}
+.headblock{flex:none;background:#fff;box-shadow:var(--m-head);position:relative;z-index:5}
+.appbar{height:58px;display:flex;align-items:center;gap:16px;padding:8px 16px}
+.appbar-t{font-size:16px;line-height:24px;font-weight:600;color:var(--slate800);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{display:flex;align-items:center;justify-content:center;padding:8px;margin:-8px;border-radius:8px;color:var(--slate800)}
+.iconbtn:active{background:var(--g50)}
+.burger{display:flex;flex-direction:column;gap:4px;padding:2px 0}
+.burger i{display:block;width:18px;height:2px;border-radius:1px;background:var(--slate800)}
+.tabs{display:flex;gap:12px;padding:16px 16px 0}
+.tab{display:flex;align-items:center;gap:8px;padding:0 4px 12px;border-bottom:2px solid transparent;color:var(--g500)}
+.tab.on{border-bottom-color:var(--g900);font-weight:600;color:var(--g900)}
+.tcount{padding:2px 8px;border-radius:4px;background:var(--g50);border:1px solid var(--g200);font-size:12px;line-height:18px;font-weight:500;color:var(--g700)}
+.tab.on .tcount{background:var(--g900);border-color:var(--g900);color:#fff}
+.scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.pad{padding:16px 12px 24px;display:flex;flex-direction:column;gap:16px}
+.mcard{border:1px solid var(--g200);border-radius:4px;box-shadow:var(--m-card);background:#fff;text-align:left;display:block;width:100%;overflow:hidden}
+button.mcard:active{transform:scale(.993)}
+.mc-h{padding:16px;border-bottom:1px solid var(--g200);display:flex;flex-direction:column;gap:8px}
+.mc-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mc-id{color:var(--g600)}
+.mc-nm{font-size:16px;line-height:24px;font-weight:600}
+.mc-b{padding:16px;display:flex;flex-direction:column;gap:12px}
+.mrow{display:flex;gap:12px}
+.mrow dt{flex:none;width:94px;color:var(--g600)}
+.mrow dd{font-weight:500;color:var(--g900)}
+.badge{flex:none;display:inline-flex;align-items:center;padding:2px 10px;border-radius:4px;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.opt{display:flex;align-items:center;gap:12px;padding:16px;background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--m-card);text-align:left;width:100%}
+.opt .tile-s{font-size:14px}
+.opt .go{margin-left:auto;color:var(--g400)}
+.mfld{display:flex;flex-direction:column;gap:6px}
+.mfld>label,.mfld>.lbl{font-weight:500;color:var(--g700)}
+.mfld .ctl{height:44px;font-size:16px}
+.mfld textarea.ctl{height:auto}
+.mchips{display:flex;flex-wrap:wrap;gap:8px}
+.mchip{padding:8px 12px;border:1px solid var(--g300);border-radius:4px;background:#fff;font-weight:500;color:var(--g700)}
+.mchip.on{border-color:var(--ind500);background:var(--ind25);color:var(--ind700);font-weight:600}
+.botbar{flex:none;display:flex;background:#fff;box-shadow:var(--m-bot);position:relative;z-index:5;padding:12px 16px 16px}
+.botbar .btn-primary{height:48px;font-size:16px}
+.drawer{position:absolute;inset:0;z-index:20;display:flex}
+.drawer-pan{width:288px;background:#fff;display:flex;flex-direction:column;padding:56px 16px 16px;box-shadow:var(--sh-xl)}
+.drawer-scrim{flex:1;background:rgba(16,24,40,.4)}
+.dwho{display:flex;gap:12px;align-items:center;padding:0 8px 16px;border-bottom:1px solid var(--g200);margin-bottom:8px}
+.dwho .rail-av{width:40px;height:40px}
+.ditem{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;border-radius:4px;font-size:16px;font-weight:500;color:var(--g700)}
+.ditem.on{background:var(--g100);color:var(--g900);font-weight:600}
+.dfoot{margin-top:auto;border-top:1px solid var(--g200);padding-top:8px}
+.mdone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.mdone .mc-b{width:100%;text-align:left}
+.mapbg{flex:1;background:#EEF1F5;position:relative;overflow:hidden}
+.mapbg svg{position:absolute;inset:0;width:100%;height:100%}
+.maphint{position:absolute;left:12px;right:12px;bottom:16px;background:#fff;border:1px solid var(--g200);border-radius:4px;padding:12px;box-shadow:var(--m-card);color:var(--g600)}
+.mtoast{position:absolute;left:12px;right:12px;bottom:88px;z-index:30;background:var(--g900);color:#fff;border-radius:4px;padding:12px 16px;font-weight:500}
+@media(max-width:560px){.stage{padding:0;align-items:stretch}.app{width:100%;height:auto;min-height:640px;border-radius:0}.statusbar{display:none}}
 </style>
 </head>
 <body>
-<div class="band">
-  <div class="top">
-    <div>
-      <h1>Electra Help Centre</h1>
-      <p class="sub">Raise an issue from mobile or web, then track it. The Support Console works the same tickets: assign, set ETA, change status. All three views share one ticket list.</p>
-    </div>
-    <div class="seg" role="group" aria-label="Surface">
-      <button data-v="mobile" aria-pressed="true">Mobile</button>
-      <button data-v="web" aria-pressed="false">Web</button>
-      <button data-v="support" aria-pressed="false">Support Console</button>
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-.5 8.5L19 10.5h-6.5L13 2z" fill="currentColor"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5zM3 16l9 5 9-5M3 12l9 5 9-5"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13h8M8 16.5h5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.3A3.2 3.2 0 0 1 16 14M17.5 20c0-2.4-.9-4.2-2.3-5.3"/></symbol>
+<symbol id="i-life" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><path d="m5.6 5.6 3.8 3.8M14.6 14.6l3.8 3.8M18.4 5.6l-3.8 3.8M9.4 14.6l-3.8 3.8"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 2.8 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.3a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1Z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9z"/></symbol>
+<symbol id="i-chev-d" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7.5 5 5 5-5"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 5 5 5-5 5"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12.5 5-5 5 5 5"/></symbol>
+<symbol id="i-search" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="m17 17-3.6-3.6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2.5v3M13 2.5v3"/></symbol>
+<symbol id="i-pin" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18s6-5.2 6-9.5a6 6 0 1 0-12 0C4 12.8 10 18 10 18z"/><circle cx="10" cy="8.4" r="2.2"/></symbol>
+<symbol id="i-upload" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M3 13v2.5A1.5 1.5 0 0 0 4.5 17h11a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
+<symbol id="i-x" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-check-c" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="12.5"/><path d="m10.5 16.5 3.6 3.6 7.4-7.6"/></symbol>
+<symbol id="i-info" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3.5"/><path d="M10 9.2v4.3M10 6.6v.1"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5h3L7.4 5l2.8 10 2-5.2 1.3 2.3h3.9"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 1.8 20.4h20.4L12 3.6zM12 10v4.2M12 17.2v.1"/></symbol>
+<symbol id="i-arrow-r" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11.5 5.5 16 10l-4.5 4.5"/></symbol>
+
+<symbol id="i-plus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6l2.5-8z"/></symbol>
+<symbol id="i-image" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="2"/><circle cx="7.5" cy="8" r="1.5"/><path d="m17 13-4-4-8 7.5"/></symbol>
+<symbol id="i-phone" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h3l1.5 4-2 1.2a9 9 0 0 0 4.3 4.3l1.2-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A14 14 0 0 1 3.5 4.6 1.5 1.5 0 0 1 5 3z"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+</defs></svg>
+
+<div class="proto">
+  <b>Electra Help Centre</b><span>Prototype. Sample tickets and people.</span>
+  <div class="seg" role="group" aria-label="Surface">
+    <button data-v="mobile" aria-pressed="true">Mobile</button>
+    <button data-v="web" aria-pressed="false">Web</button>
+    <button data-v="support" aria-pressed="false">Support Desk</button>
   </div>
-  <div class="stage">
-    <div id="view"></div>
-    <aside class="notes" id="notes"></aside>
-  </div>
-  <p class="small" style="margin-top:16px">Sample tickets, names and modules for the prototype. Nothing is sent anywhere.</p>
 </div>
+<div class="stage" id="stage"></div>
+
 <script>
 {
-const I={
- menu:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
- help:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
- map:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',
- sld:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v6M6 9h12M6 9v6M18 9v6M6 15v6M18 15v6"/></svg>',
- rep:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>',
- dash:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
- plus:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
- list:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
- check:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5 9-10"/></svg>'
-};
-const MODULES=['Network Map','SLD','Reports','AT&C Dashboard','DT Health','DT Indexing','Login and Access'];
+const ic=(id,s=20)=>`<svg width="${s}" height="${s}"><use href="#i-${id}"/></svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODULES=['Network Map','Network (SLD)','Reports','AT&C Dashboard','DT Health','DT Indexing','Login and Access'];
 const TYPES=['Data Mismatch','Something Is Broken','Slow or Not Loading','Access Problem','Feature Request','Other'];
 const AGENTS=['Unassigned','Ravi Kulkarni','Ananya Rao','Faizan Sheikh','Meera Iyer'];
 const STATUSES=['Open','In Progress','On Hold','Resolved','Closed'];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=d=>new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-const fmtD=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Not set';
+const PILL={'Open':'p-ind','In Progress':'p-warn','On Hold':'p-gray','Resolved':'p-ok','Closed':'p-gray'};
+const DONE=s=>s==='Resolved'||s==='Closed';
+const fmtT=d=>new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):null;
+const ymd=d=>{if(!d)return'';const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const now=Date.now(),H=36e5;
+const ME={name:'Amit Desai',ini:'AD',role:'AEN',circle:'Kota Circle'};
 let seq=1043;
 const tickets=[
- {id:'ELC-1042',module:'DT Health',type:'Data Mismatch',priority:'High',title:'DT 33/0.4 kV Shivaji Nagar shows Critical but load is normal',desc:'Load in the last 4 weeks is under 60% but the label is Critical. Feeder F-12.',shots:2,by:'Sanjay Patil',role:'Field Engineer',src:'Mobile',status:'In Progress',agent:'Ananya Rao',eta:now+30*H,log:[{t:now-50*H,x:'Ticket raised from Mobile'},{t:now-46*H,x:'Assigned to Ananya Rao'},{t:now-45*H,x:'ETA set to '+fmtD(now+30*H)},{t:now-20*H,x:'Status changed to In Progress'}]},
- {id:'ELC-1039',module:'Reports',type:'Slow or Not Loading',priority:'Medium',title:'Feeder loss report takes over a minute to open',desc:'Happens for the December range only.',shots:0,by:'Sanjay Patil',role:'Field Engineer',src:'Web',status:'Resolved',agent:'Faizan Sheikh',eta:now-24*H,log:[{t:now-120*H,x:'Ticket raised from Web'},{t:now-118*H,x:'Assigned to Faizan Sheikh'},{t:now-30*H,x:'Status changed to Resolved'}]},
- {id:'ELC-1041',module:'SLD',type:'Something Is Broken',priority:'Low',title:'Zoom resets when switching to line view',desc:'',shots:1,by:'Priya Deshmukh',role:'Circle Officer',src:'Web',status:'Open',agent:'Unassigned',eta:null,log:[{t:now-6*H,x:'Ticket raised from Web'}]}
+ {id:'ELC-1042',module:'DT Health',type:'Data Mismatch',priority:'High',title:'DT Shivaji Nagar 03 shows Critical but load is normal',desc:'Peak load over the last 4 weeks stays under 60% but the label is Critical. Feeder F-12, Kota Circle.',shots:2,by:'Amit Desai',role:'AEN',src:'Mobile',status:'In Progress',agent:'Ananya Rao',eta:now+30*H,at:now-50*H,log:[[now-50*H,'Raised from Mobile'],[now-46*H,'Assigned to Ananya Rao'],[now-45*H,'Estimated fix set to '+fmtD(now+30*H)],[now-20*H,'Status changed to In Progress']]},
+ {id:'ELC-1041',module:'Network (SLD)',type:'Something Is Broken',priority:'Low',title:'Zoom resets when switching to line view',desc:'',shots:1,by:'Priya Deshmukh',role:'JEN',src:'Web',status:'Open',agent:'Unassigned',eta:null,at:now-6*H,log:[[now-6*H,'Raised from Web']]},
+ {id:'ELC-1039',module:'Reports',type:'Slow or Not Loading',priority:'Medium',title:'Network Anomalies report takes over a minute to open',desc:'Happens only for the December date range.',shots:0,by:'Amit Desai',role:'AEN',src:'Web',status:'Resolved',agent:'Faizan Sheikh',eta:now-24*H,at:now-120*H,log:[[now-120*H,'Raised from Web'],[now-118*H,'Assigned to Faizan Sheikh'],[now-117*H,'Estimated fix set to '+fmtD(now-24*H)],[now-30*H,'Status changed to Resolved']]},
+ {id:'ELC-1036',module:'Login and Access',type:'Access Problem',priority:'High',title:'Cannot see Bundi sub-division after transfer',desc:'Role changed to AEN Bundi on 1 Dec, map still shows old area.',shots:1,by:'Kiran Meena',role:'AEN',src:'Mobile',status:'On Hold',agent:'Meera Iyer',eta:now+72*H,at:now-150*H,log:[[now-150*H,'Raised from Mobile'],[now-149*H,'Assigned to Meera Iyer'],[now-140*H,'Status changed to On Hold']]}
 ];
-const ME='Sanjay Patil';
-let surface='mobile',toastT;
-const st={mobile:{screen:'home',drawer:false,sel:null,tab:'open',form:null},web:{screen:'home',sel:null,tab:'open',form:null},support:{sel:'ELC-1042',filter:'All'}};
+tickets.forEach(t=>t.log=t.log.map(([t2,x])=>({t:t2,x})));
 const blank=()=>({module:'',type:'',priority:'Medium',title:'',desc:'',shots:[]});
-const pill=s=>`<span class="pill s-${s.replace(/ /g,'')}">${esc(s)}</span>`;
-const toast=m=>{clearTimeout(toastT);let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.append(el)}el.textContent=m;toastT=setTimeout(()=>el.remove(),2200)};
+const st={surface:'mobile',
+ m:{screen:'map',drawer:false,tab:'open',sel:null,form:blank(),toast:''},
+ w:{screen:'home',tab:'open',sel:null,form:blank(),modal:null,toast:null},
+ s:{tab:'All',sel:null,draft:null,toast:null,q:''}};
+const stage=document.getElementById('stage');
+const pill=s=>`<span class="pill ${PILL[s]}">${esc(s)}</span>`;
+const badge=s=>`<span class="badge ${PILL[s]}">${esc(s)}</span>`;
+const prio=p=>`<span class="prio ${p}"><i></i>${p}</span>`;
+const valid=f=>f.module&&f.type&&f.title.trim();
+const mine=()=>tickets.filter(t=>t.by===ME.name);
+function raise(f,src){const t={id:'ELC-'+(seq++),module:f.module,type:f.type,priority:f.priority,title:f.title.trim(),desc:f.desc.trim(),shots:f.shots.length,shotUrls:f.shots.slice(),by:ME.name,role:ME.role,src,status:'Open',agent:'Unassigned',eta:null,at:Date.now(),log:[{t:Date.now(),x:'Raised from '+src}]};tickets.unshift(t);return t}
+const shotsHtml=t=>(t.shotUrls&&t.shotUrls.length)?t.shotUrls.map(u=>`<div class="thumb" style="background-image:url('${u}')"></div>`).join(''):Array.from({length:t.shots},()=>`<div class="thumb ph">${ic('image')}</div>`).join('');
+const timeline=t=>`<ol class="tl">${[...t.log].reverse().map(l=>`<li><b>${esc(l.x)}</b><small>${fmtT(l.t)}</small></li>`).join('')}</ol>`;
 
-/* user-side screens, shared by mobile and web */
-function helpHome(){return `
- <button class="opt" data-go="raise"><span class="ico">${I.plus}</span><span><b>Raise an Issue</b><small>Report a problem with any Electra module</small></span></button>
- <button class="opt" data-go="list"><span class="ico">${I.list}</span><span><b>My Issues</b><small>${tickets.filter(t=>t.by===ME&&!['Resolved','Closed'].includes(t.status)).length} open, ${tickets.filter(t=>t.by===ME).length} in all</small></span></button>
- <div class="card" style="margin-top:8px"><b>Need it faster?</b><p class="m" style="margin:4px 0 0">Call the Electra desk on 1800 555 0142, 9 am to 7 pm.</p></div>`}
-function raiseForm(f){const ok=f.module&&f.type&&f.title.trim();return `
- <form id="rf">
- <label class="fld"><span>Module <i>*</i></span><select id="f-module"><option value="">Select module</option>${MODULES.map(m=>`<option ${f.module===m?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
- <div class="fld"><span>Issue Type <i>*</i></span><div class="chips">${TYPES.map(t=>`<button type="button" class="chip" data-type="${esc(t)}" aria-pressed="${f.type===t}">${esc(t)}</button>`).join('')}</div></div>
- <div class="fld"><span>Priority</span><div class="chips">${['Low','Medium','High'].map(p=>`<button type="button" class="chip" data-pri="${p}" aria-pressed="${f.priority===p}">${p}</button>`).join('')}</div></div>
- <label class="fld"><span>Subject <i>*</i></span><input id="f-title" maxlength="90" placeholder="E.g. DT label wrong on feeder F-12" value="${esc(f.title)}"></label>
- <label class="fld"><span>Details</span><textarea id="f-desc" placeholder="What happened, and where">${esc(f.desc)}</textarea></label>
- <div class="fld"><span>Screenshots <small class="m">up to 5</small></span>
-  <label class="drop">Tap to add images<input type="file" id="f-shots" accept="image/*" multiple></label>
-  <div class="thumbs">${f.shots.map((s,i)=>`<div class="thumb" style="background-image:url('${s}')"><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join('')}</div></div>
- <button class="btn p" style="width:100%" ${ok?'':'disabled'}>Submit</button>
- </form>`}
-function confirmS(t){return `<div class="ok"><div class="big">${I.check}</div><h2>Issue Raised</h2><p class="m">Ticket <b>${esc(t.id)}</b> is with the Electra support team. You will see updates under My Issues.</p>
- <dl class="kv" style="text-align:left"><dt>Module</dt><dd>${esc(t.module)}</dd><dt>Type</dt><dd>${esc(t.type)}</dd><dt>Status</dt><dd>${pill(t.status)}</dd></dl>
- <div style="display:grid;gap:8px"><button class="btn p" data-open="${esc(t.id)}">Track This Issue</button><button class="btn" data-go="home">Back to Help</button></div></div>`}
-function myList(s){const mine=tickets.filter(t=>t.by===ME),done=t=>['Resolved','Closed'].includes(t.status);const rows=mine.filter(t=>s.tab==='open'?!done(t):done(t));return `
- <div class="tabs2"><button data-tab="open" aria-pressed="${s.tab==='open'}">Open</button><button data-tab="closed" aria-pressed="${s.tab==='closed'}">Resolved</button></div>
- ${rows.length?rows.map(t=>`<button class="row" data-open="${esc(t.id)}"><div class="rh"><span class="id">${esc(t.id)} · ${esc(t.module)}</span>${pill(t.status)}</div><div class="t">${esc(t.title)}</div><div class="m">ETA ${fmtD(t.eta)}</div></button>`).join(''):'<p class="empty">Nothing here yet.</p>'}`}
-function detail(t){return `
- <div class="rh"><span class="id">${esc(t.id)}</span>${pill(t.status)}</div>
- <h3 style="margin:6px 0 4px;font-size:18px">${esc(t.title)}</h3>
- ${t.desc?`<p class="m" style="margin:0">${esc(t.desc)}</p>`:''}
- <dl class="kv"><dt>Module</dt><dd>${esc(t.module)}</dd><dt>Type</dt><dd>${esc(t.type)}</dd><dt>Assigned To</dt><dd>${t.agent==='Unassigned'?'Awaiting assignment':esc(t.agent)}</dd><dt>Estimated Fix</dt><dd>${fmtD(t.eta)}</dd><dt>Screenshots</dt><dd>${(t.shotUrls||[]).length||t.shots||0}</dd></dl>
- <h4 style="margin:16px 0 8px">Activity</h4>
- <ol class="tl">${[...t.log].reverse().map(l=>`<li><b style="font-weight:600">${esc(l.x)}</b><div class="m">${fmt(l.t)}</div></li>`).join('')}</ol>`}
-function userBody(s){
- if(s.screen==='home')return helpHome();
- if(s.screen==='raise')return raiseForm(s.form);
- if(s.screen==='done')return confirmS(tickets.find(t=>t.id===s.sel));
- if(s.screen==='list')return myList(s);
- if(s.screen==='detail')return detail(tickets.find(t=>t.id===s.sel));
-}
-const titles={home:'Help',raise:'Raise an Issue',done:'Issue Raised',list:'My Issues',detail:'Issue Details'};
-const parent={raise:'home',list:'home',detail:'list',done:'home'};
-
-function renderMobile(){const s=st.mobile;const inHelp=s.screen!=='app';return `<div class="phoneWrap"><div class="phone">
- <div class="sb"><span>9:41</span><span>5G 82%</span></div>
- <div class="ab">${inHelp&&parent[s.screen]?`<button class="hb" data-back aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>`:`<button class="hb" data-drawer aria-label="Open menu">${I.menu}</button>`}<h2>${inHelp?titles[s.screen]:'Network Map'}</h2></div>
- <div class="pbody">${inHelp?userBody(s):`<div class="mapStub">Network Map<br>Tap the menu to find Help</div>`}</div>
- ${s.drawer?`<div class="drawer"><div class="pan"><div class="who"><b>${ME}</b><div class="m">Field Engineer · Pune Circle</div></div>
-   ${[['map','Network Map','app'],['sld','SLD','app'],['rep','Reports','app'],['dash','AT&C Dashboard','app'],['help','Help','home']].map(([i,l,g])=>`<button class="dItem ${(g==='home'&&inHelp)||(l==='Network Map'&&!inHelp)?'on':''}" data-nav="${g}">${I[i]}${l}</button>`).join('')}
- </div><button class="scrim" data-drawer aria-label="Close menu"></button></div>`:''}
+/* ================= WEB (user) ================= */
+function rail(active){const b=(id,lbl,act)=>`<button class="rail-btn ${active===act?'is-active':''}" data-rail="${act}" aria-label="${lbl}">${ic(id,22)}<span class="tip">${lbl}</span></button>`;
+ return `<aside class="rail"><span class="rail-mark">${ic('bolt')}</span>${b('home','Home','x')}${b('chart','Report','x')}${b('layers','Catalog','x')}${b('task','Task','x')}${b('report','Analytics','x')}${b('users','Directory','x')}
+ <div class="rail-foot">${b('life','Help','help')}${b('gear','Settings','x')}<span class="rail-av">${ME.ini}</span></div></aside>`}
+const crumbs=items=>`<nav class="crumbs">${ic('life')}${items.map((c,i)=>`<svg class="crumb-sep" width="18" height="18"><use href="#i-chev-r"/></svg>${i===items.length-1?`<span class="crumb is-current">${c[0]}</span>`:`<button class="crumb" data-wgo="${c[1]}">${c[0]}</button>`}`).join('')}</nav>`;
+const userChip=`<span class="user-chip"><span class="av">${ME.ini}</span>${ME.name}<span style="color:var(--g300)">•</span><span class="role">${ME.role}</span></span>`;
+function webHome(){const m=mine(),o=m.filter(t=>!DONE(t.status)).length;return `${crumbs([['Help Centre','home']])}
+ <header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Report a problem with Electra or follow up on one you raised</p></div><div class="head-actions">${userChip}</div></header>
+ <div class="tiles">
+  <button class="tile" data-wgo="raise"><span class="sec-ico">${ic('plus')}</span><span><span class="tile-t" style="display:block">Raise an Issue</span><span class="tile-s" style="display:block">Pick the module, describe the problem, add screenshots</span></span><span class="go">${ic('chev-r')}</span></button>
+  <button class="tile" data-wgo="list"><span class="sec-ico">${ic('inbox',20)}</span><span><span class="tile-t" style="display:block">My Issues</span><span class="tile-s" style="display:block">${o} open, ${m.length} raised in total</span></span><span class="go">${ic('chev-r')}</span></button>
+ </div>
+ <div class="helpline">${ic('phone')}<span>Urgent outage? Call the Electra desk on <b style="color:var(--g900)">1800 555 0142</b>, 9 am to 7 pm.</span></div>`}
+function webRaise(f){return `${crumbs([['Help Centre','home'],['Raise an Issue']])}
+ <header class="page-head"><div><h1 class="page-title">Raise an Issue</h1><p class="page-sub">The support team sees this as a ticket and updates you here</p></div></header>
+ <form class="form-card" id="wform"><div class="form-body">
+  <div class="fld"><label class="fld-lbl" for="w-module">Module<span class="req">*</span></label><select class="ctl" id="w-module"><option value="">Select module</option>${MODULES.map(m=>`<option ${f.module===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div class="fld"><span class="fld-lbl">Issue Type<span class="req">*</span></span><div class="radios">${TYPES.map(t=>`<button type="button" class="radio ${f.type===t?'is-on':''}" data-ftype="${esc(t)}"><span class="dot"></span>${esc(t)}</button>`).join('')}</div></div>
+  <div class="fld"><span class="fld-lbl">Priority</span><div class="radios r3" style="max-width:420px">${['Low','Medium','High'].map(p=>`<button type="button" class="radio ${f.priority===p?'is-on':''}" data-fpri="${p}"><span class="dot"></span>${p}</button>`).join('')}</div></div>
+  <div class="fld"><label class="fld-lbl" for="w-title">Subject<span class="req">*</span></label><input class="ctl" id="w-title" maxlength="90" placeholder="E.g. DT label wrong on feeder F-12" value="${esc(f.title)}"></div>
+  <div class="fld"><label class="fld-lbl" for="w-desc">Details</label><textarea class="ctl" id="w-desc" placeholder="What happened, where, and what you expected">${esc(f.desc)}</textarea></div>
+  <div class="fld"><span class="fld-lbl">Screenshots</span>
+   <label class="drop"><span class="up">${ic('upload')}</span><span><b>Click to upload</b> or drag and drop</span><span class="fld-hint" style="margin:0">PNG or JPG, up to 5 images</span><input type="file" id="w-shots" accept="image/*" multiple></label>
+   ${f.shots.length?`<div class="thumbs">${f.shots.map((s,i)=>`<div class="thumb" style="background-image:url('${s}')"><button type="button" data-rmshot="${i}" aria-label="Remove">${ic('x',14)}</button></div>`).join('')}</div>`:''}</div>
+ </div><div class="form-foot"><button type="button" class="btn btn-sec" data-wgo="home">Cancel</button><button class="btn btn-dark" id="w-submit" ${valid(f)?'':'disabled'}>Submit</button></div></form>`}
+function webList(s){const m=mine(),rows=m.filter(t=>s.tab==='open'?!DONE(t.status):DONE(t.status));return `${crumbs([['Help Centre','home'],['My Issues']])}
+ <header class="page-head"><div><h1 class="page-title">My Issues</h1><p class="page-sub">Issues you raised from web or mobile</p></div><div class="head-actions"><button class="btn btn-dark" data-wgo="raise">${ic('plus')}Raise an Issue</button></div></header>
+ <section class="card"><div class="card-head"><h2 class="card-title">Issues</h2><span class="count-pill">${rows.length}</span>
+  <div class="ptabs"><button class="ptab ${s.tab==='open'?'is-on':''}" data-wtab="open">Open</button><button class="ptab ${s.tab==='closed'?'is-on':''}" data-wtab="closed">Resolved</button></div></div>
+  ${rows.length?`<div class="tbl-scroll"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Module</th><th>Raised On</th><th>Assigned To</th><th>Estimated Fix</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(t=>`<tr data-wopen="${t.id}" class="${s.sel===t.id?'is-sel':''}"><td class="cell-lead">${t.id}</td><td><span class="cell-lead trunc">${esc(t.title)}</span></td><td>${esc(t.module)}</td><td>${fmtD(t.at)}</td><td>${t.agent==='Unassigned'?'<span style="color:var(--g400)">Not assigned</span>':esc(t.agent)}</td><td>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</td><td>${pill(t.status)}</td></tr>`).join('')}
+  </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">No ${s.tab==='open'?'open':'resolved'} issues</p><p class="empty-sub">Issues you raise show up here with their status.</p></div>`}</section>`}
+function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-wclose aria-label="Close">${ic('x')}</button></div><span class="ctx-chip">${ic('pin',16)}${esc(t.module)}</span></div>
+ <div class="panel-body">
+  <div class="sec-head"><span class="sec-ico">${ic('info',16)}</span><span class="sec-name">Progress</span></div>
+  <div class="sec-card"><div class="kv"><div class="kv-k">Assigned To</div><div class="kv-v ${t.agent==='Unassigned'?'muted':''}">${t.agent==='Unassigned'?'Waiting for assignment':esc(t.agent)}</div></div>
+   <div class="kv"><div class="kv-k">Estimated Fix</div><div class="kv-v ${t.eta?'':'muted'}">${fmtD(t.eta)||'Not set yet'}</div></div>
+   <div class="kv"><div class="kv-k">Status</div><div class="kv-v">${pill(t.status)}</div></div></div>
+  <div class="sec-head"><span class="sec-ico">${ic('report',16)}</span><span class="sec-name">Issue</span></div>
+  <div class="sec-card"><div class="kv"><div class="kv-k">Issue Type</div><div class="kv-v">${esc(t.type)}</div></div><div class="kv"><div class="kv-k">Priority</div><div class="kv-v">${prio(t.priority)}</div></div>
+   ${t.desc?`<div class="kv"><div class="kv-k">Details</div><div class="desc" style="padding:4px 0 0">${esc(t.desc)}</div></div>`:''}
+   ${t.shots?`<div class="kv"><div class="kv-k">Screenshots</div><div class="thumbs" style="margin-top:8px">${shotsHtml(t)}</div></div>`:''}</div>
+  <div class="sec-head"><span class="sec-ico">${ic('pulse',16)}</span><span class="sec-name">Activity</span></div>
+  <div class="sec-card">${timeline(t)}</div>
+ </div></aside>`}
+function renderWeb(){const s=st.w;let body=s.screen==='raise'?webRaise(s.form):s.screen==='list'?webList(s):webHome();
+ const t=s.screen==='list'&&tickets.find(x=>x.id===s.sel);
+ return `<div class="web ${t?'panel-open':''}">${rail('help')}<div class="main"><div class="main-scroll">${body}</div>${userPanel(t)}
+ ${s.modal?`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><button class="modal-x" data-wmodal="home" aria-label="Close">${ic('x')}</button><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${s.modal}</b> is with the Electra support team. You can follow its status under My Issues.</p></div><div class="modal-foot"><button class="btn btn-primary" data-wmodal="track">Track Issue</button><button class="btn btn-sec" data-wmodal="home">Back to Help Centre</button></div></div>`:''}
  </div></div>`}
-function renderWeb(){const s=st.web;const inHelp=s.screen!=='app';return `<div class="web">
- <nav class="nav">${[['map','Network Map'],['sld','SLD'],['rep','Reports'],['dash','AT&C Dashboard']].map(([i,l])=>`<button title="${l}" aria-label="${l}" data-nav="app" class="${!inHelp&&i==='map'?'on':''}">${I[i]}</button>`).join('')}<span class="sp"></span><button title="Help" aria-label="Help" data-nav="home" class="${inHelp?'on':''}">${I.help}</button></nav>
- <div class="wmain"><div class="wh"><div>${inHelp&&parent[s.screen]?`<button class="back" data-back>← ${titles[parent[s.screen]]}</button>`:''}<h2>${inHelp?titles[s.screen]:'Network Map'}</h2></div>${inHelp&&s.screen==='home'?'':inHelp&&s.screen!=='raise'?`<button class="btn p" data-go="raise">Raise an Issue</button>`:''}</div>
- <div class="wb">${inHelp?`<div class="wcol">${s.screen==='raise'||s.screen==='detail'||s.screen==='done'?`<div class="card">${userBody(s)}</div>`:userBody(s)}</div>`:`<div class="mapStub">Network Map. Help lives at the bottom of the side bar.</div>`}</div></div></div>`}
-function renderSupport(){const s=st.support;const f=s.filter;const rows=tickets.filter(t=>f==='All'||t.status===f);const t=tickets.find(x=>x.id===s.sel)||rows[0];
- const c=k=>tickets.filter(x=>x.status===k).length;
- return `<div class="kpis"><div class="kpi"><b>${c('Open')}</b><span>Open</span></div><div class="kpi"><b>${c('In Progress')}</b><span>In Progress</span></div><div class="kpi"><b>${tickets.filter(x=>x.agent==='Unassigned').length}</b><span>Unassigned</span></div><div class="kpi"><b>${c('Resolved')+c('Closed')}</b><span>Resolved</span></div></div>
- <div class="sup"><div><div class="chips" style="margin-bottom:10px">${['All',...STATUSES].map(x=>`<button class="chip" data-filter="${x}" aria-pressed="${f===x}">${x}</button>`).join('')}</div>
- <div class="scroll"><table class="tbl"><thead><tr><th>Ticket</th><th>Module</th><th>Priority</th><th>Assignee</th><th>Status</th></tr></thead><tbody>
- ${rows.map(x=>`<tr data-sel="${esc(x.id)}" class="${t&&x.id===t.id?'sel':''}"><td><b>${esc(x.id)}</b></td><td>${esc(x.module)}</td><td class="pr-${x.priority}"><b>${x.priority}</b></td><td>${esc(x.agent)}</td><td>${pill(x.status)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No tickets</td></tr>'}
- </tbody></table></div></div>
- ${t?`<div class="card"><div class="rh"><span class="id">${esc(t.id)} · from ${esc(t.src)}</span><span class="pr-${t.priority}"><b>${t.priority}</b></span></div>
-  <h3 style="margin:6px 0 4px;font-size:18px">${esc(t.title)}</h3><p class="m" style="margin:0">${esc(t.by)}, ${esc(t.role)} · ${esc(t.module)} · ${esc(t.type)}</p>
-  ${t.desc?`<p style="margin:8px 0">${esc(t.desc)}</p>`:''}
-  ${t.shotUrls&&t.shotUrls.length?`<div class="shots">${t.shotUrls.map(u=>`<div class="thumb" style="background-image:url('${u}')"></div>`).join('')}</div>`:t.shots?`<p class="small">${t.shots} screenshot${t.shots>1?'s':''} attached</p>`:''}
-  <div class="two" style="margin-top:12px">
-   <label class="fld"><span>Assigned To</span><select id="s-agent">${AGENTS.map(a=>`<option ${t.agent===a?'selected':''}>${a}</option>`).join('')}</select></label>
-   <label class="fld"><span>Estimated Fix</span><input type="date" id="s-eta" value="${t.eta?new Date(t.eta).toISOString().slice(0,10):''}"></label>
+
+/* ================= MOBILE ================= */
+const mtitles={map:'Network Map',help:'Help',raise:'Raise an Issue',done:'Issue Raised',list:'My Issues',detail:'Issue Details'};
+const mback={raise:'help',list:'help',detail:'list',done:'help'};
+function mBody(s){const f=s.form;
+ if(s.screen==='map')return `<div class="mapbg"><svg viewBox="0 0 360 600" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#D0D5DD" stroke-width="10"><path d="M-20 140 Q120 120 200 220 T380 300"/><path d="M60 -20 L120 620"/><path d="M-20 430 L380 380"/></g><g fill="none" stroke="#6172F3" stroke-width="2.5"><path d="M180 300 L100 180 L60 120"/><path d="M180 300 L280 260 L330 200"/><path d="M180 300 L200 440 L260 520"/></g><g fill="#fff" stroke="#3538CD" stroke-width="2"><circle cx="100" cy="180" r="6"/><circle cx="60" cy="120" r="6"/><circle cx="280" cy="260" r="6"/><circle cx="330" cy="200" r="6"/><circle cx="200" cy="440" r="6"/><circle cx="260" cy="520" r="6"/></g><rect x="168" y="288" width="24" height="24" rx="4" fill="#101828"/></svg><div class="maphint">Open the menu to find <b style="color:var(--g900)">Help</b>.</div></div>`;
+ if(s.screen==='help'){const m=mine();return `<div class="scroll"><div class="pad">
+  <button class="opt" data-mgo="raise"><span class="sec-ico">${ic('plus')}</span><span><span class="tile-t" style="display:block">Raise an Issue</span><span class="tile-s" style="display:block">Report a problem with any module</span></span><span class="go">${ic('chev-r')}</span></button>
+  <button class="opt" data-mgo="list"><span class="sec-ico">${ic('inbox',20)}</span><span><span class="tile-t" style="display:block">My Issues</span><span class="tile-s" style="display:block">${m.filter(t=>!DONE(t.status)).length} open, ${m.length} in total</span></span><span class="go">${ic('chev-r')}</span></button>
+  <div class="helpline" style="margin:0">${ic('phone')}<span>Urgent? Call <b style="color:var(--g900)">1800 555 0142</b></span></div></div></div>`}
+ if(s.screen==='raise')return `<div class="scroll"><form class="pad" id="mform" style="gap:20px">
+  <div class="mfld"><label for="m-module">Module<span class="req">*</span></label><select class="ctl" id="m-module"><option value="">Select module</option>${MODULES.map(m=>`<option ${f.module===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div class="mfld"><span class="lbl">Issue Type<span class="req">*</span></span><div class="mchips">${TYPES.map(t=>`<button type="button" class="mchip ${f.type===t?'on':''}" data-ftype="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <div class="mfld"><span class="lbl">Priority</span><div class="mchips">${['Low','Medium','High'].map(p=>`<button type="button" class="mchip ${f.priority===p?'on':''}" data-fpri="${p}">${p}</button>`).join('')}</div></div>
+  <div class="mfld"><label for="m-title">Subject<span class="req">*</span></label><input class="ctl" id="m-title" maxlength="90" placeholder="Short summary" value="${esc(f.title)}"></div>
+  <div class="mfld"><label for="m-desc">Details</label><textarea class="ctl" id="m-desc" placeholder="What happened, and where">${esc(f.desc)}</textarea></div>
+  <div class="mfld"><span class="lbl">Screenshots</span><label class="drop"><span class="up">${ic('image')}</span><span><b>Add screenshots</b></span><span class="fld-hint" style="margin:0">Up to 5 images</span><input type="file" id="m-shots" accept="image/*" multiple></label>
+   ${f.shots.length?`<div class="thumbs">${f.shots.map((x,i)=>`<div class="thumb" style="background-image:url('${x}')"><button type="button" data-rmshot="${i}" aria-label="Remove">${ic('x',14)}</button></div>`).join('')}</div>`:''}</div>
+ </form></div><div class="botbar"><button class="btn btn-primary" id="m-submit" ${valid(f)?'':'disabled'}>Submit</button></div>`;
+ if(s.screen==='done'){const t=tickets.find(x=>x.id===s.sel);return `<div class="mdone"><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${t.id}</b> is with the support team.</p>
+  <div class="mcard" style="margin:24px 0"><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module)}</dd></dl><dl class="mrow"><dt>Issue Type</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Status</dt><dd>${badge(t.status)}</dd></dl></div></div></div>
+  <div class="botbar" style="flex-direction:column;gap:8px"><button class="btn btn-primary" data-mopen="${t.id}">Track Issue</button><button class="btn btn-sec" style="height:48px" data-mgo="help">Back to Help</button></div>`}
+ if(s.screen==='list'){const m=mine(),rows=m.filter(t=>s.tab==='open'?!DONE(t.status):DONE(t.status));return `<div class="scroll"><div class="pad">${rows.length?rows.map(t=>`<button class="mcard" data-mopen="${t.id}"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module)}</dd></dl><dl class="mrow"><dt>Assigned To</dt><dd>${t.agent==='Unassigned'?'<span style="color:var(--g400)">Not assigned</span>':esc(t.agent)}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</dd></dl></div></button>`).join(''):`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">Nothing here</p><p class="empty-sub">Issues you raise show up here.</p></div>`}</div></div>`}
+ if(s.screen==='detail'){const t=tickets.find(x=>x.id===s.sel);return `<div class="scroll"><div class="pad">
+  <div class="mcard"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div>
+   <div class="mc-b"><dl class="mrow"><dt>Assigned To</dt><dd>${t.agent==='Unassigned'?'<span style="color:var(--g500)">Waiting</span>':esc(t.agent)}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g500)">Not set yet</span>'}</dd></dl><dl class="mrow"><dt>Module</dt><dd>${esc(t.module)}</dd></dl><dl class="mrow"><dt>Issue Type</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Priority</dt><dd>${prio(t.priority)}</dd></dl>
+   ${t.desc?`<p style="color:var(--g700)">${esc(t.desc)}</p>`:''}${t.shots?`<div class="thumbs" style="margin:0">${shotsHtml(t)}</div>`:''}</div></div>
+  <div class="mcard"><div class="mc-h"><div class="mc-nm">Activity</div></div><div class="mc-b" style="padding-top:4px">${timeline(t)}</div></div></div></div>`}
+}
+function renderMobile(){const s=st.m,back=mback[s.screen],m=mine();
+ const tabs=s.screen==='list'?`<div class="tabs"><button class="tab ${s.tab==='open'?'on':''}" data-mtab="open">Open<span class="tcount">${m.filter(t=>!DONE(t.status)).length}</span></button><button class="tab ${s.tab==='closed'?'on':''}" data-mtab="closed">Resolved<span class="tcount">${m.filter(t=>DONE(t.status)).length}</span></button></div>`:'';
+ const lead=back?`<button class="iconbtn" data-mgo="${back}" aria-label="Back">${ic('chev-l',24)}</button>`:`<button class="iconbtn" data-mdrawer aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span></button>`;
+ const items=[['map','Network Map','map'],['layers','Network','x'],['chart','Reports','x'],['task','Tasks','x']];
+ return `<div class="app"><div class="statusbar"><span class="t">9:41</span><span class="t">5G</span></div>
+ <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${mtitles[s.screen]}</span>${s.screen==='list'?`<button class="iconbtn" data-mgo="raise" aria-label="Raise an Issue">${ic('plus',22)}</button>`:''}</div>${tabs}</div>
+ ${mBody(s)}
+ ${s.toast?`<div class="mtoast" role="status">${esc(s.toast)}</div>`:''}
+ ${s.drawer?`<div class="drawer"><div class="drawer-pan"><div class="dwho"><span class="rail-av">${ME.ini}</span><div><b>${ME.name}</b><div style="color:var(--g600)">${ME.role} · ${ME.circle}</div></div></div>
+  ${items.map(([i,l,g])=>`<button class="ditem ${s.screen===g?'on':''}" data-mgo="${g}">${ic(i,22)}${l}</button>`).join('')}
+  <div class="dfoot"><button class="ditem ${['help','raise','list','detail','done'].includes(s.screen)?'on':''}" data-mgo="help">${ic('life',22)}Help</button><button class="ditem" data-mgo="x">${ic('gear',22)}Settings</button></div></div><button class="drawer-scrim" data-mdrawer aria-label="Close menu"></button></div>`:''}
+ </div>`}
+
+/* ================= SUPPORT DESK ================= */
+function renderSupport(){const s=st.s,q=s.q.toLowerCase();
+ const rows=tickets.filter(t=>(s.tab==='All'||t.status===s.tab||(s.tab==='Unassigned'&&t.agent==='Unassigned'))&&(!q||(t.id+t.title+t.by+t.module).toLowerCase().includes(q)));
+ const t=tickets.find(x=>x.id===s.sel);const d=s.draft;
+ const cnt=k=>k==='All'?tickets.length:k==='Unassigned'?tickets.filter(x=>x.agent==='Unassigned').length:tickets.filter(x=>x.status===k).length;
+ const railS=`<aside class="rail"><span class="rail-mark">${ic('bolt')}</span><button class="rail-btn" aria-label="Home">${ic('home',22)}<span class="tip">Home</span></button><button class="rail-btn is-active" aria-label="Tickets">${ic('inbox',22)}<span class="tip">Tickets</span></button><button class="rail-btn" aria-label="Directory">${ic('users',22)}<span class="tip">Directory</span></button><div class="rail-foot"><button class="rail-btn" aria-label="Settings">${ic('gear',22)}<span class="tip">Settings</span></button><span class="rail-av">RK</span></div></aside>`;
+ return `<div class="web ${t?'panel-open':''}">${railS}<div class="main"><div class="main-scroll">
+ <nav class="crumbs">${ic('inbox')}<svg class="crumb-sep" width="18" height="18"><use href="#i-chev-r"/></svg><span class="crumb is-current">Tickets</span></nav>
+ <header class="page-head"><div><h1 class="page-title">Help Tickets</h1><p class="page-sub">Issues raised by Electra users from web and mobile</p></div><div class="head-actions"><span class="user-chip"><span class="av" style="background:linear-gradient(135deg,#C7D7FE,#A4BCFD);color:var(--ind700)">RK</span>Ravi Kulkarni<span style="color:var(--g300)">•</span><span class="role">Support Lead</span></span></div></header>
+ <section class="card"><div class="card-head"><h2 class="card-title">Tickets</h2><span class="count-pill">${rows.length}</span>
+  <div class="search" style="margin-left:auto">${ic('search')}<input id="s-q" placeholder="Search ticket, subject, user" value="${esc(s.q)}"></div></div>
+  <div style="padding:0 24px 16px;overflow-x:auto"><div class="ptabs" style="display:inline-flex">${['All','Unassigned',...STATUSES].map(k=>`<button class="ptab ${s.tab===k?'is-on':''}" data-stab="${k}">${k} <span style="color:var(--g400);font-weight:500">${cnt(k)}</span></button>`).join('')}</div></div>
+  ${rows.length?`<div class="tbl-scroll"><table style="min-width:1080px"><thead><tr><th>Ticket</th><th>Subject</th><th>Module</th><th>Raised By</th><th>Priority</th><th>Assigned To</th><th>Estimated Fix</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr data-ssel="${x.id}" class="${s.sel===x.id?'is-sel':''}"><td><div class="cell-lead">${x.id}</div><div class="cell-sub">${x.src}</div></td><td><span class="cell-lead trunc">${esc(x.title)}</span></td><td>${esc(x.module)}</td><td><div class="cell-lead">${esc(x.by)}</div><div class="cell-sub">${esc(x.role)} · ${fmtD(x.at)}</div></td><td>${prio(x.priority)}</td><td>${x.agent==='Unassigned'?'<span class="pill p-err">Unassigned</span>':esc(x.agent)}</td><td>${fmtD(x.eta)||'<span style="color:var(--g400)">Not set</span>'}</td><td>${pill(x.status)}</td></tr>`).join('')}
+  </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('search',24)}</div><p class="empty-title">No tickets match</p><p class="empty-sub">Try another status or search.</p></div>`}</section>
+ </div>
+ ${t?`<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-sclose aria-label="Close">${ic('x')}</button></div><span class="ctx-chip">${ic('pin',16)}${esc(t.module)}</span></div>
+  <div class="panel-body">
+   <div class="sec-head"><span class="sec-ico">${ic('task',16)}</span><span class="sec-name">Handle Ticket</span></div>
+   <div class="sec-card">
+    <div class="fld"><label class="fld-lbl" for="s-agent">Assigned To</label><select class="ctl" id="s-agent">${AGENTS.map(a=>`<option ${d.agent===a?'selected':''}>${a}</option>`).join('')}</select></div>
+    <div class="fld"><label class="fld-lbl" for="s-eta">Estimated Fix</label><input type="date" class="ctl" id="s-eta" value="${d.eta}"><p class="fld-hint">The user sees this date on their issue.</p></div>
+    <div class="fld"><span class="fld-lbl">Status</span><div class="radios" style="grid-template-columns:1fr 1fr">${STATUSES.map(x=>`<button type="button" class="radio ${d.status===x?'is-on':''}" data-sstatus="${x}"><span class="dot"></span>${x}</button>`).join('')}</div></div>
+   </div>
+   <div class="sec-head"><span class="sec-ico">${ic('report',16)}</span><span class="sec-name">Reported Issue</span></div>
+   <div class="sec-card"><div class="kv"><div class="kv-k">Raised By</div><div class="kv-v">${esc(t.by)}<span class="pill p-gray">${esc(t.role)}</span></div></div>
+    <div class="kv"><div class="kv-k">Issue Type</div><div class="kv-v">${esc(t.type)}</div></div>
+    <div class="kv"><div class="kv-k">Priority</div><div class="kv-v">${prio(t.priority)}</div></div>
+    <div class="kv"><div class="kv-k">Raised From</div><div class="kv-v">${t.src}, ${fmtT(t.at)}</div></div>
+    ${t.desc?`<div class="kv"><div class="kv-k">Details</div><div class="desc" style="padding:4px 0 0">${esc(t.desc)}</div></div>`:''}
+    ${t.shots?`<div class="kv"><div class="kv-k">Screenshots</div><div class="thumbs" style="margin-top:8px">${shotsHtml(t)}</div></div>`:''}</div>
+   <div class="sec-head"><span class="sec-ico">${ic('pulse',16)}</span><span class="sec-name">Activity</span></div>
+   <div class="sec-card">${timeline(t)}</div>
   </div>
-  <label class="fld"><span>Status</span><select id="s-status">${STATUSES.map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}</select></label>
-  <button class="btn p" id="s-save">Save Changes</button>
-  <h4 style="margin:16px 0 8px">Activity</h4><ol class="tl">${[...t.log].reverse().map(l=>`<li><b style="font-weight:600">${esc(l.x)}</b><div class="m">${fmt(l.t)}</div></li>`).join('')}</ol></div>`:''}</div>`}
+  <div class="panel-foot"><button class="btn btn-primary" id="s-save">Save Changes</button></div></aside>`:''}
+ ${s.toast?`<div class="toast" role="status"><span class="toast-ico">${ic('check',20)}</span><div><p class="toast-title">Ticket updated</p><p class="toast-sub">${esc(s.toast)}</p></div></div>`:''}
+ </div></div>`}
 
-const NOTES={
- mobile:['<b>Hamburger</b> opens the drawer; Help sits last in the list.','<b>Help</b> offers Raise an Issue or My Issues.','<b>Form</b>: module, type, priority, subject, details, screenshots.','<b>Confirmation</b> gives the ticket ID and a Track button.','<b>Issue Details</b> shows assignee, ETA and activity.'],
- web:['<b>Help icon</b> is pinned to the bottom of the side bar.','Same flow as mobile, in a 640px column.','<b>Raise an Issue</b> stays in the header on list and detail.'],
- support:['<b>Queue</b> filters by status; counts on top.','<b>Assign</b>, set <b>ETA</b> and change <b>Status</b>, then Save.','Every change writes to Activity, which the user sees in Issue Details. Switch to Mobile to check.']};
-
-const view=document.getElementById('view'),notes=document.getElementById('notes');
-function render(){view.innerHTML=surface==='mobile'?renderMobile():surface==='web'?renderWeb():renderSupport();
- notes.innerHTML=`<h3>${surface==='support'?'Support Console':surface==='web'?'Web Flow':'Mobile Flow'}</h3><ol>${NOTES[surface].map(n=>`<li>${n}</li>`).join('')}</ol>`;
- document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===surface))}
-const S=()=>st[surface];
-function go(scr){const s=S();if(scr==='raise'&&s.screen!=='raise')s.form=blank();s.screen=scr;s.drawer=false;render()}
-document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){surface=b.dataset.v;render()}});
-view.addEventListener('click',e=>{const el=e.target.closest('button,tr');if(!el)return;const s=S(),d=el.dataset;
- if('drawer' in d){s.drawer=!s.drawer;render()}
- else if(d.nav){s.screen=d.nav;s.drawer=false;render()}
- else if('back' in d){go(parent[s.screen])}
- else if(d.go){go(d.go)}
- else if(d.open){s.sel=d.open;s.screen='detail';render()}
- else if(d.tab){s.tab=d.tab;render()}
- else if(d.type){s.form.type=d.type;render()}
- else if(d.pri){s.form.priority=d.pri;render()}
- else if(d.rm){s.form.shots.splice(+d.rm,1);render()}
- else if(d.filter){s.filter=d.filter;render()}
- else if(d.sel){s.sel=d.sel;render()}
- else if(el.id==='s-save'){const t=tickets.find(x=>x.id===st.support.sel)||tickets[0];const a=view.querySelector('#s-agent').value,et=view.querySelector('#s-eta').value,sv=view.querySelector('#s-status').value;const ch=[];
-  if(a!==t.agent){t.agent=a;ch.push(a==='Unassigned'?'Unassigned':'Assigned to '+a)}
-  const etv=et?new Date(et+'T18:00').getTime():null;if(fmtD(etv)!==fmtD(t.eta)){t.eta=etv;ch.push(etv?'ETA set to '+fmtD(etv):'ETA cleared')}
-  if(sv!==t.status){t.status=sv;ch.push('Status changed to '+sv)}
-  ch.forEach(x=>t.log.push({t:Date.now(),x}));toast(ch.length?'Ticket updated':'No changes');render()}});
-view.addEventListener('input',e=>{const s=S();if(!s.form)return;const id=e.target.id;
- if(id==='f-title'||id==='f-desc'){s.form[id.slice(2)]=e.target.value;const btn=view.querySelector('#rf .btn.p');if(btn)btn.disabled=!(s.form.module&&s.form.type&&s.form.title.trim())}});
-view.addEventListener('change',e=>{const s=S();if(e.target.id==='f-module'){s.form.module=e.target.value;render()}
- if(e.target.id==='f-shots'){const fs=[...e.target.files].slice(0,5-s.form.shots.length);let n=fs.length;if(!n)return;fs.forEach(f=>{const r=new FileReader();r.onload=()=>{s.form.shots.push(r.result);if(--n===0)render()};r.readAsDataURL(f)})}});
-view.addEventListener('submit',e=>{e.preventDefault();const s=S(),f=s.form;if(!(f.module&&f.type&&f.title.trim()))return;
- const t={id:'ELC-'+(seq++),module:f.module,type:f.type,priority:f.priority,title:f.title.trim(),desc:f.desc.trim(),shots:f.shots.length,shotUrls:f.shots.slice(),by:ME,role:'Field Engineer',src:surface==='web'?'Web':'Mobile',status:'Open',agent:'Unassigned',eta:null,log:[{t:Date.now(),x:'Ticket raised from '+(surface==='web'?'Web':'Mobile')}]};
- tickets.unshift(t);s.sel=t.id;st.support.sel=t.id;s.screen='done';render()});
+/* ================= wiring ================= */
+let toastT;
+function flash(scope,msg){st[scope].toast=msg;render();clearTimeout(toastT);toastT=setTimeout(()=>{st[scope].toast=null;render()},2600)}
+function render(){stage.innerHTML=st.surface==='mobile'?renderMobile():st.surface==='web'?renderWeb():renderSupport();
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.surface))}
+const F=()=>st.surface==='web'?st.w.form:st.m.form;
+function setSubmit(){const b=document.getElementById(st.surface==='web'?'w-submit':'m-submit');if(b)b.disabled=!valid(F())}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.surface=b.dataset.v;render()}});
+stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');if(!el)return;const d=el.dataset,m=st.m,w=st.w,s=st.s;
+ if('mdrawer' in d){m.drawer=!m.drawer;render();return}
+ if(d.mgo){if(d.mgo==='x'){m.drawer=false;render();return}if(d.mgo==='raise'&&m.screen!=='raise')m.form=blank();m.screen=d.mgo;m.drawer=false;render();return}
+ if(d.mtab){m.tab=d.mtab;render();return}
+ if(d.mopen){m.sel=d.mopen;m.screen='detail';render();return}
+ if(d.rail){if(d.rail==='help'){w.screen='home';w.sel=null;render()}return}
+ if(d.wgo){if(d.wgo==='raise')w.form=blank();w.screen=d.wgo;w.sel=null;render();return}
+ if(d.wtab){w.tab=d.wtab;w.sel=null;render();return}
+ if(d.wopen){w.sel=d.wopen;render();return}
+ if('wclose' in d){w.sel=null;render();return}
+ if(d.wmodal){const id=w.modal;w.modal=null;if(d.wmodal==='track'){w.screen='list';w.tab='open';w.sel=id}else w.screen='home';render();return}
+ if(d.ftype){F().type=d.ftype;render();return}
+ if(d.fpri){F().priority=d.fpri;render();return}
+ if(d.rmshot){F().shots.splice(+d.rmshot,1);render();return}
+ if(d.stab){s.tab=d.stab;render();return}
+ if(d.ssel){const t=tickets.find(x=>x.id===d.ssel);s.sel=t.id;s.draft={agent:t.agent,eta:ymd(t.eta),status:t.status};render();return}
+ if('sclose' in d){s.sel=null;render();return}
+ if(d.sstatus){s.draft.status=d.sstatus;render();return}
+ if(el.id==='m-submit'){if(!valid(m.form))return;const t=raise(m.form,'Mobile');m.sel=t.id;m.screen='done';render();return}
+ if(el.id==='s-save'){const t=tickets.find(x=>x.id===s.sel),dr=s.draft,ch=[];
+  if(dr.agent!==t.agent){t.agent=dr.agent;ch.push(dr.agent==='Unassigned'?'Assignment removed':'Assigned to '+dr.agent)}
+  const ne=dr.eta?new Date(dr.eta+'T18:00').getTime():null;if(ymd(ne)!==ymd(t.eta)){t.eta=ne;ch.push(ne?'Estimated fix set to '+fmtD(ne):'Estimated fix cleared')}
+  if(dr.status!==t.status){t.status=dr.status;ch.push('Status changed to '+dr.status)}
+  ch.forEach(x=>t.log.push({t:Date.now(),x}));flash('s',ch.length?t.id+': '+ch.join(', ')+'. The user sees it now.':'Nothing changed.');return}
+});
+stage.addEventListener('input',e=>{const id=e.target.id;
+ if(id==='w-title'||id==='m-title'){F().title=e.target.value;setSubmit()}
+ else if(id==='w-desc'||id==='m-desc'){F().desc=e.target.value}
+ else if(id==='s-q'){st.s.q=e.target.value;render();const i=document.getElementById('s-q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
+stage.addEventListener('change',e=>{const id=e.target.id;
+ if(id==='w-module'||id==='m-module'){F().module=e.target.value;setSubmit()}
+ else if(id==='s-agent'){st.s.draft.agent=e.target.value}
+ else if(id==='s-eta'){st.s.draft.eta=e.target.value}
+ else if(id==='w-shots'||id==='m-shots'){const f=F(),fs=[...e.target.files].slice(0,5-f.shots.length);let n=fs.length;if(!n)return;fs.forEach(x=>{const r=new FileReader();r.onload=()=>{f.shots.push(r.result);if(--n===0)render()};r.readAsDataURL(x)})}});
+stage.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const w=st.w;if(!valid(w.form))return;const t=raise(w.form,'Web');w.modal=t.id;render()}});
 render();
 }
 </script>
