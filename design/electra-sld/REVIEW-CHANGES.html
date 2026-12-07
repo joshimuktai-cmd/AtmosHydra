@@ -97,14 +97,11 @@
 
 <div class="note">
   <h3>How to read this</h3>
-  <p>Screens are captured from the running build — the review entries on 1 Dec 2026, the feedback entries on
-  <b>7 Dec 2026</b>. Several findings are answered by one screen, so a few entries carry more than one finding number.
-  Severities are the review's own. Where a figure is quoted — a count of cards, a pixel gap — it was measured in the
-  running build, not estimated.</p>
-  <p><b>One caveat on the older screens.</b> The 1 Dec captures in the review section show the chrome as it was then:
-  the canvas title card, the bottom-right Recenter button and the taller bar are all visible in them and have since
-  been removed. The <i>finding</i> each one illustrates is unaffected, but for the current chrome read the feedback
-  section and the inventory, both captured on 7 Dec.</p>
+  <p>Every screen on this page was captured from the running build on <b>7 Dec 2026</b>. The review section's
+  screens were recaptured that day, so the chrome in them is current: no canvas title card, no bottom-right
+  Recenter button, and the shorter bar with the camera bar stacked above it. Several findings are answered by one
+  screen, so a few entries carry more than one finding number. Severities are the review's own. Where a figure is
+  quoted — a count of cards, a pixel gap — it was measured in the running build, not estimated.</p>
 </div>
 
 <h2>Finding the thing you are looking for</h2>
@@ -148,7 +145,7 @@
     length. <b>Voltage drop</b> states the three bands the badges are coloured against. <b>Changes</b> names each edit
     mark. Every group has a master switch and each row its own.</p>
   </div>
-  <img class="shot" src="review-shots/03-layers-legend.jpg" alt="Layers panel showing Voltage drop bands under 5 percent, 5 to 10 percent and over 10 percent, then Styling toggles">
+  <img class="shot" src="review-shots/03-layers-legend.jpg" alt="Layers panel showing Styling toggles, Labels, the Changes group and Voltage drop bands under 6 percent, 6 to 8 percent and over 8 percent">
   <div class="cap">The Voltage drop bands and the Styling switches.</div>
 </div>
 
@@ -184,7 +181,7 @@
     <p class="did">The badge is <b>inside the DT card</b> at full size, tinted by its own band. It sits in the card's
     own layout, so it cannot collide with the name or the voltage pair however far you zoom out.</p>
   </div>
-  <img class="shot" src="review-shots/07-badges.jpg" alt="DT cards each carrying a green voltage drop badge inside the card">
+  <img class="shot" src="review-shots/07-badges.jpg" alt="DT cards each carrying a green voltage drop badge inside the card, after a Voltage Regulation run">
   <div class="cap">After a Voltage Regulation run. Each card carries its own figure.</div>
 </div>
 
@@ -265,7 +262,7 @@
     <p class="did">A ✕ marker sits on the cut, labelled <b>“Cut: Pole-4 → Pole-5 · 2 DTs off supply”</b>. The count is
     the DTs the model actually strands beyond that point, not an estimate.</p>
   </div>
-  <img class="shot" src="review-shots/15-cut-marker.jpg" alt="Canvas close-up with a red cross marker labelled Cut Pole-4 to Pole-5 2 DTs off supply, and the moved DT card below it">
+  <img class="shot" src="review-shots/15-cut-marker.jpg" alt="Canvas close-up with a small red circle-cross on the span and a white pill reading Cut Pole-3 to Pole-4, 1 DT off supply">
   <div class="cap">Reached by <i>View cut point</i> from the report. The amber card below is the moved DT.</div>
 </div>
 
@@ -276,7 +273,7 @@
     <p class="did">Every one of those marks is named in <b>Layers → Changes</b>, so the drawing is not asking anyone to
     learn the colours by trial.</p>
   </div>
-  <img class="shot" src="review-shots/16-changes-legend.jpg" alt="Layers panel Changes group listing New connection, Was here old connection, Cut off supply and Moved asset">
+  <img class="shot" src="review-shots/16-changes-legend.png" alt="Layers panel Changes group listing New connection, Was here old connection, Cut off supply and Moved asset">
   <div class="cap">The legend beside the drawing it explains.</div>
 </div>
 
@@ -305,7 +302,7 @@
     reconfigure reads <b>before → after</b> — <code>Rating 16 kVA → 250 kVA</code>. Every row has its own Undo, and
     clicking a group jumps to that asset on the drawing.</p>
   </div>
-  <img class="shot" src="review-shots/12-change-log.jpg" alt="Change log listing three changes grouped under two assets, with Moved, Rating 16 kVA to 250 kVA and Unlinked rows each with an Undo button">
+  <img class="shot" src="review-shots/12-change-log.jpg" alt="Change log listing three changes on two assets, with Moved Pole-5 to Pole-2, Rating 16 kVA to 250 kVA and Unlinked rows each with an Undo button">
   <div class="cap">Three changes on two assets.</div>
 </div>
 
@@ -318,7 +315,7 @@
     <p class="did">One table, <b>every feeder the scenario touches</b>, sorted by impact. A feeder that strands DTs is
     <b>tinted and carries an “N off supply” pill</b>. All five columns fit without scrolling.</p>
   </div>
-  <img class="shot" src="review-shots/13-report.jpg" alt="Scenario report table listing AEN BANSUR and HAMIRPUR with columns for DTs moved, Reconfigured, Unlinks and Off supply">
+  <img class="shot" src="review-shots/13-report.jpg" alt="Scenario report table listing HAMIRPUR and 33 kva Holawas with columns for DTs moved, Reconfigured, Unlinks and Off supply">
   <div class="cap">The row that strands supply is tinted and pilled.</div>
 </div>
 
@@ -331,7 +328,7 @@
     A stranded DT is not drawn on the canvas, so its row reads <b>View cut point</b> and lands on the pole where supply
     stops — which is the place a planner needs anyway.</p>
   </div>
-  <img class="shot" src="review-shots/14-report-list.jpg" alt="Report with the Off supply count expanded listing two DTs with ratings, phase, parent pole and View cut point buttons">
+  <img class="shot" src="review-shots/14-report-list.jpg" alt="Report with the Off supply count expanded listing the DT with its rating, phase, parent pole and a View cut point button">
   <div class="cap">“Off supply · AEN BANSUR (2)”, opened from the count.</div>
 </div>
 
