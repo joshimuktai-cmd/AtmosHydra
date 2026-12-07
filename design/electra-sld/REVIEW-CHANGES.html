@@ -79,23 +79,27 @@
 <header class="top">
   <div class="eyebrow">For UI review</div>
   <h1>SLD Simulation — what changed, and why</h1>
-  <p class="lede">Every change in this build that came from the UX review of 16 Nov 2026, with the screen it produced.
-  Each entry names the finding, quotes what the review said, and shows the result. Changes made to mirror the live app
-  answer no finding and are not listed individually — but <b>where this build deliberately departs from live</b> is set
-  out at the end.</p>
+  <p class="lede">Every change in this build, with the screen it produced. The first part answers the <b>UX review of
+  16 Nov 2026</b> — each entry names the finding, quotes what the review said, and shows the result. The second part,
+  <b>from your feedback, 1–7 December</b>, covers everything asked for directly while looking at the build. Changes
+  made only to mirror the live app answer no finding and are not listed individually, but <b>where this build
+  deliberately departs from live</b> is set out at the end.</p>
   <div class="meta">
     <span class="pill">Build <b>Electra SLD Simulation</b></span>
     <span class="pill">Review <b>16 Nov 2026</b> · 60 findings</span>
     <span class="pill">Design scope <b>29</b></span>
     <span class="pill">Built <b>27</b></span>
     <span class="pill">Closed by decision <b>2</b></span>
+    <span class="pill">Your feedback <b>1–7 Dec</b> · 14 changes</span>
   </div>
 </header>
 
 <div class="note">
   <h3>How to read this</h3>
-  <p>Screens are captured from the running build on 1 Dec 2026. Several findings are answered by one screen, so a few
-  entries carry more than one finding number. Severities are the review's own.</p>
+  <p>Screens are captured from the running build — the review entries on 1 Dec 2026, the feedback entries on
+  <b>7 Dec 2026</b>. Several findings are answered by one screen, so a few entries carry more than one finding number.
+  Severities are the review's own. Where a figure is quoted — a count of cards, a pixel gap — it was measured in the
+  running build, not estimated.</p>
 </div>
 
 <h2>Finding the thing you are looking for</h2>
@@ -392,8 +396,12 @@ move <i>away</i> from live.</p>
     moment</b>. Opening a bar tool also closes the asset panel and vice versa, which is Atmos's own rule for that slot;
     the selection survives, so closing the tool brings the panel back.</p>
   </div>
-  <img class="shot" src="review-shots/20-bars.png" alt="The camera bar above the tool bar, both white with 4px corners, a single indigo-lit tool on the right">
-  <div class="cap">Camera bar 52 high, tool bar 56, one lit tool.</div>
+    <p class="did"><b>Then the two bars touched.</b> Each was its own absolutely-centred element measuring its
+    own width against the canvas, so they drifted apart and collided. They are one flex column now &mdash; the camera
+    bar is a row of the tool bar's own wrapper &mdash; with an <b>8px</b> gap set inline rather than by a utility
+    class. Measured: both centres at the same pixel, 8px clear.</p>
+  <img class="shot" src="review-shots/25-bars-stacked.png" alt="The camera bar directly above the tool bar, both white with 4px corners, concentric and separated by a small gap, with Move lit">
+  <div class="cap">One column, shared centre, 8px apart. Camera bar 52 high, tool bar 56.</div>
 </div>
 
 <div class="item">
@@ -465,6 +473,19 @@ move <i>away</i> from live.</p>
 <div class="item">
   <div class="body">
     <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
+    <h3>Move Tools <i>is</i> the camera bar &mdash; not a third strip</h3>
+    <p class="said">You said: <b>&ldquo;this still is not correct it has to be horizontal one&rdquo;</b>, then
+    <b>&ldquo;what is this why there are 3????&rdquo;</b>.</p>
+    <p class="did">Move Tools opened a vertical dropdown carrying Move and Recenter View &mdash; a shape from another
+    product, and a duplicate of two controls the camera bar already had. It became a horizontal strip, which was
+    still a <b>third bar</b> stacked over the other two. The popover is gone: <b>Move Tools now simply toggles the
+    camera bar</b>. At most two bars on the line view, one on the Network View.</p>
+  </div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Canvas</span><span class="tag">Departs from live</span></div>
     <h3>One feeder open at a time</h3>
     <p class="said">You said: <b>“if I click on 1 view of 1 flow of lets say 33kv all other should automatically
     collapse”</b>.</p>
@@ -477,16 +498,98 @@ move <i>away</i> from live.</p>
 <div class="item">
   <div class="body">
     <div class="tags"><span class="tag">Chrome</span><span class="tag">Departs from live</span></div>
-    <h3>Both bars on the first screen</h3>
-    <p class="said">You said: <b>“the bar should be visible on the first landing screen of SLD as well”</b>.</p>
+    <h3>The camera bar on the first screen &mdash; and only the camera bar</h3>
+    <p class="said">You said: <b>&ldquo;the bar should be visible on the first landing screen of SLD as well&rdquo;</b>,
+    then <b>&ldquo;Camera bar only&rdquo;</b>.</p>
     <p class="did">Live shows no bar at all on the Network View. That screen pans and zooms like any other drawing, so
-    the camera bar now applies to it, and the tool bar comes with it carrying <b>Move Tools, Share Line View and the
-    disabled Line View</b>. The four tools that need an open line — Edit Mode, Change log, Analytic Tools, Layers — are
-    left out there rather than shown dead.</p>
-    <p class="did"><b>One cost worth deciding on.</b> The network grid is dense, so at shorter window heights the bars
-    float over the cards and can cover a card's <i>Show</i> footer. On the line view the canvas bottom is empty, so
-    nothing is hidden. If that proves annoying, the camera bar alone on that screen would fix it.</p>
+    the camera bar applies to it. The tool bar came too at first, and the network grid is dense enough that at shorter
+    window heights a second bar floated over the cards and covered a card's <i>Show</i> footer. <b>The Network View
+    carries the camera bar alone.</b> On the line view the canvas bottom is empty, so both bars sit there without
+    hiding anything.</p>
   </div>
+  <img class="shot" src="review-shots/23-network-camera-only.jpg" alt="The Network View showing nested jurisdiction boxes and substation cards, with only the camera bar floating at the bottom">
+  <div class="cap">Network View: camera bar, no tool bar.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Canvas</span><span class="tag">Fixed</span></div>
+    <h3>Pole level opens again</h3>
+    <p class="said">You said: <b>&ldquo;i am unable to see pole level things its not opening&rdquo;</b>.</p>
+    <p class="did">A real bug, and mine. The &ldquo;one feeder open at a time&rdquo; filter above kept only the nodes
+    belonging to the feeder being opened &mdash; which threw away the <b>33 kV feeder and the 33 kV substation above
+    it</b>. Opening an 11 kV feeder closed its own parents, so nothing appeared to happen. The filter keeps ancestors
+    now. Checked by walking the chain down: <b>31 poles and 89 DT cards</b>, where before it stalled at 16.</p>
+  </div>
+  <img class="shot" src="review-shots/24-pole-level.jpg" alt="Line view expanded through feeder, substation and poles, showing the lateral fanning out into DT cards">
+  <div class="cap">Expanded to pole level, with the two bars below.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Change marks</span><span class="tag">Departs from live</span></div>
+    <h3>The cut mark, made subtle</h3>
+    <p class="said">You said: <b>&ldquo;this looks really bad improve UI make it subtle&rdquo;</b>.</p>
+    <p class="did">A red dashed 6px line, a white disc with a 3px red edge and a red cross, and a pill with a red
+    border <i>and</i> red 16px semibold text &mdash; all of it beside a DT card whose border is amber and whose footer
+    read <i>moved from Pole-3</i> in amber semibold. Four alarms in one corner for two facts.</p>
+    <p class="did">Now: the dashed line is <b>3px at 55%</b>, the disc <b>r11 with a 1.5px edge</b>, and the chip is a
+    <b>white pill on a gray hairline</b> with the red spent on a single 3px dot and the label in gray-700 at 13px. The
+    card's footer goes <b>gray-500</b> &mdash; the amber border is already the legend's <i>Moved asset</i> key, so it
+    does not need saying twice.</p>
+  </div>
+  <img class="shot" src="review-shots/30-cut-subtle.png" alt="Close-up of the cut marker: a small red circle-cross on a thin dashed line, beside a white pill reading Cut Pole-3 to Pole-4, 4 DTs off supply, and the moved DT card with a grey footer">
+  <div class="cap">One red dot, one small cross. The rest is grey.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Panel</span><span class="tag">Map reference</span></div>
+    <h3>The before-and-after map, white like everything else</h3>
+    <p class="said">You said: <b>&ldquo;i had given visual referances for this map view previouslyt, it has to be end
+    to end with the suggested styling&rdquo;</b>.</p>
+    <p class="did">The map was drawn on a cream <code>#FAF6F0</code> paper inside a bordered card &mdash; the one grey
+    box in a module that is otherwise white on white with shadows. The paper is <b>white on a faint dot ground</b>,
+    the border is gone for a <code>0 2px 8px</code> shadow, and the heading is an uppercase 11px section label like
+    the ones in the Layers panel. The map board's own inks are unchanged: magenta feeders, blue for the worked
+    line.</p>
+  </div>
+  <img class="shot" src="review-shots/29-minimap-white.png" alt="Before and after map on white with a dot ground, magenta feeder runs, a blue dashed old link and solid new link, a 120 m pill and a 50 m scale bar">
+  <div class="cap">White paper, dot ground, no border.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">DT card</span><span class="tag">Departs from live</span></div>
+    <h3>One card, not two</h3>
+    <p class="said">You said: <b>&ldquo;what does these 2 cards mean?&rdquo;</b></p>
+    <p class="did">It was always one card. Live sets the DT card's shadow to <code>0 0 12px 4px</code> at 20%, and
+    that <b>4px spread</b> paints a solid ring in the card's own shape before the blur begins &mdash; on this
+    near-white canvas it read as a second card sitting behind the first. Same elevation, no spread:
+    <code>0 1px 2px rgba(16,24,40,.04), 0 4px 12px rgba(112,121,143,.14)</code>. A deliberate departure &mdash; live
+    really does ship the spread.</p>
+  </div>
+  <img class="shot" src="review-shots/27-card-shadow.jpg" alt="DT cards at close zoom, each a single white card with one border and a soft shadow, no second edge behind it">
+  <div class="cap">A single edge per card.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Canvas</span><span class="tag">Investigated</span></div>
+    <h3>The overlapping cards &mdash; what they actually were</h3>
+    <p class="said">You said: <b>&ldquo;why the cards are overlapping?&rdquo;</b></p>
+    <p class="did">Measured rather than guessed: every card laid out, every pair tested for intersection. Across
+    <b>22 expansion states, up to 207 cards over 90 poles</b>, the current build has <b>zero</b> intersecting pairs.
+    Serving the build from before &ldquo;one feeder open at a time&rdquo; reproduced it at once &mdash; first overlap
+    at 33 cards, <b>143 pairs at 1,153</b>.</p>
+    <p class="did">Every overlapping pair has <b>different node ids, the same name, dy&nbsp;=&nbsp;0 and
+    dx&nbsp;=&nbsp;8</b>. So nothing is drawn twice and the packing is correct: it is <b>two feeders' chains laid over
+    each other</b>, 8px apart. The fixture carries a duplicate DT record per feeder for the same physical lateral, and
+    before the accordion both chains drew at once. <b>Your call, 7 December: leave the data as it is</b> &mdash; the
+    accordion is the fix.</p>
+  </div>
+  <img class="shot" src="review-shots/26-cards-no-overlap.jpg" alt="Lateral expanded across four poles with seven DT cards on a staircase, none touching">
+  <div class="cap">Seven cards on a staircase, none touching.</div>
 </div>
 
 <h2>Where this build departs from live</h2>
