@@ -676,7 +676,10 @@
     return '<div class="p-4 w-full h-full cursor-pointer">' +
       '<div data-id="' + n.id + '" class="w-full h-full bg-white border-2 rounded px-3 py-2 ' +
       'flex gap-2 justify-between items-center cursor-pointer ' +
-      'shadow-[0_0_12px_4px_rgba(112,121,143,0.2)]' + (selected ? ' ring-2 ring-indigo-200' : '') +
+      /* Live sets a 12px blur with a 4px SPREAD at 20%. Spread paints a solid
+         ring the shape of the card, so on this near-white canvas it read as a
+         SECOND card sitting behind the first. Same elevation, no spread. */
+      'shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(112,121,143,0.14)]' + (selected ? ' ring-2 ring-indigo-200' : '') +
       '" style="border-color:' + edge + '">' +
       '<div class="flex flex-col gap-2 flex-grow text-black min-w-0">' +
       '<div class="text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[143px]" title="' +
@@ -1537,7 +1540,7 @@
      Edit Mode, then Move, which is the resting state. */
   function litTool() { return barTab || (EDIT ? 'edit' : 'move'); }
 
-  function cameraBar() {
+  function cameraBar(floating) {
     var body = CAM_GROUPS.map(function (g, gi) {
       return (gi ? '<div class="shrink-0" style="width:1px;height:24px;background:#EAECF0;margin:0 2px"></div>' : '') +
         g.map(function (b) {
@@ -1547,9 +1550,17 @@
             'color:#344054;cursor:pointer;transition:background-color 140ms ease">' + glyph(b[1]) + '</button>';
         }).join('');
     }).join('');
-    return '<div class="absolute left-1/2 -translate-x-1/2 z-30 flex items-center" ' +
-      'style="bottom:84px;gap:8px;background:#fff;border-radius:4px;padding:6px;' +
+    /* Two separately-centred absolute bars drifted apart and touched, because
+       each measured its own width against the canvas. The camera bar is a ROW
+       of the tool bar's own flex column on the line view, so the gap is the
+       column's and the centring is shared; only the network view, which has no
+       tool bar, floats it on its own. */
+    var card = '<div class="flex items-center bg-white" ' +
+      'style="gap:8px;border-radius:4px;padding:6px;' +
       'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' + body + '</div>';
+    return floating
+      ? '<div class="absolute left-1/2 -translate-x-1/2 z-30" style="bottom:20px">' + card + '</div>'
+      : card;
   }
 
   /* Live pins a Recenter button bottom-right (50x36, rounded-md, a
@@ -3151,7 +3162,10 @@
       tool('Layers', 'bar-layers', 'layers', on('layers'));
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
-    return '<div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 inline-flex flex-col justify-center items-center gap-1.5">' +
+    /* 8px between the two bars, the same gap both bars use between their own
+       buttons, set inline so it does not depend on a utility class. */
+    return '<div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 inline-flex flex-col justify-center items-center" style="gap:8px">' +
+      (lit === 'move' ? cameraBar(false) : '') +
       '<div class="inline-flex justify-center items-center bg-white" ' +
       'style="gap:8px;border-radius:4px;padding:8px;' +
       'box-shadow:0 4px 24px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' +
@@ -3466,7 +3480,7 @@
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
-      (view === 'sld' || view === 'l2' ? (litTool() === 'move' ? cameraBar() : '') : cameraBar()) +
+      (view === 'sld' || view === 'l2' ? '' : cameraBar(true)) +
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
