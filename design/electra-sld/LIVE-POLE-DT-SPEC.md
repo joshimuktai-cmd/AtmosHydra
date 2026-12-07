@@ -1247,45 +1247,45 @@ ink and reads; zoomed out six steps (scale 0.097) it is 1.95 px, as is
 everything around it. **No change made** — the icons are not hidden, the view is
 small.
 
-## The tool bar below the fold — 7 Dec 2026
+## "I can't see the bottom bar" on the landing page — 7 Dec 2026
 
-Muktai, from a screenshot: "is there a glitch here, I am not able to see the
-bottom bar." The camera bar was on screen; the tool bar under it was cut off at
-the bottom edge.
+Muktai, from a cropped screenshot of the jurisdiction landing page: "is there a
+glitch here, I am not able to see the bottom bar."
 
-**Not reproducible on this machine.** Measured at 1440x900, 1416x886, 1280x720,
-800x500, 708x443 and 652x821, in the network view and after entering a
-substation: the stack is 116px tall and sits at a **20px gap in every one**,
-nothing overflows the viewport, and no element in its containing chain is taller
-than the shell.
+**There is no bar missing. The dock is not drawn on that page, by design.**
+`toolbar()` returns an empty string unless the view is `sld` or `l2`
+(`app.js:3228`), with the reason recorded beside it: the jurisdiction grid is
+dense, a second floating bar covered a card's Show footer, and **live shows no
+bar there at all**. The landing page gets `cameraBar(true)` alone
+(`app.js:3582`).
 
-**What the screenshot itself says.** Its chrome renders at exactly 2x this
-build's CSS sizes, so the capture is a 2x shot of a **708 x 443 CSS viewport**.
-The stack is anchored `bottom-5` to a shell of `h-screen`, so its top should be
-at `443 - 136 = 307`. In the screenshot it is at **385**, and the tool bar's
-bottom lands near 501 — about 58px past the visible edge. 385 is what you get
-when `100vh` resolves to **521** while only 443 is on screen: a 78px difference,
-the size of a browser's own overlaying chrome or an embedding frame shorter than
-the height it reports.
+**Reproduced to the pixel.** The screenshot's chrome renders at exactly 2x this
+build's CSS sizes, so it is a 2x capture of a **708 x 457 CSS viewport**.
+Rendered at that size, the camera bar lands at **385-437** — the screenshot's
+own position, with its correct 20px gap — and the white rounded strip below it,
+which reads as the top of a second bar, is a **substation card** cut by the
+bottom edge. Same width, same centring, because the cards and the bar are both
+centred on the canvas.
 
-**Fixed by measuring the viewport that is actually visible.** `100vh` is the
-*largest* the viewport gets; `100dvh` is its height right now. Added to
-`index.html` after the existing rule so it wins, inside `@supports (height:
-100dvh)` so `100vh` stays the fallback:
+So the camera bar was never cut off, and the dock below it was never there.
 
-```css
-@supports (height: 100dvh) {
-  html, body { height: 100dvh; }
-  #app.h-screen { height: 100dvh; }
-}
-```
+**Open question, not a defect.** Whether the landing page *should* carry the
+dock is a design decision. It currently follows live. Raised with Muktai.
 
-**What is verified and what is not.** Every viewport listed above still reports
-a 20px gap with both bars fully on screen, so the change costs nothing on a
-desktop. The failing case itself could **not** be reproduced here — headless
-Chrome resolves `dvh` and `vh` identically, so there is no way to make the two
-disagree. The fix is reasoned from the screenshot's own geometry, not observed
-working. If the bar is still cut off, the next thing to read is
-`getComputedStyle(document.getElementById('app')).height` against
-`innerHeight` in the window where it happens: if they differ, something else is
-setting the shell's height.
+### The `100dvh` change, and what it was really for
+
+While chasing this I read the screenshot as a `100vh` overshoot and changed the
+shell to `100dvh`, gated on `@supports`, in `index.html`. **That diagnosis was
+wrong** — the arithmetic that seemed to support it assumed a 443px viewport, and
+the true height is 457.
+
+The change is **kept**, on its own merits rather than as a fix for this:
+`100vh` is the largest the viewport gets and ignores a browser's overlaying
+chrome, so a bottom-anchored bar can genuinely be lost on a mobile browser.
+Verified to cost nothing here — 1440x900, 1416x886, 1280x720, 800x500, 708x443
+and 652x821 all still report a 20px gap with every bar on screen. It is hygiene,
+not a repair, and nothing observed in this build needed it.
+
+**For next time:** before reasoning from a screenshot's geometry, find the
+viewport that reproduces it. Two sizes 14px apart told completely different
+stories, and only one of them was true.
