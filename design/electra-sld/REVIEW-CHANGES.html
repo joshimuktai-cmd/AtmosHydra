@@ -79,11 +79,11 @@
 <header class="top">
   <div class="eyebrow">For UI review</div>
   <h1>SLD Simulation — what changed, and why</h1>
-  <p class="lede">Every change in this build, with the screen it produced. The first part answers the <b>UX review of
-  16 Nov 2026</b> — each entry names the finding, quotes what the review said, and shows the result. The second part,
-  <b>from your feedback, 1–7 December</b>, covers everything asked for directly while looking at the build. Changes
-  made only to mirror the live app answer no finding and are not listed individually, but <b>where this build
-  deliberately departs from live</b> is set out at the end.</p>
+  <p class="lede">Three parts. The first answers the <b>UX review of 16 Nov 2026</b> — each entry names the finding,
+  quotes what the review said, and shows the result. The second, <b>from your feedback, 1–7 December</b>, covers
+  everything asked for directly while looking at the build. The third is the complete
+  <b>live-versus-this inventory</b>: every difference from <code>jvvnl-electra.edgehq.in</code> in seven tables, with
+  a final table of what is deliberately identical, so the scope of the differences is bounded.</p>
   <div class="meta">
     <span class="pill">Build <b>Electra SLD Simulation</b></span>
     <span class="pill">Review <b>16 Nov 2026</b> · 60 findings</span>
@@ -91,6 +91,7 @@
     <span class="pill">Built <b>27</b></span>
     <span class="pill">Closed by decision <b>2</b></span>
     <span class="pill">Your feedback <b>1–7 Dec</b> · 15 changes</span>
+    <span class="pill">Live read <b>7 Dec 2026</b> · 55 rows</span>
   </div>
 </header>
 
@@ -615,18 +616,19 @@ move <i>away</i> from live.</p>
   <div class="cap">Seven cards on a staircase, none touching.</div>
 </div>
 
-<h2>Where this build departs from live</h2>
+<h2>Every difference from live</h2>
 
 <div class="note">
   <h3>What this section is</h3>
-  <p>Most of this build mirrors <code>jvvnl-electra.edgehq.in</code> deliberately, down to the class strings — the pole
-  and DT geometry, the asset panel's field lists and shell, the bottom bar's three menus, the Analytic Tools card, the
-  Network View and the report's shell. The entries below are the places it <b>does not</b>, each one a decision rather
-  than a drift. Live was re-read signed in on <b>7 Dec 2026</b> and every figure quoted here was measured off it.</p>
+  <p>The complete inventory, not a selection. Live was re-read <b>signed in</b> on <b>7 Dec 2026</b> at
+  <code>/app/analytics/line/substation/&hellip;</code> for VSS@[132&nbsp;KV&nbsp;GSS&nbsp;BANSUR] &mdash; the same
+  substation this fixture mirrors &mdash; and every figure in the <i>Live</i> column was measured off it or read from
+  its markup. Each row is a <b>decision</b>, not a drift. The last table lists what is deliberately <b>identical</b>,
+  so the scope of the differences is bounded.</p>
 </div>
 
 <div class="item">
-  <div class="body"><h3>The drawing</h3></div>
+  <div class="body"><h3>1 &middot; The drawing</h3></div>
   <table class="cmp">
     <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
     <tbody>
@@ -639,29 +641,56 @@ move <i>away</i> from live.</p>
       <tr><td>Pole capsule</td>
           <td class="live">A flat 4px <code>#9CA3AF</code> outline on white; no hover</td>
           <td>A 3.25px edge with a soft blue-grey lift, a hover, and a halo ring when selected</td></tr>
+      <tr><td>Joint</td>
+          <td class="live"><code>r=10</code> in <code>#98A2B3</code> under <code>r=6</code> white</td>
+          <td><b>Three circles</b>, so a joint still reads as a joint at any zoom</td></tr>
       <tr><td>Canvas labels</td>
           <td class="live">Bare text</td>
           <td>A white halo painted under the glyphs, so a label stays legible over conductors and the grid</td></tr>
       <tr><td>Type scale</td>
           <td class="live">12 / 14 / 16 / 18 / 20</td>
           <td>Each step about <b>2px smaller</b>, keeping the same ratios. Chosen deliberately on 1 Dec; compare the classes, not the pixels</td></tr>
-      <tr><td>Joint</td>
-          <td class="live"><code>r=10</code> in <code>#98A2B3</code> under <code>r=6</code> white</td>
-          <td><b>Three circles</b>, so a joint still reads as a joint at any zoom</td></tr>
       <tr><td>Canvas title card</td>
           <td class="live">A <code>w-96</code> card top-left: the substation over &ldquo;Network SLD&rdquo;</td>
-          <td><b>None.</b> A simulation shows a small chip on the right instead</td></tr>
+          <td><b>None.</b> The build floats its own jurisdiction and search header over the canvas, which already carries that name</td></tr>
+      <tr><td>Simulation mark</td>
+          <td class="live">The same top-left card, retitled to the scenario over &ldquo;Simulation Mode&rdquo;</td>
+          <td>A small chip <b>top-right</b>, level with the jurisdiction control, out of the drawing&rsquo;s way</td></tr>
       <tr><td>Expanding a feeder</td>
           <td class="live">No limit &mdash; every feeder can be open at once</td>
-          <td><b>One at a time.</b> Opening one closes the rest</td></tr>
+          <td><b>One at a time.</b> Opening one closes the rest, and the camera deliberately does not move</td></tr>
     </tbody>
   </table>
-  <p class="why">The first four are finish. The fifth is a standing decision, and the reason the two apps will never
+  <p class="why">The first five are finish. The type scale is a standing decision, and the reason the two apps will never
   screenshot-match at the same zoom.</p>
 </div>
 
 <div class="item">
-  <div class="body"><h3>What the drawing says</h3></div>
+  <div class="body"><h3>2 &middot; The DT card</h3></div>
+  <table class="cmp">
+    <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
+    <tbody>
+      <tr><td>Box</td>
+          <td class="live">276&times;116 outer, <code>p-4</code> &rarr; a <b>244&times;84</b> card, <code>border-2 rounded px-3 py-2</code></td>
+          <td>Identical &mdash; read off live&rsquo;s own markup on 1 Dec and matched class for class</td></tr>
+      <tr><td>Shadow</td>
+          <td class="live"><code>0 0 12px <b>4px</b></code> at 20%</td>
+          <td>Same elevation, <b>no spread</b>: <code>0 1px 2px rgba(16,24,40,.04), 0 4px 12px rgba(112,121,143,.14)</code>. Spread paints a solid ring in the card&rsquo;s shape, which on this near-white canvas read as a second card behind the first</td></tr>
+      <tr><td>Name width</td>
+          <td class="live">Clamped to <b>143px</b></td>
+          <td>The column&rsquo;s full <b>184px</b>. Live&rsquo;s clamp was clipping a name 41px before it had to, with empty card to its right</td></tr>
+      <tr><td>A moved asset</td>
+          <td class="live">No such state &mdash; live&rsquo;s Edit Mode writes to the server</td>
+          <td>An <b>amber border</b> (the legend&rsquo;s <i>Moved asset</i> key) and a grey caption 2px under the voltage. The card drops to <code>py-2</code> so it stands <b>100</b> tall at the same 244 width, leaving both kinds of card the <b>same 6px of slack</b></td></tr>
+      <tr><td>Voltage-drop badge</td>
+          <td class="live">A badge outside the card, about <b>7px</b> text, overlapping it</td>
+          <td>A full-size badge <b>inside</b> the card, heat-coloured &mdash; review finding on badge legibility</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="item">
+  <div class="body"><h3>3 &middot; What the drawing says</h3></div>
   <table class="cmp">
     <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
     <tbody>
@@ -670,14 +699,16 @@ move <i>away</i> from live.</p>
           <td>Its name, and after a run <b>its own voltage drop</b>, in the same bands as a DT</td></tr>
       <tr><td>Span</td>
           <td class="live">No label of any kind</td>
-          <td><code>Weasel · 87 m · 171 / 150 A</code> over <code>carrying 186 kVA</code> — amber at 80% of the
-          conductor's rating, red above it</td></tr>
+          <td><code>Weasel &middot; 87 m &middot; 171 / 150 A</code> over <code>carrying 186 kVA</code> &mdash; amber at 80% of the conductor&rsquo;s rating, red above it</td></tr>
       <tr><td>Colour, before a run</td>
           <td class="live">None</td>
           <td>None. Both apps keep the drawing neutral until there is a result to show</td></tr>
       <tr><td>Legend</td>
           <td class="live">No legend anywhere</td>
-          <td>The Layers panel, built on Atmos's own pattern</td></tr>
+          <td>The Layers panel, built on Atmos&rsquo;s own pattern</td></tr>
+      <tr><td>Change marks</td>
+          <td class="live">None &mdash; no cut, ghost or re-link is ever drawn</td>
+          <td>A cut marker (disc <b>r11</b>, 1.5px edge, dashed line <b>3px at 55%</b>) with a <b>white pill on a gray hairline</b>, one red dot and a gray-700 label; a grey dashed ghost to the old pole; a green dashed new link</td></tr>
     </tbody>
   </table>
   <p class="why">Live computes a voltage result and paints it on DTs alone. The drop at every pole, the current in every
@@ -686,68 +717,130 @@ move <i>away</i> from live.</p>
 </div>
 
 <div class="item">
-  <div class="body"><h3>The report</h3></div>
+  <div class="body"><h3>4 &middot; The chrome</h3></div>
   <table class="cmp">
     <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
     <tbody>
-      <tr><td>Scope</td>
-          <td class="live">One feeder at a time, from a picker of ~78 with no search</td>
-          <td>Every affected feeder at once, worst first — the review's finding #21</td></tr>
-      <tr><td>Capacity units</td>
-          <td class="live"><code>3473.0 MVA</code> for 197 DTs</td>
-          <td><b>kVA.</b> 197 DTs do not total 3,473 MVA; live's label is review finding #10 and is not worth copying</td></tr>
-      <tr><td>Impact colour</td>
-          <td class="live">A deeper voltage drop reads as a green <b>“Increased”</b></td>
-          <td>Coloured by <b>meaning</b>: a deeper drop is “Worse” in red, a shallower one “Better”. Counts and
-          capacity, where more is not inherently worse, stay neutral</td></tr>
-      <tr><td>Peak voltage rise</td>
-          <td class="live"><code>0.0 %</code></td>
-          <td><b>“Not modelled in this base.”</b> This engine computes drop only, and printing a zero would imply a
-          figure that was never calculated</td></tr>
-      <tr><td>Rows</td>
-          <td class="live">Six, all voltage</td>
-          <td>Eight. <b>Worst span current</b> and <b>Spans over conductor rating</b> are added, because the run already
-          compares every section against its conductor</td></tr>
-      <tr><td>Provenance</td>
-          <td class="live">Figures carry no statement of which run produced them</td>
-          <td>Which analysis, which day and slot, the time it ran, how many feeders it skipped for want of meter data,
-          and <b>whether the scenario has changed since</b></td></tr>
-      <tr><td>Long tables</td>
-          <td class="live">Paginated (Report&nbsp;&rsaquo;&nbsp;Outages)</td>
-          <td>One scrolling list with the count beside the name, following the Figma</td></tr>
+      <tr><td>Tool bar size</td>
+          <td class="live"><b>80&ndash;84 high</b> on <code>size-14 p-4</code> = <b>56&times;56</b> buttons, card <code>p-3 gap-1.5</code>, divider <code>w-[1px] h-[60px]</code></td>
+          <td><b>56 high</b> on <b>40&times;40</b> buttons, 8px padding and gap &mdash; Atmos&rsquo;s floating-toolbar geometry, asked for directly</td></tr>
+      <tr><td>Tools on it</td>
+          <td class="live">Five</td>
+          <td><b>Seven.</b> Change log and Layers are this build&rsquo;s</td></tr>
+      <tr><td>Camera bar</td>
+          <td class="live">None. Zoom sits inside the Move Tools menu</td>
+          <td><b>A bar of its own</b> in Atmos&rsquo;s shape &mdash; 40&times;40 buttons, <code>#344054</code>, <code>#F8FAFC</code> hover, a 1&times;24 rule between groups. <b>Move Tools toggles it</b>; there is no Move popover</td></tr>
+      <tr><td>Bar stacking</td>
+          <td class="live">One bar, <code>bottom-5</code></td>
+          <td>Two bars in <b>one flex column</b>, concentric, <b>8px</b> apart</td></tr>
+      <tr><td>Recenter</td>
+          <td class="live">A <b>third</b> control: a 50&times;36 <code>rounded-md</code> button pinned bottom-right with a <code>lucide-crosshair</code></td>
+          <td><b>None.</b> The camera bar&rsquo;s Reset view already does it; a third way to recentre is one too many</td></tr>
+      <tr><td>Tool glyphs</td>
+          <td class="live">CSS masks in a uniform <code>size-6</code> box &mdash; so live has the same uneven ink</td>
+          <td>Every glyph&rsquo;s long side normalised to <b>18</b>, with counter-scaled stroke widths. An improvement on live, not a match to it</td></tr>
+      <tr><td>Popover offset</td>
+          <td class="live"><code>mb-6</code></td>
+          <td><code>mb-[76px]</code>, to clear the camera bar that live does not have</td></tr>
+      <tr><td>Network View</td>
+          <td class="live">No bar at all</td>
+          <td><b>The camera bar alone.</b> That screen pans and zooms like any drawing, but its grid is dense enough that a second bar covered a card&rsquo;s <i>Show</i> footer</td></tr>
+      <tr><td>Asset panel edge</td>
+          <td class="live">No border; lifted with <code>shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]</code></td>
+          <td>Identical &mdash; this build had a grey rule, which read as a seam, and it was corrected to match</td></tr>
+      <tr><td>Panel card radius</td>
+          <td class="live"><code>rounded-xl</code> &mdash; <b>12px</b></td>
+          <td><b>4px.</b> The one place this build&rsquo;s radius rule overrides a measured live value. Settled 7 Dec</td></tr>
+      <tr><td>Panel surfaces</td>
+          <td class="live">Grey fills behind the tab strip and section cards</td>
+          <td><b>White on white, separated by shadows.</b> No grey used as a divider anywhere</td></tr>
+      <tr><td>Selected tool</td>
+          <td class="live">One lit tool, <code>bg-indigo-500</code></td>
+          <td>Same, and enforced: whatever the bar has open wins, then Edit Mode, then Move. <b>Exactly one</b>, always</td></tr>
     </tbody>
   </table>
 </div>
 
 <div class="item">
-  <div class="body"><h3>Things live has no equivalent for</h3>
-  <p class="did">Four of these answer review findings; the rest exist because the review's scenarios could not be shown
-  without them.</p></div>
+  <div class="body"><h3>5 &middot; The report</h3></div>
+  <table class="cmp">
+    <thead><tr><th>&nbsp;</th><th>Live</th><th>This build</th></tr></thead>
+    <tbody>
+      <tr><td>Scope</td>
+          <td class="live">One feeder at a time, from a picker of ~78 with no search</td>
+          <td>Every affected feeder at once, worst first &mdash; the review&rsquo;s finding #21</td></tr>
+      <tr><td>Capacity units</td>
+          <td class="live"><code>3473.0 MVA</code> for 197 DTs</td>
+          <td><b>kVA.</b> 197 DTs do not total 3,473 MVA; live&rsquo;s label is review finding #10 and is not worth copying</td></tr>
+      <tr><td>Impact colour</td>
+          <td class="live">A deeper voltage drop reads as a green <b>&ldquo;Increased&rdquo;</b></td>
+          <td>Coloured by <b>meaning</b>: a deeper drop is &ldquo;Worse&rdquo; in red, a shallower one &ldquo;Better&rdquo;. Counts and capacity, where more is not inherently worse, stay neutral</td></tr>
+      <tr><td>Peak voltage rise</td>
+          <td class="live"><code>0.0 %</code></td>
+          <td><b>&ldquo;Not modelled in this base.&rdquo;</b> This engine computes drop only, and printing a zero would imply a figure that was never calculated</td></tr>
+      <tr><td>Rows</td>
+          <td class="live">Six, all voltage</td>
+          <td>Eight. <b>Worst span current</b> and <b>Spans over conductor rating</b> are added, because the run already compares every section against its conductor</td></tr>
+      <tr><td>Provenance</td>
+          <td class="live">Figures carry no statement of which run produced them</td>
+          <td>Which analysis, which day and slot, the time it ran, how many feeders it skipped for want of meter data, and <b>whether the scenario has changed since</b></td></tr>
+      <tr><td>Long tables</td>
+          <td class="live">Paginated (Report&nbsp;&rsaquo;&nbsp;Outages)</td>
+          <td>One scrolling list with the count beside the name, following the Figma</td></tr>
+      <tr><td>Thresholds</td>
+          <td class="live">The report counts breaches at <b>6%</b> and <b>8%</b>; nothing else uses a band</td>
+          <td>The legend, the badges and the headroom figures all band on those <b>same two</b>, so one DT cannot read green on the drawing and as a breach in the report</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="item">
+  <div class="body"><h3>6 &middot; Things live has no equivalent for</h3>
+  <p class="did">Four of these answer review findings; the rest exist because the review&rsquo;s scenarios could not be
+  shown without them.</p></div>
   <table class="cmp">
     <tbody>
       <tr><td>Search in the canvas</td>
-          <td>Live has none at this level — finding #5</td></tr>
+          <td>Live has none at this level &mdash; finding #5</td></tr>
       <tr><td>A day and time for the run</td>
-          <td>Live offers no way to choose the window an analysis covers — finding #23</td></tr>
-      <tr><td>Change log and scenario report</td>
-          <td>Live's Edit Mode writes a simulation to the server; its report is reachable only by running an analysis
-          inside a saved scenario. This build keeps the whole scenario in the page</td></tr>
+          <td>Live offers no way to choose the window an analysis covers &mdash; finding #23</td></tr>
+      <tr><td>Layers panel</td>
+          <td>Does not exist on live. Atmos&rsquo;s panel, value for value &mdash; findings #14 and #19</td></tr>
+      <tr><td>Change log</td>
+          <td>Does not exist on live</td></tr>
+      <tr><td>Scenario report</td>
+          <td>Live&rsquo;s Edit Mode writes a simulation to the server; its report is reachable only by running an analysis inside a saved scenario. This build keeps the whole scenario in the page</td></tr>
       <tr><td>Thermal result</td>
-          <td>Live's analysis mode offers voltage deviation only; Compare Metrics, Variable Selection, Settings and
-          Time&nbsp;Travel are present but disabled</td></tr>
-      <tr><td>A camera bar</td>
-          <td>Live keeps zoom inside the Move Tools menu and pins a single <b>Recenter view</b> button bottom-right. This build gives the camera a bar of its own, in Atmos's shape, and drops the corner button rather than offer a third way to recentre</td></tr>
-      <tr><td>Bar sizing</td>
-          <td>Live's bar stands <b>80 high on 56&times;56 buttons</b> with five tools. This build runs <b>56 on 40&times;40</b> with seven &mdash; Atmos's geometry, asked for directly</td></tr>
-      <tr><td>Layers and the change log</td>
-          <td>Neither exists on live. Both are this build's, and Layers is now Atmos's panel value for value</td></tr>
-      <tr><td>Panel card radius</td>
-          <td>Live's asset-panel section cards ship at <code>rounded-xl</code> &mdash; <b>12px</b>. This build holds <b>4px</b>, its rule throughout. Settled 7 Dec; the one place the 4px rule overrides a measured live value</td></tr>
-      <tr><td>Bars on the Network View</td>
-          <td>Live shows no bar there at all. This build shows both, with the four tools that need an open line left out</td></tr>
-      <tr><td>One threshold vocabulary</td>
-          <td>Live's report counts breaches at <b>6%</b> and <b>8%</b>. This build now bands its legend, badges and
-          headroom on those same two figures, so one DT cannot read green on the drawing and as a breach in the report</td></tr>
+          <td>Live&rsquo;s analysis mode offers voltage deviation only; Compare Metrics, Variable Selection, Settings and Time&nbsp;Travel are present but disabled</td></tr>
+      <tr><td>Before-and-after map</td>
+          <td>Live shows no geography when an asset is re-linked. This build draws one, on <b>white with a dot ground</b> in the map board&rsquo;s own inks &mdash; magenta feeders, blue for the worked line</td></tr>
+      <tr><td>Nearest-pole picker</td>
+          <td>Live offers no distances, headroom or span warnings when choosing where to move an asset</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="item">
+  <div class="body"><h3>7 &middot; Deliberately identical to live</h3>
+  <p class="did">Measured on 7 Dec signed in, so the differences above are bounded by what follows.</p></div>
+  <table class="cmp">
+    <tbody>
+      <tr><td>Pole and DT geometry</td>
+          <td>The staircase, the 64px tap pitch, the 48px sibling gap, the 276&times;116 card &mdash; re-measured 1 Dec and corrected to match</td></tr>
+      <tr><td>Asset panel shell</td>
+          <td><code>w-[480px]</code>, body <code>px-4 py-6 flex flex-col gap-6</code>, cards <code>flex flex-col gap-4 border border-gray-200 bg-white px-4 py-4</code></td></tr>
+      <tr><td>Asset panel fields</td>
+          <td>Every field list, in live&rsquo;s own order and wording</td></tr>
+      <tr><td>Move Tools menu</td>
+          <td><code>min-w-[200px]</code>, rows <code>flex w-full items-center gap-3 p-2</code>, active <code>bg-indigo-50</code>, 40px icon box, <code>size-5</code> glyph &mdash; kept as live&rsquo;s shape for the rows it still has</td></tr>
+      <tr><td>Share menu</td>
+          <td><code>flex flex-col py-2</code>, rows <code>px-4 py-2 gap-6</code>, hover <code>gray-100</code>, <code>size-4</code> glyph; <b>Print disabled</b> at <code>opacity-50</code></td></tr>
+      <tr><td>Analytic Tools card</td>
+          <td>&ldquo;SLD Modes&rdquo; over &ldquo;Select an analysis to run&rdquo;, both modes with their methods and descriptions &mdash; including live&rsquo;s own spelling of <b>&ldquo;Comming Soon&rdquo;</b>, carried verbatim</td></tr>
+      <tr><td>Network View</td>
+          <td>The nested jurisdiction boxes and substation cards, kept rather than flattened &mdash; a review finding closed by decision</td></tr>
+      <tr><td>Report shell</td>
+          <td>The index, table, right panel and modal flow, from the OMS Figma</td></tr>
     </tbody>
   </table>
 </div>
@@ -763,8 +856,9 @@ move <i>away</i> from live.</p>
 </div>
 
 <footer>
-  <p><b>Where the detail lives.</b> The live-mirroring work and every departure above are recorded span by span, class by
-  class, in <code>LIVE-POLE-DT-SPEC.md</code>, together with the measurements they were taken from.</p>
+  <p><b>Where the detail lives.</b> The live-mirroring work and every difference above are recorded span by span,
+  class by class, in <code>LIVE-POLE-DT-SPEC.md</code> — 1,046 lines — together with the measurements they were taken
+  from and the dates they were taken on.</p>
   <p><b>Also worth knowing.</b> The review's 31 dev findings are untouched here — search returning nothing for a DT name,
   the raw <code>:not_found</code> on save, Load Flow ending silently, and link / unlink / load-level changes missing from
   the product's own change log are server and data behaviour, not things this build can carry.</p>
