@@ -1206,3 +1206,43 @@ on fill-only shapes — so it reported the plus as 0.25px before and 0.31px afte
 a change that actually tripled its ink. Decide by whether `fill` is `none`:
 filled rects measure by their own width/height, circles by diameter, and only
 stroked shapes by stroke width.
+
+### Every other icon in the app — checked 7 Dec 2026, clean
+
+Muktai: "check all other icons across the app too." A second harness,
+`iconaudit.mjs` / `icontriage.mjs`, walks **every `<svg>` in the document**, not
+only the canvas ones, across 25 screens, and classifies each as EMPTY, ZERO,
+INVISIBLE, NO-ICON, CLIPPED, CONTRAST or THIN. Ink floor 0.9 CSS px in the
+chrome, 0.6 in the canvas; contrast flagged below ratio 1.6 against the nearest
+opaque background.
+
+**Result: no chrome icon anywhere is empty, zero-sized, unpainted, horizontally
+clipped, or low-contrast.** The rail, the header, the six bar tools, the search
+and jurisdiction panels, all three asset panels across all three tabs, edit
+mode, the pole picker, the change log, affected feeders, the report and both its
+cards are clean.
+
+**The first run's 27 findings were all artefacts of my own rules.** Worth
+recording, because the same three traps will catch the next check:
+
+- **21 THIN.** Taking the smallest bounding-box dimension of a complex filled
+  `<path>` is not an ink measurement — a tick or a chevron has a legitimately
+  narrow bbox in one axis. Several flagged "icons" had boxes of 890, 1366, 2255
+  and 4005 px: whole canvas and mini-map SVGs, not icons. Rule: only consider
+  an svg under **64 CSS px**, and never min-bbox a `<path>`.
+- **A `<line>` reported 0 px of ink "(fill:line)".** A line has no fill; it
+  paints by stroke. Every horizontal rule in the app tripped this. Rule: lines,
+  polylines and paths are measured by stroke only.
+- **5 CLIPPED.** All vertical overflow of a vertically scrolling container, in
+  other words icons scrolled below the fold, plus canvas icons panned past the
+  viewport edge. Rule: check clipping only outside `.pz`, and only along the
+  axis the container does **not** scroll.
+
+With those three corrected, the sweep returns **10 findings, all the same two
+canvas glyphs, all on the whole-network fit**: boxes of 2.67–3.2 CSS px at
+scale 0.167 and below. Not a drawing fault — at that zoom the entire DT card is
+37 x 5 px, so no glyph and no label is legible. Measured across the range: at
+the fitted **line** view (scale 0.371) the toggle svg is 7.43 px with 1.49 px of
+ink and reads; zoomed out six steps (scale 0.097) it is 1.95 px, as is
+everything around it. **No change made** — the icons are not hidden, the view is
+small.
