@@ -1019,3 +1019,28 @@ above is the way to re-check it.
 stay as they are; "one feeder open at a time" is the fix. Do not de-duplicate
 them and do not raise it again — if a later check finds two same-named DTs on
 different feeders, that is the fixture, not a fault.
+
+## The DT card's vertical rhythm — 7 Dec 2026
+
+The card is the 276x116 foreignObject inset by its outer padding.
+
+| | plain | moved |
+|---|---|---|
+| outer padding | `p-4` | `px-4 py-2` |
+| visible card | 244 x 84 | 244 x **100** |
+| text room (less 2px border, 8px `py`) | 64 | 80 |
+| content | 26 + 8 + 24 = 58 | 26 + 8 + (24 + 2 + 14) = 74 |
+| slack | 6 | 6 |
+
+Both therefore start the name **3px** below the padding box. Measured in the
+build: kebab 0px off the card's centre, card centre 0px off the joint.
+
+The third line used to be a peer in the `gap-2` column, which made the content
+86 against 64 of room — a **22px overflow**, with the name on the top border and
+the note on the bottom. It is a caption 2px under the voltage now.
+
+The name takes the column's full **184px**. Live clamps it to 143, which on this
+card clipped a name 41px before it had to.
+
+**How to apply:** if a fourth line is ever added, redo this table first. Do not
+change `DTB.h` (116) — the tap pitch is built on it; change the outer padding.

@@ -673,7 +673,19 @@
     var was = movedFrom(n.id);
     var edge = selected ? '#6172F3' : was ? CHANGE_INK.moved : '#98A2B3';
     var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
-    return '<div class="p-4 w-full h-full cursor-pointer">' +
+    /* ALIGNMENT, worked out rather than eyeballed (7 Dec 2026).
+       The foreignObject is 276 x 116 and the visible card is that box inset by
+       the outer padding. At p-4 the card is 244 x 84, and after its 2px border
+       and 8px py there are 64px for the text. Two lines need 26 + 8 + 24 = 58,
+       so a plain card has 6px of slack and centres with 3 top and bottom.
+       A THIRD line -- "moved from ..." -- took that to 86 and overflowed by 22,
+       which is why the name sat against the top edge and the note against the
+       bottom. The moved card keeps px-4 so every card in a column is the same
+       244 wide, and drops to py-2 so it stands 100 tall: 80px of text room for
+       26 + 8 + (24 + 2 + 14) = 74, leaving the SAME 6px of slack. The name
+       therefore starts 3px below the padding box on both kinds of card. */
+    var outerPad = was ? 'px-4 py-2' : 'p-4';
+    return '<div class="' + outerPad + ' w-full h-full cursor-pointer">' +
       '<div data-id="' + n.id + '" class="w-full h-full bg-white border-2 rounded px-3 py-2 ' +
       'flex gap-2 justify-between items-center cursor-pointer ' +
       /* Live sets a 12px blur with a 4px SPREAD at 20%. Spread paints a solid
@@ -682,14 +694,21 @@
       'shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(112,121,143,0.14)]' + (selected ? ' ring-2 ring-indigo-200' : '') +
       '" style="border-color:' + edge + '">' +
       '<div class="flex flex-col gap-2 flex-grow text-black min-w-0">' +
-      '<div class="text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[143px]" title="' +
+      /* Live clamps the name to 143px. Our column is 184 wide, so that clipped
+         a name 41px before it had to -- "SUNDA URF SU..." with empty card to
+         its right. It takes the column's width now and truncates only when it
+         genuinely runs out. */
+      '<div class="text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-full" title="' +
       esc(n.name) + '">' + esc(n.name) + '</div>' +
-      '<div class="text-lg font-normal">' + esc(volts || 'NA') + '</div>' +
+      /* The note is a caption on the voltage, not a third peer line: 2px under
+         it, so the column still reads as two blocks 8px apart. */
+      '<div class="flex flex-col" style="gap:2px">' +
+      '<div class="text-lg font-normal leading-6">' + esc(volts || 'NA') + '</div>' +
       /* The card's amber border is the legend's "Moved asset" key, so this
          line does not need to shout it a second time in amber semibold. */
-      (was ? '<div class="text-md font-normal text-gray-500">moved from ' +
+      (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:14px">moved from ' +
         esc(was.name) + '</div>' : '') +
-      '</div>' +
+      '</div></div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
          the DT cards." A full-size badge inside the card, heat-coloured. */
       (run

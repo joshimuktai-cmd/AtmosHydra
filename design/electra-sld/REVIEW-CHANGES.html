@@ -90,7 +90,7 @@
     <span class="pill">Design scope <b>29</b></span>
     <span class="pill">Built <b>27</b></span>
     <span class="pill">Closed by decision <b>2</b></span>
-    <span class="pill">Your feedback <b>1–7 Dec</b> · 14 changes</span>
+    <span class="pill">Your feedback <b>1–7 Dec</b> · 15 changes</span>
   </div>
 </header>
 
@@ -571,6 +571,29 @@ move <i>away</i> from live.</p>
   </div>
   <img class="shot" src="review-shots/27-card-shadow.jpg" alt="DT cards at close zoom, each a single white card with one border and a soft shadow, no second edge behind it">
   <div class="cap">A single edge per card.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">DT card</span><span class="tag">Fixed</span></div>
+    <h3>The moved card, aligned to the pixel</h3>
+    <p class="said">You said: <b>&ldquo;overall allignment of this looks off, fix it make it pixel perfect&rdquo;</b>.</p>
+    <p class="did">It was off, and the arithmetic says why. The card is the 276&times;116 box inset by its outer
+    padding, so at <code>p-4</code> it is <b>244&times;84</b>; after a 2px border and 8px of <code>py</code> that
+    leaves <b>64px</b> for text. Two lines need 26 + 8 + 24 = <b>58</b>, so a plain card has 6px of slack and sits
+    3px off the top. The <i>moved from&hellip;</i> line took the content to <b>86</b> &mdash; <b>22px of
+    overflow</b>, which is why the name pressed against the top border and the note against the bottom.</p>
+    <p class="did">The moved card keeps <code>px-4</code>, so every card in a column is the same 244 wide, and drops
+    to <code>py-2</code>, so it stands <b>100</b> tall: 80px of room for 26 + 8 + (24 + 2 + 14) = <b>74</b>, the
+    <b>same 6px of slack</b>. Measured in the build: both kinds start the name <b>3px</b> below the padding box, the
+    kebab is <b>0px</b> off the card's centre, and the card's centre is <b>0px</b> off the joint it hangs from.</p>
+    <p class="did">Two smaller things went with it. The note is now a <b>caption 2px under the voltage</b> rather
+    than a third peer line, so the column still reads as two blocks 8px apart. And the name, which live clamps to
+    <b>143px</b>, takes the column's full <b>184px</b> &mdash; it was clipping <i>SUNDA URF SU&hellip;</i> 41px
+    before it had to, with empty card to its right.</p>
+  </div>
+  <img class="shot" src="review-shots/33-card-alignment.png" alt="A moved DT card beside a plain one: same width, names starting at the same offset, the moved note sitting tight under the voltage with clear space above and below">
+  <div class="cap">Moved and plain, side by side. Same width, same name offset, no overflow.</div>
 </div>
 
 <div class="item">
