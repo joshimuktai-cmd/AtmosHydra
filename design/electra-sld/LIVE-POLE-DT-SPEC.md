@@ -866,3 +866,44 @@ so every stroke still renders at 2. Verified in the browser: all seven measure
 
 Gap between tools went 4 → **8**, with the rule's margin 4 → 2 so the group
 break still reads as wider than the gap. The bar stays **56** high.
+
+## Check against live — 7 Dec 2026
+
+Live would not open: `jvvnl-electra.edgehq.in` serves a Sign In page and the
+browser pane holds no session cookie, so this pass is against the live values
+already recorded in this file, not a fresh read. The items marked **needs a
+live read** below are the ones that pass could not settle.
+
+### Found broken, and fixed
+
+**The line view had lost its title card.** Live always heads the canvas with
+one — the substation's name at `text-xl font-semibold leading-8` over
+`text-gray-400 text-base font-medium` reading "Network SLD", or the scenario's
+name over "Simulation Mode" in a simulation. `sldTitleCard()` was deleted in
+`d90a86d` ("Reach live's analysis mode…") with nothing put in its place, and
+the L2 view kept its own. Restored, with live's own markup, at `top-[73px]`.
+
+### Still true, re-checked in source
+
+The staircase constants are unchanged and still live's: `step 64`, `tap 64`,
+`cap 12`, `poleDrop 116`, `drop 128`, `sibGap 48`, `cardGap 48`. Move Tools is
+still live's two rows (Move, Recenter View) now that zoom lives on the camera
+bar. Share still disables Print Line View.
+
+### Departures from live now standing — all deliberate
+
+| | live | this build |
+|---|---|---|
+| tool bar | 80 high, 56px buttons | **56 high, 40px buttons** (Atmos) |
+| tools on it | five | **seven** — Change log and Layers are the review's |
+| camera bar | none; zoom sat in Move Tools | **a bar of its own** (Atmos's) |
+| Layers panel | none | **Atmos's**, from review #14 and #19 |
+| expanding a feeder | no limit | **one feeder at a time** |
+| Network View | no bar at all | **both bars** |
+| joint mark | `r=10 #98A2B3` under `r=6` white | **three circles**, from the polish pass |
+
+### Needs a live read
+
+The chrome changed a lot since the 1 Dec pass — the Layers panel, both bars,
+the glyph sizes, the analysis and report work. None of that has been held up
+against live since. Sign in and this can be finished.

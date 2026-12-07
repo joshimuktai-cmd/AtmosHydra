@@ -1094,6 +1094,18 @@
       esc(sub) + '</div></div>' + (extra || '') + '</div>';
   }
 
+  /* Live always heads the LINE VIEW with this card too: the substation's name
+     over "Network SLD", or the scenario's name over "Simulation Mode" inside a
+     simulation. It was dropped by accident when the analysis mode landed, and
+     is restored here. It sits at top-[73px], not live's top-4, because this
+     build floats a jurisdiction + search header over the canvas. */
+  function sldTitleCard() {
+    var n = NODES[PROPS.substation_id];
+    if (!n) return '';
+    return EDIT ? titleCardHTML(SCENARIO_NAME, 'Simulation Mode', '', 'top-[73px]')
+                : titleCardHTML(n.name, 'Network SLD', '', 'top-[73px]');
+  }
+
   /* live heads the L2 with the substation's name over "Substation SLD"; the
      Back button stands in for its open-in-a-new-tab */
   function l2TitleCard() {
@@ -3418,7 +3430,7 @@
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
       cameraBar() +
-      (under === 'l2' ? l2TitleCard() : '') + toolbar() + '</div>' +
+      (under === 'l2' ? l2TitleCard() : isSld ? sldTitleCard() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
       '</div></div>' + (reportOpen ? reportModal() : '');
