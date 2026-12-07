@@ -1014,3 +1014,8 @@ screen; the duplicate records are still in the data.
 **How to apply:** this is a data duplication, not a layout fault. Do not go
 looking for it in `placeBranch` — the packing is correct, and the measurement
 above is the way to re-check it.
+
+**Muktai's call, 7 Dec 2026: leave the data alone.** The duplicate DT records
+stay as they are; "one feeder open at a time" is the fix. Do not de-duplicate
+them and do not raise it again — if a later check finds two same-named DTs on
+different feeders, that is the fixture, not a fault.
