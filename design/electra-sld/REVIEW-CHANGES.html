@@ -88,7 +88,7 @@
     <span class="pill">Design scope <b>29</b></span>
     <span class="pill">Built <b>27</b></span>
     <span class="pill">Closed by decision <b>2</b></span>
-    <span class="pill">Build changes <b>1–7 Dec</b> · 15 points</span>
+    <span class="pill">Build changes <b>1–7 Dec</b> · 16 points</span>
     <span class="pill">Live read <b>7 Dec 2026</b> · 55 rows</span>
   </div>
 </header>
@@ -573,6 +573,26 @@ several deliberately move <i>away</i> from live.</p>
   </div>
   <img class="shot" src="review-shots/26-cards-no-overlap.jpg" alt="Lateral expanded across four poles with seven DT cards on a staircase, none touching">
   <div class="cap">Seven cards on a staircase, none touching.</div>
+</div>
+
+<div class="item">
+  <div class="body">
+    <div class="tags"><span class="tag">Analysis</span><span class="tag">Badges</span></div>
+    <h3>Voltage figures carry enough digits to mean something</h3>
+    <p class="did">Every drop figure went through two decimal places, which on a <b>33&nbsp;kV feeder says nothing</b>:
+    8&ndash;15 DTs totalling a few hundred kVA drop between <b>0.003&nbsp;% and 0.014&nbsp;%</b>, so every badge on the
+    drawing read <code>0.00%</code> and a negligible drop was indistinguishable from one the run never computed &mdash;
+    which shows no badge at all.</p>
+    <p class="did">One formatter now serves the badges, the asset panel and the report: <b>two decimals down to
+    0.1&nbsp;%, then two significant figures below it</b>, trailing zeros trimmed &mdash; 1.91&nbsp;%, 0.05&nbsp;%,
+    0.012&nbsp;%, 0.0032&nbsp;%. Significant figures rather than more decimals everywhere, so a badge never grows wider
+    than it has to. An exact zero prints <code>0%</code>. The report's &ldquo;no change&rdquo; threshold for voltage
+    drops from 0.005 to <b>0.0005</b> to match, or a change the column now shows would still be tagged as none.</p>
+    <p class="did">The <b>pole badge moved above the name</b>. It sat below it at the capsule's right edge &mdash;
+    touching the pole, and crossed by the first tap, which leaves the capsule at exactly that height.</p>
+  </div>
+  <img class="shot" src="review-shots/07-badges.jpg" alt="Lateral after a Voltage Regulation run: every DT card and every pole carrying its own figure, 0.0051 to 0.013 percent, the pole badges rising down the feeder">
+  <div class="cap">Same feeder, every figure distinct &mdash; and the pole badges rise with distance from the source.</div>
 </div>
 
 <h2>Every difference from live</h2>

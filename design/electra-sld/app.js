@@ -722,7 +722,7 @@
          the DT cards." A full-size badge inside the card, heat-coloured. */
       (run
         ? '<span class="shrink-0 px-2.5 py-1 rounded text-md font-bold tabular-nums" style="background:' +
-          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + run.vr.toFixed(2) + '%</span>'
+          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + pctText(run.vr) + '</span>'
         : '<div class="text-gray-900 shrink-0">' + glyph('dots') + '</div>') +
       '</div></div>';
   }
@@ -1004,7 +1004,7 @@
              own x, well left of this. Left edge aligned with the name, 7px of
              air between the two. The NAME keeps live's x; only the badge
              moved. */
-          var pt = pvr.toFixed(2) + '%', pw = 16 + pt.length * 9.5,
+          var pt = pctText(pvr), pw = 16 + pt.length * 9.5,
               px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
             'fill="' + heatOf(pvr) + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
@@ -1857,6 +1857,31 @@
 
   function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
 
+  /* Every voltage-drop figure went through toFixed(2), which on a 33 kV
+     feeder is not enough to say anything: 8-15 DTs totalling a few hundred
+     kVA drop between 0.003 % and 0.014 %, so every badge on the drawing read
+     "0.00%" and a reader could not tell a negligible drop from one the run
+     never computed (that shows no badge at all).
+     Two decimals down to 0.1 %, then TWO SIGNIFICANT FIGURES below it, with
+     trailing zeros trimmed -- 1.91 %, 0.05 %, 0.012 %, 0.0032 %, 0.00047 %.
+     Significant figures rather than more decimals everywhere, so a badge
+     never grows wider than it has to: the small values are the only ones
+     that need the extra digits, and two of them is enough to rank one
+     feeder against another. An exact zero prints "0", not "0.00". */
+  function pctText(v, space) {
+    if (v == null) return null;
+    var gap = space ? ' %' : '%';
+    if (!(v > 0)) return (v < 0 ? '-' : '') + '0' + gap;
+    var out;
+    if (v < 0.1) {
+      var dp = Math.min(8, Math.max(2, 1 - Math.floor(Math.log(v) / Math.LN10)));
+      out = v.toFixed(dp).replace(/0+$/, '').replace(/\.$/, '');
+    } else {
+      out = v.toFixed(2);
+    }
+    return out + gap;
+  }
+
   /* A figure on screen never said which run produced it: `at`, `day` and
      `slot` were recorded on every run and printed nowhere. These two say so.
      runShort is for a heading, runSkipped for what the run left out. */
@@ -2624,7 +2649,7 @@
     var f = NODES[reportDetail];
     if (!f) return '';
     var p = feederParams(reportDetail);
-    var pct = function (v) { return v == null ? null : v.toFixed(2) + ' %'; };
+    var pct = function (v) { return pctText(v, true); };
 
     var rows = [
       /* The sixth value is the epsilon: a change smaller than the column's
@@ -2634,8 +2659,12 @@
       ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad', 0.5],
       ['Total DTs capacity', p.was.kva, p.now.kva,
         function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral', 0.05],
+      /* epsilon down from 0.005 to match the finer print: at two decimals
+         a 0.004 change was below the column's own precision and rightly read
+         as no change, but the column now shows 0.0032, so the threshold has
+         to follow it or a visible change would be tagged as none. */
       ['Peak voltage drop', p.was.peak, p.now.peak,
-        function (d) { return d.toFixed(2) + ' %'; }, 'up-bad', 0.005],
+        function (d) { return pctText(d, true); }, 'up-bad', 0.0005],
       ['Peak voltage rise', null, null, null, 'na'],
       ['Count of DTs with VR > 8%', p.was.over8, p.now.over8, function (d) { return num(d); }, 'up-bad', 0.5],
       ['Count of DTs with VR > 6%', p.was.over6, p.now.over6, function (d) { return num(d); }, 'up-bad', 0.5],
@@ -2653,7 +2682,7 @@
       if (v == null) return '\u2014';
       if (/capacity/.test(label)) return v.toFixed(1) + ' kVA';
       if (/current/.test(label)) return amps(v);
-      if (/voltage/.test(label)) return v.toFixed(2) + ' %';
+      if (/voltage/.test(label)) return pctText(v, true);
       return num(v);
     };
 
@@ -2729,7 +2758,7 @@
         (reportList.kind === 'lost'
           ? '<div class="text-sm font-medium shrink-0" style="color:' + CHANGE_INK.cut + '">Off supply</div>'
           : vr == null ? '' : '<div class="text-sm tabular-nums text-gray-500 shrink-0">' +
-            vr.toFixed(2) + '% drop</div>') +
+            pctText(vr) + ' drop</div>') +
         /* a cut detaches the whole chain beyond it, so an off-supply DT is not
            on the diagram to jump to. The cut point is, and it is the place the
            planner actually needs to look. */
@@ -3350,7 +3379,7 @@
         ? field('Carrying', ncar ? kva(Math.round(ncar / 1000) * 1000) +
             (nspan ? ' \u00b7 ' + amps(nspan.amps) +
               (nspan.pct > 100 ? ' (over its conductor)' : '') : '') : null) +
-          field('Voltage drop here', nvr == null ? null : nvr.toFixed(2) + ' %') +
+          field('Voltage drop here', pctText(nvr, true)) +
           field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
         : '') +
       field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +

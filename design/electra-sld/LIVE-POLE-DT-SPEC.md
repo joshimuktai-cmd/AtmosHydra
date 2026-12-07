@@ -1145,3 +1145,28 @@ element rect, not crops of a downscaled frame.
 
 The script is reproducible: `node capture.mjs` re-shoots all 29, or
 `node capture.mjs 14-report-list` re-shoots one.
+
+## Voltage figures: one formatter, significant digits — 7 Dec 2026
+
+Muktai's call: add precision. `pctText(v, space)` now serves every drop figure
+— DT badge, pole badge, asset panel, report parameter table, report list.
+
+| Rule | Output |
+|---|---|
+| exactly 0 | `0%` |
+| v ≥ 0.1 | two decimals — `1.91 %`, `4.53 %`, `11.46 %` |
+| v < 0.1 | **two significant figures**, trailing zeros trimmed — `0.05%`, `0.012%`, `0.0032%`, `0.00047%` |
+
+Significant figures rather than more decimals everywhere, so a badge never
+grows wider than it has to: only the small values need the extra digits, and
+two of them is enough to rank one node against another.
+
+The report's epsilon for "Peak voltage drop" drops **0.005 → 0.0005** to match.
+At two decimals a 0.004 change was genuinely below the column's precision; now
+the column prints it, so the threshold has to follow or a visible change would
+be tagged as none.
+
+Verified on the running build, 33 kva Holawas after a Voltage Regulation run:
+pole badges read 0.0047 / 0.0078 / 0.0093 / 0.012 / 0.013 %, rising with
+distance from the source, and the DTs hanging off them 0.0051 to 0.013 %. At
+two decimals every one of those was `0.00%`.
