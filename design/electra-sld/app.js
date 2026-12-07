@@ -784,12 +784,23 @@
       /* These two sit ON the canvas, which is scaled by a CSS transform, so a
          2px stroke drops below half a pixel when the drawing is zoomed out and
          the mark disappears. Drawn as FILLED bars, they survive any zoom. */
-      plus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
-        '<rect x="10.6" y="4" width="2.8" height="16" rx="1"/>' +
-        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
-      minus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
-        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
-      dots: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+      /* These two live INSIDE the canvas, so the pan-zoom transform shrinks
+         them with everything else. At the fitted zoom the scale is about
+         0.37, and a 2.8-unit bar in a 16px box came out 0.25 CSS px of ink --
+         antialiased to nothing, so the toggle read as an empty square. The
+         box and the bars are both bigger: ink is ~0.7 CSS px at that zoom,
+         which is what the stroked glyphs beside them already manage. At full
+         zoom it is simply a bolder plus, which is right for a 32px control. */
+      plus: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor">' +
+        '<rect x="9.6" y="4" width="4.8" height="16" rx="1.2"/>' +
+        '<rect x="4" y="9.6" width="16" height="4.8" rx="1.2"/></svg>',
+      minus: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor">' +
+        '<rect x="4" y="9.6" width="16" height="4.8" rx="1.2"/></svg>',
+      /* Solid dots, not 1-unit rings. The kebab sits on the DT card, inside
+         the same scaled canvas: as a stroked ring each dot rendered 0.37 CSS
+         px of ink at the fitted zoom and turned to grey mush. Filled at r1.9
+         it is 1.4 CSS px across and still reads as three dots up close. */
+      dots: '<svg viewBox="0 0 24 24" class="size-6" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
       /* live's own git-commit.svg: a HORIZONTAL run through the circle, on a
          27 x 12 viewBox -- the build had drawn it vertical */
       'git-commit': '<svg viewBox="0 0 27 12" class="w-6 h-6" ' + s + '><path d="M18.4998 6C18.4998 8.76142 16.2612 11 13.4998 11C10.7383 11 8.49976 8.76142 8.49976 6M18.4998 6C18.4998 3.23858 16.2612 1 13.4998 1C10.7383 1 8.49976 3.23858 8.49976 6M18.4998 6H25.9998M8.49976 6H1"/></svg>',

@@ -1170,3 +1170,39 @@ Verified on the running build, 33 kva Holawas after a Voltage Regulation run:
 pole badges read 0.0047 / 0.0078 / 0.0093 / 0.012 / 0.013 %, rising with
 distance from the source, and the DTs hanging off them 0.0051 to 0.013 %. At
 two decimals every one of those was `0.00%`.
+
+## Icon audit — 7 Dec 2026
+
+Muktai: "icons are hidden again, do a complete check." Done two ways.
+
+**By name.** `glyph()` ends in `return m[name] || ''`, so an unknown name
+renders nothing, silently. Instrumented in a scratchpad copy and driven through
+every screen — network view, line view, all four bar tools, the analytic card,
+the camera bar, three asset panels across all three tabs, edit mode, the pole
+picker, after a move, after a cut, the change log, affected feeders, the report,
+its list and its detail card. **38 distinct names requested, 0 unresolved.**
+The same pass looked for empty `<svg>` elements and for icon-shaped buttons
+carrying no svg at all: **none.**
+
+**By rendered size.** The real fault. Icons inside the canvas sit in
+`foreignObject`, so the pan-zoom transform shrinks them with the drawing. At the
+fitted zoom (scale **0.371**) the painted ink was:
+
+| Icon | Before | After |
+|---|---|---|
+| Toggle `plus` / `minus` (filled bars) | **0.69 CSS px** | **1.49** |
+| DT card kebab `dots` (1-unit stroked rings) | ~0.74, ring and gap both | **1.41** solid |
+| Substation card rows `git-commit` (stroked) | 0.66 | 0.66, checked legible |
+
+0.69px of black antialiases to pale grey, which is why the toggle read as an
+empty square. `plus`/`minus` go to a `w-5` box with 4.8-unit bars; `dots`
+become solid circles at r1.9 instead of 1-unit rings. The stroked line icons in
+the substation card were left alone — measured thinnest at 0.66 but verified by
+eye at that zoom, and a thin stroke is their design.
+
+**Measure painted geometry, not `strokeWidth`.** The first probe read
+`getComputedStyle(shape).strokeWidth` for every shape, which defaults to 1 even
+on fill-only shapes — so it reported the plus as 0.25px before and 0.31px after
+a change that actually tripled its ink. Decide by whether `fill` is `none`:
+filled rects measure by their own width/height, circles by diameter, and only
+stroked shapes by stroke width.
