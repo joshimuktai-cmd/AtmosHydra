@@ -874,14 +874,14 @@ browser pane holds no session cookie, so this pass is against the live values
 already recorded in this file, not a fresh read. The items marked **needs a
 live read** below are the ones that pass could not settle.
 
-### Found broken, and fixed
+### The line view's title card — NOT a bug
 
-**The line view had lost its title card.** Live always heads the canvas with
-one — the substation's name at `text-xl font-semibold leading-8` over
-`text-gray-400 text-base font-medium` reading "Network SLD", or the scenario's
-name over "Simulation Mode" in a simulation. `sldTitleCard()` was deleted in
-`d90a86d` ("Reach live's analysis mode…") with nothing put in its place, and
-the L2 view kept its own. Restored, with live's own markup, at `top-[73px]`.
+Live heads the canvas with one; this build does not, and that is **a decision,
+not drift**. Muktai has asked for it removed more than once. The header already
+names the jurisdiction, and the card ate the top-left of the drawing. I misread
+its deletion in `d90a86d` as accidental and restored it on 7 Dec; it has been
+taken out again. **Do not reinstate it from a live comparison.** The L2 view
+keeps its own card ("Substation SLD"), which was never part of that call.
 
 ### Still true, re-checked in source
 
@@ -907,3 +907,48 @@ bar. Share still disables Print Line View.
 The chrome changed a lot since the 1 Dec pass — the Layers panel, both bars,
 the glyph sizes, the analysis and report work. None of that has been held up
 against live since. Sign in and this can be finished.
+
+
+## Live read, 7 Dec 2026 — the full pass
+
+Signed in at last and read `/app/analytics/line/substation/…` for
+VSS@[132 KV GSS BANSUR], the same substation this fixture mirrors.
+
+### Matches live, measured
+
+| | live, 7 Dec |
+|---|---|
+| Move Tools | `min-w-[200px]`, rows `flex w-full items-center gap-3 p-2`, active `bg-indigo-50`, 40px icon box, `size-5` glyph. **Move, Recenter View** |
+| Share | `flex flex-col py-2`, rows `px-4 py-2 gap-6`, hover `gray-100`, `size-4` glyph `text-gray-600`, label `text-sm font-medium text-gray-700`; **Print disabled** `opacity-50 cursor-not-allowed` in gray-400 |
+| Analytic | "SLD Modes" over "Select an analysis to run"; Analytics / Monitoring **"Comming Soon"** (live's own spelling, which this build carries verbatim); both modes with their methods and descriptions |
+| asset panel | `w-[480px]`, body `px-4 py-6 flex flex-col gap-6`, cards `flex flex-col gap-4 border border-gray-200 bg-white px-4 py-4` |
+
+### Divergences found
+
+1. **Panel edge.** Live carries no left border: it lifts off the canvas with
+   `shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]`. This build had
+   `border-l border-gray-300`, which reads as a seam. **Fixed.**
+2. **Panel section cards.** Live uses `rounded-xl` — **12px**, not 4. This
+   build uses `rounded`. Left alone and raised instead, because 4px is the
+   rule being applied across this build and the two cannot both hold.
+3. **Recenter view button.** Live pins one bottom-right: `BUTTON` 50×36,
+   `rounded-md`, `lucide-crosshair size-4`, `title="Recenter view"`. This
+   build defines `recenterBtn()` and never calls it — dead code. The camera
+   bar's Reset does the same job, so this is a choice to confirm, not a bug.
+
+### Departures confirmed by measurement
+
+Live's bar: wrapper `absolute bottom-5 … gap-1.5 z-[5]`, card `p-3 gap-1.5
+rounded` standing **80–84 high**, buttons `size-14 p-4` = **56×56** at radius 4,
+active `bg-indigo-500 text-white`, disabled `pointer-events-none opacity-50`,
+divider `w-[1px] h-[60px] bg-gray-200`, **five tools**. This build runs 56 high
+on 40×40 buttons with an 8px gap and seven tools — the Atmos sizing asked for.
+
+Live's tool glyphs are **CSS masks in a uniform `size-6` box**
+(`mask-image:url('/images/icons/navigation-pointer-01.svg')`), so live has the
+same uneven-ink problem this build just corrected. Normalising every glyph's
+long side to 18 is therefore a deliberate improvement on live, not a match to it.
+
+Also still true: live has no camera bar, no Layers panel and no change log, and
+its popovers sit at `mb-6` where this build uses `mb-[76px]` to clear the
+camera bar.

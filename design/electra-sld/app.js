@@ -1094,17 +1094,12 @@
       esc(sub) + '</div></div>' + (extra || '') + '</div>';
   }
 
-  /* Live always heads the LINE VIEW with this card too: the substation's name
-     over "Network SLD", or the scenario's name over "Simulation Mode" inside a
-     simulation. It was dropped by accident when the analysis mode landed, and
-     is restored here. It sits at top-[73px], not live's top-4, because this
-     build floats a jurisdiction + search header over the canvas. */
-  function sldTitleCard() {
-    var n = NODES[PROPS.substation_id];
-    if (!n) return '';
-    return EDIT ? titleCardHTML(SCENARIO_NAME, 'Simulation Mode', '', 'top-[73px]')
-                : titleCardHTML(n.name, 'Network SLD', '', 'top-[73px]');
-  }
+  /* NO title card on the line view. Live draws one -- the substation's name
+     over "Network SLD" -- and this build deliberately does not: Muktai has
+     asked for it gone more than once. The header already names the
+     jurisdiction, and the card ate the top-left of the canvas. Do not
+     reinstate it from a live comparison; this is a decision, not drift.
+     The L2 view keeps its own card, which was not part of that call. */
 
   /* live heads the L2 with the substation's name over "Substation SLD"; the
      Back button stands in for its open-in-a-new-tab */
@@ -3393,7 +3388,11 @@
         glyph('panel') + '</button>'
       : '';
 
-    return '<aside class="w-[480px] shrink-0 bg-white border-l border-gray-300 flex flex-col min-h-0">' +
+    /* Live's panel carries NO left border: it is lifted off the canvas with
+       shadow-[0_0_12px_4px_rgba(112,121,143,0.12)] (read off live 7 Dec 2026).
+       This build had a gray-300 rule instead, which reads as a seam. */
+    return '<aside class="w-[480px] shrink-0 bg-white flex flex-col min-h-0 relative z-10 ' +
+      'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]">' +
       '<div class="flex flex-col shadow-lg p-4 gap-4 shrink-0">' +
       '<div class="flex justify-between items-center gap-3">' +
       '<div class="text-black text-lg font-semibold break-words min-w-0">' + esc(n.name) + '</div>' +
@@ -3430,7 +3429,7 @@
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
       cameraBar() +
-      (under === 'l2' ? l2TitleCard() : isSld ? sldTitleCard() : '') + toolbar() + '</div>' +
+      (under === 'l2' ? l2TitleCard() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
       '</div></div>' + (reportOpen ? reportModal() : '');
