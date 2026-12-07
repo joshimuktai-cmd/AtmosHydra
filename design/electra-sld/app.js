@@ -682,8 +682,10 @@
       '<div class="text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[143px]" title="' +
       esc(n.name) + '">' + esc(n.name) + '</div>' +
       '<div class="text-lg font-normal">' + esc(volts || 'NA') + '</div>' +
-      (was ? '<div class="text-md font-semibold" style="color:' + CHANGE_INK.moved +
-        '">moved from ' + esc(was.name) + '</div>' : '') +
+      /* The card's amber border is the legend's "Moved asset" key, so this
+         line does not need to shout it a second time in amber semibold. */
+      (was ? '<div class="text-md font-normal text-gray-500">moved from ' +
+        esc(was.name) + '</div>' : '') +
       '</div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
          the DT cards." A full-size badge inside the card, heat-coloured. */
@@ -883,22 +885,25 @@
          conductors, so a chip centred on the marker ends up underneath one.
          It is anchored to the LEFT of the marker instead, where the drawing
          is empty, and vertically centred on it. */
-      var w = 34 + t.length * 8.6, x = c.x - w - 14, y = c.y - 17;
-      /* a pill, not loose text: tinted fill, a 1.5px edge in the cut colour,
-         fully rounded, with a dot leading the label */
-      return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="34" rx="17" ' +
-        'fill="#FEF3F2" stroke="' + CHANGE_INK.cut + '" stroke-width="1.5"/>' +
-        '<circle cx="' + (x + 17) + '" cy="' + (y + 17) + '" r="4" fill="' + CHANGE_INK.cut + '"/>' +
-        '<text x="' + (x + 28) + '" y="' + (y + 23) + '" font-size="16" font-weight="600" fill="' +
-        CHANGE_INK.cut + '">' + esc(t) + '</text></g>';
+      var w = 30 + t.length * 7.6, x = c.x - w - 12, y = c.y - 14;
+      /* Subtle, not loud. A red pill with red text beside the card's amber
+         border read as three alarms in one corner. The pill is white on a
+         gray hairline like every other floating surface in the module; the
+         red is spent on one 3px dot, and the label is gray-700. */
+      return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="28" rx="4" ' +
+        'fill="#fff" stroke="#EAECF0" stroke-width="1"/>' +
+        '<circle cx="' + (x + 14) + '" cy="' + (y + 14) + '" r="3" fill="' + CHANGE_INK.cut + '"/>' +
+        '<text x="' + (x + 24) + '" y="' + (y + 19) + '" font-size="13" font-weight="500" fill="#344054">' +
+        esc(t) + '</text></g>';
     }
 
     var cuts = CUTMARK.map(function (c) {
-      return '<g><path d="M' + c.x + ',' + (c.y - 28) + ' L' + c.x + ',' + (c.y + 36) +
-        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="6" stroke-dasharray="12 8"></path>' +
+      return '<g><path d="M' + c.x + ',' + (c.y - 24) + ' L' + c.x + ',' + (c.y + 30) +
+        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="3" stroke-dasharray="7 6" ' +
+        'stroke-linecap="round" opacity=".55"></path>' +
         '<g transform="translate(' + c.x + ',' + c.y + ')">' +
-        '<circle r="16" fill="#fff" stroke="' + CHANGE_INK.cut + '" stroke-width="3"/>' +
-        '<path d="M-6,-6 L6,6 M6,-6 L-6,6" stroke="' + CHANGE_INK.cut + '" stroke-width="3" stroke-linecap="round"/></g>' +
+        '<circle r="11" fill="#fff" stroke="' + CHANGE_INK.cut + '" stroke-width="1.5"/>' +
+        '<path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="' + CHANGE_INK.cut + '" stroke-width="1.75" stroke-linecap="round"/></g>' +
         cutChip(c) + '</g>';
     }).join('');
     /* The label used to read `Weasel - 87 m` and stop there. The analysis has
@@ -1528,6 +1533,10 @@
     [['recenter', 'cbReset', 'Reset view']]
   ];
 
+  /* Exactly ONE tool is lit, always: whatever the bar has open wins, then
+     Edit Mode, then Move, which is the resting state. */
+  function litTool() { return barTab || (EDIT ? 'edit' : 'move'); }
+
   function cameraBar() {
     var body = CAM_GROUPS.map(function (g, gi) {
       return (gi ? '<div class="shrink-0" style="width:1px;height:24px;background:#EAECF0;margin:0 2px"></div>' : '') +
@@ -1990,7 +1999,11 @@
      built, dashed where it is proposed -- and assets on teardrop pins. Node
      names sit under the node in plain ink, not on chips. The map runs edge to
      edge in its card. */
-  var MAPINK = { paper: '#FAF6F0', feeder: '#B3246B', work: '#2B57E8',
+  /* The map board's own inks. The paper was a cream #FAF6F0, which put a
+     coloured panel inside a white card -- the one grey box in a module that
+     is otherwise white on white with shadows. It is white now, with a faint
+     dot ground so it still reads as a map rather than as empty card. */
+  var MAPINK = { paper: '#fff', feeder: '#B3246B', work: '#2B57E8',
                  ink: '#1D2939', mute: '#667085' };
 
   function miniMap(c) {
@@ -2128,10 +2141,15 @@
       return name(pd, dt.name, true) + name(pt, to.name) + name(pf, from.name);
     }
 
-    return '<div class="rounded border border-gray-200 bg-white overflow-hidden">' +
-      '<div class="px-4 pt-3 pb-2 text-xs font-semibold text-gray-500">Before and after</div>' +
+    return '<div class="rounded bg-white overflow-hidden ' +
+      'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' +
+      '<div class="px-4 pt-3 pb-2 text-gray-400 font-bold uppercase" ' +
+      'style="font-size:11px;letter-spacing:.04em">Before and after</div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" class="block w-full" style="height:' + H + 'px">' +
+      '<defs><pattern id="mmDots" width="22" height="22" patternUnits="userSpaceOnUse">' +
+      '<circle cx="1" cy="1" r="1" fill="#EAECF0"/></pattern></defs>' +
       '<rect width="' + W + '" height="' + H + '" fill="' + MAPINK.paper + '"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#mmDots)"/>' +
       runs + label + nodes +
       /* where it used to hang: dashed, as the reference dashes a proposed run */
       '<line x1="' + pf[0].toFixed(1) + '" y1="' + pf[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
@@ -2152,7 +2170,7 @@
       '<text x="' + (barPx / 2).toFixed(1) + '" y="-6" text-anchor="middle" font-size="10" font-weight="600" fill="' +
       MAPINK.ink + '">' + barM + ' m</text></g></svg>' +
       (c.crossing
-        ? '<div class="px-4 py-2 text-xs font-medium border-t border-gray-200" style="color:#B54708">Crosses ' +
+        ? '<div class="px-4 py-2.5 text-xs font-medium" style="color:#B54708">Crosses ' +
           esc(c.crossing) + '</div>'
         : '') +
       '</div>';
@@ -2948,26 +2966,7 @@
       '<div class="flex flex-col"><span class="text-sm font-semibold text-slate-900">' + label + '</span></div></button>';
   }
 
-  function moveMenu() {
-    /* Horizontal, like Atmos's camera control and like the bar it hangs off.
-       A tall vertical list of two rows read as a dropdown from another
-       product; this is a strip of the same 40px buttons the camera bar uses. */
-    var item = function (act, icon, label, lit) {
-      return '<button type="button" data-act="' + act + '" title="' + label + '" aria-label="' + label + '" ' +
-        'class="cam-btn shrink-0 grid place-items-center" ' +
-        'style="width:40px;height:40px;border-radius:4px;border:none;cursor:pointer;' +
-        'background:' + (lit ? '#EEF2FF' : 'transparent') + ';color:' + (lit ? '#444CE7' : '#344054') + '">' +
-        glyph(icon) + '</button>';
-    };
-    return '<div class="absolute left-1/2 -translate-x-1/2 bottom-full mb-[76px] z-40 flex items-center bg-white" ' +
-      'style="gap:8px;border-radius:4px;padding:6px;' +
-      'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' +
-      item('', 'navigate', 'Move', true) +
-      '<div class="shrink-0" style="width:1px;height:24px;background:#EAECF0;margin:0 2px"></div>' +
-      item('recenter', 'crosshair', 'Recenter View', false) + '</div>';
-  }
-
-  function moveMenuOld() {
+  function moveMenuUnused() {
     var item = function (act, icon, label) { return menuRow(label, icon, false, act); };
     var rule = '<div class="h-px w-full bg-slate-100"></div>';
     /* review, design task (Medium): "No zoom in / out buttons and no legend for
@@ -3140,10 +3139,10 @@
     /* Exactly ONE tool is lit, always. Move Tools used to be hardcoded on, so
        it stayed lit underneath whatever else was open. It is the resting
        state now: whatever the bar has open wins, then Edit Mode, then Move. */
-    var lit = barTab || (EDIT ? 'edit' : 'move');
+    var lit = litTool();
     var on = function (k) { return lit === k ? 'on' : 'off'; };
     var tools =
-      tool('Move Tools', 'bar-move', 'navigate', on('move'), barTab === 'move' ? moveMenu() : '') +
+      tool('Move Tools', 'bar-move', 'navigate', on('move')) +
       tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
       tool('Line View', '', 'dataflow', 'disabled') + rule +
       tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
@@ -3467,7 +3466,7 @@
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
-      cameraBar() +
+      (view === 'sld' || view === 'l2' ? (litTool() === 'move' ? cameraBar() : '') : cameraBar()) +
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
@@ -3572,9 +3571,20 @@
            everything hanging off them, so the drawing never fans out across
            eleven lines at once. */
         if (NODES[nid] && NODES[nid].type === 'feeder') {
+          /* Collapsing the OTHER feeders must not collapse the chain that
+             leads to this one. The first cut of this filter kept only nodes
+             whose feeder was nid, which threw away the 33 kV feeder and the
+             33 kV substation above it -- so opening an 11 kV feeder closed
+             its own parents and nothing appeared to happen. Keep ancestors. */
+          var up = {};
+          (function walk(id, trail) {
+            var n = NODES[id]; if (!n) return;
+            if (id === nid) { trail.forEach(function (t) { up[t] = 1; }); return; }
+            (n.children || []).forEach(function (k) { walk(k, trail.concat(id)); });
+          })(PROPS.substation_id, []);
           PROPS.shown_nodes = PROPS.shown_nodes.filter(function (k) {
             var n = NODES[k];
-            if (!n || k === PROPS.substation_id) return true;
+            if (!n || k === PROPS.substation_id || up[k]) return true;
             return feederOf(n) === nid;
           });
         }
