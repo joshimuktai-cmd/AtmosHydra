@@ -353,7 +353,7 @@ button.thumb{cursor:zoom-in}button.fchip{cursor:pointer}
 .headblock{flex:none;background:#fff;box-shadow:var(--m-head);position:relative;z-index:5}
 .appbar{height:58px;display:flex;align-items:center;gap:16px;padding:8px 16px}
 .appbar-t{font-size:14px;line-height:20px;font-weight:600;color:var(--slate800);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.iconbtn{display:flex;align-items:center;justify-content:center;padding:8px;margin:-8px;border-radius:8px;color:var(--slate800)}
+.iconbtn{display:flex;align-items:center;justify-content:center;padding:8px;margin:-8px;border-radius:4px;color:var(--slate800)}
 .iconbtn:active{background:var(--g50)}
 .burger{display:flex;flex-direction:column;gap:4px;padding:2px 0}
 .burger i{display:block;width:18px;height:2px;border-radius:1px;background:var(--slate800)}
@@ -412,7 +412,7 @@ button.mcard:active{transform:scale(.993)}
 .panel .sec-head .sec-ico{display:none}
 .panel .sec-name{font-size:16px;line-height:24px;font-weight:500;color:var(--g900)}
 .panel .sec-head{margin:0 0 16px}
-.panel .sec-card{border-radius:8px;padding:8px 24px;margin-bottom:24px;box-shadow:var(--sh-xs)}
+.panel .sec-card{border-radius:4px;padding:8px 24px;margin-bottom:24px;box-shadow:var(--sh-xs)}
 .panel .sec-card+.sec-head{border-top:1px solid var(--g200);padding-top:24px}
 .panel .sec-card:has(>.kv){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
 .panel .sec-card>.kv{border-bottom:1px solid var(--g200);padding:16px 0}
@@ -422,6 +422,11 @@ button.mcard:active{transform:scale(.993)}
 .panel .kv-v{margin-top:8px;font-size:14px;font-weight:600}
 .panel .sec-card>.kv:last-child,.panel .sec-card>.kv:nth-last-child(2):nth-child(odd){border-bottom:none}
 .panel-head .ctx-chip{border:none;background:none;box-shadow:none;padding:0;height:auto;margin:0;font-size:14px;font-weight:400;color:var(--g600)}.panel-head .ctx-chip svg{display:none}
+.panel .sec-card:has(>.fld){display:grid;grid-template-columns:1fr 1fr;column-gap:24px;padding:8px 24px}
+.panel .sec-card>.fld{padding:16px 0;border-bottom:1px solid var(--g200)}
+.panel .sec-card>.fld:last-child,.panel .sec-card>.fld:nth-last-child(2):nth-child(odd){border-bottom:none}
+.panel .sec-card>.fld:has(textarea,.fld-hint,.mchips){grid-column:1/-1}
+.panel .fld-lbl{font-size:14px;line-height:20px;color:var(--g600);font-weight:400;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -842,12 +847,13 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
   const nmsg=t.msgs.length;
   let body='';
   if(tab==='handle'){body=`${sug?`<div class="route">${ic('arrow-r',16)}<span>Suggested for ${esc(t.type)}: <b>${rt[0]}</b>, ${rt[1]}</span><button class="btn btn-sec" data-route style="height:32px;margin-left:auto">Apply</button></div>`:''}
+   <div class="sec-head"><span class="sec-name">Assignment</span></div>
    <div class="sec-card">
     <div class="fld"><label class="fld-lbl" for="s-team">Team</label>${ms('s-team','No team')}</div>
     <div class="fld"><label class="fld-lbl" for="s-agent">Assigned To</label>${ms('s-agent','Unassigned')}${d.team.length?`<p class="fld-hint">${s.allAg?'Showing every agent.':'Showing agents in '+esc(J(d.team))+'.'} <button type="button" class="lnk" data-allag style="color:var(--ind700);font-weight:600">${s.allAg?'Only this team':'Show all agents'}</button></p>`:''}</div>
     ${REQ(t.ck)?'':`<div class="fld"><span class="fld-lbl">Priority</span>${chips('priority',['Low','Medium','High'])}<p class="fld-hint">SLA: first reply in ${SLA[d.priority][0]}h, resolve in ${SLA[d.priority][1]>=48?SLA[d.priority][1]/24+' days':SLA[d.priority][1]+'h'}.${d.priority!==t.priority?' Changing priority resets the due time.':''}</p></div>`}
     <div class="fld"><label class="fld-lbl" for="s-eta">Estimated Fix</label><input type="date" class="ctl" id="s-eta" data-dr="eta" value="${d.eta}"><p class="fld-hint">The user sees this date.</p></div>
-    <div class="fld"><span class="fld-lbl">Status</span>${chips('status',STATUSES)}</div>
+    </div><div class="sec-head"><span class="sec-name">Status</span></div><div class="sec-card"><div class="fld"><span class="fld-lbl">Status</span>${chips('status',STATUSES)}</div>
     ${d.status==='Needs Info'&&t.status!=='Needs Info'?`<div class="fld"><label class="fld-lbl" for="s-ask">Question for the User<span class="req">*</span></label><textarea class="ctl" id="s-ask" data-dr="ask" placeholder="What do you need from them?">${esc(d.ask||'')}</textarea><p class="fld-hint">Sent to the user. The SLA pauses until they answer.</p></div>`:''}
     ${d.status==='On Hold'?`<div class="fld"><span class="fld-lbl">On Hold Because<span class="req">*</span></span>${chips('hold',HOLD)}<p class="fld-hint">The SLA pauses while on hold.</p></div>`:''}
     ${(d.status==='Resolved'||d.status==='Closed')&&!DONE(t.status)?`<div class="fld"><span class="fld-lbl">Resolution<span class="req">*</span></span>${chips('resType',RESFOR[t.ck])}</div>
