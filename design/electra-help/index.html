@@ -656,7 +656,7 @@ function raise(f,src){const t={id:'ELC-'+(seq++),module:f.module.slice(),type:ca
 const atts=t=>t.shotUrls?[...t.shotUrls.map((u,i)=>({url:u,name:'Screenshot '+(i+1)+'.png'})),...(t.fileNames||[]).map(n=>({name:n,file:1}))]:Array.from({length:t.shots},(_,i)=>({name:'Screenshot '+(i+1)+'.png'}));
 const shotsHtml=t=>atts(t).map((a,i)=>a.file?`<button type="button" class="fchip" data-view="${t.id}" data-i="${i}">${ic('report',16)}<span>${esc(a.name)}</span></button>`:a.url?`<button type="button" class="thumb" data-view="${t.id}" data-i="${i}" style="background-image:url('${a.url}')" aria-label="View ${esc(a.name)}"></button>`:`<button type="button" class="thumb ph" data-view="${t.id}" data-i="${i}" aria-label="View ${esc(a.name)}">${ic('image')}</button>`).join('');
 function viewer(){const v=st.view;if(!v)return'';const t=tickets.find(x=>x.id===v.id),A=atts(t),a=A[v.i];
- return `<div class="viewer" role="dialog" aria-modal="true" aria-label="Attachment"><div class="viewer-h"><b>${esc(a.name)} · ${v.i+1} of ${A.length}</b>${a.url?`<a class="btn btn-sec" href="${a.url}" download="${esc(a.name)}">${ic('download',16)}Download</a>`:`<button class="btn btn-sec" data-dlname="${esc(a.name)}">${ic('download',16)}Download</button>`}<button class="icon-btn" style="color:#fff;margin:0" data-vclose aria-label="Close">${ic('x')}</button></div>
+ return `<div class="viewer" role="dialog" aria-modal="true" aria-label="Attachment"><div class="viewer-h"><b>${esc(a.name)} · ${v.i+1} of ${A.length}</b><button class="btn btn-sec" data-dlname="${esc(a.name)}"${a.url?` data-dlurl="${a.url}"`:''}>${ic('download',16)}Download</button><button class="icon-btn" style="color:#fff;margin:0" data-vclose aria-label="Close">${ic('x')}</button></div>
  <div class="viewer-b">${a.url?`<img src="${a.url}" alt="${esc(a.name)}">`:`<div class="viewer-ph"><div>${ic(a.file?'doc':'image',40)}<p style="margin-top:8px">${esc(a.name)}</p><p style="font-size:12px;margin-top:4px">Sample attachment. The real file opens here.</p></div></div>`}</div>
  ${A.length>1?`<div class="viewer-f"><button class="btn btn-sec" style="background:transparent;color:#fff" data-vstep="-1" ${v.i?'':'disabled'}>Previous</button><button class="btn btn-sec" style="background:transparent;color:#fff" data-vstep="1" ${v.i<A.length-1?'':'disabled'}>Next</button></div>`:''}</div>`}
 /* the ticket as one document: view, print to PDF, or download as CSV */
@@ -668,7 +668,12 @@ function docView(staff){const t=st.doc&&tickets.find(x=>x.id===st.doc);if(!t)ret
  ${A.length?`<h2>Attachments</h2><div class="thumbs">${shotsHtml(t)}</div>`:''}
  <h2>Conversation</h2>${M.length?M.map(x=>`<div class="dmsg"><small>${esc(x.by)} · ${fmtT(x.t)}</small><p>${esc(x.text)}</p></div>`).join(''):'<p class="dmeta">No messages.</p>'}
  <h2>Activity</h2>${[...t.log].reverse().map(l=>`<div class="dmsg"><small>${fmtT(l.t)}</small><p>${esc(l.x)}</p></div>`).join('')}</article></div>`}
-function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+/* on the published page the viewer blocks plain downloads, so save through the platform; locally, fall back to a link */
+const toast=m=>flash({mobile:'m',web:'w'}[st.surface]||'s',m);
+let DLNS;if(window.claude&&claude.use)claude.use('downloads').then(n=>DLNS=n,()=>{});
+async function dl(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type});
+ if(DLNS){try{await DLNS.save({filename:name,data:b});toast('Downloaded '+name)}catch(e){if(e&&e.code!=='declined')toast(e&&e.code==='rate_limited'?'A download is already waiting. Try again.':'Download is not available here.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const csvq=v=>'"'+String(v).replace(/"/g,'""')+'"';
 /* notifications: bell popover on web, own screen on mobile */
 const myN=()=>NOTIFS.filter(n=>{const t=tickets.find(x=>x.id===n.id);return t&&t.by===ME.name&&(!st.fresh||t.at>=st.fresh)});
@@ -873,7 +878,7 @@ const F=()=>st.surface==='web'?st.w.form:st.m.form;
 function setSubmit(){const b=document.getElementById(st.surface==='web'?'w-submit':'m-submit');if(b)b.disabled=!valid(F())}
 document.getElementById('p-empty').addEventListener('click',e=>{st.fresh=st.fresh?0:Date.now();e.currentTarget.setAttribute('aria-pressed',!!st.fresh);st.w.sel=null;st.w.fopen=false;st.w.fst.length=0;st.m.fst.length=0;st.m.sheet=false;if(st.m.screen==='detail')st.m.screen='help';render()});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.surface=b.dataset.v;st.ms=null;render()}});
-stage.addEventListener('click',e=>{const el=e.target.closest('button,tr,a[download]');
+stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
  if(st.ms&&!e.target.closest('.msel')){st.ms=null;if(!el){render();return}}
  if(st.w.fopen&&!e.target.closest('.thpop')&&!e.target.closest('[data-wfopen]')){st.w.fopen=false;if(!el){render();return}}
  if(st.pop&&!e.target.closest('.thpop')&&!e.target.closest('.popbtn')){st.pop=null;if(!el){render();return}}
@@ -884,6 +889,7 @@ stage.addEventListener('click',e=>{const el=e.target.closest('button,tr,a[downlo
  if(d.view){st.view={id:d.view,i:+d.i};render();return}
  if(d.vstep){st.view.i+=+d.vstep;render();return}
  if('vclose' in d){st.view=null;render();return}
+ if(d.dlurl){fetch(d.dlurl).then(r=>r.blob()).then(b=>dl(d.dlname,b));return}
  if(d.dlname){dl(d.dlname.replace(/\.png$/,'.txt'),'Sample attachment from the Electra Help Centre prototype.','text/plain');return}
  if(d.doc){st.doc=d.doc;render();return}
  if('dclose' in d){st.doc=null;render();return}
