@@ -238,6 +238,35 @@ select.ctl{appearance:none;cursor:pointer;padding-right:38px;background:#fff url
 .th-in.is-on .th-btn{color:var(--ind700)}
 .th-btn i,.fbtn i{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--ind500);color:#fff;font-style:normal;font-size:12px;line-height:16px;font-weight:600;text-align:center}
 .fbtn{position:relative}
+.bellbtn{position:relative;margin-left:0}.bellbtn i{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--err600);color:#fff;font-style:normal;font-size:12px;line-height:16px;font-weight:600}
+.npop{width:360px;right:32px;left:auto;padding-bottom:0}.npop .nlist{max-height:360px;overflow:auto}
+.nitem{display:block;width:100%;text-align:left;padding:12px 16px;border-top:1px solid var(--g100)}.nitem:hover{background:var(--g50)}.nitem.unread{background:var(--ind25)}
+.nitem b{display:block;font-size:14px;font-weight:600;color:var(--g900)}.nitem span{display:block;font-size:14px;color:var(--g700);margin-top:2px}.nitem small{display:block;color:var(--g500);font-size:12px;margin-top:4px}
+.ntoggle{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--g200);font-size:14px;color:var(--g700);width:100%;text-align:left}
+.reqnote{display:flex;gap:8px;align-items:flex-start;padding:12px;border:1px solid var(--ind200);background:var(--ind25);border-radius:4px;color:var(--g700);font-size:14px;margin-bottom:20px}.reqnote svg{flex:none;color:var(--ind700);margin-top:2px}
+.whoami{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--g600);margin:0 0 20px}
+.idchk{font-size:12px;margin-top:4px}.idchk.ok{color:var(--succ700)}.idchk.bad{color:var(--warn700)}
+.autonote{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--g500);margin:0 0 16px}
+.prio-ro{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.th-sort{display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit}.th-sort svg{color:var(--g300)}.th-sort.is-on svg{color:var(--ind700)}
+.docwrap{position:absolute;inset:0;z-index:120;background:rgba(16,24,40,.5);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:16px}
+.docbar{position:sticky;top:0;z-index:2;width:760px;max-width:100%;display:flex;align-items:center;gap:8px;background:#fff;border-radius:4px;padding:8px 8px 8px 16px;margin-bottom:12px;box-shadow:var(--sh-xl)}
+.docbar b{font-size:14px;margin-right:auto}
+.docpage{background:#fff;width:760px;max-width:100%;padding:40px;border-radius:4px;box-shadow:var(--sh-xl);color:var(--g900);font-size:14px}
+.docpage h1{font-size:20px;font-weight:600;margin:4px 0 4px}.docpage h2{font-size:14px;font-weight:600;margin:24px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--g200)}
+.docpage .dmeta{color:var(--g600);font-size:12px}.docpage .dgrid{display:grid;grid-template-columns:180px 1fr;gap:8px 16px}.docpage .dgrid dt{color:var(--g600)}.docpage .dgrid dd{white-space:pre-line;min-width:0;overflow-wrap:anywhere}
+.docpage .dmsg{padding:8px 0;border-bottom:1px solid var(--g100)}.docpage .dmsg small{color:var(--g500);font-size:12px}
+.app .docwrap{padding:0}.app .docbar{border-radius:0;margin:0;width:100%;flex-wrap:wrap}.app .docpage{border-radius:0;padding:20px 16px;box-shadow:none;width:100%}.app .docpage .dgrid{grid-template-columns:1fr}.app .docpage .dgrid dd{margin-bottom:8px}
+.viewer{position:absolute;inset:0;z-index:130;background:rgba(16,24,40,.92);display:flex;flex-direction:column;color:#fff}
+.viewer-h{display:flex;align-items:center;gap:8px;padding:12px 16px}.viewer-h b{font-size:14px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewer-h .btn-sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+.viewer-b{flex:1;display:grid;place-items:center;padding:16px;min-height:0}.viewer-b img{max-width:100%;max-height:100%;border-radius:4px;background:#fff}
+.viewer-ph{width:min(520px,90%);aspect-ratio:4/3;border-radius:4px;background:var(--g100);color:var(--g500);display:grid;place-items:center;text-align:center;font-size:14px}
+.viewer-f{display:flex;justify-content:center;gap:8px;padding:12px}
+button.thumb{cursor:zoom-in}button.fchip{cursor:pointer}
+.reopen{margin-top:12px;display:grid;gap:8px}
+.set-t{width:100%;border-collapse:collapse;min-width:0}.set-t td,.set-t th{padding:12px 16px;border-top:1px solid var(--g200);text-align:left;vertical-align:middle}.set-t select{height:40px}
+@media print{body *{visibility:hidden!important}.docpage,.docpage *{visibility:visible!important}.docpage{position:fixed;left:0;top:0;width:100%;box-shadow:none;padding:0}}
 .thpop{position:absolute;right:auto;width:260px;z-index:60}
 .thpop .fopt.is-sel{background:var(--g50);font-weight:600;color:var(--g900)}
 .pop-l{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);padding:10px 16px 6px}
@@ -400,7 +429,7 @@ button.mcard:active{transform:scale(.993)}
 <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 1.8 20.4h20.4L12 3.6zM12 10v4.2M12 17.2v.1"/></symbol>
 <symbol id="i-arrow-r" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11.5 5.5 16 10l-4.5 4.5"/></symbol>
 
-<symbol id="i-filter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol><symbol id="i-link" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 11.7a3.5 3.5 0 0 0 5 0l2.4-2.4a3.5 3.5 0 1 0-5-5l-1.2 1.2"/><path d="M11.7 8.3a3.5 3.5 0 0 0-5 0L4.3 10.7a3.5 3.5 0 1 0 5 5l1.2-1.2"/></symbol>
+<symbol id="i-bell" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a5 5 0 0 1 10 0c0 4.5 2 6 2 6H3s2-1.5 2-6"/><path d="M8.3 17a1.9 1.9 0 0 0 3.4 0"/></symbol><symbol id="i-download" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></symbol><symbol id="i-doc" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11.5 2.5V6H15M7.5 10h5M7.5 13h5"/></symbol><symbol id="i-sort" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/></symbol><symbol id="i-filter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol><symbol id="i-link" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 11.7a3.5 3.5 0 0 0 5 0l2.4-2.4a3.5 3.5 0 1 0-5-5l-1.2 1.2"/><path d="M11.7 8.3a3.5 3.5 0 0 0-5 0L4.3 10.7a3.5 3.5 0 1 0 5 5l1.2-1.2"/></symbol>
 <symbol id="i-plus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></symbol>
 <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6l2.5-8z"/></symbol>
 <symbol id="i-image" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="2"/><circle cx="7.5" cy="8" r="1.5"/><path d="m17 13-4-4-8 7.5"/></symbol>
@@ -428,29 +457,21 @@ const MODULES=['Network Map','Network (SLD)','Reports','AT&C Dashboard','DT Heal
 const ONE='one',MANY='many',TXT='text',AREA='area';
 const CATS=[
  {k:'data',n:'Data Problem',d:'A value, record or location in Electra looks wrong or is missing',ico:'report',
-  sub:['Wrong value shown','Missing data','Duplicate record','Not updating or out of date','Wrong location on map','Wrong label or status'],
-  q:[{k:'asset',l:'Asset, Feeder or DT ID',t:TXT,ph:'E.g. DT-KOT-0331 or F-12',req:1},
-     {k:'shown',l:'What Electra Shows',t:TXT,ph:'E.g. Critical, 0 kWh, 33 kV'},
-     {k:'expected',l:'What It Should Be',t:TXT,ph:'E.g. Normal, 1,240 kWh'},
+  sub:['Wrong value shown','Missing data','Duplicate record','Not updating or out of date','Wrong location on map','Wrong label or status','Wrong mapping (consumer, DT or feeder)'],
+  q:[{k:'asset',l:'Asset, Feeder or DT ID',t:TXT,ph:'E.g. DT-KOT-0331 or F-12',req:1,chk:'asset'},
+     {k:'shown',l:'Value Shown in Electra',t:TXT,ph:'E.g. Critical, 0 kWh, 33 kV'},
+     {k:'expected',l:'Correct Value',t:TXT,ph:'E.g. Normal, 1,240 kWh'},
      {x:1,k:'source',l:'How You Know',t:MANY,o:['Field visit','Meter reading','SCADA','Billing system','Another report']},
      {k:'range',l:'Time Period Affected',t:ONE,o:['Today','Last 7 days','This month','Earlier','Not sure']}]},
  {k:'bug',n:'Something Is Broken',d:'A screen, button or action does not work as it should',ico:'alert',
-  sub:['Error message','Button or action does nothing','Screen blank or crashes','Wrong calculation','Export or download fails','Filter or search not working'],
+  sub:['Error message','Button or action does nothing','Screen blank or crashes','Wrong calculation','Export or download fails','Filter or search not working','Slow or not loading','Cannot submit task','Photo will not upload','Offline data not syncing','GPS location wrong'],
   q:[{k:'steps',l:'Steps to Reproduce',t:AREA,ph:'1. Open DT Health\n2. Filter Kota Circle\n3. Click Export',req:1},
      
      {k:'freq',l:'How Often',t:ONE,o:['Every time','Sometimes','Happened once']},
      {k:'since',l:'Started',t:ONE,o:['Today','This week','After last update','Always been like this']}]},
- {k:'perf',n:'Slow or Not Loading',d:'Electra is slow, freezes or times out',ico:'pulse',
-  sub:['Page slow to open','Map or SLD laggy','Report takes too long','Freezes or times out','App drains battery or data'],
-  q:[{k:'wait',l:'How Long It Takes',t:ONE,o:['Under 10 s','10 to 30 s','30 s to 1 min','Over 1 min','Never loads'],req:1},
-     {k:'net',l:'Your Connection',t:ONE,o:['Office LAN','Wi-Fi','4G or 5G','Weak signal in field']},
-     {x:1,k:'when',l:'When It Happens',t:MANY,o:['Morning peak','Month end','Large date range','All the time']}]},
  {k:'access',n:'Access and Account',d:'Login, roles, permissions or area you can see',ico:'users',
-  sub:['Cannot log in','OTP or password issue','Missing circle or area','Wrong role or permissions','Access for a new user','Remove a user'],
-  q:[{k:'user',l:'User Name and Employee ID',t:TXT,ph:'E.g. Kiran Meena, EMP 40217',req:1},
-     {x:1,k:'role',l:'Role Needed',t:MANY,o:['Lineman','JEN','AEN','XEN','SE','Circle Admin']},
-     {k:'area',l:'Circle, Division or Sub-division',t:TXT,ph:'E.g. Bundi sub-division'},
-     {k:'approver',l:'Approved By',t:TXT,ph:'Name of approving officer'}]},
+  sub:['Cannot log in','OTP or password issue','Missing circle or area','Wrong role or permissions','Access for a new user','Remove a user','Task not assigned to me'],
+  q:[{k:'user',l:'User Name and Employee ID',t:TXT,ph:'E.g. Kiran Meena, EMP 40217',req:1,auto:1}]},
  {k:'enhance',n:'Improve an Existing Feature',d:'Something works, but could work better for your job',ico:'layers',
   sub:['Add a field or column','Change a workflow or step','Better filters or search','Change a report or export format','Easier to use','Add to mobile app'],
   q:[{k:'now',l:'How It Works Today',t:AREA,ph:'Describe the current behaviour',req:1},
@@ -464,11 +485,6 @@ const CATS=[
      {x:1,k:'users',l:'Who Would Use It',t:MANY,o:['Lineman','JEN','AEN','XEN','SE','Head Office']},
      {k:'often',l:'How Often Needed',t:ONE,o:['Daily','Weekly','Monthly','Occasionally']},
      {k:'ref',l:'Example or Reference',t:TXT,ph:'Another tool, a format or a sample file'}]},
- {k:'field',n:'Field Task or Mobile',d:'Tasks, photos, GPS or offline sync in the field',ico:'task',
-  sub:['Task not assigned to me','Cannot submit task','Photo will not upload','GPS location wrong','Offline data not syncing'],
-  q:[{k:'task',l:'Task ID',t:TXT,ph:'E.g. DTI-2291',req:1},
-     {k:'phone',l:'Phone Model',t:TXT,ph:'E.g. Redmi Note 12'},
-     {k:'net',l:'Network at Site',t:ONE,o:['Good','Weak','No signal']}]},
  {k:'howto',n:'Question or Training',d:'How to do something, or what a number means',ico:'info',
   sub:['How do I do this','What does this number mean','Request training','Documentation'],
   q:[{k:'ask',l:'Your Question',t:AREA,ph:'Ask it the way you would ask a colleague',req:1}]},
@@ -488,73 +504,95 @@ function qdd(f,id,opts,val,multi,ph){const open=st.ms===id,sel=multi?(val||[]):(
 const MOD_ALL=['Network Map','Network (SLD)','Reports','AT&C Dashboard','DT Health','DT Indexing'];
 const CFG={
  data:{mods:MOD_ALL,modL:'Where Did You See It',modReq:1,files:[{k:'shots',l:'Screenshot Showing the Value',req:1,acc:'image/*',h:'Circle the wrong value if you can'},{k:'proof',l:'Supporting Evidence',acc:'image/*,.pdf,.xlsx,.csv',h:'Meter photo, reading sheet or SCADA export'}],prio:1,ph:'E.g. DT-KOT-0331 shows Critical, load is normal'},
- bug:{mods:MOD_ALL,modL:'Where Did It Break',modReq:1,files:[{k:'shots',l:'Screenshot of the Problem',req:1,acc:'image/*',h:'Include the full screen and any error'},{k:'video',l:'Screen Recording',acc:'video/*',h:'Optional. Helps when steps are hard to describe'}],prio:1,ph:'E.g. Export button does nothing on DT Health'},
- perf:{mods:MOD_ALL,modL:'Which Screens Are Slow',modReq:1,files:[{k:'shots',l:'Screenshot',acc:'image/*',h:'Optional. A screenshot of the loading screen'}],prio:1,ph:'E.g. Network Anomalies report takes 2 min'},
- access:{mods:[...MOD_ALL,'Admin Console'],modL:'Modules Access Is Needed For',modReq:0,files:[{k:'approval',l:'Approval Letter or Email',acc:'image/*,.pdf',h:'Needed for new users and role changes'}],prio:1,ph:'E.g. Need Bundi sub-division after transfer'},
+ bug:{mods:[...MOD_ALL,'Field Tasks','Mobile Map'],modL:'Where Did It Break',modReq:1,files:[{k:'shots',l:'Screenshot of the Problem',req:1,acc:'image/*',h:'Include the full screen and any error'},{k:'video',l:'Screen Recording',acc:'video/*',h:'Optional. Helps when steps are hard to describe'}],prio:1,ph:'E.g. Export button does nothing on DT Health'},
+ access:{mods:[...MOD_ALL,'Admin Console'],modL:'Modules Access Is Needed For',modReq:0,modKinds:['Access for a new user','Wrong role or permissions'],files:[{k:'approval',l:'Approval Letter or Email',acc:'image/*,.pdf',h:'Needed for new users and role changes',kinds:['Access for a new user','Wrong role or permissions']}],prio:1,ph:'E.g. Need Bundi sub-division after transfer'},
  enhance:{mods:MOD_ALL,modL:'Which Feature',modReq:1,files:[{k:'ref',l:'Mockup, Sketch or Sample',acc:'image/*,.pdf,.xlsx,.csv',h:'Optional. A photo of a hand sketch works'}],prio:0,ph:'E.g. Add feeder code to anomaly export'},
  new:{mods:MOD_ALL,modL:'Related Module, if Any',modReq:0,files:[{k:'ref',l:'Sample Format or Reference',acc:'image/*,.pdf,.xlsx,.csv,.docx',h:'Optional. The report format or a tool you have seen'}],prio:0,ph:'E.g. Weekly feeder loss summary by email'},
- field:{mods:['DT Indexing','Field Tasks','Mobile Map'],modL:'Which Part of the App',modReq:1,files:[{k:'shots',l:'Screenshot From the Phone',req:1,acc:'image/*',h:'Press power and volume down together'}],prio:1,ph:'E.g. Cannot submit DTI-2291, stuck on upload'},
  howto:{mods:MOD_ALL,modL:'About Which Module',modReq:0,files:[],prio:0,ph:'E.g. What does AT&C loss % include?'},
  other:{quick:1,mods:MOD_ALL,modL:'Module, if You Know It',modReq:0,files:[{k:'shots',l:'Screenshot',acc:'image/*',h:'Optional, but it helps us find the problem fast'}],prio:0,ph:'Short summary'}};
 const linkOk=v=>/^https?:\/\/\S+\.\S+/.test((v||'').trim());
 /* Extra questions that only make sense for one sub-type */
+const TASKQ={k:'task',l:'Task ID',t:TXT,ph:'E.g. DTI-2291',req:1,chk:'task'};
+const ROLEQ={x:1,k:'role',l:'Role Needed',t:MANY,o:['Lineman','JEN','AEN','XEN','SE','Circle Admin']};
+const AREAQ={k:'area',l:'Circle, Division or Sub-division',t:TXT,ph:'E.g. Bundi sub-division'};
+const APPQ={k:'approver',l:'Approved By',t:TXT,ph:'Name of approving officer'};
 const SUBQ={
+ 'Wrong mapping (consumer, DT or feeder)':[{x:1,k:'maptype',l:'What Is Mapped Wrong',t:ONE,o:['Consumer to DT','DT to feeder','Feeder to substation'],req:1},{k:'rightparent',l:'Correct DT or Feeder',t:TXT,ph:'E.g. DT-KOT-0913',chk:'asset'}],
+ 'Slow or not loading':[{k:'wait',l:'How Long It Takes',t:ONE,o:['Under 10 s','10 to 30 s','30 s to 1 min','Over 1 min','Never loads'],req:1},{x:1,k:'when',l:'When It Happens',t:MANY,o:['Morning peak','Month end','Large date range','All the time']}],
+ 'Cannot submit task':[TASKQ],
+ 'GPS location wrong':[TASKQ],
+ 'Offline data not syncing':[{k:'pending',l:'Tasks Waiting to Sync',t:ONE,o:['1 to 5','6 to 20','More than 20']}],
+ 'Task not assigned to me':[{k:'expect',l:'Task You Expected',t:TXT,ph:'Task name, DT or area, if you know it'}],
+ 'Missing circle or area':[{...AREAQ,req:1}],
+ 'Wrong role or permissions':[ROLEQ,AREAQ,APPQ],
  'Wrong location on map':[{k:'loc',l:'Correct Location',t:TXT,ph:'Lat, long or a landmark',req:1}],
  'Duplicate record':[{k:'dup',l:'IDs of the Duplicates',t:TXT,ph:'E.g. DT-KOT-0331 and DT-KOT-0913',req:1}],
  'Error message':[{k:'errtxt',l:'Exact Error Text',t:TXT,ph:'Copy it word for word',req:1}],
  'Export or download fails':[{x:1,k:'fmt',l:'File Format',t:MANY,o:['Excel','CSV','PDF','PNG']}],
  'Wrong calculation':[{k:'calc',l:'Your Calculation',t:AREA,ph:'Show how you got the right number',req:1}],
  'Cannot log in':[{k:'device',l:'Logging In From',t:ONE,o:['Web','Mobile app','Both']}],
- 'Access for a new user':[{k:'mobile',l:'New User Mobile Number',t:TXT,ph:'For the login OTP',req:1},{k:'start',l:'Joining Date',t:TXT,ph:'E.g. 15 Dec 2026'}],
+ 'Access for a new user':[{k:'mobile',l:'New User Mobile Number',t:TXT,ph:'For the login OTP',req:1},{k:'start',l:'Joining Date',t:TXT,ph:'E.g. 15 Dec 2026'},ROLEQ,AREAQ,APPQ],
  'Remove a user':[{k:'last',l:'Last Working Day',t:TXT,ph:'E.g. 31 Dec 2026',req:1}],
  'Add a field or column':[{k:'field',l:'Field Name and Example Value',t:TXT,ph:'E.g. Feeder code, F-12',req:1}],
  'New report':[{k:'cols',l:'Columns or Figures Needed',t:AREA,ph:'One per line',req:1},{x:1,k:'deliver',l:'How You Want It',t:MANY,o:['On screen','Excel download','PDF','Scheduled email']}],
  'Alerts and notifications':[{k:'trigger',l:'Alert When',t:AREA,ph:'E.g. DT load over 90% for 2 hours',req:1},{x:1,k:'channel',l:'Send Alert By',t:MANY,o:['In app','SMS','Email','WhatsApp']}],
  'Integration with another system':[{x:1,k:'sys',l:'Which System',t:MANY,o:['SCADA','Billing (RAPDRP)','GIS','SAP','MDM']}],
- 'Photo will not upload':[{k:'size',l:'Photos per Task',t:ONE,o:['1 to 3','4 to 10','More than 10']}],
+ 'Photo will not upload':[TASKQ,{k:'size',l:'Photos per Task',t:ONE,o:['1 to 3','4 to 10','More than 10']}],
  'Request training':[{k:'people',l:'How Many People',t:ONE,o:['Just me','2 to 10','More than 10']},{x:1,k:'mode',l:'Preferred Format',t:MANY,o:['Video call','In person','Recorded video']}]};
-const qsFor=f=>f.cat&&f.sub?[...cat(f.cat).q,...(SUBQ[f.sub]||[]),...(CFG[f.cat].prio?COMMON:[])]:[];
-const filesOk=f=>!f.cat||CFG[f.cat].files.every(x=>!x.req||(f.files[x.k]||[]).length);
+const SKIPQ={'Slow or not loading':['steps','since'],'Offline data not syncing':['steps']};
+const showMod=f=>!CFG[f.cat].modKinds||CFG[f.cat].modKinds.includes(f.sub);
+const fileList=f=>CFG[f.cat].files.filter(x=>!x.kinds||x.kinds.includes(f.sub));
+/* IDs are checked against Electra records; unknown ones warn but do not block */
+const ASSETS={'DT-KOT-0331':'DT Shivaji Nagar 03, Kota Circle','DT-KOT-0913':'DT Shivaji Nagar 09, Kota Circle','DT-KOT-0412':'DT Talwandi 12, Kota Circle','F-12':'Feeder F-12 Shivaji Nagar, Kota Circle','F-07':'Feeder F-07 Talwandi, Kota Circle'};
+const TASKS={'DTI-2291':'DT indexing, DT Shivaji Nagar 03','DTI-2304':'DT indexing, DT Talwandi 12','DTI-2310':'Consumer survey, Feeder F-07'};
+function idChk(kind,v){const ids=(v||'').toUpperCase().match(kind==='task'?/DTI-\d+/g:/(DT-[A-Z]+-\d+|F-\d+)/g);if(!ids)return(v||'').trim()?{cls:'bad',t:'No Electra ID found. Use the format '+(kind==='task'?'DTI-2291':'DT-KOT-0331 or F-12')+'.'}:null;
+ const book=kind==='task'?TASKS:ASSETS,miss=ids.filter(i=>!book[i]);return miss.length?{cls:'bad',t:'Not found in Electra: '+miss.join(', ')+'. Check the ID, or submit and support will look it up.'}:{cls:'ok',t:'Found: '+ids.map(i=>book[i]).join('; ')}}
+const qsFor=f=>f.cat&&f.sub?[...cat(f.cat).q.filter(q=>!(SKIPQ[f.sub]||[]).includes(q.k)),...(SUBQ[f.sub]||[]),...(CFG[f.cat].prio?COMMON:[])]:[];
+const filesOk=f=>!f.cat||fileList(f).every(x=>!x.req||(f.files[x.k]||[]).length);
 const PRIO_HINT=f=>{const I=['Just me','My team','My whole circle','All users'].indexOf(f.ans.impact),B=['Not blocked','Workaround exists','Fully blocked'].indexOf(f.ans.block);if(I<0||B<0)return null;const sc=I+B*1.5;return sc>=4?'High':sc>=2?'Medium':'Low'};
 function issueForm(f,mob){const c=cat(f.cat),g=CFG[f.cat];
  const lab=(t,r,fr)=>mob?`<${fr?'label for="'+fr+'"':'span'} class="lbl">${t}${r?'<span class="req">*</span>':''}</${fr?'label':'span'}>`:`<${fr?'label for="'+fr+'"':'span'} class="fld-lbl">${t}${r?'<span class="req">*</span>':''}</${fr?'label':'span'}>`;
  const wrap=h=>mob?`<div class="mfld">${h}</div>`:`<div class="fld">${h}</div>`;
  const step=(n,t)=>`<div class="step"><span class="step-n">${n}</span>${t}</div>`;
- const qh=q=>{const v=f.ans[q.k];if(q.t===TXT)return wrap(`${lab(q.l,q.req)}<input class="ctl" data-q="${q.k}" placeholder="${esc(q.ph||'')}" value="${esc(v||'')}">`);
+ const qh=q=>{const v=f.ans[q.k];if(q.t===TXT){const ck=q.chk&&idChk(q.chk,v);return wrap(`${lab(q.l,q.req)}<input class="ctl" data-q="${q.k}" ${q.chk?`data-chk="${q.chk}"`:''} placeholder="${esc(q.ph||'')}" value="${esc(v||'')}">${q.auto?`<p class="fld-hint">Filled from your login. Change it if the request is for someone else.</p>`:''}${q.chk?`<p class="idchk ${ck?ck.cls:''}" id="chk-${q.k}">${ck?esc(ck.t):''}</p>`:''}`)}
   if(q.t===AREA)return wrap(`${lab(q.l,q.req)}<textarea class="ctl" data-q="${q.k}" placeholder="${esc(q.ph||'')}">${esc(v||'')}</textarea>`);
   const oth=hasOther(f,q.k)?`<input class="ctl" style="margin-top:8px" data-q="${q.k}_other" placeholder="Please specify" value="${esc(f.ans[q.k+'_other']||'')}">`:'';
   return wrap(`${lab(q.l,q.req)}${qdd(f,'q-'+q.k,qOpts(q),v,q.t===MANY,q.t===MANY?'Select all that apply':'Select one')}${oth}`)};
  const fileF=x=>{const list=f.files[x.k]||[];return wrap(`${lab(x.l,x.req)}<label class="drop"><span class="up">${ic('upload')}</span><span><b>${mob?'Tap to add':'Click to upload'}</b>${mob?'':' or drag and drop'}</span><span class="fld-hint" style="margin:0">${esc(x.h)}</span><input type="file" data-file="${x.k}" accept="${x.acc}" multiple></label>
   ${list.length?`<div class="thumbs">${list.map((y,i)=>y.url?`<div class="thumb" style="background-image:url('${y.url}')"><button type="button" data-rmfile="${x.k}" data-i="${i}" aria-label="Remove">${ic('x',14)}</button></div>`:`<div class="fchip">${ic('report',16)}<span>${esc(y.name)}</span><button type="button" data-rmfile="${x.k}" data-i="${i}" aria-label="Remove">${ic('x',14)}</button></div>`).join('')}</div>`:''}`)};
  const catOpen=st.ms==='cat';
- let h=wrap(`${lab('Category',1)}<div class="msel"><button type="button" class="ctl msbtn ${catOpen?'is-open':''}" data-msopen="cat" aria-expanded="${catOpen}">${c?`<span class="sec-ico sm">${ic(c.ico,14)}</span><span class="cell-lead">${c.n}</span>`:'<span class="msph">Select a category</span>'}${ic('chev-d')}</button>
+ let h=`<p class="whoami">${ic('users',16)}Raising as <b style="color:var(--g900)">${ME.name}</b>, ${ME.role}, ${ME.circle}. Taken from your login.</p>`+wrap(`${lab('Category',1)}<div class="msel"><button type="button" class="ctl msbtn ${catOpen?'is-open':''}" data-msopen="cat" aria-expanded="${catOpen}">${c?`<span class="sec-ico sm">${ic(c.ico,14)}</span><span class="cell-lead">${c.n}</span>`:'<span class="msph">Select a category</span>'}${ic('chev-d')}</button>
   ${catOpen?`<div class="fdrop"><div class="fdrop-list" style="max-height:340px">${CATS.map(x=>`<button type="button" class="fopt catopt ${f.cat===x.k?'is-on':''}" data-catopt="${x.k}"><span class="sec-ico sm">${ic(x.ico,14)}</span><span class="lbl2"><b>${x.n}</b><small>${x.d}</small></span>${f.cat===x.k?`<span style="margin-left:auto;color:var(--ind700)">${ic('check',16)}</span>`:''}</button>`).join('')}</div></div>`:''}</div>`);
  if(!c)return h+`<p class="fld-hint" style="padding:0 0 16px">The questions, module list and attachments change with the category.</p>`;
  const p=mob?'m':'w';
  const linkF=req=>{const bad=f.link.trim()&&!linkOk(f.link);return wrap(`${lab('Page Link',req,p+'-link')}<div class="ctl-ico">${ic('link',18)}<input class="ctl ${bad?'is-bad':''}" id="${p}-link" inputmode="url" placeholder="https://..." value="${esc(f.link)}"></div><p class="fld-hint" id="${p}-linkhint" style="${bad?'color:var(--err700)':''}">${bad?'This does not look like a link. It should start with https://':mob?'Optional. Paste the link of the screen you were on':'Optional. Copy it from the browser address bar'}</p>`)};
+ const auto=`<p class="autonote">${ic(mob?'phone':'info',16)}${mob?'Your app version, phone model and network are added automatically.':'Your browser and connection are added automatically.'}</p>`;
  if(g.quick){return h+`<div class="guided">`+linkF(1).replace('Optional. ','')+g.files.map(fileF).join('')
   +wrap(`${lab('Note',1,p+'-desc')}<textarea class="ctl" id="${p}-desc" placeholder="What happened? A line or two is enough">${esc(f.desc)}</textarea>`)
-  +wrap(`${lab(g.modL,0,p+'-module')}${ms(p+'-module','Optional')}`)+`</div>`}
- h+=`<div class="guided">`+wrap(`${lab('What Kind of '+(c.k==='new'||c.k==='enhance'?'Request':c.k==='howto'?'Question':'Problem'),1)}${qdd(f,'q-sub',[...c.sub,'Other'],f.sub,0,'Select one')}${f.sub==='Other'?`<input class="ctl" style="margin-top:8px" data-q="sub_other" placeholder="Describe it in a few words" value="${esc(f.ans.sub_other||'')}">`:''}`);
+  +wrap(`${lab(g.modL,0,p+'-module')}${ms(p+'-module','Optional')}`)+auto+`</div>`}
+ h+=`<div class="guided">`+(REQ(c.k)?`<div class="reqnote">${ic('info',16)}<span>This is a feature request. The product team reviews it and gets back to you here with an expected timeline.</span></div>`:'')+wrap(`${lab('What Kind of '+(c.k==='new'||c.k==='enhance'?'Request':c.k==='howto'?'Question':'Problem'),1)}${qdd(f,'q-sub',[...c.sub,'Other'],f.sub,0,'Select one')}${f.sub==='Other'?`<input class="ctl" style="margin-top:8px" data-q="sub_other" placeholder="Describe it in a few words" value="${esc(f.ans.sub_other||'')}">`:''}`);
  if(!f.sub)return h+`<p class="fld-hint" style="padding:0 0 16px">Pick one to see the questions for it.</p></div>`;
- h+=wrap(`${lab(g.modL,g.modReq,(mob?'m':'w')+'-module')}${ms((mob?'m':'w')+'-module',g.modReq?'Select modules':'Optional')}`);
+ if(showMod(f))h+=wrap(`${lab(g.modL,g.modReq,(mob?'m':'w')+'-module')}${ms((mob?'m':'w')+'-module',g.modReq?'Select modules':'Optional')}`);
  h+=linkF(0);
  h+=qsFor(f).map(qh).join('');
- h+=g.files.map(fileF).join('');
+ h+=fileList(f).map(fileF).join('');
  h+=wrap(`${lab('Note',0,(mob?'m':'w')+'-desc')}<textarea class="ctl" id="${mob?'m':'w'}-desc" placeholder="Optional. Anything the questions did not cover">${esc(f.desc)}</textarea>`);
- if(g.prio){const sug=PRIO_HINT(f);h+=wrap(`${lab('Priority')}<div class="mchips">${['Low','Medium','High'].map(p=>`<button type="button" class="mchip ${f.priority===p?'on':''}" data-fpri="${p}">${p}</button>`).join('')}</div>${sug?`<p class="fld-hint">Suggested <b>${sug}</b> from who is affected and whether work is blocked.</p>`:''}`)}
- return h+`</div>`}
+ if(g.prio){const sug=PRIO_HINT(f);h+=wrap(`${lab('Priority')}<div class="prio-ro">${sug?prio(sug):'<span style="color:var(--g500)">Not set yet</span>'}</div><p class="fld-hint">${sug?'Set from who is affected and whether work is blocked. Support can change it.':'Set from who is affected and whether work is blocked.'}</p>`)}
+ return h+auto+`</div>`}
 const linkv=v=>linkOk(v)?`<a class="plink" href="${esc(v)}" target="_blank" rel="noopener">${ic('link',14)}<span>${esc(v)}</span></a>`:esc(v);
 const ansList=t=>(t.ans||[]).map(([k,v])=>`<div class="kv"><div class="kv-k">${esc(k)}</div><div class="kv-v" style="white-space:pre-line;min-width:0">${linkv(v)}</div></div>`).join('');
 const mAnsList=t=>(t.ans||[]).map(([k,v])=>`<dl class="mrow"><dt>${esc(k)}</dt><dd style="white-space:pre-line;min-width:0">${linkv(v)}</dd></dl>`).join('');
 const AGENTS=['Ravi Kulkarni','Ananya Rao','Faizan Sheikh','Meera Iyer'];
 const TEAMS=['Service Desk','Data Ops','Engineering','Access Admin','Field Ops','Product'];
 /* who a category goes to first */
-const ROUTE={other:['Service Desk','Ravi Kulkarni'],data:['Data Ops','Ananya Rao'],bug:['Engineering','Faizan Sheikh'],perf:['Engineering','Faizan Sheikh'],access:['Access Admin','Meera Iyer'],enhance:['Product','Ravi Kulkarni'],new:['Product','Ravi Kulkarni'],field:['Field Ops','Meera Iyer'],howto:['Service Desk','Ravi Kulkarni']};
+const ROUTE={data:['Data Ops','Ananya Rao'],bug:['Engineering','Faizan Sheikh'],field:['Field Ops','Meera Iyer'],access:['Access Admin','Meera Iyer'],enhance:['Product','Ravi Kulkarni'],new:['Product','Ravi Kulkarni'],howto:['Service Desk','Ravi Kulkarni'],other:['Service Desk','Ravi Kulkarni']};
+const FIELDK=['Cannot submit task','Photo will not upload','Offline data not syncing','GPS location wrong','Task not assigned to me'];
+const route=t=>FIELDK.includes(t.sub)?ROUTE.field:ROUTE[t.ck];
+const AG_TEAM={'Ravi Kulkarni':['Service Desk','Product'],'Ananya Rao':['Data Ops'],'Faizan Sheikh':['Engineering'],'Meera Iyer':['Access Admin','Field Ops']};
 /* SLA in hours: first response, resolution */
 const SLA={High:[4,24],Medium:[8,72],Low:[24,120]};
 const REQ=k=>k==='enhance'||k==='new';
-const HOLD=['Waiting for vendor','Needs approval','Scheduled for next release','Waiting on field visit'];
+const HOLD=['Waiting for vendor','Waiting on another team','Needs approval','Scheduled for next release','Waiting on field visit'];
 const RES=['Fixed','Data corrected','Configuration changed','Access granted','Answered','Duplicate','Not reproducible','Will not fix'];
 const DECISION=['Under review','Planned','In development','Shipped','Declined'];
 const CANNED={_:['Thanks, we are looking into this and will update you here.','Could you share a screenshot of the full screen, including the date filter?','This is fixed. Please refresh Electra and check again.'],
@@ -563,6 +601,7 @@ const CANNED={_:['Thanks, we are looking into this and will update you here.','C
  enhance:['Thanks for the idea. It is now in product review, and we will post the decision here.'],
  new:['Thanks for the idea. It is now in product review, and we will post the decision here.'],
  field:['Please update the Electra app from the Play Store and try the task again.']};
+const RESFOR={data:['Data corrected','Not reproducible','Duplicate','Will not fix'],bug:['Fixed','Workaround given','Configuration changed','Not reproducible','Duplicate','Will not fix'],access:['Access granted','Access removed','Configuration changed','Duplicate','Will not fix'],enhance:['Shipped','Duplicate','Will not fix'],new:['Shipped','Duplicate','Will not fix'],howto:['Answered','Duplicate'],other:['Fixed','Data corrected','Workaround given','Answered','Not reproducible','Duplicate','Will not fix']};
 const STATUSES=['Open','In Progress','Needs Info','On Hold','Resolved','Closed'];
 const PILL={'Needs Info':'p-err','Open':'p-ind','In Progress':'p-warn','On Hold':'p-gray','Resolved':'p-ok','Closed':'p-gray'};
 const DONE=s=>s==='Resolved'||s==='Closed';
@@ -570,32 +609,39 @@ const fmtT=d=>new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',ho
 const fmtD=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):null;
 const ymd=d=>{if(!d)return'';const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const now=Date.now(),H=36e5;
-const ME={name:'Amit Desai',ini:'AD',role:'AEN',circle:'Kota Circle'};
+const ME={name:'Amit Desai',ini:'AD',role:'AEN',circle:'Kota Circle',emp:'EMP 31588'};
+const DEV_WEB='Chrome 131, Windows 11, Office LAN',DEV_MOB='Electra app 4.2.1, Android 14, Redmi Note 12, 4G';
+const CIRCLE={'Amit Desai':'Kota Circle','Priya Deshmukh':'Jaipur City Circle','Kiran Meena':'Bundi Circle'};
+/* every user-facing change raises an in-app notification, copied to email */
+const NOTIFS=[];
+function notify(t,title,text,at){NOTIFS.unshift({t:at||Date.now(),id:t.id,title,text,read:!!at&&at<Date.now()-12*36e5});if(!at)t.log.push({t:Date.now(),x:'User notified in app'+(st.email?' and by email':'')})}
 let seq=1043;
 const tickets=[
  {id:'ELC-1040',module:'DT Health',type:'Something Is Broken',sub:'Export or download fails',ans:[["Steps to Reproduce","1. Open DT Health\n2. Filter Kota Circle\n3. Click Export"],["How Often","Every time"],["File Format","Excel"],["Who Is Affected","My team"],["Is Work Blocked","Workaround exists"]],priority:'Medium',title:'DT Health export downloads an empty file',desc:'',shots:1,by:'Amit Desai',role:'AEN',src:'Web',status:'Needs Info',agent:'Faizan Sheikh',team:['Engineering'],eta:null,at:now-26*H,msgs:[[now-3*H,'agent','Faizan Sheikh','Which browser are you using, and does it happen for every circle or only Kota?']],log:[[now-26*H,'Raised from Web'],[now-25*H,'Assigned to Faizan Sheikh'],[now-3*H,'Support asked for more information']]},
  {id:'ELC-1038',module:'Reports',type:'Improve an Existing Feature',sub:'Add a field or column',ans:[["How It Works Today","Anomaly export has no feeder code"],["What You Want Instead","Add feeder code next to DT name"],["Field Name and Example Value","Feeder code, F-12"],["Why It Matters","Saves time, Fewer errors"]],priority:'Low',title:'Add feeder code to the anomaly export',desc:'',shots:0,by:'Priya Deshmukh',role:'JEN',src:'Web',status:'In Progress',agent:'Ravi Kulkarni',team:['Product'],eta:now+40*24*H,at:now-200*H,decision:'Planned',release:'v4.3, January 2027',msgs:[[now-150*H,'agent','Ravi Kulkarni','Thanks for the idea. This is planned for v4.3 in January.']],log:[[now-200*H,'Raised from Web'],[now-180*H,'Assigned to Ravi Kulkarni'],[now-150*H,'Product decision set to Planned, v4.3']]},
- {id:'ELC-1042',module:'DT Health',type:'Data Problem',sub:'Wrong label or status',ans:[["Asset, Feeder or DT ID", "DT-KOT-0331, Feeder F-12"], ["What Electra Shows", "Critical"], ["What It Should Be", "Normal, peak load under 60%"], ["How You Know", "Field visit, Meter reading"], ["Time Period Affected", "Last 7 days"], ["Who Is Affected", "My team"], ["Is Work Blocked", "Workaround exists"]],priority:'High',title:'DT Shivaji Nagar 03 shows Critical but load is normal',desc:'Peak load over the last 4 weeks stays under 60% but the label is Critical. Feeder F-12, Kota Circle.',shots:2,by:'Amit Desai',role:'AEN',src:'Mobile',status:'In Progress',agent:'Ananya Rao',eta:now+30*H,at:now-50*H,msgs:[[now-44*H,'agent','Ananya Rao','Thanks Amit. We are checking the DT Health rule for this DT against the meter data.'],[now-40*H,'agent','Ananya Rao','AMR feed has a 3 day gap for this DT. Imputation is filling zeros, which trips the 4-week rule.',1]],log:[[now-50*H,'Raised from Mobile'],[now-46*H,'Assigned to Ananya Rao'],[now-45*H,'Estimated fix set to '+fmtD(now+30*H)],[now-20*H,'Status changed to In Progress']]},
+ {id:'ELC-1042',module:'DT Health',type:'Data Problem',sub:'Wrong label or status',ans:[["Asset, Feeder or DT ID", "DT-KOT-0331, Feeder F-12"], ["Value Shown in Electra", "Critical"], ["Correct Value", "Normal, peak load under 60%"], ["How You Know", "Field visit, Other: Consumer complaint"], ["Time Period Affected", "Last 7 days"], ["Who Is Affected", "My team"], ["Is Work Blocked", "Workaround exists"]],priority:'High',title:'DT Shivaji Nagar 03 shows Critical but load is normal',desc:'Peak load over the last 4 weeks stays under 60% but the label is Critical. Feeder F-12, Kota Circle.',shots:2,by:'Amit Desai',role:'AEN',src:'Mobile',status:'In Progress',agent:'Ananya Rao',eta:now+30*H,at:now-50*H,msgs:[[now-44*H,'agent','Ananya Rao','Thanks Amit. We are checking the DT Health rule for this DT against the meter data.'],[now-40*H,'agent','Ananya Rao','AMR feed has a 3 day gap for this DT. Imputation is filling zeros, which trips the 4-week rule.',1]],log:[[now-50*H,'Raised from Mobile'],[now-46*H,'Assigned to Ananya Rao'],[now-45*H,'Estimated fix set to '+fmtD(now+30*H)],[now-20*H,'Status changed to In Progress']]},
  {id:'ELC-1041',module:'Network (SLD)',type:'Something Is Broken',sub:'Button or action does nothing',ans:[["Steps to Reproduce", "1. Open a substation in Network\n2. Zoom in\n3. Switch to line view"], ["How Often", "Every time"], ["Who Is Affected", "Just me"], ["Is Work Blocked", "Not blocked"]],priority:'Low',title:'Zoom resets when switching to line view',desc:'',shots:1,by:'Priya Deshmukh',role:'JEN',src:'Web',status:'Open',agent:'Unassigned',eta:null,at:now-6*H,log:[[now-6*H,'Raised from Web']]},
- {id:'ELC-1039',module:'Reports',type:'Slow or Not Loading',sub:'Report takes too long',ans:[["How Long It Takes", "Over 1 min"], ["Your Connection", "Office LAN"], ["When It Happens", "Large date range"], ["Who Is Affected", "My whole circle"], ["Is Work Blocked", "Workaround exists"]],priority:'Medium',title:'Network Anomalies report takes over a minute to open',desc:'Happens only for the December date range.',shots:0,by:'Amit Desai',role:'AEN',src:'Web',status:'Resolved',agent:'Faizan Sheikh',eta:now-24*H,at:now-120*H,resolvedAt:now-30*H,res:{type:'Fixed',note:'Fixed in the 5 Dec release. The December range now opens in under 10 seconds.'},msgs:[[now-30*H,'agent','Faizan Sheikh','Fixed in the 5 Dec release. The December range now opens in under 10 seconds.']],log:[[now-120*H,'Raised from Web'],[now-118*H,'Assigned to Faizan Sheikh'],[now-117*H,'Estimated fix set to '+fmtD(now-24*H)],[now-30*H,'Status changed to Resolved']]},
+ {id:'ELC-1039',module:'Reports',type:'Something Is Broken',sub:'Slow or not loading',ans:[["How Long It Takes", "Over 1 min"], ["When It Happens", "Large date range, Other: Only for Kota Circle"], ["Who Is Affected", "My whole circle"], ["Is Work Blocked", "Workaround exists"]],priority:'Medium',title:'Network Anomalies report takes over a minute to open',desc:'Happens only for the December date range.',shots:0,by:'Amit Desai',role:'AEN',src:'Web',status:'Resolved',agent:'Faizan Sheikh',eta:now-24*H,at:now-120*H,resolvedAt:now-30*H,res:{type:'Fixed',note:'Fixed in the 5 Dec release. The December range now opens in under 10 seconds.'},msgs:[[now-30*H,'agent','Faizan Sheikh','Fixed in the 5 Dec release. The December range now opens in under 10 seconds.']],log:[[now-120*H,'Raised from Web'],[now-118*H,'Assigned to Faizan Sheikh'],[now-117*H,'Estimated fix set to '+fmtD(now-24*H)],[now-30*H,'Status changed to Resolved']]},
  {id:'ELC-1036',module:'Login and Access',type:'Access and Account',sub:'Missing circle or area',ans:[["User Name and Employee ID", "Kiran Meena, EMP 40217"], ["Role Needed", "AEN"], ["Circle, Division or Sub-division", "Bundi sub-division"], ["Approved By", "SE Kota"], ["Who Is Affected", "Just me"], ["Is Work Blocked", "Fully blocked"]],priority:'High',title:'Cannot see Bundi sub-division after transfer',desc:'Role changed to AEN Bundi on 1 Dec, map still shows old area.',shots:1,by:'Kiran Meena',role:'AEN',src:'Mobile',status:'On Hold',hold:'Needs approval',msgs:[[now-140*H,'agent','Meera Iyer','Waiting for the SE Kota approval email before changing jurisdiction.',1]],agent:'Meera Iyer',eta:now+72*H,at:now-150*H,log:[[now-150*H,'Raised from Mobile'],[now-149*H,'Assigned to Meera Iyer'],[now-140*H,'Status changed to On Hold']]}
 ];
-tickets.forEach(t=>{t.log=t.log.map(([t2,x])=>({t:t2,x}));t.module=[t.module];t.agent=t.agent==='Unassigned'?[]:[t.agent];t.ck=CATS.find(c=>c.n===t.type).k;t.team=t.team||(t.agent.length?[ROUTE[t.ck][0]]:[]);t.msgs=(t.msgs||[]).map(([at,who,by,text,internal])=>({t:at,who,by,text,internal:!!internal}));if(REQ(t.ck)&&!t.decision)t.decision='Under review'});
+tickets.forEach(t=>{t.log=t.log.map(([t2,x])=>({t:t2,x}));t.module=[t.module];t.agent=t.agent==='Unassigned'?[]:[t.agent];t.ck=CATS.find(c=>c.n===t.type).k;t.team=t.team||(t.agent.length?[route(t)[0]]:[]);t.circle=CIRCLE[t.by];t.device=t.src==='Web'?DEV_WEB:DEV_MOB;t.msgs=(t.msgs||[]).map(([at,who,by,text,internal])=>({t:at,who,by,text,internal:!!internal}));if(REQ(t.ck)&&!t.decision)t.decision='Under review'});
+[['ELC-1040','Support needs more information','Which browser are you using, and does it happen for every circle?',now-3*H],['ELC-1042','Estimated fix set','Expected by '+fmtD(now+30*H),now-45*H],['ELC-1039','Resolved: Fixed','Check if it fixed the issue and tell us.',now-30*H]].forEach(([id,a,b,at])=>notify(tickets.find(x=>x.id===id),a,b,at));NOTIFS.sort((a,b)=>b.t-a.t);
 const J=a=>a.join(', ');
 const blank=()=>({link:'',cat:'',sub:'',ans:{},files:{},ptouch:0,module:[],type:'',priority:'Medium',title:'',desc:'',shots:[]});
-const st={surface:'mobile',ms:null,
+const st={surface:'mobile',ms:null,pop:null,email:true,doc:null,view:null,reopen:null,
  m:{fst:[],sort:'new',sheet:false,screen:'map',drawer:false,tab:'open',sel:null,form:blank(),toast:''},
  w:{fst:[],sort:'new',fopen:false,screen:'home',tab:'open',sel:null,form:blank(),modal:null,toast:null},
- s:{sel:null,draft:null,toast:null,q:'',ptab:'handle',cmode:'reply',f:{status:[],cat:[],prio:[],team:[],agent:[]}}};
+ s:{view:'tickets',allAg:false,sort:{k:'sla',d:1},sel:null,draft:null,toast:null,q:'',ptab:'handle',cmode:'reply',f:{status:[],cat:[],prio:[],team:[],agent:[],circle:[],mod:[],src:[]}}};
 const stage=document.getElementById('stage');
 const pill=s=>`<span class="pill ${PILL[s]}">${esc(s)}</span>`;
 const badge=s=>`<span class="badge ${PILL[s]}">${esc(s)}</span>`;
 const prio=p=>`<span class="prio ${p}"><i></i>${p}</span>`;
-const msGet=id=>id.startsWith('q-')?(F().ans[id.slice(2)]||(F().ans[id.slice(2)]=[])):id==='s-agent'?st.s.draft.agent:id==='s-team'?st.s.draft.team:id.startsWith('f-')?st.s.f[{'f-status':'status','f-cat':'cat','f-prio':'prio','f-team':'team','f-agent':'agent'}[id]]:F().module;
-const msOpts=id=>id.startsWith('q-')?qOpts(qsFor(F()).find(q=>q.k===id.slice(2))):id==='s-agent'||id==='f-agent'?AGENTS:id==='s-team'||id==='f-team'?TEAMS:id==='f-status'?STATUSES:id==='f-cat'?CATS.map(c=>c.n):id==='f-prio'?['High','Medium','Low']:CFG[F().cat].mods;
+const msGet=id=>id.startsWith('q-')?(F().ans[id.slice(2)]||(F().ans[id.slice(2)]=[])):id==='s-agent'?st.s.draft.agent:id==='s-team'?st.s.draft.team:id.startsWith('f-')?st.s.f[id.slice(2)]:F().module;
+const msOpts=id=>id.startsWith('q-')?qOpts(qsFor(F()).find(q=>q.k===id.slice(2))):id==='s-agent'?agentOpts():id==='f-agent'?AGENTS:id==='f-circle'?[...new Set(Object.values(CIRCLE))]:id==='f-mod'?[...MOD_ALL,'Field Tasks','Mobile Map','Admin Console','Login and Access']:id==='f-src'?['Web','Mobile']:id==='s-team'||id==='f-team'?TEAMS:id==='f-status'?STATUSES:id==='f-cat'?CATS.map(c=>c.n):id==='f-prio'?['High','Medium','Low']:CFG[F().cat].mods;
+const agentOpts=()=>{const tm=st.s.draft.team;return !tm.length||st.s.allAg?AGENTS:AGENTS.filter(a=>AG_TEAM[a].some(x=>tm.includes(x)))};
 function ms(id,ph){const sel=msGet(id),open=st.ms===id;return `<div class="msel"><button type="button" class="ctl msbtn ${open?'is-open':''}" id="${id}" data-msopen="${id}" aria-expanded="${open}">${sel.length?`<span class="mstags">${sel.slice(0,2).map(v=>`<span class="pill p-gray">${esc(v)}</span>`).join('')}${sel.length>2?`<span class="pill p-ind">+${sel.length-2}</span>`:''}</span>`:`<span class="msph">${ph}</span>`}${ic('chev-d')}</button>
  ${open?`<div class="fdrop"><div class="fdrop-list">${msOpts(id).map(o=>`<button type="button" class="fopt ${sel.includes(o)?'is-on':''}" data-msopt="${esc(o)}"><span class="cbx">${sel.includes(o)?ic('check',12):''}</span><span class="lbl">${esc(o)}</span></button>`).join('')}</div><div class="fdrop-foot"><button type="button" class="btn btn-sec" data-msclear>Clear</button><button type="button" class="btn btn-dark" data-msdone>Done</button></div></div>`:''}</div>`}
-const valid=f=>f.cat&&(!f.link.trim()||linkOk(f.link))&&(CFG[f.cat].quick?linkOk(f.link)&&f.desc.trim():f.sub&&(!CFG[f.cat].modReq||f.module.length)&&ansOk(f)&&filesOk(f));
+const valid=f=>f.cat&&(!f.link.trim()||linkOk(f.link))&&(CFG[f.cat].quick?linkOk(f.link)&&f.desc.trim():f.sub&&(!CFG[f.cat].modReq||!showMod(f)||f.module.length)&&ansOk(f)&&filesOk(f));
 const mine=()=>tickets.filter(t=>t.by===ME.name&&(!st.fresh||t.at>=st.fresh));
 /* first-time view: nothing raised yet */
 const STARTS=[['data','Data looks wrong','A value, label or location in Electra is off'],['bug','Something is broken','A screen, button or export does not work'],['enhance','Idea to improve Electra','A change that would help your work'],['other','Something else','Paste the page link and a screenshot']];
@@ -606,8 +652,29 @@ function emptyHelp(mob){return `<div class="first ${mob?'m':''}"><div class="fir
 /* the list title the old Subject field used to hold, now built from what was picked */
 function autoTitle(f){if(CFG[f.cat].quick){const l=f.desc.trim().split('\n')[0];return l.length>70?l.slice(0,67)+'...':l}
  const k=f.sub==='Other'?(f.ans.sub_other||'').trim()||'Other':f.sub;return k+(f.module.length?' in '+J(f.module):'')}
-function raise(f,src){const t={id:'ELC-'+(seq++),module:f.module.slice(),type:cat(f.cat).n,priority:CFG[f.cat].prio?f.priority:'Low',sub:f.sub==='Other'?'Other: '+(f.ans.sub_other||'').trim():f.sub||'Quick report',ans:(f.link.trim()?[['Page Link',f.link.trim()]]:[]).concat(qsFor(f).map(q=>[q.l,ansVal(f,q)]).filter(a=>a[1])),title:autoTitle(f),desc:f.desc.trim(),shots:Object.values(f.files).flat().length,shotUrls:Object.values(f.files).flat().filter(x=>x.url).map(x=>x.url),fileNames:Object.values(f.files).flat().filter(x=>!x.url).map(x=>x.name),by:ME.name,role:ME.role,src,status:'Open',agent:[],team:[],msgs:[],ck:f.cat,decision:REQ(f.cat)?'Under review':undefined,eta:null,at:Date.now(),log:[{t:Date.now(),x:'Raised from '+src}]};tickets.unshift(t);return t}
-const shotsHtml=t=>(t.fileNames||[]).map(n=>`<div class="fchip">${ic('report',16)}<span>${esc(n)}</span></div>`).join('')+((t.shotUrls&&t.shotUrls.length)?t.shotUrls.map(u=>`<div class="thumb" style="background-image:url('${u}')"></div>`).join(''):Array.from({length:t.shots},()=>`<div class="thumb ph">${ic('image')}</div>`).join(''));
+function raise(f,src){const t={id:'ELC-'+(seq++),module:f.module.slice(),type:cat(f.cat).n,priority:CFG[f.cat].prio?PRIO_HINT(f)||'Medium':'Low',device:src==='Web'?DEV_WEB:DEV_MOB,circle:ME.circle,sub:f.sub==='Other'?'Other: '+(f.ans.sub_other||'').trim():f.sub||'Quick report',ans:(f.link.trim()?[['Page Link',f.link.trim()]]:[]).concat(qsFor(f).map(q=>[q.l,ansVal(f,q)]).filter(a=>a[1])),title:autoTitle(f),desc:f.desc.trim(),shots:Object.values(f.files).flat().length,shotUrls:Object.values(f.files).flat().filter(x=>x.url).map(x=>x.url),fileNames:Object.values(f.files).flat().filter(x=>!x.url).map(x=>x.name),by:ME.name,role:ME.role,src,status:'Open',agent:[],team:[],msgs:[],ck:f.cat,decision:REQ(f.cat)?'Under review':undefined,eta:null,at:Date.now(),log:[{t:Date.now(),x:'Raised from '+src}]};tickets.unshift(t);notify(t,'Ticket raised','Support will reply on this ticket.');return t}
+const atts=t=>t.shotUrls?[...t.shotUrls.map((u,i)=>({url:u,name:'Screenshot '+(i+1)+'.png'})),...(t.fileNames||[]).map(n=>({name:n,file:1}))]:Array.from({length:t.shots},(_,i)=>({name:'Screenshot '+(i+1)+'.png'}));
+const shotsHtml=t=>atts(t).map((a,i)=>a.file?`<button type="button" class="fchip" data-view="${t.id}" data-i="${i}">${ic('report',16)}<span>${esc(a.name)}</span></button>`:a.url?`<button type="button" class="thumb" data-view="${t.id}" data-i="${i}" style="background-image:url('${a.url}')" aria-label="View ${esc(a.name)}"></button>`:`<button type="button" class="thumb ph" data-view="${t.id}" data-i="${i}" aria-label="View ${esc(a.name)}">${ic('image')}</button>`).join('');
+function viewer(){const v=st.view;if(!v)return'';const t=tickets.find(x=>x.id===v.id),A=atts(t),a=A[v.i];
+ return `<div class="viewer" role="dialog" aria-modal="true" aria-label="Attachment"><div class="viewer-h"><b>${esc(a.name)} · ${v.i+1} of ${A.length}</b>${a.url?`<a class="btn btn-sec" href="${a.url}" download="${esc(a.name)}">${ic('download',16)}Download</a>`:`<button class="btn btn-sec" data-dlname="${esc(a.name)}">${ic('download',16)}Download</button>`}<button class="icon-btn" style="color:#fff;margin:0" data-vclose aria-label="Close">${ic('x')}</button></div>
+ <div class="viewer-b">${a.url?`<img src="${a.url}" alt="${esc(a.name)}">`:`<div class="viewer-ph"><div>${ic(a.file?'doc':'image',40)}<p style="margin-top:8px">${esc(a.name)}</p><p style="font-size:12px;margin-top:4px">Sample attachment. The real file opens here.</p></div></div>`}</div>
+ ${A.length>1?`<div class="viewer-f"><button class="btn btn-sec" style="background:transparent;color:#fff" data-vstep="-1" ${v.i?'':'disabled'}>Previous</button><button class="btn btn-sec" style="background:transparent;color:#fff" data-vstep="1" ${v.i<A.length-1?'':'disabled'}>Next</button></div>`:''}</div>`}
+/* the ticket as one document: view, print to PDF, or download as CSV */
+function docRows(t,staff){return [['Ticket',t.id],['Title',t.title],['Status',t.status],['Raised By',t.by+', '+t.role+(t.circle?', '+t.circle:'')],['Raised On',fmtT(t.at)+', from '+t.src],['Assigned To',t.agent.length?J(t.agent):'Not assigned'],['Estimated Fix',fmtD(t.eta)||'Not set'],['Module',t.module.length?J(t.module):'General'],['Category',t.type],['Kind',t.sub],...t.ans,['Priority',t.priority],...(t.desc?[['Note',t.desc]]:[]),...(staff?[['Device and Network',t.device||'']]:[]),...(t.res?[['Resolution',t.res.type+'. '+t.res.note]]:[])]}
+function docView(staff){const t=st.doc&&tickets.find(x=>x.id===st.doc);if(!t)return'';const A=atts(t),M=t.msgs.filter(x=>!x.internal);
+ return `<div class="docwrap" role="dialog" aria-modal="true" aria-label="Ticket document"><div class="docbar"><b>${t.id} · View and Export</b><button class="btn btn-sec" data-csv="${t.id}">${ic('download',16)}CSV</button><button class="btn btn-dark" data-print>${ic('doc',16)}Save as PDF</button><button class="icon-btn" style="margin:0" data-dclose aria-label="Close">${ic('x')}</button></div>
+ <article class="docpage"><p class="dmeta">EDGE Electra · Help Centre ticket · Exported ${fmtT(Date.now())}</p><h1>${esc(t.title)}</h1><p class="dmeta">${t.id} · ${esc(t.status)}</p>
+ <h2>Summary</h2><dl class="dgrid">${docRows(t,staff).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+ ${A.length?`<h2>Attachments</h2><div class="thumbs">${shotsHtml(t)}</div>`:''}
+ <h2>Conversation</h2>${M.length?M.map(x=>`<div class="dmsg"><small>${esc(x.by)} · ${fmtT(x.t)}</small><p>${esc(x.text)}</p></div>`).join(''):'<p class="dmeta">No messages.</p>'}
+ <h2>Activity</h2>${[...t.log].reverse().map(l=>`<div class="dmsg"><small>${fmtT(l.t)}</small><p>${esc(l.x)}</p></div>`).join('')}</article></div>`}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const csvq=v=>'"'+String(v).replace(/"/g,'""')+'"';
+/* notifications: bell popover on web, own screen on mobile */
+const myN=()=>NOTIFS.filter(n=>{const t=tickets.find(x=>x.id===n.id);return t&&t.by===ME.name&&(!st.fresh||t.at>=st.fresh)});
+const nList=()=>{const L=myN();return L.length?L.map(n=>`<button class="nitem ${n.read?'':'unread'}" data-nopen="${n.id}"><b>${esc(n.id)} · ${esc(n.title)}</b><span>${esc(n.text)}</span><small>${fmtT(n.t)}${st.email?' · Also sent to your email':''}</small></button>`).join(''):'<p class="fld-hint" style="padding:12px 16px">No notifications yet.</p>'};
+const nToggle=()=>`<button class="ntoggle" data-email aria-pressed="${st.email}"><span class="cbx" style="${st.email?'background:var(--ind500);border-color:var(--ind500);color:#fff':''}">${st.email?ic('check',12):''}</span>Email me every reply and status update</button>`;
+const bell=()=>{const u=myN().filter(n=>!n.read).length;return `<button class="icon-btn bellbtn popbtn ${st.pop==='bell'?'is-open':''}" data-pop="bell" aria-label="Notifications, ${u} unread" aria-expanded="${st.pop==='bell'}">${ic('bell')}${u?`<i>${u}</i>`:''}</button>`};
 function sla(t){if(REQ(t.ck))return{txt:t.decision||'Under review',cls:t.decision==='Declined'?'p-err':t.decision==='Shipped'?'p-ok':'p-ind'};
  const due=t.at+SLA[t.priority][1]*H;
  if(DONE(t.status)){const ok=(t.resolvedAt||Date.now())<=due;return{txt:ok?'SLA met':'SLA missed',cls:ok?'p-ok':'p-err',due}}
@@ -622,7 +689,7 @@ function userExtras(t,mob){const card=(title,ico,body,cls='')=>mob?`<div class="
  let h='';const last=[...t.msgs].reverse().find(x=>x.who==='agent'&&!x.internal);
  if(t.status==='Needs Info')h+=`<div class="banner"><div class="banner-t">${ic('alert',16)}Support needs more information</div>${last?`<p class="banner-q">${esc(last.text)}</p>`:''}<textarea class="ctl" id="u-reply" placeholder="Type your answer"></textarea><button class="btn btn-dark" data-ureply="${t.id}" style="margin-top:8px;width:100%">Send Answer</button></div>`;
  h+='<!--/b-->';
- if(DONE(t.status)&&t.res)h+=card('Resolution','check',`<p class="cell-lead">${esc(t.res.type)}</p><p style="color:var(--g700);margin-top:4px">${esc(t.res.note)}</p>${t.status==='Resolved'?`<p class="fld-lbl" style="margin:12px 0 8px">Did this fix it?</p><div class="mchips"><button class="mchip" data-ufix="yes" data-id="${t.id}">Yes, close it</button><button class="mchip" data-ufix="no" data-id="${t.id}">No, reopen</button></div>`:t.csat?`<p class="fld-hint">You confirmed this fixed it.</p>`:''}`);
+ if(DONE(t.status)&&t.res)h+=card('Resolution','check',`<p class="cell-lead">${esc(t.res.type)}</p><p style="color:var(--g700);margin-top:4px">${esc(t.res.note)}</p>${t.status==='Resolved'?`<p class="fld-lbl" style="margin:12px 0 8px">Did this fix it?</p><div class="mchips"><button class="mchip" data-ufix="yes" data-id="${t.id}">Yes, close it</button><button class="mchip ${st.reopen===t.id?'on':''}" data-ufix="no" data-id="${t.id}">No, reopen</button></div>${st.reopen===t.id?`<div class="reopen"><label class="fld-lbl" for="u-reopen">What Is Still Wrong?<span class="req">*</span></label><textarea class="ctl" id="u-reopen" placeholder="One line is enough"></textarea><label class="fld-hint" style="display:flex;gap:8px;align-items:center">${ic('upload',16)}<span>Screenshot, optional</span><input type="file" id="u-reopen-f" accept="image/*"></label><button class="btn btn-dark" data-ureopen="${t.id}">Reopen Issue</button></div>`:''}`:t.csat?`<p class="fld-hint">You confirmed this fixed it.</p>`:''}`);
  if(REQ(t.ck))h+=card('Product Decision','layers',`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${slaPill(t)}${t.release?`<span class="cell-lead">Target ${esc(t.release)}</span>`:''}</div>`);
  h+=card('Conversation','users',thread(t,0)+(t.status!=='Needs Info'&&!DONE(t.status)?`<textarea class="ctl" id="u-reply" placeholder="Add a comment for support" style="margin-top:8px"></textarea><button class="btn btn-sec" data-ureply="${t.id}" style="margin-top:8px">Send</button>`:''));
  return h}
@@ -643,17 +710,18 @@ const SORTS=[['new','Newest first'],['old','Oldest first'],['status','By status'
 const fsort=(rows,fst,so)=>rows.filter(t=>!fst.length||fst.includes(t.status)).sort((a,b)=>so==='old'?a.at-b.at:so==='status'?STATUSES.indexOf(a.status)-STATUSES.indexOf(b.status)||b.at-a.at:b.at-a.at);
 function webList(s){const all=mine(),rows=fsort(all,s.fst,s.sort),act=s.fst.length||s.sort!=='new';
  if(!all.length)return `${crumbs([['Help Centre']])}<header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Issues you raised from web or mobile, and their status</p></div></header><section class="card">${emptyHelp(0)}</section>`;return `${crumbs([['Help Centre']])}
- <header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Issues you raised from web or mobile, and their status</p></div><div class="head-actions"><button class="btn btn-dark" data-wgo="raise">${ic('plus')}Raise an Issue</button></div></header>
- <section class="card" style="overflow:visible;position:relative"><div class="card-head"><h2 class="card-title">My Issues</h2><span class="count-pill">${rows.length}${s.fst.length?' of '+all.length:''}</span>${s.fst.length?`<span class="fsum">Showing ${esc(J(s.fst))}<button data-wfclear>Clear</button></span>`:''}</div>
+ <header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Issues you raised from web or mobile, and their status</p></div><div class="head-actions">${bell()}<button class="btn btn-dark" data-wgo="raise">${ic('plus')}Raise an Issue</button></div></header>
+ ${st.pop==='bell'?`<div class="fdrop thpop npop"><p class="pop-l">Notifications</p><div class="nlist">${nList()}</div>${nToggle()}</div>`:''}<section class="card" style="overflow:visible;position:relative"><div class="card-head"><h2 class="card-title">My Issues</h2><span class="count-pill">${rows.length}${s.fst.length?' of '+all.length:''}</span>${s.fst.length?`<span class="fsum">Showing ${esc(J(s.fst))}<button data-wfclear>Clear</button></span>`:''}</div>
   ${rows.length?`<div class="tbl-scroll"><table><thead><tr><th>Ticket</th><th><span class="th-in ${act?'is-on':''}">Status<button class="th-btn" data-wfopen aria-label="Sort and filter by status" aria-expanded="${s.fopen}">${ic('filter',16)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button></span></th><th>Subject</th><th>Module</th><th>Raised On</th><th>Assigned To</th><th>Estimated Fix</th></tr></thead><tbody>
   ${rows.map(t=>`<tr data-wopen="${t.id}" class="${s.sel===t.id?'is-sel':''}"><td class="cell-lead">${t.id}</td><td>${pill(t.status)}</td><td><div class="cell-lead trunc">${esc(t.title)}</div><div class="cell-sub">${esc(t.type)} · ${esc(t.sub)}</div></td><td>${esc(t.module.length?J(t.module):'General')}</td><td>${fmtD(t.at)}</td><td>${!t.agent.length?'<span style="color:var(--g400)">Not assigned</span>':esc(J(t.agent))}</td><td>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</td></tr>`).join('')}
   </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">${all.length?'No issues with this status':'No issues yet'}</p><p class="empty-sub">${all.length?'Clear the status filter to see all issues.':'Issues you raise show up here with their status.'}</p></div>`}
   ${s.fopen?`<div class="fdrop thpop"><p class="pop-l">Sort</p><div class="fdrop-list" style="padding-top:0">${SORTS.map(([k,l])=>`<button type="button" class="fopt ${s.sort===k?'is-sel':''}" data-wsort="${k}"><span class="lbl">${l}</span>${s.sort===k?`<span style="margin-left:auto;color:var(--ind700)">${ic('check',16)}</span>`:''}</button>`).join('')}</div><p class="pop-l" style="border-top:1px solid var(--g200)">Show Status</p><div class="fdrop-list" style="padding-top:0">${STATUSES.map(x=>`<button type="button" class="fopt ${s.fst.includes(x)?'is-on':''}" data-wfst="${x}"><span class="cbx">${s.fst.includes(x)?ic('check',12):''}</span>${pill(x)}<span style="margin-left:auto;color:var(--g500);font-size:12px">${all.filter(t=>t.status===x).length}</span></button>`).join('')}</div><div class="fdrop-foot"><button type="button" class="btn btn-sec" data-wfclear>Clear</button><button type="button" class="btn btn-dark" data-wfdone>Done</button></div></div>`:''}</section>`}
-function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-wclose aria-label="Close">${ic('x')}</button></div><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span></div>
+function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-wclose aria-label="Close">${ic('x')}</button></div><div style="display:flex;gap:8px;align-items:center"><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span><button class="btn btn-sec" data-doc="${t.id}" style="height:32px;margin-left:auto">${ic('doc',16)}View and Export</button></div></div>
  <div class="panel-body">
   <div class="sec-head"><span class="sec-ico">${ic('info',16)}</span><span class="sec-name">Progress</span></div>
   <div class="sec-card"><div class="kv"><div class="kv-k">Assigned To</div><div class="kv-v ${!t.agent.length?'muted':''}">${!t.agent.length?'Waiting for assignment':esc(J(t.agent))}</div></div>
    <div class="kv"><div class="kv-k">Estimated Fix</div><div class="kv-v ${t.eta?'':'muted'}">${fmtD(t.eta)||'Not set yet'}</div></div>
+   <div class="kv"><div class="kv-k">Raised On</div><div class="kv-v">${fmtT(t.at)}</div></div>
    <div class="kv"><div class="kv-k">Status</div><div class="kv-v">${pill(t.status)}</div></div></div>
   ${userExtras(t,0)}
   <div class="sec-head"><span class="sec-ico">${ic('report',16)}</span><span class="sec-name">Issue</span></div>
@@ -666,25 +734,26 @@ function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<asid
 function renderWeb(){const s=st.w;let body=s.screen==='raise'?webRaise(s.form):webList(s);
  const t=s.screen!=='raise'&&tickets.find(x=>x.id===s.sel);
  return `<div class="web ${t?'panel-open':''}">${rail('help')}<div class="main"><div class="main-scroll">${body}</div>${userPanel(t)}
- ${s.modal?`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><button class="modal-x" data-wmodal="home" aria-label="Close">${ic('x')}</button><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${s.modal}</b> is with the Electra support team. You can follow its status in the Help Centre.</p></div><div class="modal-foot"><button class="btn btn-primary" data-wmodal="track">Track Issue</button><button class="btn btn-sec" data-wmodal="home">Back to Help Centre</button></div></div>`:''}
- </div></div>`}
+ ${s.modal?`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><button class="modal-x" data-wmodal="home" aria-label="Close">${ic('x')}</button><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">${REQ(tickets.find(x=>x.id===s.modal).ck)?'Request Sent':'Issue Raised'}</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${s.modal}</b> ${REQ(tickets.find(x=>x.id===s.modal).ck)?'is with the product team. They will get back to you with an expected timeline.':'is with the Electra support team. You can follow its status in the Help Centre.'} We will notify you in app${st.email?' and by email':''} when it changes.</p></div><div class="modal-foot"><button class="btn btn-primary" data-wmodal="track">Track Issue</button><button class="btn btn-sec" data-wmodal="home">Back to Help Centre</button></div></div>`:''}
+${docView(0)}${viewer()} </div></div>`}
 
 /* ================= MOBILE ================= */
-const mtitles={map:'Network Map',help:'Help',raise:'Raise an Issue',done:'Issue Raised',list:'My Issues',detail:'Issue Details'};
-const mback={raise:'help',detail:'help',done:'help'};
+const mtitles={map:'Network Map',help:'Help',raise:'Raise an Issue',done:'Issue Raised',list:'My Issues',detail:'Issue Details',notifs:'Notifications'};
+const mback={raise:'help',detail:'help',done:'help',notifs:'help'};
 function mBody(s){const f=s.form;
  if(s.screen==='map')return `<div class="mapbg"><svg viewBox="0 0 360 600" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#D0D5DD" stroke-width="10"><path d="M-20 140 Q120 120 200 220 T380 300"/><path d="M60 -20 L120 620"/><path d="M-20 430 L380 380"/></g><g fill="none" stroke="#6172F3" stroke-width="2.5"><path d="M180 300 L100 180 L60 120"/><path d="M180 300 L280 260 L330 200"/><path d="M180 300 L200 440 L260 520"/></g><g fill="#fff" stroke="#3538CD" stroke-width="2"><circle cx="100" cy="180" r="6"/><circle cx="60" cy="120" r="6"/><circle cx="280" cy="260" r="6"/><circle cx="330" cy="200" r="6"/><circle cx="200" cy="440" r="6"/><circle cx="260" cy="520" r="6"/></g><rect x="168" y="288" width="24" height="24" rx="4" fill="#101828"/></svg><div class="maphint">Open the menu to find <b style="color:var(--g900)">Help</b>.</div></div>`;
+ if(s.screen==='notifs')return `<div class="scroll"><div class="mcard" style="margin:16px;width:auto">${nList()}${nToggle()}</div></div>`;
  if(s.screen==='raise')return `<div class="scroll"><form class="pad" id="mform" style="gap:20px">
   ${issueForm(f,1)}
  </form></div><div class="botbar"><button class="btn btn-primary" id="m-submit" ${valid(f)?'':'disabled'}>Submit</button></div>`;
- if(s.screen==='done'){const t=tickets.find(x=>x.id===s.sel);return `<div class="mdone"><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${t.id}</b> is with the support team.</p>
+ if(s.screen==='done'){const t=tickets.find(x=>x.id===s.sel);return `<div class="mdone"><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${t.id}</b> ${REQ(t.ck)?'is with the product team. They will get back to you with an expected timeline.':'is with the support team.'} You get a notification when it changes.</p>
   <div class="mcard" style="margin:24px 0"><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Category</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Kind</dt><dd>${esc(t.sub)}</dd></dl><dl class="mrow"><dt>Status</dt><dd>${badge(t.status)}</dd></dl></div></div></div>
   <div class="botbar" style="flex-direction:column;gap:8px"><button class="btn btn-primary" data-mopen="${t.id}">Track Issue</button><button class="btn btn-sec" style="height:48px" data-mgo="help">Back to Help</button></div>`}
- if(s.screen==='help'){const all=mine(),rows=fsort(all,s.fst,s.sort);if(!all.length)return `<div class="scroll"><div class="pad">${emptyHelp(1)}</div></div><div class="botbar"><button class="btn btn-primary" data-mgo="raise">${ic('plus')}Raise an Issue</button></div>`;return `<div class="scroll"><div class="pad">${s.fst.length||s.sort!=='new'?`<div class="fsum m"><span>${rows.length} of ${all.length}${s.fst.length?' · '+esc(J(s.fst)):''}${s.sort!=='new'?' · '+SORTS.find(x=>x[0]===s.sort)[1]:''}</span><button data-mfclear>Clear</button></div>`:''}${rows.length?rows.map(t=>`<button class="mcard" data-mopen="${t.id}"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Assigned To</dt><dd>${!t.agent.length?'<span style="color:var(--g400)">Not assigned</span>':esc(J(t.agent))}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</dd></dl></div></button>`).join(''):`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">${all.length?'No issues match':'Nothing here'}</p><p class="empty-sub">${all.length?'Change or clear the filter.':'Issues you raise show up here.'}</p></div>`}</div></div><div class="botbar"><button class="btn btn-primary" data-mgo="raise">${ic('plus')}Raise an Issue</button></div>`}
+ if(s.screen==='help'){const all=mine(),rows=fsort(all,s.fst,s.sort);if(!all.length)return `<div class="scroll"><div class="pad">${emptyHelp(1)}</div></div><div class="botbar"><button class="btn btn-primary" data-mgo="raise">${ic('plus')}Raise an Issue</button></div>`;return `<div class="scroll"><div class="pad">${s.fst.length||s.sort!=='new'?`<div class="fsum m"><span>${rows.length} of ${all.length}${s.fst.length?' · '+esc(J(s.fst)):''}${s.sort!=='new'?' · '+SORTS.find(x=>x[0]===s.sort)[1]:''}</span><button data-mfclear>Clear</button></div>`:''}${rows.length?rows.map(t=>`<button class="mcard" data-mopen="${t.id}"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Raised On</dt><dd>${fmtD(t.at)}</dd></dl><dl class="mrow"><dt>Assigned To</dt><dd>${!t.agent.length?'<span style="color:var(--g400)">Not assigned</span>':esc(J(t.agent))}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</dd></dl></div></button>`).join(''):`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">${all.length?'No issues match':'Nothing here'}</p><p class="empty-sub">${all.length?'Change or clear the filter.':'Issues you raise show up here.'}</p></div>`}</div></div><div class="botbar"><button class="btn btn-primary" data-mgo="raise">${ic('plus')}Raise an Issue</button></div>`}
  if(s.screen==='detail'){const t=tickets.find(x=>x.id===s.sel),ux=userExtras(t,1).split('<!--/b-->');return `<div class="scroll"><div class="pad">${ux[0]}
   <div class="mcard"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div>
-   <div class="mc-b"><dl class="mrow"><dt>Assigned To</dt><dd>${!t.agent.length?'<span style="color:var(--g500)">Waiting</span>':esc(J(t.agent))}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g500)">Not set yet</span>'}</dd></dl><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Category</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Kind</dt><dd>${esc(t.sub)}</dd></dl>${mAnsList(t)}<dl class="mrow"><dt>Priority</dt><dd>${prio(t.priority)}</dd></dl>
-   ${t.desc?`<p style="color:var(--g700)">${esc(t.desc)}</p>`:''}${t.shots?`<div class="thumbs" style="margin:0">${shotsHtml(t)}</div>`:''}</div></div>
+   <div class="mc-b"><dl class="mrow"><dt>Raised On</dt><dd>${fmtT(t.at)}</dd></dl><dl class="mrow"><dt>Assigned To</dt><dd>${!t.agent.length?'<span style="color:var(--g500)">Waiting</span>':esc(J(t.agent))}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g500)">Not set yet</span>'}</dd></dl><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Category</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Kind</dt><dd>${esc(t.sub)}</dd></dl>${mAnsList(t)}<dl class="mrow"><dt>Priority</dt><dd>${prio(t.priority)}</dd></dl>
+   ${t.desc?`<p style="color:var(--g700)">${esc(t.desc)}</p>`:''}${t.shots?`<div class="thumbs" style="margin:0">${shotsHtml(t)}</div>`:''}<button class="btn btn-sec" data-doc="${t.id}" style="height:44px;width:100%">${ic('doc',16)}View and Export</button></div></div>
   ${ux[1]}
   <div class="mcard"><div class="mc-h"><div class="mc-nm">Activity</div></div><div class="mc-b" style="padding-top:4px">${timeline(t)}</div></div></div></div>`}
 }
@@ -693,16 +762,16 @@ function renderMobile(){const s=st.m,back=mback[s.screen],m=mine();
  const lead=back?`<button class="iconbtn" data-mgo="${back}" aria-label="Back">${ic('chev-l',24)}</button>`:`<button class="iconbtn" data-mdrawer aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span></button>`;
  const items=[['map','Network Map','map'],['layers','Network','x'],['chart','Reports','x'],['task','Tasks','x']];
  return `<div class="app"><div class="statusbar"><span class="t">9:41</span><span class="t">5G</span></div>
- <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${mtitles[s.screen]}</span>${s.screen==='help'&&mine().length?`<button class="iconbtn fbtn" data-msheet aria-label="Filter and sort">${ic('filter',22)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button>`:''}</div>${tabs}</div>
+ <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${mtitles[s.screen]}</span>${s.screen==='help'?(()=>{const u=myN().filter(n=>!n.read).length;return `<button class="iconbtn fbtn" data-mgo="notifs" aria-label="Notifications, ${u} unread" style="${mine().length?'':'margin-left:auto'}">${ic('bell',22)}${u?`<i style="background:var(--err600)">${u}</i>`:''}</button>`})():''}${s.screen==='help'&&mine().length?`<button class="iconbtn fbtn" data-msheet aria-label="Filter and sort" style="margin-left:16px">${ic('filter',22)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button>`:''}</div>${tabs}</div>
  ${mBody(s)}
- ${s.toast?`<div class="mtoast" role="status">${esc(s.toast)}</div>`:''}
+ ${s.toast?`<div class="mtoast" role="status">${esc(s.toast)}</div>`:''}${docView(0)}${viewer()}
  ${s.sheet?(()=>{const all=mine(),n=fsort(all,s.fst,s.sort).length;return `<div class="sheet-wrap"><button class="drawer-scrim" data-msheet aria-label="Close"></button><div class="sheet"><div class="sheet-grip"></div><div class="sheet-h"><b>Filter and Sort</b><button class="iconbtn" data-msheet aria-label="Close">${ic('x',20)}</button></div>
   <p class="lbl">Sort</p><div class="mchips">${SORTS.map(([k,l])=>`<button type="button" class="mchip ${s.sort===k?'on':''}" data-msort="${k}">${l}</button>`).join('')}</div>
   <p class="lbl">Status <span class="hint">Pick all that apply</span></p><div class="mchips">${STATUSES.map(x=>`<button type="button" class="mchip ${s.fst.includes(x)?'on':''}" data-mfst="${x}"><span class="cbx">${s.fst.includes(x)?ic('check',12):''}</span>${x} <span style="color:var(--g400)">${all.filter(t=>t.status===x).length}</span></button>`).join('')}</div>
   <div class="sheet-f"><button class="btn btn-sec" data-mfclear style="height:48px">Clear</button><button class="btn btn-primary" data-msheet style="height:48px">Show ${n} Issue${n===1?'':'s'}</button></div></div></div>`})():''}
  ${s.drawer?`<div class="drawer"><div class="drawer-pan"><div class="dwho"><span class="rail-av">${ME.ini}</span><div><b>${ME.name}</b><div style="color:var(--g600)">${ME.role} · ${ME.circle}</div></div></div>
   ${items.map(([i,l,g])=>`<button class="ditem ${s.screen===g?'on':''}" data-mgo="${g}">${ic(i,22)}${l}</button>`).join('')}
-  <div class="dfoot"><button class="ditem ${['help','raise','detail','done'].includes(s.screen)?'on':''}" data-mgo="help">${ic('life',22)}Help</button><button class="ditem" data-mgo="x">${ic('gear',22)}Settings</button></div></div><button class="drawer-scrim" data-mdrawer aria-label="Close menu"></button></div>`:''}
+  <div class="dfoot"><button class="ditem ${['help','raise','detail','done','notifs'].includes(s.screen)?'on':''}" data-mgo="help">${ic('life',22)}Help</button><button class="ditem" data-mgo="x">${ic('gear',22)}Settings</button></div></div><button class="drawer-scrim" data-mdrawer aria-label="Close menu"></button></div>`:''}
  </div>`}
 
 /* ================= SUPPORT DESK ================= */
@@ -711,30 +780,52 @@ function draftErr(t,d){if(d.status==='Needs Info'&&!(d.ask||'').trim())return 'W
  if(d.status==='On Hold'&&!d.hold)return 'Pick why it is on hold';
  if((d.status==='Resolved'||d.status==='Closed')&&!DONE(t.status)){if(!d.resType)return 'Pick a resolution';if(d.resType==='Duplicate'&&!(d.dup||'').trim())return 'Give the original ticket ID';if(!(d.resNote||'').trim())return 'Write a resolution note for the user'}
  return ''}
+const SK={id:t=>+t.id.slice(4),status:t=>STATUSES.indexOf(t.status),title:t=>t.title.toLowerCase(),prio:t=>REQ(t.ck)?3:['High','Medium','Low'].indexOf(t.priority),sla:t=>sla(t).due||9e15,team:t=>(J(t.agent)||'~').toLowerCase(),by:t=>t.by.toLowerCase(),eta:t=>t.eta||9e15};
+const HPOP={'h-status':['status',[['status',STATUSES]]],'h-prio':['prio',[['prio',['High','Medium','Low']]]],'h-team':['team',[['team',TEAMS],['agent',AGENTS]]]};
+const HLBL={status:'Show Status',prio:'Show Priority',team:'Team',agent:'Assigned To'};
+function hPop(){const k=st.pop;if(!HPOP[k])return'';const [sk,groups]=HPOP[k],s=st.s,f=s.f;
+ return `<div class="fdrop thpop"><p class="pop-l">Sort</p><div class="fdrop-list" style="padding-top:0">${[[1,'Ascending'],[-1,'Descending']].map(([d,l])=>`<button type="button" class="fopt ${s.sort.k===sk&&s.sort.d===d?'is-sel':''}" data-hsort="${sk}" data-d="${d}"><span class="lbl">${l}</span>${s.sort.k===sk&&s.sort.d===d?`<span style="margin-left:auto;color:var(--ind700)">${ic('check',16)}</span>`:''}</button>`).join('')}</div>
+ ${groups.map(([fk,opts])=>`<p class="pop-l" style="border-top:1px solid var(--g200)">${HLBL[fk]}</p><div class="fdrop-list" style="padding-top:0;max-height:200px">${opts.map(o=>`<button type="button" class="fopt ${f[fk].includes(o)?'is-on':''}" data-hf="${fk}" data-v="${esc(o)}"><span class="cbx">${f[fk].includes(o)?ic('check',12):''}</span>${fk==='status'?pill(o):`<span class="lbl">${esc(o)}</span>`}<span style="margin-left:auto;color:var(--g500);font-size:12px">${tickets.filter(t=>fk==='status'?t.status===o:fk==='prio'?t.priority===o&&!REQ(t.ck):t[fk].includes(o)).length}</span></button>`).join('')}</div>`).join('')}
+ <div class="fdrop-foot"><button type="button" class="btn btn-sec" data-hclear="${k}">Clear</button><button type="button" class="btn btn-dark" data-hdone>Done</button></div></div>`}
+function th(k,l,pk){const s=st.s,cnt=pk?HPOP[pk][1].reduce((n,[fk])=>n+s.f[fk].length,0):0;
+ return `<th><span class="th-in ${cnt||(s.sort.k===k&&pk)?'is-on':''}"><button type="button" class="th-sort ${s.sort.k===k?'is-on':''}" data-ssort="${k}" aria-label="Sort by ${l}">${l}${ic('sort',14)}</button>${pk?`<button type="button" class="th-btn popbtn ${st.pop===pk?'is-open':''}" data-pop="${pk}" aria-label="Sort and filter ${l}" aria-expanded="${st.pop===pk}">${ic('filter',16)}${cnt?`<i>${cnt}</i>`:''}</button>`:''}</span></th>`}
+/* answers typed as Other, gathered for a regular review */
+function othersList(){const m=new Map();tickets.forEach(t=>{const add=(l,v)=>{const key=l+'|'+v;const e=m.get(key)||{l,v,ids:[]};e.ids.push(t.id);m.set(key,e)};
+  t.ans.forEach(([l,v])=>String(v).split(', ').filter(x=>x.startsWith('Other: ')).forEach(x=>add(l,x.slice(7))));if(t.sub.startsWith('Other: '))add('Kind, '+t.type,t.sub.slice(7))});return [...m.values()]}
+function findQ(l){for(const c of CATS){if(l==='Kind, '+c.n)return{kind:c};const q=c.q.find(x=>x.l===l);if(q)return{q}}for(const a of Object.values(SUBQ)){const q=a.find(x=>x.l===l);if(q)return{q}}const q=COMMON.find(x=>x.l===l);return q?{q}:null}
+function settingsView(){const keys=['data','bug','field','access','enhance','new','howto','other'],O=othersList();
+ return `<nav class="crumbs">${ic('gear')}<svg class="crumb-sep" width="18" height="18"><use href="#i-chev-r"/></svg><span class="crumb is-current">Help Desk Settings</span></nav>
+ <header class="page-head"><div><h1 class="page-title">Help Desk Settings</h1><p class="page-sub">Who gets each kind of ticket first, and which typed answers should become options</p></div></header>
+ <section class="card"><div class="card-head"><h2 class="card-title">Routing Rules</h2><span class="count-pill">${keys.length}</span><span class="fsum" style="margin-left:auto">Applies to new tickets and to the Apply suggestion</span></div>
+ <table class="set-t"><thead><tr><th>Tickets</th><th>Team</th><th>First Agent</th></tr></thead><tbody>${keys.map(k=>`<tr><td class="cell-lead">${k==='field'?'Field kinds of Something Is Broken':cat(k).n}${k==='field'?`<div class="cell-sub">${esc(J(FIELDK))}</div>`:''}</td>
+  <td><select class="ctl" data-rt="${k}" data-i="0" aria-label="Team">${TEAMS.map(x=>`<option ${ROUTE[k][0]===x?'selected':''}>${x}</option>`).join('')}</select></td>
+  <td><select class="ctl" data-rt="${k}" data-i="1" aria-label="First agent">${AGENTS.filter(a=>AG_TEAM[a].includes(ROUTE[k][0])||a===ROUTE[k][1]).map(x=>`<option ${ROUTE[k][1]===x?'selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></section>
+ <section class="card"><div class="card-head"><h2 class="card-title">Answers Typed as Other</h2><span class="count-pill">${O.length}</span><span class="fsum" style="margin-left:auto">Review monthly. Add a common answer as an option so it is counted.</span></div>
+ ${O.length?`<table class="set-t"><thead><tr><th>Question</th><th>Typed Answer</th><th>Tickets</th><th></th></tr></thead><tbody>${O.map((o,i)=>{const fq=findQ(o.l),done=fq&&(fq.kind?fq.kind.sub.includes(o.v):fq.q.o.includes(o.v));return `<tr><td class="cell-lead">${esc(o.l)}</td><td>${esc(o.v)}</td><td>${o.ids.map(id=>`<span class="pill p-gray">${id}</span>`).join(' ')}</td><td style="text-align:right">${!fq?'':done?'<span class="pill p-ok">Added as option</span>':`<button class="btn btn-sec" data-addopt="${i}" style="height:32px">Add as Option</button>`}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty"><p class="empty-title">No typed answers yet</p></div>`}</section>`}
 function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
  const hit=(a,v)=>!a.length||(Array.isArray(v)?v.some(x=>a.includes(x)):a.includes(v));
- const rows=tickets.filter(t=>(!q||(t.id+t.title+t.by+J(t.module)+t.type+t.sub).toLowerCase().includes(q))&&hit(f.status,t.status)&&hit(f.cat,t.type)&&hit(f.prio,t.priority)&&hit(f.team,t.team)&&hit(f.agent,t.agent))
-  .sort((a,b)=>(DONE(a.status)-DONE(b.status))||((sla(a).due||9e15)-(sla(b).due||9e15)));
- const t=tickets.find(x=>x.id===s.sel);const d=s.draft;const open=tickets.filter(x=>!DONE(x.status));
+ const rows=tickets.filter(t=>(!q||(t.id+t.title+t.by+J(t.module)+t.type+t.sub).toLowerCase().includes(q))&&hit(f.status,t.status)&&hit(f.cat,t.type)&&hit(f.prio,t.priority)&&hit(f.team,t.team)&&hit(f.agent,t.agent)&&hit(f.circle,t.circle)&&hit(f.mod,t.module)&&hit(f.src,t.src))
+  .sort((a,b)=>{const k=s.sort.k,A=SK[k](a),B=SK[k](b);return (k==='sla'?DONE(a.status)-DONE(b.status):0)||(A<B?-1:A>B?1:0)*s.sort.d});
+ const t=s.view==='tickets'&&tickets.find(x=>x.id===s.sel);const d=s.draft;const open=tickets.filter(x=>!DONE(x.status));
  const wk=Date.now()-7*24*H;
  const kpis=[['Open',open.length,''],['Unassigned',open.filter(x=>!x.agent.length).length,'f-unassigned'],['SLA Overdue',open.filter(x=>sla(x).late).length,'err'],['Needs Info',open.filter(x=>x.status==='Needs Info').length,''],['Resolved, 7 Days',tickets.filter(x=>x.resolvedAt&&x.resolvedAt>wk).length,'']];
  const anyF=Object.values(f).some(a=>a.length)||s.q;
- const railS=`<aside class="rail"><span class="rail-mark">${ic('bolt')}</span><button class="rail-btn" aria-label="Home">${ic('home',22)}<span class="tip">Home</span></button><button class="rail-btn is-active" aria-label="Tickets">${ic('inbox',22)}<span class="tip">Tickets</span></button><button class="rail-btn" aria-label="Directory">${ic('users',22)}<span class="tip">Directory</span></button><div class="rail-foot"><button class="rail-btn" aria-label="Settings">${ic('gear',22)}<span class="tip">Settings</span></button><span class="rail-av">RK</span></div></aside>`;
+ const railS=`<aside class="rail"><span class="rail-mark">${ic('bolt')}</span><button class="rail-btn" aria-label="Home">${ic('home',22)}<span class="tip">Home</span></button><button class="rail-btn ${s.view==='tickets'?'is-active':''}" data-sview="tickets" aria-label="Tickets">${ic('inbox',22)}<span class="tip">Tickets</span></button><button class="rail-btn" aria-label="Directory">${ic('users',22)}<span class="tip">Directory</span></button><div class="rail-foot"><button class="rail-btn ${s.view==='settings'?'is-active':''}" data-sview="settings" aria-label="Settings">${ic('gear',22)}<span class="tip">Settings</span></button><span class="rail-av">RK</span></div></aside>`;
  let panel='';
- if(t){const rt=ROUTE[t.ck],sug=(t.team.join()!==rt[0]||t.agent.join()!==rt[1])&&!DONE(t.status);const err=draftErr(t,d);const tab=s.ptab;
+ if(t){const rt=route(t),sug=(t.team.join()!==rt[0]||t.agent.join()!==rt[1])&&!DONE(t.status);const err=draftErr(t,d);const tab=s.ptab;
   const chips=(k,opts)=>`<div class="mchips">${opts.map(o=>`<button type="button" class="mchip ${d[k]===o?'on':''}" data-drv="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
   const nmsg=t.msgs.length;
   let body='';
   if(tab==='handle'){body=`${sug?`<div class="route">${ic('arrow-r',16)}<span>Suggested for ${esc(t.type)}: <b>${rt[0]}</b>, ${rt[1]}</span><button class="btn btn-sec" data-route style="height:32px;margin-left:auto">Apply</button></div>`:''}
    <div class="sec-card">
     <div class="fld"><label class="fld-lbl" for="s-team">Team</label>${ms('s-team','No team')}</div>
-    <div class="fld"><label class="fld-lbl" for="s-agent">Assigned To</label>${ms('s-agent','Unassigned')}</div>
+    <div class="fld"><label class="fld-lbl" for="s-agent">Assigned To</label>${ms('s-agent','Unassigned')}${d.team.length?`<p class="fld-hint">${s.allAg?'Showing every agent.':'Showing agents in '+esc(J(d.team))+'.'} <button type="button" class="lnk" data-allag style="color:var(--ind700);font-weight:600">${s.allAg?'Only this team':'Show all agents'}</button></p>`:''}</div>
     ${REQ(t.ck)?'':`<div class="fld"><span class="fld-lbl">Priority</span>${chips('priority',['Low','Medium','High'])}<p class="fld-hint">SLA: first reply in ${SLA[d.priority][0]}h, resolve in ${SLA[d.priority][1]>=48?SLA[d.priority][1]/24+' days':SLA[d.priority][1]+'h'}.${d.priority!==t.priority?' Changing priority resets the due time.':''}</p></div>`}
     <div class="fld"><label class="fld-lbl" for="s-eta">Estimated Fix</label><input type="date" class="ctl" id="s-eta" data-dr="eta" value="${d.eta}"><div class="mchips" style="margin-top:8px">${[['Today',0],['Tomorrow',1],['In 3 days',3],['In 1 week',7]].map(([l,n])=>`<button type="button" class="mchip" data-etan="${n}">${l}</button>`).join('')}</div><p class="fld-hint">The user sees this date.</p></div>
     <div class="fld"><span class="fld-lbl">Status</span><div class="radios" style="grid-template-columns:1fr 1fr">${STATUSES.map(x=>`<button type="button" class="radio ${d.status===x?'is-on':''}" data-sstatus="${x}"><span class="dot"></span>${x}</button>`).join('')}</div></div>
     ${d.status==='Needs Info'&&t.status!=='Needs Info'?`<div class="fld"><label class="fld-lbl" for="s-ask">Question for the User<span class="req">*</span></label><textarea class="ctl" id="s-ask" data-dr="ask" placeholder="What do you need from them?">${esc(d.ask||'')}</textarea><p class="fld-hint">Sent to the user. The SLA pauses until they answer.</p></div>`:''}
     ${d.status==='On Hold'?`<div class="fld"><span class="fld-lbl">On Hold Because<span class="req">*</span></span>${chips('hold',HOLD)}<p class="fld-hint">The SLA pauses while on hold.</p></div>`:''}
-    ${(d.status==='Resolved'||d.status==='Closed')&&!DONE(t.status)?`<div class="fld"><span class="fld-lbl">Resolution<span class="req">*</span></span>${chips('resType',RES)}</div>
+    ${(d.status==='Resolved'||d.status==='Closed')&&!DONE(t.status)?`<div class="fld"><span class="fld-lbl">Resolution<span class="req">*</span></span>${chips('resType',RESFOR[t.ck])}</div>
      ${d.resType==='Duplicate'?`<div class="fld"><label class="fld-lbl" for="s-dup">Duplicate Of<span class="req">*</span></label><input class="ctl" id="s-dup" data-dr="dup" placeholder="E.g. ELC-1042" value="${esc(d.dup||'')}"></div>`:''}
      <div class="fld"><label class="fld-lbl" for="s-res">Note to the User<span class="req">*</span></label><textarea class="ctl" id="s-res" data-dr="resNote" placeholder="What was done, and anything they need to do">${esc(d.resNote||'')}</textarea></div>`:''}
     ${REQ(t.ck)?`<div class="fld"><span class="fld-lbl">Product Decision</span>${chips('decision',DECISION)}</div>${d.decision==='Planned'||d.decision==='In development'||d.decision==='Shipped'?`<div class="fld"><label class="fld-lbl" for="s-rel">Target Release</label><input class="ctl" id="s-rel" data-dr="release" placeholder="E.g. v4.3, January 2027" value="${esc(d.release||'')}"></div>`:''}`:''}
@@ -745,7 +836,7 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
     ${s.cmode==='reply'?`<p class="fld-lbl" style="margin:12px 0 8px">Saved Replies</p><div class="canned">${can.map((c,i)=>`<button type="button" class="fchip" data-canned="${i}"><span>${esc(c)}</span></button>`).join('')}</div>`:''}
     <button class="btn btn-dark" data-ssend style="margin-top:12px;width:100%">${s.cmode==='note'?'Add Note':'Send Reply'}</button></div>`}
   else if(tab==='details'){body=`<div class="sec-card"><div class="kv"><div class="kv-k">Raised By</div><div class="kv-v">${esc(t.by)}<span class="pill p-gray">${esc(t.role)}</span></div></div>
-    <div class="kv"><div class="kv-k">Raised From</div><div class="kv-v">${t.src}, ${fmtT(t.at)}</div></div>
+    <div class="kv"><div class="kv-k">Circle</div><div class="kv-v">${esc(t.circle||'Not known')}</div></div><div class="kv"><div class="kv-k">Raised From</div><div class="kv-v">${t.src}, ${fmtT(t.at)}</div></div><div class="kv"><div class="kv-k">Device and Network</div><div class="kv-v">${esc(t.device||'Not captured')}</div></div>
     <div class="kv"><div class="kv-k">Category</div><div class="kv-v">${esc(t.type)}</div></div><div class="kv"><div class="kv-k">Kind</div><div class="kv-v">${esc(t.sub)}</div></div>${ansList(t)}
     <div class="kv"><div class="kv-k">Priority Set by User</div><div class="kv-v">${prio(t.priority)}</div></div>
     ${t.desc?`<div class="kv"><div class="kv-k">Details</div><div class="desc" style="padding:4px 0 0">${esc(t.desc)}</div></div>`:''}
@@ -753,44 +844,65 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
     <div class="sec-card" style="padding:12px 16px"><p class="fld-lbl">Other Tickets From ${esc(t.by)}</p>${tickets.filter(x=>x.by===t.by&&x.id!==t.id).map(x=>`<button class="other" data-ssel="${x.id}"><span class="cell-lead">${x.id}</span><span class="trunc" style="max-width:180px">${esc(x.title)}</span>${pill(x.status)}</button>`).join('')||'<p class="fld-hint">None</p>'}</div>`}
   else body=`<div class="sec-card">${timeline(t)}</div>`;
   panel=`<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}${slaPill(t)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-sclose aria-label="Close">${ic('x')}</button></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span><span class="ctx-chip">${esc(t.type)} · ${esc(t.sub)}</span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span><span class="ctx-chip">${esc(t.type)} · ${esc(t.sub)}</span><button class="btn btn-sec" data-doc="${t.id}" style="height:32px;margin-left:auto">${ic('doc',16)}View and Export</button></div>
    <div class="ptabs" style="margin-top:16px">${[['handle','Handle'],['conv','Conversation'+(nmsg?' '+nmsg:'')],['details','Details'],['act','Activity']].map(([k,l])=>`<button class="ptab ${tab===k?'is-on':''}" data-ptab="${k}">${l}</button>`).join('')}</div></div>
    <div class="panel-body">${body}</div>
    ${tab==='handle'?`<div class="panel-foot">${err?`<p class="fld-err">${ic('info',16)}${err}</p>`:''}<button class="btn btn-primary" id="s-save" ${err?'disabled':''}>Save Changes</button></div>`:''}</aside>`}
- return `<div class="web ${t?'panel-open':''}">${railS}<div class="main"><div class="main-scroll">
+ return `<div class="web ${t?'panel-open':''}">${railS}<div class="main"><div class="main-scroll">${s.view==='settings'?settingsView():`
  <nav class="crumbs">${ic('inbox')}<svg class="crumb-sep" width="18" height="18"><use href="#i-chev-r"/></svg><span class="crumb is-current">Tickets</span></nav>
  <header class="page-head"><div><h1 class="page-title">Help Tickets</h1><p class="page-sub">Issues raised by Electra users from web and mobile</p></div><div class="head-actions"><span class="user-chip"><span class="av" style="background:linear-gradient(135deg,#C7D7FE,#A4BCFD);color:var(--ind700)">RK</span>Ravi Kulkarni<span style="color:var(--g300)">•</span><span class="role">Support Lead</span></span></div></header>
  <div class="kpis">${kpis.map(([l,v,c])=>`<div class="kpi"><span class="kpi-l">${l}</span><span class="kpi-v ${c==='err'&&v?'is-err':''}">${v}</span></div>`).join('')}</div>
- <section class="card" style="margin-top:16px"><div class="card-head"><h2 class="card-title">Tickets</h2><span class="count-pill">${rows.length}</span>
+ <section class="card" style="margin-top:16px;overflow:visible;position:relative">${hPop()}<div class="card-head"><h2 class="card-title">Tickets</h2><span class="count-pill">${rows.length}</span>
   <div class="search" style="margin-left:auto">${ic('search')}<input id="s-q" placeholder="Search ticket, subject, user" value="${esc(s.q)}"></div></div>
-  <div class="fbar">${[['f-status','Status'],['f-cat','Category'],['f-prio','Priority'],['f-team','Team'],['f-agent','Assigned To']].map(([id,l])=>`<div class="fitem">${ms(id,l)}</div>`).join('')}${anyF?`<button class="btn" data-fclear style="color:var(--ind700);height:44px">Clear filters</button>`:''}</div>
-  ${rows.length?`<div class="tbl-scroll"><table style="min-width:1160px"><thead><tr><th>Ticket</th><th>Status</th><th>Subject</th><th>Priority</th><th>SLA</th><th>Team and Assignee</th><th>Raised By</th><th>Estimated Fix</th></tr></thead><tbody>
-  ${rows.map(x=>`<tr data-ssel="${x.id}" class="${s.sel===x.id?'is-sel':''}"><td><div class="cell-lead">${x.id}</div><div class="cell-sub">${x.src}${x.msgs.some(m=>m.who==='user')?' · user replied':''}</div></td><td>${pill(x.status)}</td><td><div class="cell-lead trunc">${esc(x.title)}</div><div class="cell-sub">${esc(x.type)} · ${esc(x.sub)}</div></td><td>${REQ(x.ck)?'<span class="pill p-gray">Request</span>':prio(x.priority)}</td><td>${slaPill(x)}</td><td>${!x.agent.length?'<span class="pill p-err">Unassigned</span>':`<div class="cell-lead">${esc(J(x.agent))}</div><div class="cell-sub">${esc(J(x.team))}</div>`}</td><td><div class="cell-lead">${esc(x.by)}</div><div class="cell-sub">${esc(x.role)} · ${fmtD(x.at)}</div></td><td>${fmtD(x.eta)||'<span style="color:var(--g400)">Not set</span>'}</td></tr>`).join('')}
-  </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('search',24)}</div><p class="empty-title">No tickets match</p><p class="empty-sub">Try other filters or search.</p></div>`}</section>
+  <div class="fbar">${[['f-cat','Category'],['f-circle','Circle'],['f-mod','Module'],['f-src','Raised From']].map(([id,l])=>`<div class="fitem">${ms(id,l)}</div>`).join('')}${anyF?`<button class="btn" data-fclear style="color:var(--ind700);height:44px">Clear filters</button>`:''}</div>
+  ${rows.length?`<div class="tbl-scroll"><table style="min-width:1160px"><thead><tr>${th('id','Ticket')}${th('status','Status','h-status')}${th('title','Subject')}${th('prio','Priority','h-prio')}${th('sla','SLA')}${th('team','Team and Assignee','h-team')}${th('by','Raised By')}${th('eta','Estimated Fix')}</tr></thead><tbody>
+  ${rows.map(x=>`<tr data-ssel="${x.id}" class="${s.sel===x.id?'is-sel':''}"><td><div class="cell-lead">${x.id}</div><div class="cell-sub">${x.src}${x.msgs.some(m=>m.who==='user')?' · user replied':''}</div></td><td>${pill(x.status)}</td><td><div class="cell-lead trunc">${esc(x.title)}</div><div class="cell-sub">${esc(x.type)} · ${esc(x.sub)}</div></td><td>${REQ(x.ck)?'<span class="pill p-gray">Request</span>':prio(x.priority)}</td><td>${slaPill(x)}</td><td>${!x.agent.length?'<span class="pill p-err">Unassigned</span>':`<div class="cell-lead">${esc(J(x.agent))}</div><div class="cell-sub">${esc(J(x.team))}</div>`}</td><td><div class="cell-lead">${esc(x.by)}</div><div class="cell-sub">${esc(x.role)} · ${esc(x.circle||'')} · ${fmtD(x.at)}</div></td><td>${fmtD(x.eta)||'<span style="color:var(--g400)">Not set</span>'}</td></tr>`).join('')}
+  </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('search',24)}</div><p class="empty-title">No tickets match</p><p class="empty-sub">Try other filters or search.</p></div>`}</section>`}
  </div>
- ${panel}
- ${s.toast?`<div class="toast" role="status"><span class="toast-ico">${ic('check',20)}</span><div><p class="toast-title">Ticket updated</p><p class="toast-sub">${esc(s.toast)}</p></div></div>`:''}
+ ${panel}${docView(1)}${viewer()}
+ ${s.toast?`<div class="toast" role="status"><span class="toast-ico">${ic('check',20)}</span><div><p class="toast-title">${esc(s.toastT||'Ticket updated')}</p><p class="toast-sub">${esc(s.toast)}</p></div></div>`:''}
  </div></div>`}
 
 /* ================= wiring ================= */
 let toastT;
 function flash(scope,msg){st[scope].toast=msg;render();clearTimeout(toastT);toastT=setTimeout(()=>{st[scope].toast=null;render()},2600)}
 function render(){stage.innerHTML=st.surface==='mobile'?renderMobile():st.surface==='web'?renderWeb():renderSupport();
- const pop=stage.querySelector('.thpop'),btn=stage.querySelector('[data-wfopen]');if(pop&&btn){const c=pop.parentElement.getBoundingClientRect(),b=btn.getBoundingClientRect();pop.style.top=(b.bottom-c.top+6)+'px';pop.style.left=Math.max(8,Math.min(b.left-c.left-12,c.width-pop.offsetWidth-8))+'px'}
+ const pop=stage.querySelector('.thpop'),btn=stage.querySelector('.popbtn.is-open')||stage.querySelector('[data-wfopen]');if(pop&&btn){const c=pop.parentElement.getBoundingClientRect(),b=btn.getBoundingClientRect();pop.style.top=(b.bottom-c.top+6)+'px';pop.style.left=Math.max(8,Math.min(b.left-c.left-12,c.width-pop.offsetWidth-8))+'px'}
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.surface))}
 const F=()=>st.surface==='web'?st.w.form:st.m.form;
 function setSubmit(){const b=document.getElementById(st.surface==='web'?'w-submit':'m-submit');if(b)b.disabled=!valid(F())}
 document.getElementById('p-empty').addEventListener('click',e=>{st.fresh=st.fresh?0:Date.now();e.currentTarget.setAttribute('aria-pressed',!!st.fresh);st.w.sel=null;st.w.fopen=false;st.w.fst.length=0;st.m.fst.length=0;st.m.sheet=false;if(st.m.screen==='detail')st.m.screen='help';render()});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.surface=b.dataset.v;st.ms=null;render()}});
-stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
+stage.addEventListener('click',e=>{const el=e.target.closest('button,tr,a[download]');
  if(st.ms&&!e.target.closest('.msel')){st.ms=null;if(!el){render();return}}
  if(st.w.fopen&&!e.target.closest('.thpop')&&!e.target.closest('[data-wfopen]')){st.w.fopen=false;if(!el){render();return}}
+ if(st.pop&&!e.target.closest('.thpop')&&!e.target.closest('.popbtn')){st.pop=null;if(!el){render();return}}
  if(!el){return}const d=el.dataset,m=st.m,w=st.w,s=st.s;
+ if(d.pop){st.pop=st.pop===d.pop?null:d.pop;st.w.fopen=false;if(d.pop==='bell')st.w.sel=null;render();if(d.pop!=='bell'||!st.pop)return;myN().forEach(n=>n.read=1);return}
+ if('email' in d){st.email=!st.email;render();return}
+ if(d.nopen){st.pop=null;if(st.surface==='web'){st.w.screen='home';st.w.sel=d.nopen}else{st.m.sel=d.nopen;st.m.screen='detail'}render();return}
+ if(d.view){st.view={id:d.view,i:+d.i};render();return}
+ if(d.vstep){st.view.i+=+d.vstep;render();return}
+ if('vclose' in d){st.view=null;render();return}
+ if(d.dlname){dl(d.dlname.replace(/\.png$/,'.txt'),'Sample attachment from the Electra Help Centre prototype.','text/plain');return}
+ if(d.doc){st.doc=d.doc;render();return}
+ if('dclose' in d){st.doc=null;render();return}
+ if('print' in d){window.print();return}
+ if(d.csv){const t=tickets.find(x=>x.id===d.csv);dl(t.id+'.csv',[['Field','Value'],...docRows(t,st.surface==='support')].map(r=>r.map(csvq).join(',')).join('\n'),'text/csv');return}
+ if(d.ssort){const S=st.s.sort;if(S.k===d.ssort)S.d*=-1;else{S.k=d.ssort;S.d=1}render();return}
+ if(d.hsort){st.s.sort={k:d.hsort,d:+d.d};render();return}
+ if(d.hf){const a=st.s.f[d.hf],i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);render();return}
+ if(d.hclear){HPOP[d.hclear][1].forEach(([fk])=>st.s.f[fk].length=0);render();return}
+ if('hdone' in d){st.pop=null;render();return}
+ if(d.sview){st.s.view=d.sview;st.s.sel=null;st.pop=null;render();return}
+ if('allag' in d){st.s.allAg=!st.s.allAg;render();return}
+ if(d.addopt){const o=othersList()[+d.addopt],fq=findQ(o.l);if(fq.kind)fq.kind.sub.push(o.v);else fq.q.o.push(o.v);st.s.toastT='Option added';flash('s','"'+o.v+'" is now an option for '+o.l+'.');return}
+ if(d.ureopen){const t=tickets.find(x=>x.id===d.ureopen),v=(document.getElementById('u-reopen').value||'').trim(),fi=document.getElementById('u-reopen-f');if(!v){document.getElementById('u-reopen').focus();return}const fn=fi&&fi.files[0]?fi.files[0].name:'';t.msgs.push({t:Date.now(),who:'user',by:ME.name,text:'Still wrong: '+v+(fn?' (screenshot: '+fn+')':'')});if(fn){t.fileNames=(t.fileNames||[]).concat(fn);t.shots++;if(!t.shotUrls)t.shotUrls=[]}t.status='Open';t.res=null;t.resolvedAt=null;t.log.push({t:Date.now(),x:'Reopened by user: '+v});st.reopen=null;render();return}
  if(d.msopen){st.ms=st.ms===d.msopen?null:d.msopen;render();return}
  if(d.msopt&&st.ms){const a=msGet(st.ms),i=a.indexOf(d.msopt);i<0?a.push(d.msopt):a.splice(i,1);if(st.ms.startsWith('q-')&&!a.includes('Other'))delete F().ans[st.ms.slice(2)+'_other'];render();return}
  if('msclear' in d){msGet(st.ms).length=0;render();return}
  if('msdone' in d){st.ms=null;render();return}
- if(d.qraise){const f=blank();f.cat=d.qraise;if(st.surface==='web'){w.form=f;w.screen='raise';w.sel=null}else{m.form=f;m.screen='raise'}render();return}
+ if(d.qraise){const f=blank();f.cat=d.qraise;if(cat(f.cat).q.some(q=>q.auto))f.ans.user=ME.name+', '+ME.emp;if(st.surface==='web'){w.form=f;w.screen='raise';w.sel=null}else{m.form=f;m.screen='raise'}render();return}
  if('wfopen' in d){w.fopen=!w.fopen;w.sel=null;render();return}
  if(d.wsort){w.sort=d.wsort;render();return}
  if(d.wfst){const i=w.fst.indexOf(d.wfst);i<0?w.fst.push(d.wfst):w.fst.splice(i,1);render();return}
@@ -815,19 +927,19 @@ stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
  if(d.qv){const f=F(),q=qsFor(f).find(x=>x.k===d.qv);setTimeout(()=>{const p=PRIO_HINT(f);if(p&&!f.ptouch&&f.priority!==p){f.priority=p;render()}});if(q.t===MANY){const a=f.ans[q.k]||(f.ans[q.k]=[]),i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1)}else f.ans[q.k]=f.ans[q.k]===d.v?'':d.v;render();return}
  if(d.fpri){F().priority=d.fpri;F().ptouch=1;render();return}
  if(d.rmfile){F().files[d.rmfile].splice(+d.i,1);render();return}
- if(d.catopt){const f=F();if(f.cat!==d.catopt){Object.assign(f,{cat:d.catopt,sub:'',ans:{},files:{},module:[],ptouch:0})}st.ms=null;render();return}
+ if(d.catopt){const f=F();if(f.cat!==d.catopt){Object.assign(f,{cat:d.catopt,sub:'',ans:{},files:{},module:[],ptouch:0});if(cat(d.catopt).q.some(q=>q.auto))f.ans.user=ME.name+', '+ME.emp}st.ms=null;render();return}
  if(d.stab){s.tab=d.stab;render();return}
  if(d.ssel){const t=tickets.find(x=>x.id===d.ssel);s.sel=t.id;s.draft={agent:t.agent.slice(),team:t.team.slice(),priority:t.priority,eta:ymd(t.eta),status:t.status,hold:t.hold||'',decision:t.decision||'',release:t.release||''};s.ptab='handle';render();return}
  if(d.ptab){s.ptab=d.ptab;render();return}
  if(d.cmode){s.cmode=d.cmode;render();return}
  if(d.canned){const ta=document.getElementById('s-msg');ta.value=[...CANNED._,...(CANNED[tickets.find(x=>x.id===s.sel).ck]||[])][+d.canned];ta.focus();return}
- if('ssend' in d){const t=tickets.find(x=>x.id===s.sel),v=document.getElementById('s-msg').value.trim();if(!v)return;const note=s.cmode==='note';t.msgs.push({t:Date.now(),who:'agent',by:'Ravi Kulkarni',text:v,internal:note});t.log.push({t:Date.now(),x:note?'Internal note added':'Support replied'});if(!note&&t.status==='Open'){t.status='In Progress';s.draft.status='In Progress'}flash('s',note?'Note added. Only support can see it.':'Reply sent. The user sees it on their issue.');return}
+ if('ssend' in d){const t=tickets.find(x=>x.id===s.sel),v=document.getElementById('s-msg').value.trim();if(!v)return;const note=s.cmode==='note';t.msgs.push({t:Date.now(),who:'agent',by:'Ravi Kulkarni',text:v,internal:note});t.log.push({t:Date.now(),x:note?'Internal note added':'Support replied'});if(!note&&t.status==='Open'){t.status='In Progress';s.draft.status='In Progress'}if(!note)notify(t,'New reply from support',v);s.toastT='Ticket updated';flash('s',note?'Note added. Only support can see it.':'Reply sent. The user is notified in app'+(st.email?' and by email.':'.'));return}
  if(d.drv){s.draft[d.drv]=s.draft[d.drv]===d.v?'':d.v;render();return}
  if(d.etan){s.draft.eta=ymd(Date.now()+(+d.etan)*24*H);render();return}
- if('route' in d){const t=tickets.find(x=>x.id===s.sel),r=ROUTE[t.ck];s.draft.team=[r[0]];s.draft.agent=[r[1]];render();return}
+ if('route' in d){const t=tickets.find(x=>x.id===s.sel),r=route(t);s.draft.team=[r[0]];s.draft.agent=[r[1]];render();return}
  if('fclear' in d){Object.values(s.f).forEach(a=>a.length=0);s.q='';render();return}
  if(d.ureply){const t=tickets.find(x=>x.id===d.ureply),ta=document.getElementById('u-reply'),v=ta&&ta.value.trim();if(!v)return;t.msgs.push({t:Date.now(),who:'user',by:ME.name,text:v});if(t.status==='Needs Info'){t.status='In Progress';t.log.push({t:Date.now(),x:'User answered. Back to In Progress'})}else t.log.push({t:Date.now(),x:'User added a comment'});render();return}
- if(d.ufix){const t=tickets.find(x=>x.id===d.id);if(d.ufix==='yes'){t.status='Closed';t.csat=1;t.log.push({t:Date.now(),x:'User confirmed the fix. Closed'})}else{t.status='Open';t.res=null;t.resolvedAt=null;t.log.push({t:Date.now(),x:'Reopened by user'})}render();return}
+ if(d.ufix){const t=tickets.find(x=>x.id===d.id);if(d.ufix==='yes'){t.status='Closed';t.csat=1;st.reopen=null;t.log.push({t:Date.now(),x:'User confirmed the fix. Closed'})}else st.reopen=st.reopen===t.id?null:t.id;render();return}
  if('sclose' in d){s.sel=null;render();return}
  if(d.sstatus){s.draft.status=d.sstatus;if(d.sstatus==='Needs Info'&&!s.draft.ask)s.ptab='handle';render();return}
  if(el.id==='m-submit'){if(!valid(m.form))return;const t=raise(m.form,'Mobile');m.sel=t.id;m.screen='done';render();return}
@@ -844,16 +956,19 @@ stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
    else ch.push('Status changed to '+dr.status);
    t.status=dr.status;dr.ask='';}
   else if(dr.status==='On Hold'&&dr.hold!==t.hold){t.hold=dr.hold;ch.push('On hold: '+dr.hold)}
-  ch.forEach(x=>t.log.push({t:N,x}));flash('s',ch.length?t.id+': '+ch.join(', ')+'.':'Nothing changed.');return}
+  ch.forEach(x=>t.log.push({t:N,x}));
+  const tell=t.status==='Needs Info'&&ch.includes('Support asked for more information')?['Support needs more information',t.msgs.at(-1).text]:t.res&&ch.some(x=>x.startsWith('Resolved')||x.startsWith('Closed'))?['Resolved: '+t.res.type,'Check if it fixed the issue and tell us.']:ch.find(x=>x.startsWith('Status changed'))?[ch.find(x=>x.startsWith('Status changed')),'']:ch.find(x=>x.startsWith('Estimated fix set'))?['Estimated fix set','Expected by '+fmtD(t.eta)]:ch.find(x=>x.startsWith('Assigned to'))?[ch.find(x=>x.startsWith('Assigned to')),'']:null;
+  if(tell)notify(t,tell[0],tell[1]);s.toastT='Ticket updated';flash('s',ch.length?t.id+': '+ch.join(', ')+'.'+(tell?' User notified.':''):'Nothing changed.');return}
 });
 stage.addEventListener('input',e=>{const id=e.target.id;
  if(e.target.dataset.dr&&st.s.draft){st.s.draft[e.target.dataset.dr]=e.target.value;const b=document.getElementById('s-save');const t=tickets.find(x=>x.id===st.s.sel);if(b){const er=draftErr(t,st.s.draft);b.disabled=!!er;const p=b.previousElementSibling;if(p&&p.classList.contains('fld-err')&&!er)p.remove()}}
- else if(e.target.dataset.q){F().ans[e.target.dataset.q]=e.target.value;setSubmit()}
+ else if(e.target.dataset.q){F().ans[e.target.dataset.q]=e.target.value;if(e.target.dataset.chk){const p=document.getElementById('chk-'+e.target.dataset.q),c=idChk(e.target.dataset.chk,e.target.value);if(p){p.className='idchk '+(c?c.cls:'');p.textContent=c?c.t:''}}setSubmit()}
  else if(id==='w-title'||id==='m-title'){F().title=e.target.value;setSubmit()}
  else if(id==='w-desc'||id==='m-desc'){F().desc=e.target.value;setSubmit()}
  else if(id==='w-link'||id==='m-link'){const f=F();f.link=e.target.value;const bad=f.link.trim()&&!linkOk(f.link);e.target.classList.toggle('is-bad',!!bad);const hn=document.getElementById(id+'hint');if(hn){hn.style.color=bad?'var(--err700)':'';hn.textContent=bad?'This does not look like a link. It should start with https://':'Looks good'}setSubmit()}
  else if(id==='s-q'){st.s.q=e.target.value;render();const i=document.getElementById('s-q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
 stage.addEventListener('change',e=>{const id=e.target.id;
+ if(e.target.dataset.rt){const k=e.target.dataset.rt;ROUTE[k][+e.target.dataset.i]=e.target.value;if(e.target.dataset.i==='0'&&!AG_TEAM[ROUTE[k][1]].includes(e.target.value))ROUTE[k][1]=AGENTS.find(a=>AG_TEAM[a].includes(e.target.value))||ROUTE[k][1];st.s.toastT='Routing saved';flash('s',(k==='field'?'Field kinds':cat(k).n)+' now go to '+ROUTE[k][0]+', '+ROUTE[k][1]+'.');return}
  if(id==='s-eta'){st.s.draft.eta=e.target.value}
  else if(e.target.dataset.file){const f=F(),k=e.target.dataset.file,arr=f.files[k]||(f.files[k]=[]),fs=[...e.target.files].slice(0,5-arr.length);let n=fs.length;if(!n)return;fs.forEach(x=>{if(!x.type.startsWith('image/')){arr.push({name:x.name});if(--n===0)render();return}const r=new FileReader();r.onload=()=>{arr.push({name:x.name,url:r.result});if(--n===0)render()};r.readAsDataURL(x)})}});
 stage.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const w=st.w;if(!valid(w.form))return;const t=raise(w.form,'Web');w.modal=t.id;render()}});
