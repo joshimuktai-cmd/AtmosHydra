@@ -299,7 +299,9 @@ button.thumb{cursor:zoom-in}button.fchip{cursor:pointer}
 .start>span:nth-child(2){flex:1;min-width:0}
 /* right panel */
 .panel{position:absolute;top:0;right:0;bottom:0;width:min(412px,100%);background:#fff;border-left:1px solid var(--g200);box-shadow:var(--sh-xl);display:flex;flex-direction:column;z-index:50;transform:translateX(100%);transition:transform .22s cubic-bezier(.32,.72,0,1);visibility:hidden}
-.panel.is-open{transform:none;visibility:visible}
+.panel.is-open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax rgba(16,24,40,.45),var(--sh-xl)}
+.panel{width:min(50%,100%);min-width:min(412px,100%)}
+.panel-form{width:min(520px,100%)}.panel-formwrap{display:flex;flex-direction:column;height:100%;min-height:0}
 .panel-head{padding:20px 20px 16px;flex:none;border-bottom:1px solid var(--g200)}
 .panel-top{display:flex;align-items:flex-start;gap:12px}
 .panel-id{font-size:12px;color:var(--g600);font-weight:500;display:flex;align-items:center;gap:8px}
@@ -401,6 +403,25 @@ button.mcard:active{transform:scale(.993)}
 .maphint{position:absolute;left:12px;right:12px;bottom:16px;background:#fff;border:1px solid var(--g200);border-radius:4px;padding:12px;box-shadow:var(--m-card);color:var(--g600)}
 .mtoast{position:absolute;left:12px;right:12px;bottom:88px;z-index:30;background:var(--g900);color:#fff;border-radius:4px;padding:12px 16px;font-weight:500}
 @media(max-width:560px){.stage{padding:0;align-items:stretch}.app{width:100%;height:auto;min-height:640px;border-radius:0}.statusbar{display:none}}
+
+/* side panel styled like the EDGE Atmos catalog panel */
+.panel-head{padding:24px 24px 20px}
+.panel-top>div:first-child{display:flex;flex-direction:column;gap:6px}
+.panel-top .panel-title{order:-1;font-size:18px;line-height:28px;margin-top:0}
+.panel-body{background:#fff;padding:24px}
+.panel .sec-head .sec-ico{display:none}
+.panel .sec-name{font-size:16px;line-height:24px;font-weight:500;color:var(--g900)}
+.panel .sec-head{margin:0 0 16px}
+.panel .sec-card{border-radius:8px;padding:8px 24px;margin-bottom:24px;box-shadow:var(--sh-xs)}
+.panel .sec-card+.sec-head{border-top:1px solid var(--g200);padding-top:24px}
+.panel .sec-card:has(>.kv){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.panel .sec-card>.kv{border-bottom:1px solid var(--g200);padding:16px 0}
+.panel .sec-card>.kv:has(.desc,.thumbs,.tl,textarea){grid-column:1/-1}
+.panel .sec-card>:not(.kv){grid-column:1/-1}
+.panel .kv-k{font-size:14px;line-height:20px;color:var(--g600)}
+.panel .kv-v{margin-top:8px;font-size:14px;font-weight:600}
+.panel .sec-card>.kv:last-child,.panel .sec-card>.kv:nth-last-child(2):nth-child(odd){border-bottom:none}
+.panel-head .ctx-chip{border:none;background:none;box-shadow:none;padding:0;height:auto;margin:0;font-size:14px;font-weight:400;color:var(--g600)}.panel-head .ctx-chip svg{display:none}
 </style>
 </head>
 <body>
@@ -706,22 +727,20 @@ function rail(active){const b=(id,lbl,act)=>`<button class="rail-btn ${active===
  <div class="rail-foot">${b('life','Help','help')}${b('gear','Settings','x')}<span class="rail-av">${ME.ini}</span></div></aside>`}
 const crumbs=items=>`<nav class="crumbs">${ic('life')}${items.map((c,i)=>`<svg class="crumb-sep" width="18" height="18"><use href="#i-chev-r"/></svg>${i===items.length-1?`<span class="crumb is-current">${c[0]}</span>`:`<button class="crumb" data-wgo="${c[1]}">${c[0]}</button>`}`).join('')}</nav>`;
 const userChip=`<span class="user-chip"><span class="av">${ME.ini}</span>${ME.name}<span style="color:var(--g300)">•</span><span class="role">${ME.role}</span></span>`;
-function webRaise(f){return `${crumbs([['Help Centre','home'],['Raise an Issue']])}
- <header class="page-head"><div><h1 class="page-title">Raise an Issue</h1><p class="page-sub">The support team sees this as a ticket and updates you here</p></div></header>
- <form class="form-card" id="wform"><div class="form-body">
-  ${issueForm(f,0)}
- </div><div class="form-foot"><button type="button" class="btn btn-sec" data-wgo="home">Cancel</button><button class="btn btn-dark" id="w-submit" ${valid(f)?'':'disabled'}>Submit</button></div></form>`}
+function webRaise(f){return `<aside class="panel panel-form is-open" aria-label="Raise an Issue"><form id="wform" class="panel-formwrap"><div class="panel-head"><div class="panel-top"><div><h3 class="panel-title" style="margin-top:0">Raise an Issue</h3><p class="page-sub" style="margin-top:2px">The support team sees this as a ticket and updates you here</p></div><button type="button" class="icon-btn" data-wgo="home" aria-label="Close">${ic('x')}</button></div></div>
+ <div class="panel-body" style="background:#fff;padding-top:4px">${issueForm(f,0)}</div>
+ <div class="panel-foot" style="display:flex;justify-content:flex-end;gap:12px"><button type="button" class="btn btn-sec" data-wgo="home">Cancel</button><button class="btn btn-dark" id="w-submit" ${valid(f)?'':'disabled'}>Submit</button></div></form></aside>`}
 const SORTS=[['new','Newest first'],['old','Oldest first'],['status','By status']];
 const fsort=(rows,fst,so)=>rows.filter(t=>!fst.length||fst.includes(t.status)).sort((a,b)=>so==='old'?a.at-b.at:so==='status'?STATUSES.indexOf(a.status)-STATUSES.indexOf(b.status)||b.at-a.at:b.at-a.at);
 function webList(s){const all=mine(),rows=fsort(all,s.fst,s.sort),act=s.fst.length||s.sort!=='new';
  if(!all.length)return `${crumbs([['Help Centre']])}<header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Issues you raised from web or mobile, and their status</p></div></header><section class="card">${emptyHelp(0)}</section>`;return `${crumbs([['Help Centre']])}
- <header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Issues you raised from web or mobile, and their status</p></div><div class="head-actions">${bell()}<button class="btn btn-dark" data-wgo="raise">${ic('plus')}Raise an Issue</button></div></header>
- ${st.pop==='bell'?`<div class="fdrop thpop npop"><p class="pop-l">Notifications</p><div class="nlist">${nList()}</div>${nToggle()}</div>`:''}<section class="card" style="overflow:visible;position:relative"><div class="card-head"><h2 class="card-title">My Issues</h2><span class="count-pill">${rows.length}${s.fst.length?' of '+all.length:''}</span>${s.fst.length?`<span class="fsum">Showing ${esc(J(s.fst))}<button data-wfclear>Clear</button></span>`:''}</div>
+ <header class="page-head"><div><h1 class="page-title">Help Centre</h1><p class="page-sub">Issues you raised from web or mobile, and their status</p></div><div class="head-actions"><button class="btn btn-dark" data-wgo="raise">${ic('plus')}Raise an Issue</button></div></header>
+ <section class="card" style="overflow:visible;position:relative"><div class="card-head"><h2 class="card-title">My Issues</h2><span class="count-pill">${rows.length}${s.fst.length?' of '+all.length:''}</span>${s.fst.length?`<span class="fsum">Showing ${esc(J(s.fst))}<button data-wfclear>Clear</button></span>`:''}</div>
   ${rows.length?`<div class="tbl-scroll"><table><thead><tr><th>Ticket</th><th><span class="th-in ${act?'is-on':''}">Status<button class="th-btn" data-wfopen aria-label="Sort and filter by status" aria-expanded="${s.fopen}">${ic('filter',16)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button></span></th><th>Subject</th><th>Module</th><th>Raised On</th><th>Assigned To</th><th>Estimated Fix</th></tr></thead><tbody>
   ${rows.map(t=>`<tr data-wopen="${t.id}" class="${s.sel===t.id?'is-sel':''}"><td class="cell-lead">${t.id}</td><td>${pill(t.status)}</td><td><div class="cell-lead trunc">${esc(t.title)}</div><div class="cell-sub">${esc(t.type)} · ${esc(t.sub)}</div></td><td>${esc(t.module.length?J(t.module):'General')}</td><td>${fmtD(t.at)}</td><td>${!t.agent.length?'<span style="color:var(--g400)">Not assigned</span>':esc(J(t.agent))}</td><td>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</td></tr>`).join('')}
   </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">${all.length?'No issues with this status':'No issues yet'}</p><p class="empty-sub">${all.length?'Clear the status filter to see all issues.':'Issues you raise show up here with their status.'}</p></div>`}
   ${s.fopen?`<div class="fdrop thpop"><p class="pop-l">Sort</p><div class="fdrop-list" style="padding-top:0">${SORTS.map(([k,l])=>`<button type="button" class="fopt ${s.sort===k?'is-sel':''}" data-wsort="${k}"><span class="lbl">${l}</span>${s.sort===k?`<span style="margin-left:auto;color:var(--ind700)">${ic('check',16)}</span>`:''}</button>`).join('')}</div><p class="pop-l" style="border-top:1px solid var(--g200)">Show Status</p><div class="fdrop-list" style="padding-top:0">${STATUSES.map(x=>`<button type="button" class="fopt ${s.fst.includes(x)?'is-on':''}" data-wfst="${x}"><span class="cbx">${s.fst.includes(x)?ic('check',12):''}</span>${pill(x)}<span style="margin-left:auto;color:var(--g500);font-size:12px">${all.filter(t=>t.status===x).length}</span></button>`).join('')}</div><div class="fdrop-foot"><button type="button" class="btn btn-sec" data-wfclear>Clear</button><button type="button" class="btn btn-dark" data-wfdone>Done</button></div></div>`:''}</section>`}
-function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-wclose aria-label="Close">${ic('x')}</button></div><div style="display:flex;gap:8px;align-items:center"><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span><button class="btn btn-sec" data-doc="${t.id}" style="height:32px;margin-left:auto">${ic('doc',16)}View and Export</button></div></div>
+function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-wclose aria-label="Close">${ic('x')}</button></div><div style="display:flex;gap:8px;align-items:center"><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span></div></div>
  <div class="panel-body">
   <div class="sec-head"><span class="sec-ico">${ic('info',16)}</span><span class="sec-name">Progress</span></div>
   <div class="sec-card"><div class="kv"><div class="kv-k">Assigned To</div><div class="kv-v ${!t.agent.length?'muted':''}">${!t.agent.length?'Waiting for assignment':esc(J(t.agent))}</div></div>
@@ -736,9 +755,9 @@ function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<asid
   <div class="sec-head"><span class="sec-ico">${ic('pulse',16)}</span><span class="sec-name">Activity</span></div>
   <div class="sec-card">${timeline(t)}</div>
  </div></aside>`}
-function renderWeb(){const s=st.w;let body=s.screen==='raise'?webRaise(s.form):webList(s);
- const t=s.screen!=='raise'&&tickets.find(x=>x.id===s.sel);
- return `<div class="web ${t?'panel-open':''}">${rail('help')}<div class="main"><div class="main-scroll">${body}</div>${userPanel(t)}
+function renderWeb(){const s=st.w,rz=s.screen==='raise',body=webList(s);
+ const t=!rz&&tickets.find(x=>x.id===s.sel);
+ return `<div class="web ${t||rz?'panel-open':''}">${rail('help')}<div class="main"><div class="main-scroll">${body}</div>${rz?webRaise(s.form):userPanel(t)}
  ${s.modal?`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><button class="modal-x" data-wmodal="home" aria-label="Close">${ic('x')}</button><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">${REQ(tickets.find(x=>x.id===s.modal).ck)?'Request Sent':'Issue Raised'}</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${s.modal}</b> ${REQ(tickets.find(x=>x.id===s.modal).ck)?'is with the product team. They will get back to you with an expected timeline.':'is with the Electra support team. You can follow its status in the Help Centre.'} We will notify you in app${st.email?' and by email':''} when it changes.</p></div><div class="modal-foot"><button class="btn btn-primary" data-wmodal="track">Track Issue</button><button class="btn btn-sec" data-wmodal="home">Back to Help Centre</button></div></div>`:''}
 ${docView(0)}${viewer()} </div></div>`}
 
@@ -758,7 +777,7 @@ function mBody(s){const f=s.form;
  if(s.screen==='detail'){const t=tickets.find(x=>x.id===s.sel),ux=userExtras(t,1).split('<!--/b-->');return `<div class="scroll"><div class="pad">${ux[0]}
   <div class="mcard"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div>
    <div class="mc-b"><dl class="mrow"><dt>Raised On</dt><dd>${fmtT(t.at)}</dd></dl><dl class="mrow"><dt>Assigned To</dt><dd>${!t.agent.length?'<span style="color:var(--g500)">Waiting</span>':esc(J(t.agent))}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g500)">Not set yet</span>'}</dd></dl><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Category</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Kind</dt><dd>${esc(t.sub)}</dd></dl>${mAnsList(t)}<dl class="mrow"><dt>Priority</dt><dd>${prio(t.priority)}</dd></dl>
-   ${t.desc?`<p style="color:var(--g700)">${esc(t.desc)}</p>`:''}${t.shots?`<div class="thumbs" style="margin:0">${shotsHtml(t)}</div>`:''}<button class="btn btn-sec" data-doc="${t.id}" style="height:44px;width:100%">${ic('doc',16)}View and Export</button></div></div>
+   ${t.desc?`<p style="color:var(--g700)">${esc(t.desc)}</p>`:''}${t.shots?`<div class="thumbs" style="margin:0">${shotsHtml(t)}</div>`:''}</div></div>
   ${ux[1]}
   <div class="mcard"><div class="mc-h"><div class="mc-nm">Activity</div></div><div class="mc-b" style="padding-top:4px">${timeline(t)}</div></div></div></div>`}
 }
@@ -767,7 +786,7 @@ function renderMobile(){const s=st.m,back=mback[s.screen],m=mine();
  const lead=back?`<button class="iconbtn" data-mgo="${back}" aria-label="Back">${ic('chev-l',24)}</button>`:`<button class="iconbtn" data-mdrawer aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span></button>`;
  const items=[['map','Network Map','map'],['layers','Network','x'],['chart','Reports','x'],['task','Tasks','x']];
  return `<div class="app"><div class="statusbar"><span class="t">9:41</span><span class="t">5G</span></div>
- <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${mtitles[s.screen]}</span>${s.screen==='help'?(()=>{const u=myN().filter(n=>!n.read).length;return `<button class="iconbtn fbtn" data-mgo="notifs" aria-label="Notifications, ${u} unread" style="${mine().length?'':'margin-left:auto'}">${ic('bell',22)}${u?`<i style="background:var(--err600)">${u}</i>`:''}</button>`})():''}${s.screen==='help'&&mine().length?`<button class="iconbtn fbtn" data-msheet aria-label="Filter and sort" style="margin-left:16px">${ic('filter',22)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button>`:''}</div>${tabs}</div>
+ <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${mtitles[s.screen]}</span>${s.screen==='help'&&mine().length?`<button class="iconbtn fbtn" data-msheet aria-label="Filter and sort" style="margin-left:auto">${ic('filter',22)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button>`:''}</div>${tabs}</div>
  ${mBody(s)}
  ${s.toast?`<div class="mtoast" role="status">${esc(s.toast)}</div>`:''}${docView(0)}${viewer()}
  ${s.sheet?(()=>{const all=mine(),n=fsort(all,s.fst,s.sort).length;return `<div class="sheet-wrap"><button class="drawer-scrim" data-msheet aria-label="Close"></button><div class="sheet"><div class="sheet-grip"></div><div class="sheet-h"><b>Filter and Sort</b><button class="iconbtn" data-msheet aria-label="Close">${ic('x',20)}</button></div>
@@ -785,12 +804,13 @@ function draftErr(t,d){if(d.status==='Needs Info'&&!(d.ask||'').trim())return 'W
  if(d.status==='On Hold'&&!d.hold)return 'Pick why it is on hold';
  if((d.status==='Resolved'||d.status==='Closed')&&!DONE(t.status)){if(!d.resType)return 'Pick a resolution';if(d.resType==='Duplicate'&&!(d.dup||'').trim())return 'Give the original ticket ID';if(!(d.resNote||'').trim())return 'Write a resolution note for the user'}
  return ''}
-const SK={id:t=>+t.id.slice(4),status:t=>STATUSES.indexOf(t.status),title:t=>t.title.toLowerCase(),prio:t=>REQ(t.ck)?3:['High','Medium','Low'].indexOf(t.priority),sla:t=>sla(t).due||9e15,team:t=>(J(t.agent)||'~').toLowerCase(),by:t=>t.by.toLowerCase(),eta:t=>t.eta||9e15};
-const HPOP={'h-status':['status',[['status',STATUSES]]],'h-prio':['prio',[['prio',['High','Medium','Low']]]],'h-team':['team',[['team',TEAMS],['agent',AGENTS]]]};
-const HLBL={status:'Show Status',prio:'Show Priority',team:'Team',agent:'Assigned To'};
+const SK={id:t=>+t.id.slice(4),status:t=>STATUSES.indexOf(t.status),title:t=>t.title.toLowerCase(),prio:t=>REQ(t.ck)?3:['High','Medium','Low'].indexOf(t.priority),sla:t=>sla(t).due||9e15,team:t=>(J(t.agent)||'~').toLowerCase(),by:t=>t.by.toLowerCase(),eta:t=>t.eta||9e15,mod:t=>(J(t.module)||'~').toLowerCase()};
+const HPOP={'h-status':['status',[['status',STATUSES]]],'h-prio':['prio',[['prio',['High','Medium','Low']]]],'h-team':['team',[['team',TEAMS],['agent',AGENTS]]],'h-src':['id',[['src',['Web','Mobile']]]],'h-cat':['title',[['cat',CATS.map(c=>c.n)]]],'h-mod':['mod',[['mod',[...MOD_ALL,'Field Tasks','Mobile Map','Admin Console','Login and Access']]]],'h-circle':['by',[['circle',[...new Set(Object.values(CIRCLE))]]]]};
+const TV={status:t=>t.status,prio:t=>REQ(t.ck)?null:t.priority,team:t=>t.team,agent:t=>t.agent,src:t=>t.src,cat:t=>t.type,mod:t=>t.module,circle:t=>t.circle};
+const HLBL={status:'Show Status',prio:'Show Priority',team:'Team',agent:'Assigned To',src:'Raised From',cat:'Category',mod:'Module',circle:'Circle'};
 function hPop(){const k=st.pop;if(!HPOP[k])return'';const [sk,groups]=HPOP[k],s=st.s,f=s.f;
  return `<div class="fdrop thpop"><p class="pop-l">Sort</p><div class="fdrop-list" style="padding-top:0">${[[1,'Ascending'],[-1,'Descending']].map(([d,l])=>`<button type="button" class="fopt ${s.sort.k===sk&&s.sort.d===d?'is-sel':''}" data-hsort="${sk}" data-d="${d}"><span class="lbl">${l}</span>${s.sort.k===sk&&s.sort.d===d?`<span style="margin-left:auto;color:var(--ind700)">${ic('check',16)}</span>`:''}</button>`).join('')}</div>
- ${groups.map(([fk,opts])=>`<p class="pop-l" style="border-top:1px solid var(--g200)">${HLBL[fk]}</p><div class="fdrop-list" style="padding-top:0;max-height:200px">${opts.map(o=>`<button type="button" class="fopt ${f[fk].includes(o)?'is-on':''}" data-hf="${fk}" data-v="${esc(o)}"><span class="cbx">${f[fk].includes(o)?ic('check',12):''}</span>${fk==='status'?pill(o):`<span class="lbl">${esc(o)}</span>`}<span style="margin-left:auto;color:var(--g500);font-size:12px">${tickets.filter(t=>fk==='status'?t.status===o:fk==='prio'?t.priority===o&&!REQ(t.ck):t[fk].includes(o)).length}</span></button>`).join('')}</div>`).join('')}
+ ${groups.map(([fk,opts])=>`<p class="pop-l" style="border-top:1px solid var(--g200)">${HLBL[fk]}</p><div class="fdrop-list" style="padding-top:0;max-height:200px">${opts.map(o=>`<button type="button" class="fopt ${f[fk].includes(o)?'is-on':''}" data-hf="${fk}" data-v="${esc(o)}"><span class="cbx">${f[fk].includes(o)?ic('check',12):''}</span>${fk==='status'?pill(o):`<span class="lbl">${esc(o)}</span>`}<span style="margin-left:auto;color:var(--g500);font-size:12px">${tickets.filter(t=>{const v=TV[fk](t);return Array.isArray(v)?v.includes(o):v===o}).length}</span></button>`).join('')}</div>`).join('')}
  <div class="fdrop-foot"><button type="button" class="btn btn-sec" data-hclear="${k}">Clear</button><button type="button" class="btn btn-dark" data-hdone>Done</button></div></div>`}
 function th(k,l,pk){const s=st.s,cnt=pk?HPOP[pk][1].reduce((n,[fk])=>n+s.f[fk].length,0):0;
  return `<th><span class="th-in ${cnt||(s.sort.k===k&&pk)?'is-on':''}"><button type="button" class="th-sort ${s.sort.k===k?'is-on':''}" data-ssort="${k}" aria-label="Sort by ${l}">${l}${ic('sort',14)}</button>${pk?`<button type="button" class="th-btn popbtn ${st.pop===pk?'is-open':''}" data-pop="${pk}" aria-label="Sort and filter ${l}" aria-expanded="${st.pop===pk}">${ic('filter',16)}${cnt?`<i>${cnt}</i>`:''}</button>`:''}</span></th>`}
@@ -818,7 +838,7 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
  const railS=`<aside class="rail"><span class="rail-mark">${ic('bolt')}</span><button class="rail-btn" aria-label="Home">${ic('home',22)}<span class="tip">Home</span></button><button class="rail-btn ${s.view==='tickets'?'is-active':''}" data-sview="tickets" aria-label="Tickets">${ic('inbox',22)}<span class="tip">Tickets</span></button><button class="rail-btn" aria-label="Directory">${ic('users',22)}<span class="tip">Directory</span></button><div class="rail-foot"><button class="rail-btn ${s.view==='settings'?'is-active':''}" data-sview="settings" aria-label="Settings">${ic('gear',22)}<span class="tip">Settings</span></button><span class="rail-av">RK</span></div></aside>`;
  let panel='';
  if(t){const rt=route(t),sug=(t.team.join()!==rt[0]||t.agent.join()!==rt[1])&&!DONE(t.status);const err=draftErr(t,d);const tab=s.ptab;
-  const chips=(k,opts)=>`<div class="mchips">${opts.map(o=>`<button type="button" class="mchip ${d[k]===o?'on':''}" data-drv="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  const chips=(k,opts)=>`<select class="ctl" data-dsel="${k}">${d[k]?'':'<option value="" selected disabled>Select one</option>'}${opts.map(o=>`<option ${d[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   const nmsg=t.msgs.length;
   let body='';
   if(tab==='handle'){body=`${sug?`<div class="route">${ic('arrow-r',16)}<span>Suggested for ${esc(t.type)}: <b>${rt[0]}</b>, ${rt[1]}</span><button class="btn btn-sec" data-route style="height:32px;margin-left:auto">Apply</button></div>`:''}
@@ -826,8 +846,8 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
     <div class="fld"><label class="fld-lbl" for="s-team">Team</label>${ms('s-team','No team')}</div>
     <div class="fld"><label class="fld-lbl" for="s-agent">Assigned To</label>${ms('s-agent','Unassigned')}${d.team.length?`<p class="fld-hint">${s.allAg?'Showing every agent.':'Showing agents in '+esc(J(d.team))+'.'} <button type="button" class="lnk" data-allag style="color:var(--ind700);font-weight:600">${s.allAg?'Only this team':'Show all agents'}</button></p>`:''}</div>
     ${REQ(t.ck)?'':`<div class="fld"><span class="fld-lbl">Priority</span>${chips('priority',['Low','Medium','High'])}<p class="fld-hint">SLA: first reply in ${SLA[d.priority][0]}h, resolve in ${SLA[d.priority][1]>=48?SLA[d.priority][1]/24+' days':SLA[d.priority][1]+'h'}.${d.priority!==t.priority?' Changing priority resets the due time.':''}</p></div>`}
-    <div class="fld"><label class="fld-lbl" for="s-eta">Estimated Fix</label><input type="date" class="ctl" id="s-eta" data-dr="eta" value="${d.eta}"><div class="mchips" style="margin-top:8px">${[['Today',0],['Tomorrow',1],['In 3 days',3],['In 1 week',7]].map(([l,n])=>`<button type="button" class="mchip" data-etan="${n}">${l}</button>`).join('')}</div><p class="fld-hint">The user sees this date.</p></div>
-    <div class="fld"><span class="fld-lbl">Status</span><div class="radios" style="grid-template-columns:1fr 1fr">${STATUSES.map(x=>`<button type="button" class="radio ${d.status===x?'is-on':''}" data-sstatus="${x}"><span class="dot"></span>${x}</button>`).join('')}</div></div>
+    <div class="fld"><label class="fld-lbl" for="s-eta">Estimated Fix</label><input type="date" class="ctl" id="s-eta" data-dr="eta" value="${d.eta}"><p class="fld-hint">The user sees this date.</p></div>
+    <div class="fld"><span class="fld-lbl">Status</span>${chips('status',STATUSES)}</div>
     ${d.status==='Needs Info'&&t.status!=='Needs Info'?`<div class="fld"><label class="fld-lbl" for="s-ask">Question for the User<span class="req">*</span></label><textarea class="ctl" id="s-ask" data-dr="ask" placeholder="What do you need from them?">${esc(d.ask||'')}</textarea><p class="fld-hint">Sent to the user. The SLA pauses until they answer.</p></div>`:''}
     ${d.status==='On Hold'?`<div class="fld"><span class="fld-lbl">On Hold Because<span class="req">*</span></span>${chips('hold',HOLD)}<p class="fld-hint">The SLA pauses while on hold.</p></div>`:''}
     ${(d.status==='Resolved'||d.status==='Closed')&&!DONE(t.status)?`<div class="fld"><span class="fld-lbl">Resolution<span class="req">*</span></span>${chips('resType',RESFOR[t.ck])}</div>
@@ -848,8 +868,7 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
     ${t.shots?`<div class="kv"><div class="kv-k">Attachments</div><div class="thumbs" style="margin-top:8px">${shotsHtml(t)}</div></div>`:''}</div>
     <div class="sec-card" style="padding:12px 16px"><p class="fld-lbl">Other Tickets From ${esc(t.by)}</p>${tickets.filter(x=>x.by===t.by&&x.id!==t.id).map(x=>`<button class="other" data-ssel="${x.id}"><span class="cell-lead">${x.id}</span><span class="trunc" style="max-width:180px">${esc(x.title)}</span>${pill(x.status)}</button>`).join('')||'<p class="fld-hint">None</p>'}</div>`}
   else body=`<div class="sec-card">${timeline(t)}</div>`;
-  panel=`<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div><div class="panel-id">${t.id}${pill(t.status)}${slaPill(t)}</div><h3 class="panel-title">${esc(t.title)}</h3></div><button class="icon-btn" data-sclose aria-label="Close">${ic('x')}</button></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="ctx-chip">${ic('pin',16)}${esc(t.module.length?J(t.module):'General')}</span><span class="ctx-chip">${esc(t.type)} · ${esc(t.sub)}</span><button class="btn btn-sec" data-doc="${t.id}" style="height:32px;margin-left:auto">${ic('doc',16)}View and Export</button></div>
+  panel=`<aside class="panel is-open"><div class="panel-head"><div class="panel-top"><div style="min-width:0"><div class="panel-id">${t.id}${pill(t.status)}</div><h3 class="panel-title">${esc(t.title)}</h3><p style="font-size:12px;line-height:18px;color:var(--g600);margin-top:2px">${esc(t.module.length?J(t.module):'General')} · ${esc(t.type)}</p></div><button class="icon-btn" data-sclose aria-label="Close">${ic('x')}</button></div>
    <div class="ptabs" style="margin-top:16px">${[['handle','Handle'],['conv','Conversation'+(nmsg?' '+nmsg:'')],['details','Details'],['act','Activity']].map(([k,l])=>`<button class="ptab ${tab===k?'is-on':''}" data-ptab="${k}">${l}</button>`).join('')}</div></div>
    <div class="panel-body">${body}</div>
    ${tab==='handle'?`<div class="panel-foot">${err?`<p class="fld-err">${ic('info',16)}${err}</p>`:''}<button class="btn btn-primary" id="s-save" ${err?'disabled':''}>Save Changes</button></div>`:''}</aside>`}
@@ -858,10 +877,9 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
  <header class="page-head"><div><h1 class="page-title">Help Tickets</h1><p class="page-sub">Issues raised by Electra users from web and mobile</p></div><div class="head-actions"><span class="user-chip"><span class="av" style="background:linear-gradient(135deg,#C7D7FE,#A4BCFD);color:var(--ind700)">RK</span>Ravi Kulkarni<span style="color:var(--g300)">•</span><span class="role">Support Lead</span></span></div></header>
  <div class="kpis">${kpis.map(([l,v,c])=>`<div class="kpi"><span class="kpi-l">${l}</span><span class="kpi-v ${c==='err'&&v?'is-err':''}">${v}</span></div>`).join('')}</div>
  <section class="card" style="margin-top:16px;overflow:visible;position:relative">${hPop()}<div class="card-head"><h2 class="card-title">Tickets</h2><span class="count-pill">${rows.length}</span>
-  <div class="search" style="margin-left:auto">${ic('search')}<input id="s-q" placeholder="Search ticket, subject, user" value="${esc(s.q)}"></div></div>
-  <div class="fbar">${[['f-cat','Category'],['f-circle','Circle'],['f-mod','Module'],['f-src','Raised From']].map(([id,l])=>`<div class="fitem">${ms(id,l)}</div>`).join('')}${anyF?`<button class="btn" data-fclear style="color:var(--ind700);height:44px">Clear filters</button>`:''}</div>
-  ${rows.length?`<div class="tbl-scroll"><table style="min-width:1160px"><thead><tr>${th('id','Ticket')}${th('status','Status','h-status')}${th('title','Subject')}${th('prio','Priority','h-prio')}${th('sla','SLA')}${th('team','Team and Assignee','h-team')}${th('by','Raised By')}${th('eta','Estimated Fix')}</tr></thead><tbody>
-  ${rows.map(x=>`<tr data-ssel="${x.id}" class="${s.sel===x.id?'is-sel':''}"><td><div class="cell-lead">${x.id}</div><div class="cell-sub">${x.src}${x.msgs.some(m=>m.who==='user')?' · user replied':''}</div></td><td>${pill(x.status)}</td><td><div class="cell-lead trunc">${esc(x.title)}</div><div class="cell-sub">${esc(x.type)} · ${esc(x.sub)}</div></td><td>${REQ(x.ck)?'<span class="pill p-gray">Request</span>':prio(x.priority)}</td><td>${slaPill(x)}</td><td>${!x.agent.length?'<span class="pill p-err">Unassigned</span>':`<div class="cell-lead">${esc(J(x.agent))}</div><div class="cell-sub">${esc(J(x.team))}</div>`}</td><td><div class="cell-lead">${esc(x.by)}</div><div class="cell-sub">${esc(x.role)} · ${esc(x.circle||'')} · ${fmtD(x.at)}</div></td><td>${fmtD(x.eta)||'<span style="color:var(--g400)">Not set</span>'}</td></tr>`).join('')}
+  ${anyF?`<button class="btn" data-fclear style="color:var(--ind700);height:36px">Clear filters</button>`:''}<div class="search" style="margin-left:auto">${ic('search')}<input id="s-q" placeholder="Search ticket, subject, user" value="${esc(s.q)}"></div></div>
+  ${rows.length?`<div class="tbl-scroll"><table style="min-width:1300px"><thead><tr>${th('id','Ticket','h-src')}${th('status','Status','h-status')}${th('title','Subject','h-cat')}${th('mod','Module','h-mod')}${th('prio','Priority','h-prio')}${th('sla','SLA')}${th('team','Team and Assignee','h-team')}${th('by','Raised By','h-circle')}${th('eta','Estimated Fix')}</tr></thead><tbody>
+  ${rows.map(x=>`<tr data-ssel="${x.id}" class="${s.sel===x.id?'is-sel':''}"><td><div class="cell-lead">${x.id}</div><div class="cell-sub">${x.src}${x.msgs.some(m=>m.who==='user')?' · user replied':''}</div></td><td>${pill(x.status)}</td><td><div class="cell-lead trunc">${esc(x.title)}</div><div class="cell-sub">${esc(x.type)} · ${esc(x.sub)}</div></td><td>${x.module.length?esc(J(x.module)):'<span style="color:var(--g400)">General</span>'}</td><td>${REQ(x.ck)?'<span class="pill p-gray">Request</span>':prio(x.priority)}</td><td>${slaPill(x)}</td><td>${!x.agent.length?'<span class="pill p-err">Unassigned</span>':`<div class="cell-lead">${esc(J(x.agent))}</div><div class="cell-sub">${esc(J(x.team))}</div>`}</td><td><div class="cell-lead">${esc(x.by)}</div><div class="cell-sub">${esc(x.role)} · ${esc(x.circle||'')} · ${fmtD(x.at)}</div></td><td>${fmtD(x.eta)||'<span style="color:var(--g400)">Not set</span>'}</td></tr>`).join('')}
   </tbody></table></div>`:`<div class="empty"><div class="empty-ico">${ic('search',24)}</div><p class="empty-title">No tickets match</p><p class="empty-sub">Try other filters or search.</p></div>`}</section>`}
  </div>
  ${panel}${docView(1)}${viewer()}
@@ -871,8 +889,9 @@ function renderSupport(){const s=st.s,q=s.q.toLowerCase(),f=s.f;
 /* ================= wiring ================= */
 let toastT;
 function flash(scope,msg){st[scope].toast=msg;render();clearTimeout(toastT);toastT=setTimeout(()=>{st[scope].toast=null;render()},2600)}
-function render(){stage.innerHTML=st.surface==='mobile'?renderMobile():st.surface==='web'?renderWeb():renderSupport();
+function render(){const SC=['.main-scroll','.panel-body','.scroll'].map(q=>{const e=stage.querySelector(q);return e?e.scrollTop:0});stage.innerHTML=st.surface==='mobile'?renderMobile():st.surface==='web'?renderWeb():renderSupport();
  const pop=stage.querySelector('.thpop'),btn=stage.querySelector('.popbtn.is-open')||stage.querySelector('[data-wfopen]');if(pop&&btn){const c=pop.parentElement.getBoundingClientRect(),b=btn.getBoundingClientRect();pop.style.top=(b.bottom-c.top+6)+'px';pop.style.left=Math.max(8,Math.min(b.left-c.left-12,c.width-pop.offsetWidth-8))+'px'}
+ ['.main-scroll','.panel-body','.scroll'].forEach((q,i)=>{const e=stage.querySelector(q);if(e&&SC[i])e.scrollTop=SC[i]});
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.surface))}
 const F=()=>st.surface==='web'?st.w.form:st.m.form;
 function setSubmit(){const b=document.getElementById(st.surface==='web'?'w-submit':'m-submit');if(b)b.disabled=!valid(F())}
@@ -974,6 +993,7 @@ stage.addEventListener('input',e=>{const id=e.target.id;
  else if(id==='w-link'||id==='m-link'){const f=F();f.link=e.target.value;const bad=f.link.trim()&&!linkOk(f.link);e.target.classList.toggle('is-bad',!!bad);const hn=document.getElementById(id+'hint');if(hn){hn.style.color=bad?'var(--err700)':'';hn.textContent=bad?'This does not look like a link. It should start with https://':'Looks good'}setSubmit()}
  else if(id==='s-q'){st.s.q=e.target.value;render();const i=document.getElementById('s-q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
 stage.addEventListener('change',e=>{const id=e.target.id;
+ if(e.target.dataset.dsel){const k=e.target.dataset.dsel,v=e.target.value;st.s.draft[k]=v;if(k==='status'&&v==='Needs Info'&&!st.s.draft.ask)st.s.ptab='handle';render();return}
  if(e.target.dataset.rt){const k=e.target.dataset.rt;ROUTE[k][+e.target.dataset.i]=e.target.value;if(e.target.dataset.i==='0'&&!AG_TEAM[ROUTE[k][1]].includes(e.target.value))ROUTE[k][1]=AGENTS.find(a=>AG_TEAM[a].includes(e.target.value))||ROUTE[k][1];st.s.toastT='Routing saved';flash('s',(k==='field'?'Field kinds':cat(k).n)+' now go to '+ROUTE[k][0]+', '+ROUTE[k][1]+'.');return}
  if(id==='s-eta'){st.s.draft.eta=e.target.value}
  else if(e.target.dataset.file){const f=F(),k=e.target.dataset.file,arr=f.files[k]||(f.files[k]=[]),fs=[...e.target.files].slice(0,5-arr.length);let n=fs.length;if(!n)return;fs.forEach(x=>{if(!x.type.startsWith('image/')){arr.push({name:x.name});if(--n===0)render();return}const r=new FileReader();r.onload=()=>{arr.push({name:x.name,url:r.result});if(--n===0)render()};r.readAsDataURL(x)})}});
