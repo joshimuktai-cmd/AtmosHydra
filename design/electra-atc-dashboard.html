@@ -1086,10 +1086,10 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
         billed = reached - d.rows[1].mu,
         collected = billed - d.rows[2].mu;
     return [
-      { k: 'Energy input', v: d.input, c: 'var(--gray-400)' },
-      { k: 'Reached consumers', v: reached, c: '#FF1493' },
-      { k: 'Billed', v: billed, c: '#32CD32' },
-      { k: 'Collected', v: collected, c: '#7B2CBF' }
+      { k: 'Energy input', v: d.input, c: 'var(--gray-300)' },
+      { k: 'Reached consumers', v: reached, c: 'var(--gray-500)' },
+      { k: 'Billed', v: billed, c: 'var(--gray-500)' },
+      { k: 'Collected', v: collected, c: 'var(--gray-700)' }
     ];
   }
   /* The condition worth an alarm is not "a component is negative" -- a small
@@ -1105,6 +1105,7 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
   function chain(host, d) {
     var W = host.clientWidth || 1000, H = 300, padT = 30, padB = 54, padL = 24, padR = 16;
     var cols = stages(d), p = function (v) { return v / d.input * 100; }, U = unitOf(d.input);
+    var LOSSC = ['var(--loss-td)', 'var(--loss-billing)', 'var(--loss-collection)'];
     var hi = Math.max.apply(null, cols.map(function (c) { return p(c.v); }).concat([100]));
     var lo = Math.min.apply(null, cols.map(function (c) { return p(c.v); }).concat([0]));
     hi += (hi - lo) * 0.14;
@@ -1124,8 +1125,8 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
       var q = p(c.v), cx = padL + colW * i + colW / 2, top = y(Math.max(q, 0)), bot = y(Math.min(q, 0));
       var up = i > 0 && c.v > cols[i - 1].v * 1.0001;
       o += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + Math.max(bot - top, 2) +
-        '" rx="3" fill="' + c.c + '" fill-opacity="' + (i ? '0.9' : '0.3') + '"' +
-        (i ? '' : ' stroke="var(--gray-400)" stroke-dasharray="3 3"') +
+        '" rx="3" fill="' + c.c + '"' +
+        (i ? '' : ' fill-opacity="0.35" stroke="var(--gray-400)" stroke-dasharray="3 3"') +
         ' data-tip="' + esc(c.k + '\n' + mu(c.v, U) + ' \u00b7 ' + pct(q) + ' of energy input' +
           (up ? '\nMore energy than the stage before it. Not possible.' : '')) + '"/>';
       o += '<text x="' + cx + '" y="' + (top - 8) + '" text-anchor="middle" font-size="13" font-weight="700" ' +
@@ -1138,8 +1139,11 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
         /* the stage's own loss, against the stage's own input -- the same
            denominator the feeder table and the KPI tiles use */
         var prev = cols[i - 1].v, lost = (prev - c.v) / prev * 100;
-        o += '<text x="' + (cx - colW / 2) + '" y="' + (Math.min(y(p(prev)), top) - 22) + '" text-anchor="middle" ' +
-          'font-size="11" fill="' + (lost < 0 ? 'var(--error-700)' : 'var(--gray-600)') + '">' +
+        var mx = cx - colW / 2, my = Math.min(y(p(prev)), top) - 22;
+        o += '<rect x="' + (mx - 26) + '" y="' + (my - 8) + '" width="8" height="8" rx="2" fill="' +
+          LOSSC[i - 1] + '"/>' +
+          '<text x="' + (mx - 13) + '" y="' + my + '" text-anchor="start" font-size="11" ' +
+          'fill="' + (lost < 0 ? 'var(--error-700)' : 'var(--gray-600)') + '">' +
           (lost < 0 ? '+' : MIN) + Math.abs(lost).toFixed(2) + '%</text>';
       }
     });
@@ -1247,17 +1251,17 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
   var DATA = {
     jur: { input: 1073.34,
       rows: [
-        { label: 'T&D Loss (11kV)', mu: 0.195, dot: 'c-td', color: '#FF1493', disp: '1.95 LU', inr: '\u20b9 15,46,204' },
-        { label: 'Billing & LT (415V) T&D Loss', mu: 894.69, dot: 'c-billing', color: '#32CD32', disp: '894.69 MU', inr: '\u20b9 7,43,09,54,224' },
-        { label: 'Collection Loss', mu: 16.17, dot: 'c-collection', color: '#7B2CBF', disp: '16.17 MU', inr: '\u20b9 13,33,28,477' }
+        { label: 'T&D Loss (11kV)', mu: 0.195, dot: 'c-td', color: 'var(--loss-td)', disp: '1.95 LU', inr: '\u20b9 15,46,204' },
+        { label: 'Billing & LT (415V) T&D Loss', mu: 894.69, dot: 'c-billing', color: 'var(--loss-billing)', disp: '894.69 MU', inr: '\u20b9 7,43,09,54,224' },
+        { label: 'Collection Loss', mu: 16.17, dot: 'c-collection', color: 'var(--loss-collection)', disp: '16.17 MU', inr: '\u20b9 13,33,28,477' }
       ],
       alt: 'Energy chain for the discom: every column steps down.',
       buildAlt: 'Loss build-up for the discom: three positive components.' },
     fdr: { input: 424.14,
       rows: [
-        { label: 'T&D Loss (11kV)', mu: 0.00, dot: 'c-td', color: '#FF1493', disp: '0.00', inr: '\u20b9 0' },
-        { label: 'Billing & LT (415V) T&D Loss', mu: 424.02, dot: 'c-billing', color: '#32CD32', disp: '424.02 MU', inr: '\u20b9 3,72,82,89,962' },
-        { label: 'Collection Loss', mu: 0.02085, dot: 'c-collection', color: '#7B2CBF', disp: '20,850 kWh', inr: '\u20b9 1,83,309' }
+        { label: 'T&D Loss (11kV)', mu: 0.00, dot: 'c-td', color: 'var(--loss-td)', disp: '0.00', inr: '\u20b9 0' },
+        { label: 'Billing & LT (415V) T&D Loss', mu: 424.02, dot: 'c-billing', color: 'var(--loss-billing)', disp: '424.02 MU', inr: '\u20b9 3,72,82,89,962' },
+        { label: 'Collection Loss', mu: 0.02085, dot: 'c-collection', color: 'var(--loss-collection)', disp: '20,850 kWh', inr: '\u20b9 1,83,309' }
       ],
       alt: 'Energy chain for Sitawali Ki Phatak: every column steps down.',
       buildAlt: 'Loss build-up for Sitawali Ki Phatak: three positive components.' }
@@ -1285,11 +1289,11 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
       Math.abs(Math.round(v * 1e6 * rate)).toLocaleString('en-IN'); };
     return { input: I,
       rows: [
-        { label: 'T&D Loss (11kV)', mu: I - reached, dot: 'c-td', color: '#FF1493',
+        { label: 'T&D Loss (11kV)', mu: I - reached, dot: 'c-td', color: 'var(--loss-td)',
           disp: mu(I - reached), inr: inr(I - reached) },
-        { label: 'Billing & LT (415V) T&D Loss', mu: reached - billed, dot: 'c-billing', color: '#32CD32',
+        { label: 'Billing & LT (415V) T&D Loss', mu: reached - billed, dot: 'c-billing', color: 'var(--loss-billing)',
           disp: mu(reached - billed), inr: inr(reached - billed) },
-        { label: 'Collection Loss', mu: billed - collected, dot: 'c-collection', color: '#7B2CBF',
+        { label: 'Collection Loss', mu: billed - collected, dot: 'c-collection', color: 'var(--loss-collection)',
           disp: mu(billed - collected), inr: inr(billed - collected) }
       ],
       alt: 'Energy chain for Ghiloth - IV: the collected column rises above the billed column.',

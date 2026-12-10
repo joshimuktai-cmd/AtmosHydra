@@ -260,3 +260,20 @@ check script.
   1.35 / 1.34 / 0.09 / 0.11 MU, and that 0.09 MU matches the feeder table.
 - Negative shares use the same minus sign as every other figure on the page.
 - The row label was double-escaped and drew as `Billing &amp; LT` in the chart.
+
+### Colour corrected — 10 Dec 2026
+
+Muktai: the colours read wrong. Two causes, both mine:
+
+1. **The series colours were washed out.** The hexes matched the donut's
+   (`#FF1493` / `#32CD32` / `#7B2CBF`) but I drew them under `fill-opacity:0.9`,
+   so nothing on screen was actually the donut's colour. They are now the
+   `--loss-*` tokens at full strength, and no copied hex is left in the
+   component — if a token moves, the chart moves with it.
+2. **A loss colour was painted onto something that is not a loss.** In the chain
+   view the columns are energy *remaining*, so colouring "Reached consumers" in
+   the T&D pink said that column *is* the T&D loss. The columns are now neutral
+   greys that darken along the chain, and each loss colour sits on the step
+   between two columns as a small swatch beside its figure — which is the
+   quantity the donut coloured. The build-up view's bars are losses, so there
+   the three colours stay exactly as the donut had them.
