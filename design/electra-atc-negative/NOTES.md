@@ -337,3 +337,23 @@ No code change — the build already reads those tokens, and no copied hex
 survives in the component, so the bars follow the tokens if they ever move.
 This closes the colour question; treat the three tokens as the series colours
 for AT&C loss anywhere else in EDGE Electra.
+
+### Bar alignment — 10 Dec 2026
+
+Muktai: the bars floated in the middle of the row. Cause: the Loss Type column
+was flexible, so every pixel of table slack piled up between the label and the
+bar. Fixed by letting the label shrink to its content and adding a spacer column
+that takes the slack *after* the bar instead.
+
+Two things came out of it:
+
+- **The zero line now sits where the data puts it, not at the middle of the
+  cell.** With every component positive — the discom — it is hard left and the
+  bars use the whole 222px. With a negative one it moves right by just enough to
+  hold that bar. No width is spent on a side nothing uses.
+- **A tiny negative bar gets a caret.** Ghiloth - IV's collection loss is 1.6%
+  of input against a 92.4% billing loss, so its bar is under 4px: correctly left
+  of the line and completely invisible. A small left-pointing caret now sits
+  beside it. It is an annotation, not a change of scale — every bar is still
+  drawn from the one linear axis the AT&C row shares, which is the point of
+  having that row.

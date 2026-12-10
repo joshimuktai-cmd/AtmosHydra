@@ -507,8 +507,9 @@ td.is-over{background:var(--warning-50)}
           </div>
           <table>
             <thead><tr>
-              <th class="plain left">Loss Type</th>
+              <th class="plain left" style="width:1%;white-space:nowrap">Loss Type</th>
               <th class="plain" style="width:230px"></th>
+              <th class="plain"></th>
               <th class="plain" style="width:150px">Energy Loss</th>
               <th class="plain" style="width:120px">% of Input</th>
               <th class="plain" style="width:140px">% of Stage Input</th>
@@ -671,8 +672,9 @@ td.is-over{background:var(--warning-50)}
           </div>
           <table>
             <thead><tr>
-              <th class="plain left">Loss Type</th>
+              <th class="plain left" style="width:1%;white-space:nowrap">Loss Type</th>
               <th class="plain" style="width:230px"></th>
+              <th class="plain"></th>
               <th class="plain" style="width:150px">Energy Loss</th>
               <th class="plain" style="width:120px">% of Input</th>
               <th class="plain" style="width:140px">% of Stage Input</th>
@@ -1111,25 +1113,41 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
      "0.00%" for every row is how the bug showed. "% of Input" replaces it, which
      is what the bar is drawn from. "% of Stage Input" stays beside it because
      that is the denominator the feeder table and the KPI tiles use. */
-  function barCell(v, span, color, rev) {
-    var W = 230, mid = W / 2, w = span ? Math.abs(v) / span * (mid - 8) : 0;
-    if (w && w < 3) w = 3;
-    var x = v < 0 ? mid - w : mid;
+  /* The zero line sits where the data puts it, not at the middle of the cell.
+     With every component positive -- the discom -- it is hard left and the bars
+     use the whole width. With a negative one it moves right by just enough to
+     hold that bar, so no width is spent on a side nothing uses. */
+  function barScale(vals) {
+    var neg = Math.max(0, -Math.min.apply(null, vals.concat([0]))),
+        pos = Math.max(0, Math.max.apply(null, vals.concat([0]))), span = neg + pos;
+    return { neg: neg, span: span || 1, zero: span ? neg / span : 0 };
+  }
+  function barCell(v, sc, color) {
+    var W = 230, pad = 8, usable = W - pad * 2;
+    var zx = pad + sc.zero * usable, w = Math.abs(v) / sc.span * usable;
+    if (w < 3) w = 3;
+    var x = v < 0 ? zx - w : zx;
+    /* A component can be negative and still tiny -- Ghiloth - IV's collection
+       loss is 1.6% of input against a 92.4% billing loss, which is under 4px.
+       The bar is left of the line, correctly, and nobody can see it. So a small
+       caret points the way. It is an ANNOTATION, not a change of scale: every
+       bar is still drawn from the one linear axis the AT&C row shares. */
+    var caret = (v < 0 && w < 9)
+      ? '<path d="M' + (x - 5) + ' 13 L' + (x - 1) + ' 9.5 L' + (x - 1) + ' 16.5 Z" fill="' + color + '"/>'
+      : '';
     return '<td class="barcell"><svg width="' + W + '" height="26" aria-hidden="true">' +
-      '<rect x="' + x + '" y="6" width="' + w + '" height="14" rx="2" fill="' + color + '"' +
-      (rev ? ' stroke="' + color + '" stroke-width="1"' : '') + '/>' +
-      '<line x1="' + mid + '" y1="0" x2="' + mid + '" y2="26" stroke="var(--gray-300)"/></svg></td>';
+      '<rect x="' + x + '" y="6" width="' + w + '" height="14" rx="2" fill="' + color + '"/>' + caret +
+      '<line x1="' + zx + '" y1="0" x2="' + zx + '" y2="26" stroke="var(--gray-300)"/></svg></td>';
   }
 
   function table(host, d) {
     var st = stages(d), tot = d.rows.reduce(function (a, r) { return a + r.mu; }, 0);
-    var all = d.rows.map(function (r) { return r.mu; }).concat([tot]);
-    var span = Math.max.apply(null, all.map(Math.abs));
+    var sc = barScale(d.rows.map(function (r) { return r.mu; }).concat([tot]));
     var body = d.rows.map(function (r, i) {
       var stage = (st[i].v - st[i + 1].v) / st[i].v * 100, soft = fragile(d, i);
       return '<tr><td class="left lg"><span class="icell">' +
         '<span class="dot-cap ' + r.dot + '"></span>' + esc(r.label) + '</span></td>' +
-        barCell(r.mu, span, r.color) +
+        barCell(r.mu, sc, r.color) + '<td></td>' +
         '<td class="num">' + r.disp + '</td>' +
         '<td class="num">' + pct(r.mu / d.input * 100) + '</td>' +
         '<td class="num"' + (soft ? ' title="Derived from a stage that is a small difference of two rounded ' +
@@ -1142,7 +1160,7 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
       return a + (isNaN(n) ? 0 : n); }, 0);
     body += '<tr class="lb-total"><td class="left lg"><span class="icell">' +
       '<span class="dot-cap" style="background:var(--gray-700)"></span>AT&amp;C Loss</span></td>' +
-      barCell(tot, span, 'var(--gray-500)') +
+      barCell(tot, sc, 'var(--gray-500)') + '<td></td>' +
       '<td class="num">' + mu(tot) + '</td>' +
       '<td class="num">' + pct(tot / d.input * 100) + '</td>' +
       '<td class="num"><span class="dash">\u2014</span></td>' +
