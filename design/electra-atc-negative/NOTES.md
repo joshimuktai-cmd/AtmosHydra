@@ -326,3 +326,14 @@ input, rupees, and an AT&C row closing it.
 
 Both prototypes in `design/electra-atc-negative/` keep the chain and waterfall
 views. They are the record of what was explored, not a live proposal.
+
+### Palette settled — 10 Dec 2026
+
+Muktai's call: keep the donut's colours. `--loss-td` `#FF1493`, `--loss-billing`
+`#32CD32`, `--loss-collection` `#7B2CBF`, with the AT&C row in `--gray-500`.
+The softer amber/green/indigo of the sketch was not taken up.
+
+No code change — the build already reads those tokens, and no copied hex
+survives in the component, so the bars follow the tokens if they ever move.
+This closes the colour question; treat the three tokens as the series colours
+for AT&C loss anywhere else in EDGE Electra.
