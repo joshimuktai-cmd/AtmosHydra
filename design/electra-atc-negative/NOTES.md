@@ -310,3 +310,19 @@ Both denominators reconcile: 0.70 + 92.41 − 1.60 = **91.51%**, the AT&C row.
 2. **The sketch used a different palette** — amber, green, indigo, grey — which
    is calmer at bar size than the donut's pink/green/purple. The donut colours
    were kept because Muktai asked for them explicitly earlier in the day.
+
+### The chart is gone — 10 Dec 2026
+
+Muktai's call: drop it. The table carries the composition on the rows, so a
+chart above it repeated the same three numbers in a second visual language.
+Removed with it: the Energy chain and Loss build-up renderers, the view toggle,
+the caption line, the chart legend and the hover tooltip, plus their CSS. The
+**banner stays** — it is the thing a reader must not miss, and it is not a
+restatement of the table.
+
+What the section is now: a banner when a stage gains energy, then one table —
+loss type, its bar from a shared zero line, energy, % of input, % of stage
+input, rupees, and an AT&C row closing it.
+
+Both prototypes in `design/electra-atc-negative/` keep the chain and waterfall
+views. They are the record of what was explored, not a live proposal.
