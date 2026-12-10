@@ -135,3 +135,68 @@ switching works from both starting points.
 This is a judgement call I made rather than one you asked for — `opensOnChain`
 is the single function to change if the team would rather have one fixed
 default.
+
+---
+
+## Folded into the dashboard — 10 Dec 2026
+
+`design/electra-atc-dashboard.html`: the donut is gone from **both** AT&C Losses
+by Type sections — the jurisdiction dashboard and the Sitawali Ki Phatak feeder
+drill-down — replaced by the two-view card. Figures are the ones the build
+already carried; nothing was invented.
+
+### The finding that changed the design
+
+**The product's loss percentages are stage ratios that compose multiplicatively.
+They are not shares of input that add.** Checked against all five rows of the
+feeder table, with the stated AT&C figure as the answer key:
+
+| Feeder | stated | multiplicative | additive |
+|---|---|---|---|
+| Sitawali Ki Phatak | 99.98 | **99.98** | 118.34 |
+| PATH NO 7 | 99.95 | **99.95** | 104.02 |
+| Kariyo Ki Dhani | 97.73 | **97.74** | 100.11 |
+| 22 Godam | 87.07 | **87.07** | 80.82 |
+| Ghiloth - IV | 91.50 | **91.51** | 70.52 |
+
+`(1−T&D)(1−Billing)(1−Collection)` lands on the published figure every time; the
+additive reading is nonsense on every row. **This matters for the brief**, which
+proposed showing each loss as a % of energy input on the grounds that those
+"add up to the AT&C loss %". Input-shares do add — but they are then a different
+number from the percentage the same loss carries everywhere else in the product.
+
+So the dashboard version works in **energy**, where quantities genuinely add,
+and names its denominators instead of mixing them:
+
+- new **`% of Stage Input`** column — each loss against its own stage, the same
+  denominator as the feeder table and the KPI tiles;
+- existing **`Energy Loss (%)`** kept as share of the total, printing `—` when
+  the total is not positive (ELE-2312);
+- the chain view's between-column figures are stage losses; the build-up view's
+  are shares of input, stated in the caption.
+
+Independent check: the Billing stage derives to **99.97%** on Sitawali, which is
+exactly what its feeder-table row publishes.
+
+### The banner condition changed too
+
+Not "a component is negative" but **"a stage ended with more energy than it
+began with"** — reached > input, billed > reached, or collected > billed. That
+is the impossible thing. It also catches the build's own data: Ghiloth - IV and
+22 Godam both collect more than they bill.
+
+### A rounding trap, marked rather than hidden
+
+Sitawali's `billed` is `424.14 − 424.02 = 0.12 MU`, a small difference of two
+figures each rounded to 0.01. Billed is therefore 0.12 ± 0.01, and the collection
+stage reads anywhere from **16.04% to 18.95%**. This build derives 17.37%; the
+feeder table publishes 18.37%, which implies a billing loss of 424.0265 — and
+that rounds to the 424.02 shown. Neither figure is wrong and the printed inputs
+cannot separate them. Any ratio whose denominator is that fragile is prefixed
+**`≈`** with an explanation on hover.
+
+### Still true
+
+Neither section in the dashboard currently contains a negative component, so the
+negative case is not visible there — it lives in this standalone prototype on
+Ghiloth IV's November figures. The component handles it when the data does.

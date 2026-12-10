@@ -192,6 +192,22 @@ tbody tr:last-child td{border-bottom:none}
 .pill-med{background:var(--warning-50);border-color:var(--warning-200);color:var(--warning-700)}
 .pill-high{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
 
+/* ---------- loss breakdown: replaces the donut ---------- */
+.lb{padding:24px;border-bottom:1px solid var(--gray-200)}
+.lb-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--gray-100);border-radius:4px;padding:3px;gap:2px}
+.seg button{padding:5px 12px;border-radius:4px;font-size:13px;font-weight:600;color:var(--gray-600)}
+.seg button[aria-selected="true"]{background:#fff;color:var(--gray-900);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.lb-note{font-size:12px;line-height:18px;color:var(--gray-600)}
+.lb-flag{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:4px;
+  border:1px solid;font-size:14px;line-height:20px;margin-bottom:20px}
+.lb-err{background:var(--error-50);border-color:var(--error-200);color:var(--error-700)}
+.lb-ok{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
+.lb-flag .ico{flex:none;margin-top:1px}
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--gray-900);color:#fff;border-radius:4px;
+  padding:8px 10px;font-size:12px;line-height:18px;max-width:300px;
+  box-shadow:0 8px 20px rgba(16,24,40,.24);opacity:0;transition:opacity 120ms ease}
+
 /* ---------- donut row ---------- */
 .donut-row{display:flex;align-items:center;gap:36px;padding:24px;border-bottom:1px solid var(--gray-200)}
 .donut-wrap{position:relative;width:312px;height:312px;flex:none}
@@ -358,6 +374,18 @@ td.is-over{background:var(--warning-50)}
       <div>
         <h4>Build these &#8212; the only intended differences from live</h4>
         <ol>
+          <li><b>AT&amp;C Losses by Type: the donut is gone.</b> ELE&#8209;2292 (a donut cannot draw a
+          negative component) and ELE&#8209;2312 (every row prints 0.00% when the net loss is negative).
+          In its place, two views on one card: <b>Energy chain</b> (input &#8594; reached &#8594; billed &#8594;
+          collected, each as a share of input, with the input drawn as a reference line) and
+          <b>Loss build&#8209;up</b> (a waterfall in energy, where the components genuinely add). A banner
+          fires when any stage ends with <i>more</i> energy than it began with, which is the physically
+          impossible condition &#8212; not merely "a component is negative", which can be meter&#8209;timing
+          noise. <b>Note the two denominators:</b> the new <code>% of Stage Input</code> column is each
+          loss against its own stage, which is what the feeder table and the KPI tiles use; the existing
+          <code>Energy Loss (%)</code> stays a share of the total and prints <code>&#8212;</code> when that
+          total is not positive. A ratio taken against a stage that is a small difference of two rounded
+          figures is prefixed <code>&#8776;</code>.</li>
           <li>Three tiles &#8212; Total Billed Units, Total Billed Amount (&#8377;) and Total Collection Amount (&#8377;), the same wording as the table columns; energy shown in kWh / LU / MU, not MWh (1 LU = 100,000 kWh, 1 MU = 1,000,000 kWh). <b>Their figures are mock</b> &#8212; the BCITS feed is not live yet. They are derived from the real ones so the page reconciles: billed = input &#215; (1 &#8722; Billing &amp; LT loss), collected = billed &#215; (1 &#8722; collection loss), amounts at the &#8377;8.3130/kWh implied by Total Energy Loss. That returns 84.79% AT&amp;C, matching the tile above, and 178.46 MU billed also matches AT&amp;C Losses by Type (1,073.34 &#8722; 0.195 &#8722; 894.69). Collected works out at 163.22 MU, which the tiles do not show. The same three figures run as columns on the Zone, Feeder and DT tables, derived per row by the same formula; the Zone rows sum to 178.47 MU billed, which is the headline tile. Two things to expect from live's data rather than the arithmetic: where Billing &amp; LT loss is negative (Bharatpur &#8722;44.91%, Kota &#8722;37.64%) a row bills <i>more</i> than its input, and where it is near 100% (every feeder listed) a row bills almost nothing. DT rows show &#8212; because live reports no energy per DT. Replace all of it with BCITS values.</li>
           <li>DT table: flag Sanctioned Load at &#8805; 1.2&#215; Capacity, with the tooltip shown, and hold such a DT at Not Verified.</li>
           <li>A &#8220;Last data updated at&#8221; timestamp on feeder and DT views.</li>
@@ -479,32 +507,27 @@ td.is-over{background:var(--warning-50)}
       <section class="wrap">
         <h2 class="sec-label">AT&amp;C Losses by Type</h2>
         <div class="card">
-          <div class="donut-row">
-            <div class="donut-wrap">
-              <svg width="312" height="312" viewBox="0 0 312 312" aria-label="Billing and LT 98.20 percent, Collection Loss 1.77 percent, T and D Loss 0.02 percent">
-                <g transform="rotate(-90 156 156)" fill="none" stroke-width="26" stroke-linecap="butt">
-                  <circle cx="156" cy="156" r="120" stroke="#32CD32" stroke-dasharray="736.4 17.6" stroke-dashoffset="0"/>
-                  <circle cx="156" cy="156" r="120" stroke="#7B2CBF" stroke-dasharray="11.3 742.7" stroke-dashoffset="-740.4"/>
-                  <circle cx="156" cy="156" r="120" stroke="#FF1493" stroke-dasharray="3 751" stroke-dashoffset="-751.0"/>
-                </g>
-              </svg>
-              <span class="donut-lbl" style="left:150px;top:36px;color:#32CD32">98.20%</span>
+          <div class="lb">
+            <div class="lb-head">
+              <div class="seg" role="tablist" aria-label="Breakdown view">
+                <button role="tab" data-lb="jur" data-view="chain">Energy chain</button>
+                <button role="tab" data-lb="jur" data-view="build">Loss build&#8209;up</button>
+              </div>
+              <span class="lb-note" data-lbnote="jur"></span>
             </div>
-            <div class="donut-tbl">
-              <table>
-                <thead><tr>
-                  <th class="plain left">Loss Type</th>
-                  <th class="plain" style="width:200px">Energy Loss</th>
-                  <th class="plain" style="width:200px">Energy Loss (%)</th>
-                  <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
-                </tr></thead>
-                <tbody>
-                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-td"></span>T&amp;D Loss (11kV)</span></td><td class="num">1.95 LU</td><td class="num">0.02%</td><td class="num">₹ 15,46,204</td></tr>
-                  <tr class="alt"><td class="left lg"><span class="icell"><span class="dot-cap c-billing"></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td class="num">894.69 MU</td><td class="num">98.20%</td><td class="num">₹ 7,43,09,54,224</td></tr>
-                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-collection"></span>Collection Loss</span></td><td class="num">16.17 MU</td><td class="num">1.77%</td><td class="num">₹ 13,33,28,477</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <div data-lbflag="jur"></div>
+            <div data-lbchart="jur"></div>
+          </div>
+          <table>
+            <thead><tr>
+              <th class="plain left">Loss Type</th>
+              <th class="plain" style="width:170px">Energy Loss</th>
+              <th class="plain" style="width:150px">% of Stage Input</th>
+              <th class="plain" style="width:150px">Energy Loss (%)</th>
+              <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
+            </tr></thead>
+            <tbody data-lbtbl="jur"></tbody>
+          </table>
           </div>
         </div>
       </section>
@@ -656,30 +679,27 @@ td.is-over{background:var(--warning-50)}
       <section class="wrap">
         <h2 class="sec-label">AT&amp;C Losses by Type</h2>
         <div class="card">
-          <div class="donut-row">
-            <div class="donut-wrap">
-              <svg width="312" height="312" viewBox="0 0 312 312" aria-label="Billing and LT 100 percent of this feeder's loss">
-                <g transform="rotate(-90 156 156)" fill="none" stroke-width="26" stroke-linecap="butt">
-                  <circle cx="156" cy="156" r="120" stroke="#32CD32" stroke-dasharray="753.98 0"/>
-                </g>
-              </svg>
-              <span class="donut-lbl" style="left:150px;top:36px;color:#32CD32">100.00%</span>
+          <div class="lb">
+            <div class="lb-head">
+              <div class="seg" role="tablist" aria-label="Breakdown view">
+                <button role="tab" data-lb="fdr" data-view="chain">Energy chain</button>
+                <button role="tab" data-lb="fdr" data-view="build">Loss build&#8209;up</button>
+              </div>
+              <span class="lb-note" data-lbnote="fdr"></span>
             </div>
-            <div class="donut-tbl">
-              <table>
-                <thead><tr>
-                  <th class="plain left">Loss Type</th>
-                  <th class="plain" style="width:200px">Energy Loss</th>
-                  <th class="plain" style="width:200px">Energy Loss (%)</th>
-                  <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (₹)</span></th>
-                </tr></thead>
-                <tbody>
-                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-td"></span>T&amp;D Loss (11kV)</span></td><td class="num">0.00</td><td class="num">0.00%</td><td class="num">₹ 0</td></tr>
-                  <tr class="alt"><td class="left lg"><span class="icell"><span class="dot-cap c-billing"></span>Billing &amp; LT (415V) T&amp;D Loss</span></td><td class="num">424.02 MU</td><td class="num">100.00%</td><td class="num">₹ 3,72,82,89,962</td></tr>
-                  <tr><td class="left lg"><span class="icell"><span class="dot-cap c-collection"></span>Collection Loss</span></td><td class="num">20,850 kWh</td><td class="num">0.00%</td><td class="num">₹ 1,83,309</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <div data-lbflag="fdr"></div>
+            <div data-lbchart="fdr"></div>
+          </div>
+          <table>
+            <thead><tr>
+              <th class="plain left">Loss Type</th>
+              <th class="plain" style="width:170px">Energy Loss</th>
+              <th class="plain" style="width:150px">% of Stage Input</th>
+              <th class="plain" style="width:150px">Energy Loss (%)</th>
+              <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
+            </tr></thead>
+            <tbody data-lbtbl="fdr"></tbody>
+          </table>
           </div>
         </div>
       </section>
@@ -974,6 +994,9 @@ var dtDemo = true;   // the four-point spec needs the flag visible
     juris.textContent = onFeeder ? name : 'JVVNL Discom';
     scope.textContent = onFeeder ? name : 'JVVNL Discom';
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    /* the hidden view has no width, so its loss breakdown cannot lay itself
+       out until the view is shown */
+    if (window.renderLossBreakdown) window.renderLossBreakdown();
   }
 
   document.addEventListener('click', function(e){
@@ -1025,6 +1048,258 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
   });
 })();
 
+
+/* ===================================================================
+   LOSS BREAKDOWN -- replaces the donut in "AT&C Losses by Type".
+   ELE-2292 (a donut cannot draw a negative component) and ELE-2312
+   (every row prints 0.00% when the net loss is negative).
+
+   WHAT THE PRODUCT'S PERCENTAGES ACTUALLY ARE. Checked against all five
+   rows of the feeder table above: T&D, Billing and Collection are STAGE
+   RATIOS and compose MULTIPLICATIVELY, not shares of input that add.
+   Ghiloth - IV: (1-.0070)(1-.9306)(1+.2324) = 8.49% delivered, so
+   AT&C 91.51% against the 91.50% in its row. Read additively the same
+   row gives 70.52%, which is nothing. So this section works in ENERGY,
+   where the quantities genuinely add, and states which denominator each
+   percentage uses rather than mixing them silently.
+   =================================================================== */
+(function () {
+  var MIN = '\u2212';
+  function pct(v) { return (v < 0 ? MIN : '') + Math.abs(v).toFixed(2) + '%'; }
+  function mu(v) {
+    var a = Math.abs(v);
+    if (a < 0.1) return (v < 0 ? MIN : '') + Math.round(a * 1e6).toLocaleString('en-IN') + ' kWh';
+    if (a < 1) return (v < 0 ? MIN : '') + (a * 10).toFixed(2) + ' LU';
+    return (v < 0 ? MIN : '') + a.toFixed(2) + ' MU';
+  }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+  /* input -> reached -> billed -> collected, in energy */
+  function stages(d) {
+    var reached = d.input - d.rows[0].mu,
+        billed = reached - d.rows[1].mu,
+        collected = billed - d.rows[2].mu;
+    return [
+      { k: 'Energy input', v: d.input, c: 'var(--gray-400)' },
+      { k: 'Reached consumers', v: reached, c: '#FF1493' },
+      { k: 'Billed', v: billed, c: '#32CD32' },
+      { k: 'Collected', v: collected, c: '#7B2CBF' }
+    ];
+  }
+  /* The condition worth an alarm is not "a component is negative" -- a small
+     negative is ordinary meter-timing noise. It is a stage ENDING with more
+     energy than it began with, which cannot happen. */
+  function gained(d) {
+    var st = stages(d), out = [];
+    for (var i = 1; i < st.length; i++)
+      if (st[i].v > st[i - 1].v * 1.0001) out.push(st[i].k.toLowerCase() + ' exceeds ' + st[i - 1].k.toLowerCase());
+    return out;
+  }
+
+  function chain(host, d) {
+    var W = host.clientWidth || 1000, H = 300, padT = 30, padB = 54, padL = 24, padR = 16;
+    var cols = stages(d), p = function (v) { return v / d.input * 100; };
+    var hi = Math.max.apply(null, cols.map(function (c) { return p(c.v); }).concat([100]));
+    var lo = Math.min.apply(null, cols.map(function (c) { return p(c.v); }).concat([0]));
+    hi += (hi - lo) * 0.14;
+    var plotH = H - padT - padB, plotW = W - padL - padR;
+    var y = function (q) { return padT + (hi - q) / (hi - lo) * plotH; };
+    var colW = plotW / cols.length, bw = Math.min(110, colW * 0.44);
+    var o = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="overflow:visible" role="img" aria-label="' +
+      esc(d.alt) + '">';
+    var y100 = y(100), yz = y(0);
+    o += '<line x1="' + padL + '" y1="' + y100 + '" x2="' + (W - padR) + '" y2="' + y100 +
+      '" stroke="var(--gray-400)" stroke-dasharray="4 4"/>' +
+      '<g transform="translate(' + (W - padR) + ',' + (y100 - 7) + ')">' +
+      '<rect x="-118" y="-12" width="118" height="16" rx="3" fill="#fff" fill-opacity="0.92"/>' +
+      '<text x="-2" y="0" text-anchor="end" font-size="11" fill="var(--gray-500)">Energy input (100%)</text></g>' +
+      '<line x1="' + padL + '" y1="' + yz + '" x2="' + (W - padR) + '" y2="' + yz + '" stroke="var(--gray-300)"/>';
+    cols.forEach(function (c, i) {
+      var q = p(c.v), cx = padL + colW * i + colW / 2, top = y(Math.max(q, 0)), bot = y(Math.min(q, 0));
+      var up = i > 0 && c.v > cols[i - 1].v * 1.0001;
+      o += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + Math.max(bot - top, 2) +
+        '" rx="3" fill="' + c.c + '" fill-opacity="' + (i ? '0.9' : '0.3') + '"' +
+        (i ? '' : ' stroke="var(--gray-400)" stroke-dasharray="3 3"') +
+        ' data-tip="' + esc(c.k + '\n' + mu(c.v) + ' \u00b7 ' + pct(q) + ' of energy input' +
+          (up ? '\nMore energy than the stage before it. Not possible.' : '')) + '"/>';
+      o += '<text x="' + cx + '" y="' + (top - 8) + '" text-anchor="middle" font-size="13" font-weight="700" ' +
+        'fill="' + (up ? 'var(--error-700)' : 'var(--gray-900)') + '">' + pct(q) + '</text>' +
+        '<text x="' + cx + '" y="' + (H - padB + 20) + '" text-anchor="middle" font-size="12" fill="var(--gray-700)">' +
+        esc(c.k) + '</text>' +
+        '<text x="' + cx + '" y="' + (H - padB + 36) + '" text-anchor="middle" font-size="11" fill="var(--gray-500)">' +
+        mu(c.v) + '</text>';
+      if (i > 0) {
+        /* the stage's own loss, against the stage's own input -- the same
+           denominator the feeder table and the KPI tiles use */
+        var prev = cols[i - 1].v, lost = (prev - c.v) / prev * 100;
+        o += '<text x="' + (cx - colW / 2) + '" y="' + (Math.min(y(p(prev)), top) - 22) + '" text-anchor="middle" ' +
+          'font-size="11" fill="' + (lost < 0 ? 'var(--error-700)' : 'var(--gray-600)') + '">' +
+          (lost < 0 ? '+' : MIN) + Math.abs(lost).toFixed(2) + '%</text>';
+      }
+    });
+    host.innerHTML = o + '</svg>';
+  }
+
+  function build(host, d) {
+    var W = host.clientWidth || 1000, rowH = 50, padT = 28, padB = 26, labelW = 230, valW = 160;
+    var rows = d.rows, H = padT + (rows.length + 1) * rowH + padB;
+    var plotL = labelW, plotR = W - valW, plotW = plotR - plotL;
+    var run = 0, steps = [], loS = 0, hiS = 0;
+    rows.forEach(function (r) { var q = r.mu / d.input * 100;
+      steps.push({ r: r, from: run, to: run + q, q: q }); run += q;
+      loS = Math.min(loS, run); hiS = Math.max(hiS, run); });
+    var tot = rows.reduce(function (a, r) { return a + r.mu; }, 0), tq = tot / d.input * 100;
+    loS = Math.min(loS, tq, 0); hiS = Math.max(hiS, tq, 0);
+    var pad = (hiS - loS) * 0.08 || 1; loS -= pad; hiS += pad;
+    var x = function (v) { return plotL + (v - loS) / (hiS - loS) * plotW; }, zero = x(0);
+    var o = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="overflow:visible" role="img" aria-label="' +
+      esc(d.buildAlt) + '">';
+    var want = Math.max(2, Math.round(plotW / 130)), raw = (hiS - loS) / want,
+        mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var sv = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).filter(function (v) { return v >= raw; })[0] || mag * 10;
+    for (var t = Math.ceil(loS / sv) * sv; t <= hiS; t += sv) {
+      if (Math.abs(t) < 1e-9) continue;
+      o += '<line x1="' + x(t) + '" y1="' + (padT - 10) + '" x2="' + x(t) + '" y2="' + (H - padB) +
+        '" stroke="var(--gray-100)"/><text x="' + x(t) + '" y="' + (padT - 16) + '" text-anchor="middle" ' +
+        'font-size="11" fill="var(--gray-400)">' + Math.round(t) + '%</text>';
+    }
+    o += '<line x1="' + zero + '" y1="' + (padT - 10) + '" x2="' + zero + '" y2="' + (H - padB) +
+      '" stroke="var(--gray-300)"/><text x="' + zero + '" y="' + (padT - 16) + '" text-anchor="middle" ' +
+      'font-size="11" font-weight="600" fill="var(--gray-500)">0%</text>';
+    var all = steps.concat([{ r: { label: 'AT&C Loss', mu: tot, color: 'var(--gray-700)' }, from: 0, to: tq, q: tq, tot: true }]);
+    all.forEach(function (st, i) {
+      var yy = padT + i * rowH, bh = 22, by = yy + (rowH - bh) / 2;
+      var a = x(Math.min(st.from, st.to)), b = x(Math.max(st.from, st.to)), w = Math.max(b - a, 3);
+      var neg = st.q < 0, tiny = (b - a) < 6;
+      if (i > 0 && !st.tot) o += '<line x1="' + x(all[i - 1].to) + '" y1="' + (yy - (rowH - bh) / 2) + '" x2="' +
+        x(all[i - 1].to) + '" y2="' + by + '" stroke="var(--gray-300)" stroke-dasharray="3 3"/>';
+      o += '<rect x="' + a + '" y="' + by + '" width="' + w + '" height="' + bh + '" rx="2" fill="' + st.r.color + '"' +
+        (tiny ? ' stroke="' + st.r.color + '" stroke-width="2"' : '') +
+        ' data-tip="' + esc(st.r.label + '\n' + mu(st.r.mu) + ' \u00b7 ' + pct(st.q) + ' of energy input' +
+          (st.tot ? '\nThe three components, added up.' : '\nRunning total: ' + pct(st.from) + ' \u2192 ' + pct(st.to))) + '"/>';
+      o += '<text x="' + (plotL - 16) + '" y="' + (by + 15) + '" text-anchor="end" font-size="13" font-weight="' +
+        (st.tot ? 700 : 500) + '" fill="var(--gray-' + (st.tot ? '900' : '700') + ')">' + esc(st.r.label) + '</text>';
+      var txt = pct(st.q) + '  ' + mu(st.r.mu), tw = txt.length * 7.4, vx, an;
+      if (neg) { vx = a - 10; an = 'end'; if (vx - tw < plotL + 8) { vx = b + 10; an = 'start'; } }
+      else { vx = b + 10; an = 'start'; if (vx + tw > plotR + valW - 8) { vx = a - 10; an = 'end'; } }
+      o += '<text x="' + vx + '" y="' + (by + 15) + '" text-anchor="' + an + '" font-size="13" font-weight="600" ' +
+        'fill="' + (neg ? 'var(--error-700)' : 'var(--gray-900)') + '">' + pct(st.q) +
+        '<tspan fill="var(--gray-500)" font-weight="400">  ' + mu(st.r.mu) + '</tspan></text>';
+    });
+    host.innerHTML = o + '</svg>';
+  }
+
+  /* A stage that is a small difference of two large rounded figures carries
+     most of its own value as uncertainty, and a percentage taken against it is
+     not worth four significant figures. Sitawali's "billed" is 424.14 - 424.02
+     = 0.12 MU, where both inputs are rounded to 0.01: billed is 0.12 +/- 0.01,
+     so the collection stage reads anywhere from 16.04% to 18.95%. That is why
+     this derives 17.37% where the feeder table publishes 18.37% -- the table's
+     figure implies a billing loss of 424.0265, which rounds to the 424.02 shown.
+     Neither is wrong; the printed inputs cannot tell them apart. Marked, not
+     hidden. */
+  function fragile(d, i) {
+    var st = stages(d), denom = st[i].v, step = 0.01;
+    return denom > 0 && denom < step * 20;
+  }
+
+  function table(host, d) {
+    var tot = d.rows.reduce(function (a, r) { return a + r.mu; }, 0), st = stages(d);
+    var body = d.rows.map(function (r, i) {
+      var stage = (st[i].v - st[i + 1].v) / st[i].v * 100;
+      var soft = fragile(d, i);
+      var share = tot > 0 ? (r.mu / tot * 100).toFixed(2) + '%'
+        : '<span class="dash" title="A share of a total that is not positive has no meaning">\u2014</span>';
+      return '<tr' + (i === 1 ? ' class="alt"' : '') + '><td class="left lg"><span class="icell">' +
+        '<span class="dot-cap ' + r.dot + '"></span>' + r.label + '</span></td>' +
+        '<td class="num">' + r.disp + '</td><td class="num"' +
+        (soft ? ' title="Derived from a stage that is a small difference of two rounded figures, so it is ' +
+          'uncertain by about a percentage point either way."' : '') + '>' +
+        (soft ? '\u2248 ' : '') + pct(stage) + '</td>' +
+        '<td class="num">' + share + '</td><td class="num">' + r.inr + '</td></tr>';
+    }).join('');
+    host.innerHTML = body;
+  }
+
+  var TIP = document.createElement('div'); TIP.className = 'tip'; TIP.hidden = true;
+  document.body.appendChild(TIP);
+  document.addEventListener('mouseover', function (e) {
+    var t = e.target && e.target.getAttribute && e.target.getAttribute('data-tip');
+    if (!t) return;
+    TIP.hidden = false;
+    TIP.innerHTML = t.split('\n').map(function (l, i) { return i ? '<div>' + esc(l) + '</div>' : '<b>' + esc(l) + '</b>'; }).join('');
+    var r = e.target.getBoundingClientRect();
+    TIP.style.left = Math.min(innerWidth - 320, Math.max(8, r.left)) + 'px';
+    TIP.style.top = Math.max(8, r.top - TIP.offsetHeight - 10) + 'px';
+    TIP.style.opacity = '1';
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-tip')) { TIP.style.opacity = '0'; TIP.hidden = true; }
+  });
+
+  /* Figures are the ones this build already carried in the donut's table. */
+  var DATA = {
+    jur: { input: 1073.34,
+      rows: [
+        { label: 'T&D Loss (11kV)', mu: 0.195, dot: 'c-td', color: '#FF1493', disp: '1.95 LU', inr: '\u20b9 15,46,204' },
+        { label: 'Billing &amp; LT (415V) T&D Loss', mu: 894.69, dot: 'c-billing', color: '#32CD32', disp: '894.69 MU', inr: '\u20b9 7,43,09,54,224' },
+        { label: 'Collection Loss', mu: 16.17, dot: 'c-collection', color: '#7B2CBF', disp: '16.17 MU', inr: '\u20b9 13,33,28,477' }
+      ],
+      alt: 'Energy chain for the discom: every column steps down.',
+      buildAlt: 'Loss build-up for the discom: three positive components.' },
+    fdr: { input: 424.14,
+      rows: [
+        { label: 'T&D Loss (11kV)', mu: 0.00, dot: 'c-td', color: '#FF1493', disp: '0.00', inr: '\u20b9 0' },
+        { label: 'Billing &amp; LT (415V) T&D Loss', mu: 424.02, dot: 'c-billing', color: '#32CD32', disp: '424.02 MU', inr: '\u20b9 3,72,82,89,962' },
+        { label: 'Collection Loss', mu: 0.02085, dot: 'c-collection', color: '#7B2CBF', disp: '20,850 kWh', inr: '\u20b9 1,83,309' }
+      ],
+      alt: 'Energy chain for Sitawali Ki Phatak: every column steps down.',
+      buildAlt: 'Loss build-up for Sitawali Ki Phatak: three positive components.' }
+  };
+
+  var NOTE = {
+    chain: 'Each column as a share of what entered \u00b7 the figure between two columns is that stage\u2019s own loss',
+    build: 'Right of the line adds loss \u00b7 left of the line removes it \u00b7 percentages are of energy input'
+  };
+  var VIEW = { jur: 'chain', fdr: 'chain' };
+
+  function flag(key) {
+    var d = DATA[key], g = gained(d), h = document.querySelector('[data-lbflag="' + key + '"]');
+    if (!h) return;
+    h.innerHTML = g.length
+      ? '<div class="lb-flag lb-err"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>' +
+        '<path d="M12 7.5v5"/><path d="M12 16.2v.3"/></svg><div><b>Energy is being created somewhere in this chain.</b> ' +
+        esc(g.join('; ')) + '. The loss figures are arithmetically correct but cannot be physically true \u2014 ' +
+        'check the consumer-to-feeder mapping before using them.</div></div>'
+      : '<div class="lb-flag lb-ok"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/>' +
+        '<path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div><b>Every stage delivers less than it received.</b> ' +
+        'No data problem indicated.</div></div>';
+  }
+
+  function render() {
+    Object.keys(DATA).forEach(function (key) {
+      var host = document.querySelector('[data-lbchart="' + key + '"]');
+      if (!host || !host.clientWidth) return;
+      (VIEW[key] === 'chain' ? chain : build)(host, DATA[key]);
+      var n = document.querySelector('[data-lbnote="' + key + '"]'); if (n) n.innerHTML = NOTE[VIEW[key]];
+      document.querySelectorAll('.seg button[data-lb="' + key + '"]').forEach(function (b) {
+        b.setAttribute('aria-selected', String(b.getAttribute('data-view') === VIEW[key])); });
+      var t = document.querySelector('[data-lbtbl="' + key + '"]'); if (t) table(t, DATA[key]);
+      flag(key);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.seg button[data-lb]');
+    if (!b) return;
+    VIEW[b.getAttribute('data-lb')] = b.getAttribute('data-view');
+    render();
+  });
+  addEventListener('resize', render);
+  window.renderLossBreakdown = render;
+  render();
+})();
 </script>
 </body>
 </html>
