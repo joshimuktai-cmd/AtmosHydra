@@ -200,3 +200,63 @@ cannot separate them. Any ratio whose denominator is that fragile is prefixed
 Neither section in the dashboard currently contains a negative component, so the
 negative case is not visible there — it lives in this standalone prototype on
 Ghiloth IV's November figures. The component handles it when the data does.
+
+---
+
+## Ghiloth - IV wired into the dashboard — 10 Dec 2026
+
+The feeder table's **Ghiloth - IV** row now opens a drill-down, so the negative
+case is reachable in the product and not only in this prototype. The feeder page
+was parameterised: KPIs, the by-Type card and the DT subtitle all follow the
+feeder you opened, and returning to Sitawali restores its own figures.
+
+### Every figure derives from that row, and checks three ways
+
+Input 1.35 MU with its published stage ratios 0.70 / 93.06 / −23.24 %, run
+through the multiplicative chain:
+
+| | energy |
+|---|---|
+| Energy input | 1.35000 MU |
+| Reached consumers | 1.34055 MU — T&D loss 0.00945 MU |
+| Billed | 0.09303 MU — billing loss 1.24752 MU |
+| Collected | 0.11466 MU — collection loss **−0.02162 MU** |
+
+Three independent checks against figures the same row publishes separately:
+
+1. billed **0.09303 MU** against its Total Billed Units column, **0.09 MU**;
+2. the losses total **1.2353 MU** against its Energy Loss column, **1.24 MU**;
+3. the three rupee figures, split at that row's own implied tariff of
+   ₹12.9481/kWh, sum to **exactly ₹1,59,95,380** — the row's own total.
+
+AT&C comes to 91.51% against the row's 91.50%.
+
+### What it shows
+
+The chain view draws **Collected above Billed**, with the gain in red
+(`+23.24%`), and the banner names the stage: *collected exceeds billed*. The
+build-up view draws the collection component running left from the running
+total, so the AT&C bar ends up **shorter than the billing component** — the
+thing a donut cannot express at all.
+
+### What was deliberately not invented
+
+The monthly trend, the DT-level table and the DT verification counts were only
+ever captured for Sitawali. Rather than show its numbers under another feeder's
+name, each section says it was not captured for this feeder.
+
+### A bug this turned up in the previous version
+
+Removing the donut had left one surplus `</div>`. An unmatched closer ended
+`#view-feeder` early, so the Trend and DT sections parsed as siblings of the
+feeder view rather than children — which meant they stayed on screen on the
+**jurisdiction** page, where they do not belong. Fixed, and now asserted in the
+check script.
+
+### Smaller fixes in the same pass
+
+- The chain's four columns share one unit, chosen from the input. Reading
+  "93,034 kWh" beside "1.15 LU" invited the wrong comparison; it is now
+  1.35 / 1.34 / 0.09 / 0.11 MU, and that 0.09 MU matches the feeder table.
+- Negative shares use the same minus sign as every other figure on the page.
+- The row label was double-escaped and drew as `Billing &amp; LT` in the chart.

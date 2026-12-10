@@ -91,37 +91,42 @@
     <p>The map already draws customer meters (<code>customer_meter</code>, from z17.5) and, for BRPL only, complaint meters in red at z17. A third meter shape meaning something else again would not be readable. A feeder meter reports for a feeder; a customer meter reports for a premises. Different asset, different glyph, own sprite family.</p>
   </div>
 
+  <div class="rule">
+    <div class="t">It follows the chassis the map already uses</div>
+    <p>Map icons are filled, not line art: a circle carrying a solid glyph. A DT is a white circle with a dark ring; a pole is a white circle with a lighter ring; a substation is a solid navy circle with the glyph knocked out in white. The feeder meter takes the DT treatment at inventory, and the solid treatment once it carries a status, which is what makes an event legible against a busy network.</p>
+  </div>
+
   <div class="fig">
     <svg viewBox="0 0 560 150" width="100%" height="150" role="img" aria-label="Three meter glyphs compared: customer meter, complaint meter, feeder meter">
       <g font-family="Figtree" font-size="11.5">
-        <g transform="translate(60,34)">
-          <g stroke="#344054" stroke-width="1.6" fill="#FFF" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="-11" y="-13" width="22" height="25" rx="3"/><circle cx="0" cy="-4" r="4.4"/>
-            <rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/>
-          </g>
+        <g transform="translate(60,36)">
+          <circle r="15" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2"/>
+          <g fill="none" stroke="#101828" stroke-width="1.7" stroke-linejoin="round"><rect x="-6.5" y="-7" width="13" height="14" rx="2"/></g>
+          <circle cx="0" cy="-2.2" r="2.4" fill="#101828"/>
+          <rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#101828"/>
           <text x="0" y="40" text-anchor="middle" fill="#101828" font-weight="600">Customer meter</text>
           <text x="0" y="56" text-anchor="middle" fill="#6B7280">one premises · z17.5</text>
         </g>
-        <g transform="translate(230,34)">
-          <g stroke="#D92D20" stroke-width="1.6" fill="#FFF" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="-11" y="-13" width="22" height="25" rx="3"/><circle cx="0" cy="-4" r="4.4"/>
-            <rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/>
-          </g>
+        <g transform="translate(230,36)">
+          <circle r="15" fill="#D92D20" stroke="#FFFFFF" stroke-width="1.8"/>
+          <g fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"><rect x="-6.5" y="-7" width="13" height="14" rx="2"/></g>
+          <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/>
+          <rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/>
           <text x="0" y="40" text-anchor="middle" fill="#101828" font-weight="600">Complaint meter</text>
           <text x="0" y="56" text-anchor="middle" fill="#6B7280">a complaint, not a fault · z17</text>
         </g>
-        <g transform="translate(410,34)">
-          <path d="M-32 0h17M15 0h17" stroke="#EE46BC" stroke-width="2.2" stroke-linecap="round"/>
-          <g stroke="#101828" stroke-width="1.6" fill="#FFF" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="-11" y="-13" width="22" height="25" rx="3"/><circle cx="0" cy="-4" r="4.4"/>
-            <rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/>
-          </g>
+        <g transform="translate(410,36)">
+          <path d="M-34 0h18M16 0h18" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
+          <circle r="15" fill="#FFFFFF" stroke="#101828" stroke-width="2.2"/>
+          <g fill="none" stroke="#101828" stroke-width="1.7" stroke-linejoin="round"><rect x="-6.5" y="-7" width="13" height="14" rx="2"/></g>
+          <circle cx="0" cy="-2.2" r="2.4" fill="#101828"/>
+          <rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#101828"/>
           <text x="0" y="40" text-anchor="middle" fill="#101828" font-weight="600">Feeder meter</text>
           <text x="0" y="56" text-anchor="middle" fill="#6B7280">one LT feeder · proposed</text>
         </g>
       </g>
     </svg>
-    <figcaption>Indicative artwork. The distinguishing mark is the feeder running through the meter, so the two meter types stay apart at a glance when both are on screen at z17.</figcaption>
+    <figcaption>Every chassis on the map is a filled circle, so the two meter types cannot be told apart by shape: the glyph has to do it, and the sprite sheet settles the final artwork. The first two tiles stand in for meters already on the map and are drawn here only for contrast.</figcaption>
   </div>
 </section>
 
@@ -139,22 +144,27 @@
         <path d="M150 95 L255 180" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
         <path d="M60 95 L150 95" stroke="#C11574" stroke-width="2.6" stroke-linecap="round"/>
         <g transform="translate(150,95)">
-          <rect x="-13" y="-13" width="26" height="26" rx="3" fill="#FFF" stroke="#101828" stroke-width="1.8"/>
-          <path d="M-5 -5h10M-5 0h10M-5 5h10" stroke="#101828" stroke-width="1.6" stroke-linecap="round"/>
-          <text x="0" y="-22" text-anchor="middle" fill="#101828" font-weight="600">DT-4433</text>
+          <circle r="16" fill="#FFFFFF" stroke="#101828" stroke-width="2.4"/>
+          <circle cx="0" cy="-5.6" r="2.1" fill="#101828"/>
+          <rect x="-6.4" y="-2" width="12.8" height="3.6" rx="1.3" fill="#101828"/>
+          <path d="M-4 3.6v2.6M4 3.6v2.6" stroke="#101828" stroke-width="1.7" stroke-linecap="round"/>
+          <text x="0" y="-25" text-anchor="middle" fill="#101828" font-weight="600">DT-4433</text>
         </g>
-        <g fill="none" stroke="#101828" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-          <g transform="translate(242,71) scale(.62)">
-            <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/>
-            <rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/>
+        <g>
+          <g transform="translate(242,71)">
+            <circle r="11.5" fill="#FFFFFF" stroke="#101828" stroke-width="2"/>
+            <g transform="scale(.74)"><rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#101828" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-2.2" r="2.6" fill="#101828"/><rect x="-3.6" y="2.6" width="7.2" height="2.4" rx="1" fill="#101828"/></g>
           </g>
-          <g transform="translate(245,95) scale(.62)">
-            <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/>
-            <rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/>
+          <g transform="translate(245,95)">
+            <circle r="11.5" fill="#FFFFFF" stroke="#101828" stroke-width="2"/>
+            <g transform="scale(.74)"><rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#101828" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-2.2" r="2.6" fill="#101828"/><rect x="-3.6" y="2.6" width="7.2" height="2.4" rx="1" fill="#101828"/></g>
           </g>
-          <g transform="translate(241,123) scale(.62)">
-            <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/>
-            <rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/>
+          <g transform="translate(241,123)">
+            <circle r="11.5" fill="#FFFFFF" stroke="#101828" stroke-width="2"/>
+            <g transform="scale(.74)"><rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#101828" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-2.2" r="2.6" fill="#101828"/><rect x="-3.6" y="2.6" width="7.2" height="2.4" rx="1" fill="#101828"/></g>
           </g>
         </g>
         <text x="352" y="49" fill="#101828" font-weight="600">LT-1</text><text x="352" y="63" fill="#6B7280">metered</text>
@@ -196,38 +206,50 @@
 
   <div class="states">
     <div class="state"><div class="tile">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-hidden="true"><g fill="none" stroke="#2970FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/><rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/></g></svg>
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#2970FF" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
       </div><div class="nm">Live, no fault</div><div class="hx">#2970FF</div></div>
 
     <div class="state"><div class="tile">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-hidden="true">
-        <circle cx="0" cy="0" r="20" fill="none" stroke="rgba(198,66,53,.3)" stroke-width="1.4"/>
-        <circle cx="0" cy="0" r="16" fill="none" stroke="rgba(198,66,53,.55)" stroke-width="1.4"/>
-        <g fill="none" stroke="#D92D20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/><rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/></g></svg>
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="24" fill="none" stroke="rgba(198,66,53,.28)" stroke-width="1.6"/>
+        <circle r="20" fill="none" stroke="rgba(198,66,53,.5)" stroke-width="1.6"/>
+        <circle r="15" fill="#D92D20" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
       </div><div class="nm">Fault, reported here</div><div class="hx">#D92D20 + rings</div></div>
 
     <div class="state"><div class="tile">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-hidden="true"><g fill="none" stroke="#D92D20" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/><rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/></g></svg>
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#D92D20" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
       </div><div class="nm">Fault, reported elsewhere</div><div class="hx">#D92D20 · no rings</div></div>
 
     <div class="state"><div class="tile">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-hidden="true"><g fill="none" stroke="#FF692E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/><rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/></g></svg>
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#FF692E" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
       </div><div class="nm">Network anomaly</div><div class="hx">#FF692E</div></div>
 
     <div class="state"><div class="tile">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-hidden="true"><g fill="none" stroke="#DC6803" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/><rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/></g></svg>
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#DC6803" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
       </div><div class="nm">Planned outage</div><div class="hx">#DC6803</div></div>
 
     <div class="state" style="border-color:#B2DDFF;background:#F5FBFF"><div class="tile">
-      <svg width="46" height="46" viewBox="-23 -23 46 46" aria-hidden="true"><g fill="none" stroke="#A0A0AB" stroke-width="1.6" stroke-dasharray="3 2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="-11" y="-13" width="22" height="25" rx="3" fill="#FFF"/><circle cx="0" cy="-4" r="4.4"/><rect x="-6" y="4" width="12" height="4" rx="1"/><path d="M-6 12v3M6 12v3"/></g></svg>
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#FFFFFF" stroke="#A0A0AB" stroke-width="2" stroke-dasharray="3.5 2.6"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#A0A0AB" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#A0A0AB"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#A0A0AB"/></svg>
       </div><div class="nm">Not reporting</div><div class="hx">#A0A0AB · new</div></div>
   </div>
+  <p style="font-size:12.5px;color:var(--mute);margin:-6px 0 16px">An event state fills the chassis and knocks the glyph out in white, the way the substation icon already reads. A white chassis means no event: inventory in Digitisation, or a meter that has gone quiet.</p>
 
   <table>
     <thead><tr><th style="width:27%">BRPL's words</th><th style="width:23%">Existing layer</th><th style="width:22%">Artwork</th><th>Card</th></tr></thead>
