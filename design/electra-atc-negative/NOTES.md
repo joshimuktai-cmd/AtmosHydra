@@ -277,3 +277,36 @@ Muktai: the colours read wrong. Two causes, both mine:
    between two columns as a small swatch beside its figure — which is the
    quantity the donut coloured. The build-up view's bars are losses, so there
    the three colours stay exactly as the donut had them.
+
+---
+
+## Muktai's layout adopted — 10 Dec 2026
+
+Muktai sketched the by-Type section as a table whose rows each carry their own
+bar from a shared zero line, with an AT&C summary row closing it. That is better
+than a chart block above the table and it is now what the dashboard does.
+
+- **The bar sits on the row beside its own figures.** Right of the zero line
+  adds loss, left removes it, so a negative component is simply a bar on the
+  other side. All four bars share one linear scale, the AT&C row included, so
+  the components and their total are read against one axis.
+- **The share-of-total column is gone.** That is the column ELE-2312 is about:
+  a share of a total that can be zero or negative has no meaning, and printing
+  `0.00%` on every row is how the bug surfaced. **`% of Input`** replaces it —
+  the denominator the bar is drawn from, and the one that adds to the AT&C row.
+  **`% of Stage Input`** stays beside it, because that is what the feeder table
+  and the KPI tiles use.
+- The scale stays **strictly linear**. On Ghiloth - IV the collection bar is a
+  sliver because −1.60% of input really is a sliver against a 92.41% billing
+  loss. Its sign is carried by which side of the line it sits on, and its size
+  by the figures on the same row.
+
+Both denominators reconcile: 0.70 + 92.41 − 1.60 = **91.51%**, the AT&C row.
+
+### Open, not decided
+
+1. **The chain chart may now be redundant.** The table carries the composition;
+   the chart above carries the sequence. Muktai's sketch had no chart at all.
+2. **The sketch used a different palette** — amber, green, indigo, grey — which
+   is calmer at bar size than the donut's pink/green/purple. The donut colours
+   were kept because Muktai asked for them explicitly earlier in the day.

@@ -193,6 +193,9 @@ tbody tr:last-child td{border-bottom:none}
 .pill-high{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
 
 /* ---------- loss breakdown: replaces the donut ---------- */
+.barcell{padding:0 12px !important;width:230px}
+.barcell svg{display:block}
+tr.lb-total td{border-top:1px solid var(--gray-300);font-weight:600;color:var(--gray-900)}
 .lb{padding:24px;border-bottom:1px solid var(--gray-200)}
 .lb-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .seg{display:inline-flex;background:var(--gray-100);border-radius:4px;padding:3px;gap:2px}
@@ -517,14 +520,16 @@ td.is-over{background:var(--warning-50)}
             </div>
             <div data-lbflag="jur"></div>
             <div data-lbchart="jur"></div>
+            <div class="legend" data-lblegend="jur"></div>
           </div>
           <table>
             <thead><tr>
               <th class="plain left">Loss Type</th>
-              <th class="plain" style="width:170px">Energy Loss</th>
-              <th class="plain" style="width:150px">% of Stage Input</th>
-              <th class="plain" style="width:150px">Energy Loss (%)</th>
-              <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
+              <th class="plain" style="width:230px"></th>
+              <th class="plain" style="width:150px">Energy Loss</th>
+              <th class="plain" style="width:120px">% of Input</th>
+              <th class="plain" style="width:140px">% of Stage Input</th>
+              <th class="plain" style="width:220px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
             </tr></thead>
             <tbody data-lbtbl="jur"></tbody>
           </table>
@@ -688,14 +693,16 @@ td.is-over{background:var(--warning-50)}
             </div>
             <div data-lbflag="fdr"></div>
             <div data-lbchart="fdr"></div>
+            <div class="legend" data-lblegend="fdr"></div>
           </div>
           <table>
             <thead><tr>
               <th class="plain left">Loss Type</th>
-              <th class="plain" style="width:170px">Energy Loss</th>
-              <th class="plain" style="width:150px">% of Stage Input</th>
-              <th class="plain" style="width:150px">Energy Loss (%)</th>
-              <th class="plain" style="width:230px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
+              <th class="plain" style="width:230px"></th>
+              <th class="plain" style="width:150px">Energy Loss</th>
+              <th class="plain" style="width:120px">% of Input</th>
+              <th class="plain" style="width:140px">% of Stage Input</th>
+              <th class="plain" style="width:220px"><span style="white-space:nowrap">Potential Financial Impact (<b>₹</b>)</span></th>
             </tr></thead>
             <tbody data-lbtbl="fdr"></tbody>
           </table>
@@ -1102,18 +1109,34 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
     return out;
   }
 
+  /* Each column stands the full height of the energy input and is STACKED: the
+     solid foot is what is still in the system at that stage, and above it sit
+     the losses incurred so far, each in the colour the donut gave it. Every
+     column therefore totals 100%, the three loss colours mean exactly what they
+     meant in the donut, and the question the brief asked -- how do the three add
+     to the total -- is answered by reading the bands up a single column.
+
+     A NEGATIVE loss makes its band run the wrong way: the foot of the column is
+     TALLER than the stage before it, so the band spans upward instead of down.
+     Those are drawn hatched and outlined, which is the whole case ELE-2292 is
+     about and is impossible to draw in a donut at all. */
   function chain(host, d) {
-    var W = host.clientWidth || 1000, H = 300, padT = 30, padB = 54, padL = 24, padR = 16;
+    var W = host.clientWidth || 1000, H = 310, padT = 34, padB = 58, padL = 24, padR = 16;
     var cols = stages(d), p = function (v) { return v / d.input * 100; }, U = unitOf(d.input);
-    var LOSSC = ['var(--loss-td)', 'var(--loss-billing)', 'var(--loss-collection)'];
-    var hi = Math.max.apply(null, cols.map(function (c) { return p(c.v); }).concat([100]));
-    var lo = Math.min.apply(null, cols.map(function (c) { return p(c.v); }).concat([0]));
+    var LOSS = [{ c: 'var(--loss-td)', k: 'T&D Loss (11kV)' },
+                { c: 'var(--loss-billing)', k: 'Billing & LT (415V) T&D Loss' },
+                { c: 'var(--loss-collection)', k: 'Collection Loss' }];
+    var qs = cols.map(function (c) { return p(c.v); });
+    var hi = Math.max.apply(null, qs.concat([100])), lo = Math.min.apply(null, qs.concat([0]));
     hi += (hi - lo) * 0.14;
     var plotH = H - padT - padB, plotW = W - padL - padR;
     var y = function (q) { return padT + (hi - q) / (hi - lo) * plotH; };
-    var colW = plotW / cols.length, bw = Math.min(110, colW * 0.44);
+    var colW = plotW / cols.length, bw = Math.min(104, colW * 0.42);
     var o = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="overflow:visible" role="img" aria-label="' +
-      esc(d.alt) + '">';
+      esc(d.alt) + '">' +
+      '<defs><pattern id="lb-rev" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<rect width="7" height="7" fill="#fff"/><rect width="3" height="7" fill="currentColor" fill-opacity="0.55"/>' +
+      '</pattern></defs>';
     var y100 = y(100), yz = y(0);
     o += '<line x1="' + padL + '" y1="' + y100 + '" x2="' + (W - padR) + '" y2="' + y100 +
       '" stroke="var(--gray-400)" stroke-dasharray="4 4"/>' +
@@ -1122,30 +1145,39 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
       '<text x="-2" y="0" text-anchor="end" font-size="11" fill="var(--gray-500)">Energy input (100%)</text></g>' +
       '<line x1="' + padL + '" y1="' + yz + '" x2="' + (W - padR) + '" y2="' + yz + '" stroke="var(--gray-300)"/>';
     cols.forEach(function (c, i) {
-      var q = p(c.v), cx = padL + colW * i + colW / 2, top = y(Math.max(q, 0)), bot = y(Math.min(q, 0));
+      var q = qs[i], cx = padL + colW * i + colW / 2, x0 = cx - bw / 2;
       var up = i > 0 && c.v > cols[i - 1].v * 1.0001;
-      o += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + Math.max(bot - top, 2) +
-        '" rx="3" fill="' + c.c + '"' +
-        (i ? '' : ' fill-opacity="0.35" stroke="var(--gray-400)" stroke-dasharray="3 3"') +
+      /* the foot: what is still in the system here */
+      var fTop = y(Math.max(q, 0)), fBot = y(Math.min(q, 0));
+      o += '<rect x="' + x0 + '" y="' + fTop + '" width="' + bw + '" height="' + Math.max(fBot - fTop, 2) +
+        '" rx="3" fill="var(--gray-600)"' + (i ? '' : ' fill-opacity="0.28" stroke="var(--gray-400)" stroke-dasharray="3 3"') +
         ' data-tip="' + esc(c.k + '\n' + mu(c.v, U) + ' \u00b7 ' + pct(q) + ' of energy input' +
           (up ? '\nMore energy than the stage before it. Not possible.' : '')) + '"/>';
-      o += '<text x="' + cx + '" y="' + (top - 8) + '" text-anchor="middle" font-size="13" font-weight="700" ' +
-        'fill="' + (up ? 'var(--error-700)' : 'var(--gray-900)') + '">' + pct(q) + '</text>' +
-        '<text x="' + cx + '" y="' + (H - padB + 20) + '" text-anchor="middle" font-size="12" fill="var(--gray-700)">' +
-        esc(c.k) + '</text>' +
-        '<text x="' + cx + '" y="' + (H - padB + 36) + '" text-anchor="middle" font-size="11" fill="var(--gray-500)">' +
-        mu(c.v, U) + '</text>';
-      if (i > 0) {
-        /* the stage's own loss, against the stage's own input -- the same
-           denominator the feeder table and the KPI tiles use */
-        var prev = cols[i - 1].v, lost = (prev - c.v) / prev * 100;
-        var mx = cx - colW / 2, my = Math.min(y(p(prev)), top) - 22;
-        o += '<rect x="' + (mx - 26) + '" y="' + (my - 8) + '" width="8" height="8" rx="2" fill="' +
-          LOSSC[i - 1] + '"/>' +
-          '<text x="' + (mx - 13) + '" y="' + my + '" text-anchor="start" font-size="11" ' +
-          'fill="' + (lost < 0 ? 'var(--error-700)' : 'var(--gray-600)') + '">' +
-          (lost < 0 ? '+' : MIN) + Math.abs(lost).toFixed(2) + '%</text>';
+      /* the losses taken so far, newest at the bottom of the stack so each band
+         sits directly on the foot it created */
+      var cum = 100;
+      for (var j = 0; j < i; j++) {
+        var lost = p(cols[j].v - cols[j + 1].v), from = cum, to = cum - lost;
+        cum = to;
+        var a = y(Math.max(from, to)), b = y(Math.min(from, to)), rev = to > from;
+        o += '<rect x="' + x0 + '" y="' + a + '" width="' + bw + '" height="' + Math.max(b - a, 2) + '" rx="2" ' +
+          'style="color:' + LOSS[j].c + '" fill="' + (rev ? 'url(#lb-rev)' : LOSS[j].c) + '"' +
+          (rev ? ' stroke="' + LOSS[j].c + '" stroke-width="2"' : '') +
+          ' data-tip="' + esc(LOSS[j].k + '\n' + mu(cols[j].v - cols[j + 1].v, U) + ' \u00b7 ' + pct(lost) +
+            ' of energy input' + (rev ? '\nThis loss is negative, so the band runs the wrong way.' : '')) + '"/>';
       }
+      var lbl = pct(q), lw = lbl.length * 7.6 + 12, fh = fBot - fTop, inFoot = i > 0 && fh >= 22;
+      o += (inFoot
+        ? '<text x="' + cx + '" y="' + (fTop + fh / 2 + 5) + '" text-anchor="middle" font-size="13" ' +
+          'font-weight="700" fill="#fff">' + lbl + '</text>'
+        : '<rect x="' + (cx - lw / 2) + '" y="' + (fTop - 21) + '" width="' + lw + '" height="18" rx="3" ' +
+          'fill="#fff" fill-opacity="0.94"/>' +
+          '<text x="' + cx + '" y="' + (fTop - 8) + '" text-anchor="middle" font-size="13" font-weight="700" ' +
+          'fill="' + (up ? 'var(--error-700)' : 'var(--gray-900)') + '">' + lbl + '</text>') +
+        '<text x="' + cx + '" y="' + (H - padB + 22) + '" text-anchor="middle" font-size="12" fill="var(--gray-700)">' +
+        esc(c.k) + '</text>' +
+        '<text x="' + cx + '" y="' + (H - padB + 38) + '" text-anchor="middle" font-size="11" fill="var(--gray-500)">' +
+        mu(c.v, U) + '</text>';
     });
     host.innerHTML = o + '</svg>';
   }
@@ -1213,21 +1245,55 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
     return denom > 0 && denom < step * 20;
   }
 
+  /* Muktai's layout, 10 Dec: the bar belongs on the row beside its own figures,
+     not in a block above the table. Each bar runs from a shared zero line --
+     right adds loss, left removes it -- so a negative component is simply a bar
+     on the other side, which is the whole of ELE-2292. The AT&C row closes the
+     table under a rule, with the same scale, so the three components and their
+     total are read against one axis.
+
+     The share-of-total column is GONE. That is the column ELE-2312 is about: a
+     share of a total that can be zero or negative has no meaning, and printing
+     "0.00%" for every row is how the bug showed. "% of Input" replaces it, which
+     is what the bar is drawn from. "% of Stage Input" stays beside it because
+     that is the denominator the feeder table and the KPI tiles use. */
+  function barCell(v, span, color, rev) {
+    var W = 230, mid = W / 2, w = span ? Math.abs(v) / span * (mid - 8) : 0;
+    if (w && w < 3) w = 3;
+    var x = v < 0 ? mid - w : mid;
+    return '<td class="barcell"><svg width="' + W + '" height="26" aria-hidden="true">' +
+      '<rect x="' + x + '" y="6" width="' + w + '" height="14" rx="2" fill="' + color + '"' +
+      (rev ? ' stroke="' + color + '" stroke-width="1"' : '') + '/>' +
+      '<line x1="' + mid + '" y1="0" x2="' + mid + '" y2="26" stroke="var(--gray-300)"/></svg></td>';
+  }
+
   function table(host, d) {
-    var tot = d.rows.reduce(function (a, r) { return a + r.mu; }, 0), st = stages(d);
+    var st = stages(d), tot = d.rows.reduce(function (a, r) { return a + r.mu; }, 0);
+    var all = d.rows.map(function (r) { return r.mu; }).concat([tot]);
+    var span = Math.max.apply(null, all.map(Math.abs));
     var body = d.rows.map(function (r, i) {
-      var stage = (st[i].v - st[i + 1].v) / st[i].v * 100;
-      var soft = fragile(d, i);
-      var share = tot > 0 ? pct(r.mu / tot * 100)
-        : '<span class="dash" title="A share of a total that is not positive has no meaning">\u2014</span>';
-      return '<tr' + (i === 1 ? ' class="alt"' : '') + '><td class="left lg"><span class="icell">' +
+      var stage = (st[i].v - st[i + 1].v) / st[i].v * 100, soft = fragile(d, i);
+      return '<tr><td class="left lg"><span class="icell">' +
         '<span class="dot-cap ' + r.dot + '"></span>' + esc(r.label) + '</span></td>' +
-        '<td class="num">' + r.disp + '</td><td class="num"' +
-        (soft ? ' title="Derived from a stage that is a small difference of two rounded figures, so it is ' +
-          'uncertain by about a percentage point either way."' : '') + '>' +
+        barCell(r.mu, span, r.color) +
+        '<td class="num">' + r.disp + '</td>' +
+        '<td class="num">' + pct(r.mu / d.input * 100) + '</td>' +
+        '<td class="num"' + (soft ? ' title="Derived from a stage that is a small difference of two rounded ' +
+          'figures, so it is uncertain by about a percentage point either way."' : '') + '>' +
         (soft ? '\u2248 ' : '') + pct(stage) + '</td>' +
-        '<td class="num">' + share + '</td><td class="num">' + r.inr + '</td></tr>';
+        '<td class="num">' + r.inr + '</td></tr>';
     }).join('');
+    var inr = d.rows.reduce(function (a, r) {
+      var n = parseFloat(String(r.inr).replace(/[^0-9.\u2212-]/g, '').replace('\u2212', '-'));
+      return a + (isNaN(n) ? 0 : n); }, 0);
+    body += '<tr class="lb-total"><td class="left lg"><span class="icell">' +
+      '<span class="dot-cap" style="background:var(--gray-700)"></span>AT&amp;C Loss</span></td>' +
+      barCell(tot, span, 'var(--gray-500)') +
+      '<td class="num">' + mu(tot) + '</td>' +
+      '<td class="num">' + pct(tot / d.input * 100) + '</td>' +
+      '<td class="num"><span class="dash">\u2014</span></td>' +
+      '<td class="num">\u20b9 ' + (inr < 0 ? MIN : '') + Math.abs(Math.round(inr)).toLocaleString('en-IN') +
+      '</td></tr>';
     host.innerHTML = body;
   }
 
@@ -1353,8 +1419,32 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
     render();
   };
 
+  /* Under the chart, not above it: the reader meets the marks first and the key
+     second. Same .legend / .leg / .sw the trend chart already uses, so the two
+     charts on a feeder page read as one family. */
+  function legend(key, view) {
+    var host = document.querySelector('[data-lblegend="' + key + '"]');
+    if (!host) return;
+    var items = [
+      { sw: 'style="background:var(--gray-600)"', k: view === 'chain' ? 'Still in the system' : null },
+      { sw: 'class="sw c-td"', k: 'T&D Loss (11kV)' },
+      { sw: 'class="sw c-billing"', k: 'Billing & LT (415V) T&D Loss' },
+      { sw: 'class="sw c-collection"', k: 'Collection Loss' },
+      { sw: 'style="background:var(--gray-700)"', k: view === 'build' ? 'AT&C Loss' : null }
+    ];
+    var h = items.filter(function (i) { return i.k; }).map(function (i) {
+      return '<span class="leg"><span ' + (i.sw.indexOf('class=') === 0 ? i.sw : 'class="sw" ' + i.sw) +
+        '></span>' + esc(i.k) + '</span>';
+    }).join('');
+    if (view === 'chain' && gained(DATA[key]).length)
+      h += '<span class="leg"><span class="sw" style="background:repeating-linear-gradient(45deg,' +
+        'var(--gray-300) 0 3px,#fff 3px 6px);border:1px solid var(--gray-400)"></span>' +
+        'A loss running the wrong way</span>';
+    host.innerHTML = h;
+  }
+
   var NOTE = {
-    chain: 'Each column as a share of what entered \u00b7 the figure between two columns is that stage\u2019s own loss',
+    chain: 'Every column is the full energy input \u00b7 the foot is what is still in the system, the bands above it are the losses taken so far',
     build: 'Right of the line adds loss \u00b7 left of the line removes it \u00b7 percentages are of energy input'
   };
   var VIEW = { jur: 'chain', fdr: 'chain' };
@@ -1379,6 +1469,7 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
       var host = document.querySelector('[data-lbchart="' + key + '"]');
       if (!host || !host.clientWidth) return;
       (VIEW[key] === 'chain' ? chain : build)(host, DATA[key]);
+      legend(key, VIEW[key]);
       var n = document.querySelector('[data-lbnote="' + key + '"]'); if (n) n.innerHTML = NOTE[VIEW[key]];
       document.querySelectorAll('.seg button[data-lb="' + key + '"]').forEach(function (b) {
         b.setAttribute('aria-selected', String(b.getAttribute('data-view') === VIEW[key])); });
