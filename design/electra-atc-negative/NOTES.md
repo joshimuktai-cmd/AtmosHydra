@@ -61,3 +61,56 @@ Nothing here is checked against the running product — there is no session on
 `jvvnl-electra.edgehq.in` from this machine, and the Linear MCP is not
 authorised, so neither issue was read directly. Everything comes from the brief
 as pasted plus `design/electra-atc-dashboard.html`.
+
+---
+
+## Second pass — 10 Dec 2026
+
+### Energy chain, as a second view on the same card
+
+The build-up waterfall answers "how do the three add up". It does not answer
+"why is one of them negative", and on this feeder that is the more useful
+question. A segmented control on the card switches to **Energy chain**: four
+columns — energy input, reached consumers, billed, collected — each as a share
+of input, with the input drawn as a dashed reference line.
+
+| | Ghiloth IV | % of input |
+|---|---|---|
+| Energy input | 3.05 LU | 100.00% |
+| Reached consumers | 2.75 LU | 90.16% |
+| Billed | **25.61 LU** | **839.67%** |
+| Collected | 4.79 LU | 157.05% |
+
+`AT&C = input − collected = 3.05 − 4.79 = −1.74 LU = −57.05%`, which is the
+stated total exactly. The deltas between columns are the three loss components
+back again: −9.84%, +749.51%, −682.62%.
+
+**This is the view that makes the data error obvious without reading a number.**
+The Billed column goes straight through the input line and towers over it. A
+negative loss is an abstraction; "you billed eight times what you received" is
+not. On the discom roll-up every column steps down and the same chart is
+unremarkable — and its billed figure, 178.45 MU, matches the 178.46 MU already
+recorded in the dashboard build, which is a useful independent check on the
+chain arithmetic.
+
+### Other changes in this pass
+
+- **A `> WHOLE INPUT` chip** on any component whose magnitude exceeds the energy
+  input, on the row itself. The banner can be read past; a row-level mark cannot
+  be when you are scanning one line at a time.
+- **Tooltips** on every bar carrying the running total — `9.84% → −739.67%` —
+  because the step-from-the-last-bar is the part of a waterfall people misread.
+- **A hairline around bars under 6px**, so a floored 3px bar reads as a bar and
+  not as a rule.
+- The input reference line carries a **white plate** behind its caption, since
+  any column may cross it.
+
+### Still open
+
+- Both views sit on one card behind a toggle. If only one survives review, the
+  chain is the better single answer for a broken feeder and the build-up is the
+  better one for a healthy feeder — which argues for keeping both, but that is a
+  product call, not mine.
+- The `> WHOLE INPUT` wording is placeholder.
+- The collection figure is **still derived** (20.82 LU). Nothing in this pass
+  verified it.

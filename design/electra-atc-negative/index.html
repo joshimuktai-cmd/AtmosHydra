@@ -52,6 +52,22 @@ h1{font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.01em}
 .chart-title{font-size:14px;font-weight:600;color:var(--gray-700)}
 .axis-note{font-size:12px;line-height:18px;color:var(--gray-600)}
 
+/* segmented view switch */
+.seg{display:inline-flex;background:var(--gray-100);border-radius:4px;padding:3px;gap:2px}
+.seg button{padding:5px 12px;border-radius:4px;font-size:13px;font-weight:600;color:var(--gray-600)}
+.seg button[aria-selected="true"]{background:#fff;color:var(--gray-900);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+
+/* the chip that marks a component bigger than the whole input */
+.chip-imp{font-size:11px;font-weight:700;letter-spacing:.2px;padding:1px 6px;border-radius:4px;
+  background:var(--error-50);color:var(--error-700);border:1px solid var(--error-200)}
+
+/* tooltip */
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--gray-900);color:#fff;
+  border-radius:4px;padding:8px 10px;font-size:12px;line-height:18px;max-width:280px;
+  box-shadow:0 8px 20px rgba(16,24,40,.24);opacity:0;transition:opacity 120ms ease}
+.tip b{font-weight:700}
+.tip .t-num{font-variant-numeric:tabular-nums}
+
 /* table */
 table{width:100%;border-collapse:collapse}
 th,td{text-align:right;padding:12px 16px;font-size:14px;line-height:20px;white-space:nowrap}
@@ -115,10 +131,14 @@ tbody tr.sum td{border-top:1px solid var(--gray-300);background:var(--gray-25);f
         </div>
 
         <div class="chart-head">
-          <span class="chart-title">Each loss as a % of energy input, and how they accumulate</span>
-          <span class="axis-note">Right of the line adds loss &#183; left of the line removes it</span>
+          <div class="seg" role="tablist" aria-label="Chart view">
+            <button role="tab" aria-selected="true"  data-view="build" data-for="main">Loss build&#8209;up</button>
+            <button role="tab" aria-selected="false" data-view="chain" data-for="main">Energy chain</button>
+          </div>
+          <span class="axis-note" id="note-main">Right of the line adds loss &#183; left of the line removes it</span>
         </div>
         <div id="wf-main"></div>
+        <div id="chain-main" hidden></div>
       </div>
 
       <div class="rule"></div>
@@ -190,9 +210,14 @@ tbody tr.sum td{border-top:1px solid var(--gray-300);background:var(--gray-25);f
           <div><b>Billed units are within the energy input.</b> No mapping problem indicated.</div>
         </div>
         <div class="chart-head">
-          <span class="chart-title">Each loss as a % of energy input, and how they accumulate</span>
+          <div class="seg" role="tablist" aria-label="Chart view">
+            <button role="tab" aria-selected="true"  data-view="build" data-for="ok">Loss build&#8209;up</button>
+            <button role="tab" aria-selected="false" data-view="chain" data-for="ok">Energy chain</button>
+          </div>
+          <span class="axis-note" id="note-ok">Right of the line adds loss &#183; left of the line removes it</span>
         </div>
         <div id="wf-ok"></div>
+        <div id="chain-ok" hidden></div>
       </div>
       <div class="rule"></div>
       <table>
@@ -258,7 +283,7 @@ tbody tr.sum td{border-top:1px solid var(--gray-300);background:var(--gray-25);f
    and the total is drawn from zero so it can be read on its own.
    ------------------------------------------------------------------ */
 function waterfall(host, d) {
-  var W = host.clientWidth || 1080, rowH = 46, padT = 28, padB = 26, labelW = 212, valW = 150;
+  var W = host.clientWidth || 1080, rowH = 54, padT = 28, padB = 26, labelW = 212, valW = 150;
   var rows = d.rows.concat([{ label: d.total.label, lu: d.total.lu, color: d.total.color, total: true }]);
   var H = padT + rows.length * rowH + padB;
   var plotL = labelW, plotR = W - valW, plotW = plotR - plotL;
@@ -313,12 +338,26 @@ function waterfall(host, d) {
       s += '<line x1="' + px + '" y1="' + (y - (rowH - bh) / 2) + '" x2="' + px + '" y2="' + by +
         '" stroke="var(--gray-300)" stroke-width="1" stroke-dasharray="3 3"/>';
     }
+    /* A bar floored at 3px would read as a rule rather than a bar, so a tiny
+       one keeps a hairline of its own colour around it. */
+    var tiny = (b - a) < 6;
     s += '<rect x="' + a + '" y="' + by + '" width="' + w + '" height="' + bh + '" rx="2" ' +
-      'fill="' + st.r.color + '"' + (isTotal ? ' fill-opacity="0.92"' : '') + '/>';
+      'fill="' + st.r.color + '"' + (isTotal ? ' fill-opacity="0.92"' : '') +
+      (tiny ? ' stroke="' + st.r.color + '" stroke-width="2"' : '') +
+      ' data-tip="' + esc(tipFor(st, d, isTotal)) + '" style="cursor:default"/>';
 
     s += '<text x="' + (plotL - 16) + '" y="' + (by + 15) + '" text-anchor="end" font-size="13" ' +
       'font-weight="' + (isTotal ? 700 : 500) + '" fill="var(--gray-' + (isTotal ? '900' : '700') + ')">' +
       st.r.label + '</text>';
+    /* A single component larger than everything that entered the feeder is not a
+       big loss, it is a broken figure. Marked on the row, separately from the
+       banner, so it survives being read one row at a time. */
+    if (!isTotal && Math.abs(st.pct) > 100) {
+      s += '<g transform="translate(' + (plotL - 16) + ',' + (by + 19) + ')">' +
+        '<rect x="-74" y="0" width="74" height="17" rx="3" fill="var(--error-50)" stroke="var(--error-200)"/>' +
+        '<text x="-37" y="12" text-anchor="middle" font-size="10" font-weight="700" ' +
+        'fill="var(--error-700)">&#62; WHOLE INPUT</text></g>';
+    }
 
     /* The value sits just beyond the end of the bar FURTHEST from zero, so it
        reads as that bar's figure and not the next one's. When that end is deep
@@ -351,7 +390,9 @@ var GHILOTH = {
   ],
   total: { label: 'AT&C Loss', lu: -1.74, color: 'var(--gray-700)' },
   alt: 'Waterfall: T and D loss 9.84 percent of input, Billing and LT minus 749.51 percent, ' +
-       'Collection loss 682.62 percent, total AT and C loss minus 57.05 percent.'
+       'Collection loss 682.62 percent, total AT and C loss minus 57.05 percent.',
+  chainAlt: 'Energy chain: input 100 percent, reached consumers 90.16, billed 839.67 which is ' +
+            'far above the input line, collected 157.05 percent.'
 };
 
 /* ---- JVVNL discom roll-up: every component positive ---- */
@@ -363,7 +404,8 @@ var DISCOM = {
     { label: 'Collection Loss', lu: 16.17, color: 'var(--loss-collection)' }
   ],
   total: { label: 'AT&C Loss', lu: 911.06, color: 'var(--gray-700)' },
-  alt: 'Waterfall with three positive components summing to 84.88 percent of input.'
+  alt: 'Waterfall with three positive components summing to 84.88 percent of input.',
+  chainAlt: 'Energy chain stepping down: input 100 percent, reached 99.98, billed 16.63, collected 15.12.'
 };
 
 function table(host, d) {
@@ -388,10 +430,135 @@ function table(host, d) {
   host.innerHTML = body;
 }
 
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+
+/* The arithmetic each bar stands for, said in words. The running total is the
+   part a waterfall is easy to misread, so it is stated rather than implied. */
+function tipFor(st, d, isTotal) {
+  if (isTotal) {
+    return d.total.label + '\n' + fmtU(d.total.lu, d.unit) + ' \u00b7 ' + fmtPct(st.pct) + ' of input' +
+      '\nThe three components, added up.';
+  }
+  var pre = st.from, post = st.to;
+  return st.r.label + '\n' + fmtU(st.r.lu, d.unit) + ' \u00b7 ' + fmtPct(st.pct) + ' of input' +
+    '\nRunning total: ' + fmtPct(pre) + ' \u2192 ' + fmtPct(post) +
+    (Math.abs(st.pct) > 100 ? '\nLarger than the whole energy input \u2014 check the data.' : '');
+}
+
+/* ------------------------------------------------------------------
+   The energy chain. Four levels as a share of what entered the feeder,
+   with the input drawn as a reference line. On a healthy feeder every
+   column steps down. Where billing exceeds input, the Billed column
+   goes straight through the line, which is the one picture that makes
+   the data error obvious without reading a number.
+   ------------------------------------------------------------------ */
+function chain(host, d) {
+  var W = host.clientWidth || 1080, H = 300, padT = 28, padB = 54, padL = 56, padR = 16;
+  var reached = d.input - d.rows[0].lu;
+  var billed = reached - d.rows[1].lu;
+  var collected = billed - d.rows[2].lu;
+  var cols = [
+    { k: 'Energy input', v: d.input, c: 'var(--gray-400)' },
+    { k: 'Reached consumers', v: reached, c: 'var(--loss-td)' },
+    { k: 'Billed', v: billed, c: 'var(--loss-billing)' },
+    { k: 'Collected', v: collected, c: 'var(--loss-collection)' }
+  ];
+  var pct = function (v) { return v / d.input * 100; };
+  var hi = Math.max.apply(null, cols.map(function (c) { return pct(c.v); }).concat([100]));
+  var lo = Math.min.apply(null, cols.map(function (c) { return pct(c.v); }).concat([0]));
+  hi += (hi - lo) * 0.12;
+  var plotH = H - padT - padB, plotW = W - padL - padR;
+  var y = function (p) { return padT + (hi - p) / (hi - lo) * plotH; };
+  var colW = plotW / cols.length, bw = Math.min(104, colW * 0.46);
+
+  var s = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+    esc(d.chainAlt) + '" style="overflow:visible">';
+
+  /* the input line: the thing every column is measured against */
+  var y100 = y(100);
+  s += '<line x1="' + padL + '" y1="' + y100 + '" x2="' + (W - padR) + '" y2="' + y100 +
+    '" stroke="var(--gray-400)" stroke-width="1" stroke-dasharray="4 4"/>' +
+    '<g transform="translate(' + (W - padR) + ',' + (y100 - 7) + ')">' +
+    '<rect x="-116" y="-12" width="116" height="16" rx="3" fill="#fff" fill-opacity="0.92"/>' +
+    '<text x="-2" y="0" text-anchor="end" font-size="11" fill="var(--gray-500)">' +
+    'Energy input (100%)</text></g>';
+  var yz = y(0);
+  s += '<line x1="' + padL + '" y1="' + yz + '" x2="' + (W - padR) + '" y2="' + yz +
+    '" stroke="var(--gray-300)" stroke-width="1"/>';
+
+  cols.forEach(function (c, i) {
+    var p = pct(c.v), cx = padL + colW * i + colW / 2, top = y(Math.max(p, 0)), bot = y(Math.min(p, 0));
+    var over = p > 100.5;
+    s += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' +
+      Math.max(bot - top, 2) + '" rx="3" fill="' + c.c + '" fill-opacity="' + (i === 0 ? '0.3' : '0.9') + '"' +
+      (i === 0 ? ' stroke="var(--gray-400)" stroke-dasharray="3 3"' : '') +
+      ' data-tip="' + esc(c.k + '\n' + fmtU(c.v, d.unit) + ' \u00b7 ' + fmtPct(p) + ' of input' +
+        (over ? '\nAbove the energy input. Not physically possible.' : '')) + '" style="cursor:default"/>';
+    s += '<text x="' + cx + '" y="' + (top - 8) + '" text-anchor="middle" font-size="13" font-weight="700" ' +
+      'style="font-variant-numeric:tabular-nums" fill="' + (over ? 'var(--error-700)' : 'var(--gray-900)') +
+      '">' + fmtPct(p) + '</text>';
+    s += '<text x="' + cx + '" y="' + (H - padB + 20) + '" text-anchor="middle" font-size="12" ' +
+      'fill="var(--gray-700)">' + esc(c.k) + '</text>';
+    s += '<text x="' + cx + '" y="' + (H - padB + 36) + '" text-anchor="middle" font-size="11" ' +
+      'style="font-variant-numeric:tabular-nums" fill="var(--gray-500)">' + fmtU(c.v, d.unit) + '</text>';
+    /* the loss that took you from the previous column to this one */
+    if (i > 0) {
+      var prev = pct(cols[i - 1].v), mid = cx - colW / 2, lossPct = prev - p;
+      var ly = Math.min(y(prev), top) - 22;
+      s += '<text x="' + mid + '" y="' + ly + '" text-anchor="middle" font-size="11" ' +
+        'style="font-variant-numeric:tabular-nums" fill="' +
+        (lossPct < 0 ? 'var(--error-700)' : 'var(--gray-600)') + '">' +
+        (lossPct < 0 ? '+' : '\u2212') + Math.abs(lossPct).toFixed(2) + '%</text>';
+    }
+  });
+  s += '</svg>';
+  host.innerHTML = s;
+}
+
+/* one tooltip for the page */
+var TIP = document.createElement('div');
+TIP.className = 'tip'; TIP.hidden = true; document.body.appendChild(TIP);
+document.addEventListener('mouseover', function (e) {
+  var t = e.target && e.target.getAttribute && e.target.getAttribute('data-tip');
+  if (!t) return;
+  TIP.hidden = false;
+  TIP.innerHTML = t.split('\n').map(function (l, i) {
+    return i === 0 ? '<b>' + esc(l) + '</b>' : '<div class="t-num">' + esc(l) + '</div>'; }).join('');
+  var r = e.target.getBoundingClientRect();
+  TIP.style.left = Math.min(innerWidth - 300, Math.max(8, r.left)) + 'px';
+  TIP.style.top = Math.max(8, r.top - TIP.offsetHeight - 10) + 'px';
+  TIP.style.opacity = '1';
+});
+document.addEventListener('mouseout', function (e) {
+  if (e.target && e.target.getAttribute && e.target.getAttribute('data-tip')) {
+    TIP.style.opacity = '0'; TIP.hidden = true;
+  }
+});
+
+var NOTE = {
+  build: 'Right of the line adds loss \u00b7 left of the line removes it',
+  chain: 'Each column as a share of what entered the feeder'
+};
+document.querySelectorAll('.seg button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var which = b.getAttribute('data-for'), view = b.getAttribute('data-view');
+    b.parentNode.querySelectorAll('button').forEach(function (o) {
+      o.setAttribute('aria-selected', String(o === b)); });
+    document.getElementById('wf-' + which).hidden = view !== 'build';
+    document.getElementById('chain-' + which).hidden = view !== 'chain';
+    document.getElementById('note-' + which).textContent = NOTE[view];
+    draw();
+  });
+});
+
 function draw() {
   waterfall(document.getElementById('wf-main'), GHILOTH);
   waterfall(document.getElementById('wf-mini'), GHILOTH);
   waterfall(document.getElementById('wf-ok'), DISCOM);
+  chain(document.getElementById('chain-main'), GHILOTH);
+  chain(document.getElementById('chain-ok'), DISCOM);
   table(document.getElementById('tbl-main'), GHILOTH);
   table(document.getElementById('tbl-ok'), DISCOM);
 }
