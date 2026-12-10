@@ -553,6 +553,26 @@ document.querySelectorAll('.seg button').forEach(function (b) {
   });
 });
 
+/* Both views stay (Muktai, 10 Dec). Which one OPENS is then a real decision, and
+   the data can make it: a feeder that billed more than it received is a data
+   problem before it is a loss figure, so that card opens on the chain, where the
+   problem is the picture. Everything else opens on the build-up, which is the
+   donut's actual replacement. One function to revert if the team wants a fixed
+   default. */
+function opensOnChain(d) { return (d.input - d.rows[0].lu - d.rows[1].lu) > d.input; }
+
+function applyDefaults() {
+  [['main', GHILOTH], ['ok', DISCOM]].forEach(function (p) {
+    var which = p[0], view = opensOnChain(p[1]) ? 'chain' : 'build';
+    var seg = document.querySelector('.seg button[data-for="' + which + '"]').parentNode;
+    seg.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.getAttribute('data-view') === view)); });
+    document.getElementById('wf-' + which).hidden = view !== 'build';
+    document.getElementById('chain-' + which).hidden = view !== 'chain';
+    document.getElementById('note-' + which).textContent = NOTE[view];
+  });
+}
+
 function draw() {
   waterfall(document.getElementById('wf-main'), GHILOTH);
   waterfall(document.getElementById('wf-mini'), GHILOTH);
@@ -562,6 +582,7 @@ function draw() {
   table(document.getElementById('tbl-main'), GHILOTH);
   table(document.getElementById('tbl-ok'), DISCOM);
 }
+applyDefaults();
 draw();
 addEventListener('resize', draw);
 </script>

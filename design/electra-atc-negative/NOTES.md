@@ -107,10 +107,31 @@ chain arithmetic.
 
 ### Still open
 
-- Both views sit on one card behind a toggle. If only one survives review, the
-  chain is the better single answer for a broken feeder and the build-up is the
-  better one for a healthy feeder — which argues for keeping both, but that is a
-  product call, not mine.
+- ~~Whether both views survive.~~ **Settled 10 Dec: keep both.**
 - The `> WHOLE INPUT` wording is placeholder.
 - The collection figure is **still derived** (20.82 LU). Nothing in this pass
   verified it.
+
+
+---
+
+## Which view opens — 10 Dec 2026
+
+With both views kept, which one a card *opens* on becomes a real decision, and
+the data can make it rather than a fixed default:
+
+```js
+function opensOnChain(d) { return (d.input - d.rows[0].lu - d.rows[1].lu) > d.input; }
+```
+
+Read: **billed more than it received → open on Energy chain.** On such a feeder
+the figure is a data problem before it is a loss, and the chain is where that is
+the picture. Everything else opens on **Loss build-up**, which is the donut's
+actual replacement. The toggle still switches freely either way.
+
+Verified: Ghiloth IV opens on the chain, the discom roll-up on the build-up, and
+switching works from both starting points.
+
+This is a judgement call I made rather than one you asked for — `opensOnChain`
+is the single function to change if the team would rather have one fixed
+default.
