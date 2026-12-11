@@ -197,11 +197,12 @@ tbody tr:last-child td{border-bottom:none}
 .barcell svg{display:block}
 tr.lb-total td{border-top:1px solid var(--gray-300);font-weight:600;color:var(--gray-900)}
 .lb{padding:24px 24px 0}
-.lb-flag{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:4px;
-  border:1px solid;font-size:14px;line-height:20px;margin-bottom:4px}
-.lb-err{background:var(--error-50);border-color:var(--error-200);color:var(--error-700)}
-.lb-ok{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
-.lb-flag .ico{flex:none;margin-top:1px}
+.lb-flag{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:4px;
+  background:var(--warning-50);border:1px solid var(--warning-300);color:var(--warning-700);
+  font-size:14px;line-height:20px}
+.lb-flag b{color:#000}
+.lb-ico{width:36px;height:36px;border-radius:999px;background:var(--warning-100);display:grid;
+  place-items:center;color:var(--warning-500);flex:none}
 
 /* ---------- donut row ---------- */
 .donut-row{display:flex;align-items:center;gap:36px;padding:24px;border-bottom:1px solid var(--gray-200)}
@@ -1278,19 +1279,27 @@ var HM_LO = [254, 228, 226], HM_HI = [249, 112, 102];
 
 
 
+  /* Muktai, 11 Dec: no ribbon when the data is fine. A banner that says "nothing
+     is wrong" on nearly every feeder trains people to skip the one place it says
+     something IS wrong, and it costs a row of vertical space on every screen for
+     no information. So the clean state shows nothing at all and the card starts
+     at its table.
+
+     Amber, not red, and matched to the .amber high-losses card above it: this is
+     a figure worth checking before you rely on it, not a failure. */
   function flag(key) {
-    var d = DATA[key], g = gained(d), h = document.querySelector('[data-lbflag="' + key + '"]');
-    if (!h) return;
-    h.innerHTML = g.length
-      ? '<div class="lb-flag lb-err"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>' +
-        '<path d="M12 7.5v5"/><path d="M12 16.2v.3"/></svg><div><b>Energy is being created somewhere in this chain.</b> ' +
-        esc(g.join('; ')) + '. The loss figures are arithmetically correct but cannot be physically true \u2014 ' +
-        'check the consumer-to-feeder mapping before using them.</div></div>'
-      : '<div class="lb-flag lb-ok"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/>' +
-        '<path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div><b>Every stage delivers less than it received.</b> ' +
-        'No data problem indicated.</div></div>';
+    var d = DATA[key], g = gained(d),
+        host = document.querySelector('[data-lbflag="' + key + '"]'),
+        wrap = host && host.closest('.lb');
+    if (!host) return;
+    if (!g.length) { host.innerHTML = ''; if (wrap) wrap.hidden = true; return; }
+    if (wrap) wrap.hidden = false;
+    host.innerHTML = '<div class="lb-flag"><span class="lb-ico">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><path d="M12 16.2v.3"/>' +
+      '</svg></span><div><b>Energy is being created somewhere in this chain.</b> ' +
+      esc(g.join('; ')) + '. The loss figures are arithmetically correct but cannot be physically true \u2014 ' +
+      'check the consumer-to-feeder mapping before using them.</div></div>';
   }
 
   function render() {

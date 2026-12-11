@@ -357,3 +357,22 @@ Two things came out of it:
   beside it. It is an annotation, not a change of scale — every bar is still
   drawn from the one linear axis the AT&C row shares, which is the point of
   having that row.
+
+### The clean state shows nothing — 11 Dec 2026
+
+Muktai: no ribbon when the data looks fine, and amber rather than red when it
+does not.
+
+- **The green "no data problem indicated" state is gone.** A banner that says
+  nothing is wrong on nearly every feeder trains people to skip past the one
+  place it says something *is* wrong, and it spends a row of vertical space on
+  every screen to carry no information. The card now starts at its table; the
+  wrapper is hidden outright, so no padding is left behind (measured: the table
+  begins 1px into the card on a clean feeder, 91px when the ribbon is up).
+- **Amber, not red,** and matched to the `.amber` high-losses card above it —
+  `--warning-50` ground, `--warning-300` edge, `--warning-500` icon in a
+  `--warning-100` disc. The severity is right: this is a figure worth checking
+  before you rely on it, not a failure.
+
+The ribbon still fires on the same condition — a stage ending with more energy
+than it began with — so only Ghiloth - IV shows it in this build.
