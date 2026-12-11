@@ -711,14 +711,18 @@
       '<div class="text-lg font-normal leading-6">' + esc(volts || 'NA') + '</div>' +
       /* The card's amber border is the legend's "Moved asset" key, so this
          line does not need to shout it a second time in amber semibold. */
-      (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:14px">moved from ' +
+      /* 16px, not 14: at 14 the line box hugged the glyphs, so the note read
+           as sitting closer to the bottom edge than the name does to the top
+           even though both are 14px from it. The 2px of leading evens the two
+           out optically; the column grows 72 -> 74 against 76 of room. */
+        (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">moved from ' +
         esc(was.name) + '</div>' : '') +
       '</div></div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
          the DT cards." A full-size badge inside the card, heat-coloured. */
       (run
         ? '<span class="shrink-0 px-2.5 py-1 rounded text-md font-bold tabular-nums" style="background:' +
-          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + run.vr.toFixed(2) + '%</span>'
+          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + pctText(run.vr) + '</span>'
         : '<div class="text-gray-900 shrink-0">' + glyph('dots') + '</div>') +
       '</div></div>';
   }
@@ -780,12 +784,23 @@
       /* These two sit ON the canvas, which is scaled by a CSS transform, so a
          2px stroke drops below half a pixel when the drawing is zoomed out and
          the mark disappears. Drawn as FILLED bars, they survive any zoom. */
-      plus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
-        '<rect x="10.6" y="4" width="2.8" height="16" rx="1"/>' +
-        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
-      minus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
-        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
-      dots: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+      /* These two live INSIDE the canvas, so the pan-zoom transform shrinks
+         them with everything else. At the fitted zoom the scale is about
+         0.37, and a 2.8-unit bar in a 16px box came out 0.25 CSS px of ink --
+         antialiased to nothing, so the toggle read as an empty square. The
+         box and the bars are both bigger: ink is ~0.7 CSS px at that zoom,
+         which is what the stroked glyphs beside them already manage. At full
+         zoom it is simply a bolder plus, which is right for a 32px control. */
+      plus: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor">' +
+        '<rect x="9.6" y="4" width="4.8" height="16" rx="1.2"/>' +
+        '<rect x="4" y="9.6" width="16" height="4.8" rx="1.2"/></svg>',
+      minus: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor">' +
+        '<rect x="4" y="9.6" width="16" height="4.8" rx="1.2"/></svg>',
+      /* Solid dots, not 1-unit rings. The kebab sits on the DT card, inside
+         the same scaled canvas: as a stroked ring each dot rendered 0.37 CSS
+         px of ink at the fitted zoom and turned to grey mush. Filled at r1.9
+         it is 1.4 CSS px across and still reads as three dots up close. */
+      dots: '<svg viewBox="0 0 24 24" class="size-6" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
       /* live's own git-commit.svg: a HORIZONTAL run through the circle, on a
          27 x 12 viewBox -- the build had drawn it vertical */
       'git-commit': '<svg viewBox="0 0 27 12" class="w-6 h-6" ' + s + '><path d="M18.4998 6C18.4998 8.76142 16.2612 11 13.4998 11C10.7383 11 8.49976 8.76142 8.49976 6M18.4998 6C18.4998 3.23858 16.2612 1 13.4998 1C10.7383 1 8.49976 3.23858 8.49976 6M18.4998 6H25.9998M8.49976 6H1"/></svg>',
@@ -912,16 +927,27 @@
          conductors, so a chip centred on the marker ends up underneath one.
          It is anchored to the LEFT of the marker instead, where the drawing
          is empty, and vertically centred on it. */
-      var w = 30 + t.length * 7.6, x = c.x - w - 12, y = c.y - 14;
       /* Subtle, not loud. A red pill with red text beside the card's amber
          border read as three alarms in one corner. The pill is white on a
          gray hairline like every other floating surface in the module; the
-         red is spent on one 3px dot, and the label is gray-700. */
-      return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="28" rx="4" ' +
-        'fill="#fff" stroke="#EAECF0" stroke-width="1"/>' +
-        '<circle cx="' + (x + 14) + '" cy="' + (y + 14) + '" r="3" fill="' + CHANGE_INK.cut + '"/>' +
-        '<text x="' + (x + 24) + '" y="' + (y + 19) + '" font-size="13" font-weight="500" fill="#344054">' +
-        esc(t) + '</text></g>';
+         red is spent on one 3px dot, and the label is gray-700.
+         It is a foreignObject, not a <rect> sized by `30 + text.length * 7.6`.
+         That estimate was a guess at the rendered width and was usually wrong
+         -- on this label it over-ran the text and left a blank stretch inside
+         the pill's right end. An inline-flex box measures itself, so the pill
+         is exactly as wide as what it says, whatever it says. The box is laid
+         out from the right so the pill's right edge still lands 12px short of
+         the cut; BOX is simply enough room for the longest label. */
+      var BOX = 560, y = c.y - 20;
+      return '<foreignObject x="' + (c.x - 12 - BOX) + '" y="' + y + '" width="' + BOX + '" height="40" ' +
+        'style="overflow:visible">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" ' +
+        'style="display:flex;justify-content:flex-end;align-items:center;height:40px">' +
+        '<div style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;' +
+        'background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
+        'font-size:13px;font-weight:500;color:#344054;white-space:nowrap;line-height:1">' +
+        '<span style="width:6px;height:6px;border-radius:999px;flex:none;background:' +
+        CHANGE_INK.cut + '"></span>' + esc(t) + '</div></div></foreignObject>';
     }
 
     var cuts = CUTMARK.map(function (c) {
@@ -981,7 +1007,16 @@
           ? RUN.out.byNode[n.id] : null;
         var pbadge = '';
         if (pvr != null) {
-          var pt = pvr.toFixed(2) + '%', pw = 16 + pt.length * 9.5, px = it.x + 24, py = it.y + 10;
+          /* The badge sat BELOW the name, at the capsule's right edge. Both
+             were wrong: it touched the pole, and the pole's first tap leaves
+             the capsule at exactly that height, so the conductor ran straight
+             through the badge. It goes ABOVE the name instead, where the only
+             thing nearby is the riser -- and that is drawn at the capsule's
+             own x, well left of this. Left edge aligned with the name, 7px of
+             air between the two. The NAME keeps live's x; only the badge
+             moved. */
+          var pt = pctText(pvr), pw = 16 + pt.length * 9.5,
+              px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
             'fill="' + heatOf(pvr) + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
             '" text-anchor="middle" font-size="15" font-weight="700" fill="' + heatOf(pvr) +
@@ -1410,7 +1445,11 @@
     if (!roots.length) {
       return '<div class="px-6 pb-6 pt-24"><div class="text-md text-gray-500">No substation in this jurisdiction.</div></div>';
     }
-    return '<div class="flex flex-wrap gap-6 px-6 pb-6 pt-24">' +
+    /* 152px, not pb-6: the dock's column is 56 (tools) + 8 + 52 (camera) and
+       sits 20 off the bottom, so 136 of the canvas is spoken for. The extra 16
+       is the gap a card keeps from it. This is the reason the Network View had
+       no dock before -- a card's Show footer ended underneath it. */
+    return '<div class="flex flex-wrap gap-6 px-6 pt-24" style="padding-bottom:152px">' +
       roots.map(function (z) { return jurisFrame(z, 0); }).join('') + '</div>';
   }
 
@@ -1832,6 +1871,31 @@
   var lfDay = null, lfSlot = SLOTS[2];
 
   function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
+
+  /* Every voltage-drop figure went through toFixed(2), which on a 33 kV
+     feeder is not enough to say anything: 8-15 DTs totalling a few hundred
+     kVA drop between 0.003 % and 0.014 %, so every badge on the drawing read
+     "0.00%" and a reader could not tell a negligible drop from one the run
+     never computed (that shows no badge at all).
+     Two decimals down to 0.1 %, then TWO SIGNIFICANT FIGURES below it, with
+     trailing zeros trimmed -- 1.91 %, 0.05 %, 0.012 %, 0.0032 %, 0.00047 %.
+     Significant figures rather than more decimals everywhere, so a badge
+     never grows wider than it has to: the small values are the only ones
+     that need the extra digits, and two of them is enough to rank one
+     feeder against another. An exact zero prints "0", not "0.00". */
+  function pctText(v, space) {
+    if (v == null) return null;
+    var gap = space ? ' %' : '%';
+    if (!(v > 0)) return (v < 0 ? '-' : '') + '0' + gap;
+    var out;
+    if (v < 0.1) {
+      var dp = Math.min(8, Math.max(2, 1 - Math.floor(Math.log(v) / Math.LN10)));
+      out = v.toFixed(dp).replace(/0+$/, '').replace(/\.$/, '');
+    } else {
+      out = v.toFixed(2);
+    }
+    return out + gap;
+  }
 
   /* A figure on screen never said which run produced it: `at`, `day` and
      `slot` were recorded on every run and printed nowhere. These two say so.
@@ -2600,7 +2664,7 @@
     var f = NODES[reportDetail];
     if (!f) return '';
     var p = feederParams(reportDetail);
-    var pct = function (v) { return v == null ? null : v.toFixed(2) + ' %'; };
+    var pct = function (v) { return pctText(v, true); };
 
     var rows = [
       /* The sixth value is the epsilon: a change smaller than the column's
@@ -2610,8 +2674,12 @@
       ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad', 0.5],
       ['Total DTs capacity', p.was.kva, p.now.kva,
         function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral', 0.05],
+      /* epsilon down from 0.005 to match the finer print: at two decimals
+         a 0.004 change was below the column's own precision and rightly read
+         as no change, but the column now shows 0.0032, so the threshold has
+         to follow it or a visible change would be tagged as none. */
       ['Peak voltage drop', p.was.peak, p.now.peak,
-        function (d) { return d.toFixed(2) + ' %'; }, 'up-bad', 0.005],
+        function (d) { return pctText(d, true); }, 'up-bad', 0.0005],
       ['Peak voltage rise', null, null, null, 'na'],
       ['Count of DTs with VR > 8%', p.was.over8, p.now.over8, function (d) { return num(d); }, 'up-bad', 0.5],
       ['Count of DTs with VR > 6%', p.was.over6, p.now.over6, function (d) { return num(d); }, 'up-bad', 0.5],
@@ -2629,7 +2697,7 @@
       if (v == null) return '\u2014';
       if (/capacity/.test(label)) return v.toFixed(1) + ' kVA';
       if (/current/.test(label)) return amps(v);
-      if (/voltage/.test(label)) return v.toFixed(2) + ' %';
+      if (/voltage/.test(label)) return pctText(v, true);
       return num(v);
     };
 
@@ -2705,7 +2773,7 @@
         (reportList.kind === 'lost'
           ? '<div class="text-sm font-medium shrink-0" style="color:' + CHANGE_INK.cut + '">Off supply</div>'
           : vr == null ? '' : '<div class="text-sm tabular-nums text-gray-500 shrink-0">' +
-            vr.toFixed(2) + '% drop</div>') +
+            pctText(vr) + ' drop</div>') +
         /* a cut detaches the whole chain beyond it, so an off-supply DT is not
            on the diagram to jump to. The cut point is, and it is the place the
            planner actually needs to look. */
@@ -2716,7 +2784,11 @@
         (reportList.kind === 'lost' ? 'View cut point' : 'View on diagram') + '</button></li>';
     }).join('');
 
-    return '<div class="max-w-5xl mx-auto mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
+    /* This card was the only thing in the report capped at max-w-5xl, so it
+       sat inset from the Affected feeders table it belongs to and read as a
+       separate, lesser panel. It is the SAME list, opened -- it runs the full
+       width of the report, flush with the table above it. */
+    return '<div class="mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
       '<div class="px-6 py-4 flex items-start justify-between gap-4">' +
       '<div><div class="text-lg font-semibold text-gray-900">' + meta[0] + ' \u00b7 ' +
       esc(r.feeder.name) + ' <span class="text-gray-500 font-normal">(' + num(ids.length) + ')</span></div>' +
@@ -3154,11 +3226,12 @@
   }
 
   function toolbar() {
-    /* The Network View gets the camera bar only. Its grid is dense, so a
-       second bar floated over the cards and covered a card's Show footer --
-       on the line view the canvas bottom is empty, so nothing is hidden.
-       Live shows no bar there at all. */
-    if (view !== 'sld' && view !== 'l2') return '';
+    /* The Network View used to get the camera bar only: its grid is dense, so
+       a second bar floated over the cards and covered a card's Show footer.
+       Muktai's call, 7 Dec 2026: put the dock there too. The footer problem is
+       solved where it belongs -- networkGrid() now reserves the stack's own
+       height at the bottom of the grid, so no card can end underneath it.
+       A DEPARTURE FROM LIVE, which shows no bar on that page at all. */
     var tool = function (label, act, icon, state, menu) {
       // state: 'on' | 'off' | 'disabled'
       var cls = state === 'on' ? 'bg-indigo-500 text-white'
@@ -3176,14 +3249,23 @@
        state now: whatever the bar has open wins, then Edit Mode, then Move. */
     var lit = litTool();
     var on = function (k) { return lit === k ? 'on' : 'off'; };
+    /* Every tool but Move needs a line to act on, and the jurisdiction page
+       has none: its panels are all built behind `isSld`. So the dock keeps all
+       SEVEN slots there and disables six, rather than showing a short bar that
+       changes width and position the moment you open a substation. The dock
+       stays put and lights up as you go deeper, which is what makes it read as
+       one control rather than two. 'Line View' is already disabled everywhere,
+       so the pattern is the build's own. */
+    var deep = view === 'sld' || view === 'l2';
+    var dim = function (state) { return deep ? state : 'disabled'; };
     var tools =
       tool('Move Tools', 'bar-move', 'navigate', on('move')) +
-      tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
+      tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '') +
       tool('Line View', '', 'dataflow', 'disabled') + rule +
-      tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
-      tool('Change log', 'bar-changes', 'clipboard', on('changes')) +
-      tool('Analytic Tools', 'bar-analytic', 'indent', on('analytic'), barTab === 'analytic' ? analyticMenu() : '') +
-      tool('Layers', 'bar-layers', 'layers', on('layers'));
+      tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit'))) +
+      tool('Change log', 'bar-changes', 'clipboard', dim(on('changes'))) +
+      tool('Analytic Tools', 'bar-analytic', 'indent', dim(on('analytic')), deep && barTab === 'analytic' ? analyticMenu() : '') +
+      tool('Layers', 'bar-layers', 'layers', dim(on('layers')));
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
     /* 8px between the two bars, the same gap both bars use between their own
@@ -3322,7 +3404,7 @@
         ? field('Carrying', ncar ? kva(Math.round(ncar / 1000) * 1000) +
             (nspan ? ' \u00b7 ' + amps(nspan.amps) +
               (nspan.pct > 100 ? ' (over its conductor)' : '') : '') : null) +
-          field('Voltage drop here', nvr == null ? null : nvr.toFixed(2) + ' %') +
+          field('Voltage drop here', pctText(nvr, true)) +
           field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
         : '') +
       field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
@@ -3511,7 +3593,7 @@
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
-      (view === 'sld' || view === 'l2' ? '' : cameraBar(true)) +
+      /* the camera bar is a row of the dock's column on every view now */
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +

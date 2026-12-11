@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LT feeder meter on the map — behaviour proposal</title>
+<meta name="claude:search" content="A design proposal for showing BRPL's new LT feeder-level meters on the Electra network map. It sets out where the meter icon sits, its zoom thresholds, how it behaves in the Digitisation map as inventory, and its five status states in the Grid Monitoring map: healthy, fault, anomaly, planned outage and not reporting. It lists the exact additions needed to the map layer catalogue and the open questions for BRPL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#101828; --ink2:#344054; --ink3:#475467; --mute:#6B7280;
+    --line:#EAECF0; --line2:#E5E7EB; --bg:#F7F8FA; --card:#FFFFFF;
+    --fault:#D92D20; --planned:#DC6803; --anomaly:#FF692E; --healthy:#2970FF;
+    --grey:#A0A0AB; --greyline:#DADBDE; --energised:#6172F3; --lv:#EE46BC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+  header{margin-bottom:28px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  h1{font-size:28px;line-height:1.25;font-weight:700;margin:8px 0 6px;letter-spacing:-.01em}
+  .sub{font-size:15px;color:var(--ink3);margin:0}
+  .stamp{margin-top:14px;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;
+    background:#FFFFFF;border:1px solid var(--line);border-radius:4px;font-size:12px;color:var(--ink3)}
+  .stamp b{color:var(--ink);font-weight:600}
+  section{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:22px 24px;margin-bottom:16px}
+  h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.005em}
+  h2 .n{display:inline-block;min-width:22px;color:var(--mute);font-weight:600}
+  .lede{color:var(--ink3);margin:0 0 18px;font-size:14px}
+  h3{font-size:13px;font-weight:700;margin:22px 0 8px;color:var(--ink)}
+  p{margin:0 0 12px;color:var(--ink2)}
+  ul{margin:0 0 12px;padding-left:18px;color:var(--ink2)}
+  li{margin-bottom:6px}
+  b,strong{font-weight:600;color:var(--ink)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+    background:#F4F5F7;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink2)}
+  table{width:100%;border-collapse:collapse;margin:4px 0 14px;font-size:13px}
+  th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--mute);padding:0 10px 8px 0;border-bottom:1px solid var(--line)}
+  td{padding:10px 10px 10px 0;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  .swatch{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .dot{width:10px;height:10px;border-radius:999px;flex:none}
+  .states{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:4px 0 18px}
+  .state{border:1px solid var(--line);border-radius:4px;padding:14px 12px;text-align:center;background:#FCFCFD}
+  .state .tile{height:56px;display:flex;align-items:center;justify-content:center}
+  .state .nm{font-size:12.5px;font-weight:600;color:var(--ink);margin-top:6px}
+  .state .hx{font-size:11px;color:var(--mute);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .fig{border:1px solid var(--line);border-radius:4px;background:#FCFCFD;padding:16px;margin:4px 0 14px}
+  .fig figcaption{font-size:12px;color:var(--mute);margin-top:10px}
+  .rule{border-left:3px solid var(--ink);background:#FBFBFC;padding:12px 14px;border-radius:0 4px 4px 0;margin:4px 0 14px}
+  .rule .t{font-size:12.5px;font-weight:700;margin-bottom:4px}
+  .rule p{margin:0;font-size:13px}
+  .flag{border-left:3px solid var(--planned);background:#FFFCF5}
+  .q{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .q:last-child{border-bottom:0;padding-bottom:0}
+  .q .num{flex:none;width:22px;height:22px;border-radius:4px;background:#F4F5F7;border:1px solid var(--line);
+    display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink2)}
+  .q .body{flex:1;min-width:0}
+  .q .body .t{font-weight:600;color:var(--ink);font-size:13.5px}
+  .q .body p{margin:3px 0 0;font-size:13px}
+  .pill{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;
+    border:1px solid var(--line2);color:var(--ink3);background:#FFF}
+  .pill.new{border-color:#B2DDFF;background:#EFF8FF;color:#175CD3}
+  .pill.keep{border-color:#D0D5DD;background:#F9FAFB;color:var(--ink3)}
+  footer{color:var(--mute);font-size:12px;text-align:center;margin-top:28px}
+  @media (max-width:640px){.wrap{padding:24px 16px 60px}h1{font-size:23px}section{padding:18px 16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Electra · Network map · BRPL</div>
+  <h1>Meters at LT feeder level</h1>
+  <p class="sub">How the meter icon behaves in the Digitisation map and in the Grid Monitoring map.</p>
+  <div class="stamp"><b>Proposal.</b> Written against the layer catalogue in the shipped map, so the additions below are the exact delta.</div>
+</header>
+
+<section>
+  <h2><span class="n">1</span> What is being added</h2>
+  <p class="lede">One meter at the head of an LT feeder, at the DT's LT side or in the feeder pillar. It is not a customer meter.</p>
+  <p>Two facts come with it. The meter has a reading, and its presence says the feeder is metered. BRPL asked for the second one first: show which LT feeders have a meter. That makes the icon an inventory mark in Digitisation and a status carrier in Grid Monitoring, which is why the two maps need separate answers.</p>
+
+  <div class="rule">
+    <div class="t">It is a new asset family, not a variant of the customer meter</div>
+    <p>The map already draws customer meters (<code>customer_meter</code>, from z17.5) and, for BRPL only, complaint meters in red at z17. A third meter shape meaning something else again would not be readable. A feeder meter reports for a feeder; a customer meter reports for a premises. Different asset, different glyph, own sprite family.</p>
+  </div>
+
+  <div class="rule">
+    <div class="t">It follows the chassis the map already uses</div>
+    <p>Map icons are filled, not line art: a circle carrying a solid glyph. A DT is a white circle with a dark ring; a pole is a white circle with a lighter ring; a substation is a solid navy circle with the glyph knocked out in white. The feeder meter takes the DT treatment at inventory, and the solid treatment once it carries a status, which is what makes an event legible against a busy network.</p>
+  </div>
+
+  <div class="fig">
+    <svg viewBox="0 0 560 150" width="100%" height="150" role="img" aria-label="Three meter glyphs compared: customer meter, complaint meter, feeder meter">
+      <g font-family="Figtree" font-size="11.5">
+        <g transform="translate(60,36)">
+          <circle r="15" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2"/>
+          <g fill="none" stroke="#101828" stroke-width="1.7" stroke-linejoin="round"><rect x="-6.5" y="-7" width="13" height="14" rx="2"/></g>
+          <circle cx="0" cy="-2.2" r="2.4" fill="#101828"/>
+          <rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#101828"/>
+          <text x="0" y="40" text-anchor="middle" fill="#101828" font-weight="600">Customer meter</text>
+          <text x="0" y="56" text-anchor="middle" fill="#6B7280">one premises · z17.5</text>
+        </g>
+        <g transform="translate(230,36)">
+          <circle r="15" fill="#D92D20" stroke="#FFFFFF" stroke-width="1.8"/>
+          <g fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"><rect x="-6.5" y="-7" width="13" height="14" rx="2"/></g>
+          <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/>
+          <rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/>
+          <text x="0" y="40" text-anchor="middle" fill="#101828" font-weight="600">Complaint meter</text>
+          <text x="0" y="56" text-anchor="middle" fill="#6B7280">a complaint, not a fault · z17</text>
+        </g>
+        <g transform="translate(410,36)">
+          <path d="M-34 0h18M16 0h18" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
+          <circle r="15" fill="#FFFFFF" stroke="#101828" stroke-width="2.2"/>
+          <g fill="none" stroke="#101828" stroke-width="1.7" stroke-linejoin="round"><rect x="-6.5" y="-7" width="13" height="14" rx="2"/></g>
+          <circle cx="0" cy="-2.2" r="2.4" fill="#101828"/>
+          <rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#101828"/>
+          <text x="0" y="40" text-anchor="middle" fill="#101828" font-weight="600">Feeder meter</text>
+          <text x="0" y="56" text-anchor="middle" fill="#6B7280">one LT feeder · proposed</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>Every chassis on the map is a filled circle, so the two meter types cannot be told apart by shape: the glyph has to do it, and the sprite sheet settles the final artwork. The first two tiles stand in for meters already on the map and are drawn here only for contrast.</figcaption>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">2</span> Where it sits, and from which zoom</h2>
+  <p class="lede">At the feeder's source vertex, pushed along the feeder away from the parent asset.</p>
+  <p>The DT glyph is already crowded: switch badges sit 14 px right and 14 px up from it. Putting the meter on the feeder line itself, 14 px out from the source vertex, keeps the DT readable and makes it obvious which feeder the meter belongs to. One meter per feeder, so a DT with four metered LT feeders shows four.</p>
+
+  <div class="fig">
+    <svg viewBox="0 0 560 210" width="100%" height="210" role="img" aria-label="A distribution transformer with four LT feeders, three of them carrying a meter at the head">
+      <g font-family="Figtree" font-size="11.5">
+        <path d="M150 95 L340 45" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M150 95 L350 95" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M150 95 L330 150" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M150 95 L255 180" stroke="#EE46BC" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M60 95 L150 95" stroke="#C11574" stroke-width="2.6" stroke-linecap="round"/>
+        <g transform="translate(150,95)">
+          <circle r="16" fill="#FFFFFF" stroke="#101828" stroke-width="2.4"/>
+          <circle cx="0" cy="-5.6" r="2.1" fill="#101828"/>
+          <rect x="-6.4" y="-2" width="12.8" height="3.6" rx="1.3" fill="#101828"/>
+          <path d="M-4 3.6v2.6M4 3.6v2.6" stroke="#101828" stroke-width="1.7" stroke-linecap="round"/>
+          <text x="0" y="-25" text-anchor="middle" fill="#101828" font-weight="600">DT-4433</text>
+        </g>
+        <g>
+          <g transform="translate(242,71)">
+            <circle r="11.5" fill="#FFFFFF" stroke="#101828" stroke-width="2"/>
+            <g transform="scale(.74)"><rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#101828" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-2.2" r="2.6" fill="#101828"/><rect x="-3.6" y="2.6" width="7.2" height="2.4" rx="1" fill="#101828"/></g>
+          </g>
+          <g transform="translate(245,95)">
+            <circle r="11.5" fill="#FFFFFF" stroke="#101828" stroke-width="2"/>
+            <g transform="scale(.74)"><rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#101828" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-2.2" r="2.6" fill="#101828"/><rect x="-3.6" y="2.6" width="7.2" height="2.4" rx="1" fill="#101828"/></g>
+          </g>
+          <g transform="translate(241,123)">
+            <circle r="11.5" fill="#FFFFFF" stroke="#101828" stroke-width="2"/>
+            <g transform="scale(.74)"><rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#101828" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-2.2" r="2.6" fill="#101828"/><rect x="-3.6" y="2.6" width="7.2" height="2.4" rx="1" fill="#101828"/></g>
+          </g>
+        </g>
+        <text x="352" y="49" fill="#101828" font-weight="600">LT-1</text><text x="352" y="63" fill="#6B7280">metered</text>
+        <text x="362" y="99" fill="#101828" font-weight="600">LT-2</text><text x="362" y="113" fill="#6B7280">metered</text>
+        <text x="342" y="154" fill="#101828" font-weight="600">LT-3</text><text x="342" y="168" fill="#6B7280">metered</text>
+        <text x="265" y="184" fill="#101828" font-weight="600">LT-4</text><text x="265" y="198" fill="#6B7280">no meter</text>
+      </g>
+    </svg>
+    <figcaption>Spacing here is schematic; the rule is 14 px out from the source vertex. LT-4 carries no icon, because absence is the signal BRPL asked for and nothing is drawn in its place.</figcaption>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:28%">Threshold</th><th style="width:22%">Proposed</th><th>Why that one</th></tr></thead>
+    <tbody>
+      <tr><td>Dot appears</td><td><b>z12</b></td><td>The DT ladder. A feeder meter only means anything next to the DT it hangs off, and the DT dot starts at z12.</td></tr>
+      <tr><td>Glyph appears</td><td><b>z15</b></td><td>Same as the DT glyph. Not the customer-meter ladder (z17.5 / z20): there are a few per DT, not hundreds.</td></tr>
+      <tr><td>Label</td><td><b>z16</b></td><td>Glyph threshold plus one, hidden on collision. The existing asset-label rule, no change.</td></tr>
+      <tr><td>Icon scale</td><td><b>0.65</b></td><td>Matches complaint meters. The meter is secondary to the asset it sits beside.</td></tr>
+      <tr><td>Primary event icon</td><td><b>no minimum</b></td><td>Already the rule in Grid Monitoring: a primary event draws at any zoom. A fault reported through a meter must not need z12 to be seen.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">3</span> Digitisation map</h2>
+  <p class="lede">Inventory only. No status, ever.</p>
+  <p>Digitisation is the network as digitised, coloured by voltage. The meter is drawn in its plain artwork and carries no colour from any live feed, the same as every other asset in this mode. The feeder keeps its LV colour; the meter does not recolour it.</p>
+  <ul>
+    <li><b>Panel row</b> — Assets section, below Distribution box. Label <b>Feeder meter</b>, qualifier <i>LT feeder head</i>.</li>
+    <li><b>Presets</b> — on in <b>Standard</b>, <b>LT network</b> and <b>Assets only</b>; off in <b>HT network</b>. Unlike the customer meter, which is off in Standard because it carries the most features, there are few enough of these to leave on.</li>
+    <li><b>Click</b> — the asset panel: serial, make, the feeder it meters, parent DT, install date, last communication.</li>
+  </ul>
+  <p>Coverage reads straight off the map at z15: feeders with an icon are metered, feeders without are not. If BRPL wants to work through the gaps, that is a <b>preset</b> that hides unmetered feeders, not a new layer.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span> Grid Monitoring map</h2>
+  <p class="lede">The meter takes the event artwork that every other asset family already takes, plus one state that does not exist yet.</p>
+
+  <div class="states">
+    <div class="state"><div class="tile">
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#2970FF" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
+      </div><div class="nm">Live, no fault</div><div class="hx">#2970FF</div></div>
+
+    <div class="state"><div class="tile">
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="24" fill="none" stroke="rgba(198,66,53,.28)" stroke-width="1.6"/>
+        <circle r="20" fill="none" stroke="rgba(198,66,53,.5)" stroke-width="1.6"/>
+        <circle r="15" fill="#D92D20" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
+      </div><div class="nm">Fault, reported here</div><div class="hx">#D92D20 + rings</div></div>
+
+    <div class="state"><div class="tile">
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#D92D20" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
+      </div><div class="nm">Fault, reported elsewhere</div><div class="hx">#D92D20 · no rings</div></div>
+
+    <div class="state"><div class="tile">
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#FF692E" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
+      </div><div class="nm">Network anomaly</div><div class="hx">#FF692E</div></div>
+
+    <div class="state"><div class="tile">
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#DC6803" stroke="#FFFFFF" stroke-width="1.8"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#FFFFFF"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#FFFFFF"/></svg>
+      </div><div class="nm">Planned outage</div><div class="hx">#DC6803</div></div>
+
+    <div class="state" style="border-color:#B2DDFF;background:#F5FBFF"><div class="tile">
+      <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true">
+        <circle r="15" fill="#FFFFFF" stroke="#A0A0AB" stroke-width="2" stroke-dasharray="3.5 2.6"/>
+        <rect x="-6.5" y="-7" width="13" height="14" rx="2" fill="none" stroke="#A0A0AB" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="0" cy="-2.2" r="2.4" fill="#A0A0AB"/><rect x="-3.6" y="2.6" width="7.2" height="2.2" rx="1" fill="#A0A0AB"/></svg>
+      </div><div class="nm">Not reporting</div><div class="hx">#A0A0AB · new</div></div>
+  </div>
+  <p style="font-size:12.5px;color:var(--mute);margin:-6px 0 16px">An event state fills the chassis and knocks the glyph out in white, the way the substation icon already reads. A white chassis means no event: inventory in Digitisation, or a meter that has gone quiet.</p>
+
+  <table>
+    <thead><tr><th style="width:27%">BRPL's words</th><th style="width:23%">Existing layer</th><th style="width:22%">Artwork</th><th>Card</th></tr></thead>
+    <tbody>
+      <tr><td>No fault, it is live</td><td><span class="swatch"><span class="dot" style="background:#2970FF"></span>Expected</span></td><td><code>_tracker</code></td><td>LT-2 METER · OK</td></tr>
+      <tr><td>Fault reported through this meter</td><td><span class="swatch"><span class="dot" style="background:#D92D20"></span>Unplanned</span></td><td><code>_error_selected</code> + fault rings</td><td>LT-3 · FAULT</td></tr>
+      <tr><td>This feeder is out, reported elsewhere</td><td><span class="swatch"><span class="dot" style="background:#D92D20"></span>Downstream asset status</span></td><td><code>_error_selected</code>, no rings</td><td>none</td></tr>
+      <tr><td>Network anomaly reported through this meter</td><td><span class="swatch"><span class="dot" style="background:#FF692E"></span>Network anomaly</span></td><td>anomaly glyph on the meter</td><td>none</td></tr>
+      <tr><td>Planned outage on this feeder</td><td><span class="swatch"><span class="dot" style="background:#DC6803"></span>Planned</span></td><td><code>_warning</code></td><td>IOMS · OPEN</td></tr>
+      <tr><td>—</td><td><span class="swatch"><span class="dot" style="background:#A0A0AB"></span>Meter not reporting <span class="pill new">new</span></span></td><td>grey meter, dashed</td><td>none</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Priority when more than one applies</h3>
+  <p>The map already ranks events <b>fault › manual › anomaly › healthy</b> under All events. The new state slots in one above healthy, because a meter that has stopped talking cannot be called healthy:</p>
+  <p style="font-size:13.5px;color:var(--ink)"><b>fault › planned › anomaly › not reporting › live</b></p>
+
+  <div class="rule">
+    <div class="t">Red on the meter must not read as "the meter is broken"</div>
+    <p>BRPL's phrasing runs the two together: the fault is on the feeder, the meter is where it was reported from. The map already separates these. A primary event carries the three expanding fault rings; an asset that is merely below the event does not. Use exactly that, with no new vocabulary: <b>meter with rings</b> means the fault was reported through this meter, <b>meter without rings</b> means this feeder is out and the report came from somewhere else. The event card names the feeder, never the meter.</p>
+  </div>
+
+  <div class="rule flag">
+    <div class="t">The state that was not on the list</div>
+    <p>A meter that has stopped communicating. If it is drawn with the healthy meters, a dead meter reads as a live feeder, and the one thing the meter was installed to tell you is the thing you stop being told. Grey it, dashed, and put the last-communication timestamp in the panel. This is the only addition here I would argue for rather than offer.</p>
+  </div>
+
+  <h3>Two things the meter does not change</h3>
+  <ul>
+    <li><b>The feeder line colour.</b> Energised, manually de-energised, automatically de-energised and unknown stay as they are. The meter sits on the line; it does not recolour it. Where the two disagree, the line is the network's answer and the meter is one instrument's answer, and the panel shows both.</li>
+    <li><b>Complaint meters.</b> They stay a separate BRPL layer at z17, red, meaning a consumer complaint and not a confirmed fault. Two red meters can now appear in the same view, which is the whole reason the feeder meter needs its own glyph.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">5</span> What this actually costs in the catalogue</h2>
+  <p class="lede">Two rows and one sprite family. The status states cost nothing, because the meter inherits the event layers every other asset family already uses.</p>
+  <table>
+    <thead><tr><th style="width:18%"></th><th style="width:34%">Change</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill new">new</span></td><td>Sprite family <code>feeder_meter</code></td><td>Plus <code>_error_selected</code>, <code>_warning</code>, <code>_tracker</code>, <code>_selected</code>. The same five slots every asset family fills.</td></tr>
+      <tr><td><span class="pill new">new</span></td><td>Digitisation › Assets › <b>Feeder meter</b></td><td>z12 dot, z15 glyph, presets Standard / LT network / Assets only.</td></tr>
+      <tr><td><span class="pill new">new</span></td><td>Grid Monitoring › Events › <b>Meter not reporting</b></td><td>Its own row so it can be switched off, like every other event state.</td></tr>
+      <tr><td><span class="pill keep">keep</span></td><td>Unplanned, Planned, Network anomaly, Expected</td><td>No change. The meter is one more family these already paint.</td></tr>
+      <tr><td><span class="pill keep">keep</span></td><td>Downstream asset status</td><td>No change. Covers the affected-but-not-the-source case already.</td></tr>
+      <tr><td><span class="pill keep">keep</span></td><td>Grid Monitoring inherits Digitisation layers</td><td>The asset row carries over on its own, so it is not added twice.</td></tr>
+    </tbody>
+  </table>
+  <p><b>Tenant.</b> BRPL only at first. Mark the rows <i>Not available</i> for JVVNL rather than hiding them, the way the anomaly row already does, so a JVVNL user can see the capability exists.</p>
+</section>
+
+<section>
+  <h2><span class="n">6</span> Open questions</h2>
+  <p class="lede">Four answers are needed before this can be built. The first is yours; the rest are BRPL's.</p>
+
+  <div class="q"><div class="num">1</div><div class="body">
+    <div class="t">LT or LV in the panel</div>
+    <p>The line row reads <b>LV feeder, below 11 kV</b>. BRPL says LT. Proposed: keep the voltage vocabulary on the line and name the asset <b>Feeder meter</b> with the qualifier <i>LT feeder head</i>, so neither word is contradicted. Calling the layer "LT feeder meter" next to a row called "LV feeder" puts two names for one thing in one panel.</p>
+  </div></div>
+
+  <div class="q"><div class="num">2</div><div class="body">
+    <div class="t">Can one feeder carry more than one meter</div>
+    <p>A check meter, or one per phase, would put two icons on the same vertex. If that happens, the head-of-feeder anchor needs a stacking rule, or the meters collapse into one icon with a count.</p>
+  </div></div>
+
+  <div class="q"><div class="num">3</div><div class="body">
+    <div class="t">Does the event know its source</div>
+    <p>The rings rule only works if an IOMS event carries the meter it was reported through. If the feed says only "LT-3 is out", the map cannot tell a reported-here fault from a reported-elsewhere one, and every meter on the feeder turns red with no source among them.</p>
+  </div></div>
+
+  <div class="q"><div class="num">4</div><div class="body">
+    <div class="t">Roll-up below z12</div>
+    <p>Below the DT ladder the meters disappear and a fault reported through one still draws as a primary event. Should a metered DT also carry the worst status of its feeder meters when zoomed out, the way DT clusters roll up for JVVNL? Worth answering once BRPL knows how many DTs will be metered.</p>
+  </div></div>
+</section>
+
+<footer>Electra · network map · meters at LT feeder level</footer>
+
+</div>
+</body>
+</html>
