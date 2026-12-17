@@ -1164,8 +1164,8 @@ function sheetKva(){
     return `<label class="opt-row"><span class="dot ${state.form.kva===k?'on':''}" data-kva="${k}"></span>
       <span style="flex:1">${k} kVA</span>${odd?vlvl('review'):''}</label>`;
   }).join('')}</div>
-  <p class="hint">The standard list for ${ph===1?'single':'three'}-phase (V3). Ratings marked
-  Review are allowed but flagged by V7.</p>`};
+  <p class="hint">The standard list for ${ph===1?'single':'three'}-phase. Ratings marked
+  Review can be used, but the DT gets flagged for a check.</p>`};
 }
 
 const SHEETS = {filter:sheetFilter, sort:sheetSort, searchby:sheetSearchBy, reject:sheetReject,
