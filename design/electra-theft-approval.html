@@ -186,6 +186,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
 .fitab.on .bd{color:#000}
 .fipad{gap:24px;padding-top:16px}
+.filist .fihead{margin-bottom:0}
 .fidrops{display:flex;gap:8px}
 .fidrop{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:13px;
@@ -724,6 +725,7 @@ const DTS = [
   d.cons.slice(0, 5).forEach(c => d.verdict[c.id] = 'back');
   d.cons.slice(5).forEach(c => d.verdict[c.id] = 'ok');
   d.note = '5 consumers sent back on 09 Dec. Awaiting the FI\u2019s re-check.';
+  d.rwkDue = 'Due in 2 days';
 })();
 
 /* a task is the JEN's unit of work: one DT survey waiting on a verdict */
@@ -765,7 +767,7 @@ const assetRows = () => TASKS.map(t => {
   const d = DTS.find(x => x.code === t.dt);
   return {tid:t.tid, wf:'theft', state:d.state, dtName:d.name, dtCode:d.code,
           cap:d.kva + ' kVA', feeder:d.feeder, by:d.submitter, km:t.km,
-          due:d.due, late:t.urgency === 'late' && d.state === 'pend',
+          due:d.due, rwkDue:d.rwkDue, late:t.urgency === 'late' && d.state === 'pend',
           sus:d.cons.length, amt:d.amt, dt:d.code, fiSent:!!d.fiSent,
           back:sentBack(d).length};
 }).concat(IDX);
@@ -776,6 +778,8 @@ const RAIL_JEN = [{id:'pend', label:'Pending Approval'},
 const RAIL_FI  = [{id:'rwk',  label:'Sent back to you'},
                   {id:'sent', label:'With the JEN'},
                   {id:'closed', label:'Closed'}];
+/* The FI's theft queue is rework only — one list, so no rail over it. */
+const noRail = () => isFI() && state.wf === 'theft';
 const rail = () => isFI() ? RAIL_FI : RAIL_JEN;
 
 const inRail = id => assetRows().filter(r => {
@@ -1102,8 +1106,8 @@ function assetCard(r){
       <img class="athumb" src="${DT_PHOTO}" alt="">
       <div class="acard-tt">
         <div class="acard-r1"><p class="acard-tid">${esc(r.tid)}</p>
-          <span class="wtag ${r.wf}">${r.wf === 'theft' ? 'Theft' : 'DT Indexing'}</span>
-          ${mine ? `<span class="wtag rwk">Sent back by JEN</span>` : ''}</div>
+          <span class="wtag ${mine ? 'rwk' : r.wf}">${
+            mine ? 'Rework' : r.wf === 'theft' ? 'Theft' : 'DT Indexing'}</span></div>
         <p class="acard-nm">${esc(r.dtName)}</p>
       </div>
     </div>
@@ -1112,7 +1116,7 @@ function assetCard(r){
     ${band}
     <div class="acard-f">
       <span class="acard-fl">${I.pin('#475467',16)}${esc(r.km)}</span>
-      <span class="acard-fr ${lateCls}">${ic}${esc(mine ? 'Sent back 09 Dec' : r.due)}</span>
+      <span class="acard-fr ${lateCls}">${ic}${esc(mine ? r.rwkDue : r.due)}</span>
     </div>
   </button>`;
 }
@@ -1162,10 +1166,12 @@ function viewHub(){
 }
 
 function viewTasks(){
-  const rows = inRail(state.taskTab);
+  const rows = inRail(noRail() ? 'rwk' : state.taskTab);
   const body = rows.length ? rows.map(assetCard).join('') :
-    `<div class="empty">${I.checkOk('#47CD89', 28)}<h4>No tasks found</h4>
-      <p>Nothing in this queue for the filters you have on.</p></div>`;
+    `<div class="empty">${I.checkOk('#47CD89', 28)}<h4>${
+      noRail() ? 'Nothing to re-check' : 'No tasks found'}</h4>
+      <p>${noRail() ? 'The JEN has not sent anything back to you.'
+                    : 'Nothing in this queue for the filters you have on.'}</p></div>`;
   return `<div class="head"><div class="sb">
       <p class="sb-t">9:41</p><div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div></div>
     <div class="bar">
@@ -1177,9 +1183,9 @@ function viewTasks(){
         <button class="ico-btn" aria-label="Map view">${I.mapIc('#475467')}</button>
       </div>
     </div>
-    <div class="railwrap"><div class="rail">${rail().map(t =>
+    ${noRail() ? '' : `<div class="railwrap"><div class="rail">${rail().map(t =>
       `<button class="rtab ${state.taskTab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
-        ${t.label}<span class="rcount">${inRail(t.id).length}</span></button>`).join('')}</div></div>
+        ${t.label}<span class="rcount">${inRail(t.id).length}</span></button>`).join('')}</div></div>`}
     </div>
   <div class="scroll" id="scroll"><div class="apad">
     ${body}
@@ -1362,41 +1368,63 @@ function fiRow(d, c){
     : card;
 }
 
-function viewFI(){
+/* Two pages, not one page with flags.
+
+   The TASK page exists because the JEN sent consumers back. Its list is
+   those consumers, fixed. Nothing to pick a DT with, nothing to filter,
+   and no way to add a consumer — that is survey work, not re-checking.
+
+   The DT page is reached by browsing down to a DT. It is the whole
+   consumer record: filters, every consumer, and the add-from-another-DT
+   route for one the survey missed. */
+function fiHeader(d, countLabel, count, select){
+  return `<div class="filist">
+    <div class="fihead"><div class="l"><p class="t">${countLabel}</p>
+      <span class="pill">${count}</span></div>${select}</div>`;
+}
+
+function viewFITask(){
   const d = dtOf();
-  if(!d) return viewHome();
-  const t = taskOf(d.code);
-  /* A task only exists because the JEN sent consumers back, so a task shows
-     those and nothing else. Reached any other way, this is the whole DT. */
-  const onTask = d.state === 'rwk';
+  const rows = sentBack(d), left = fiLeft(d);
+  return appbar('Check Consumers') +
+  `<div class="scroll" id="scroll"><div class="pad fipad">
+    ${fiHeader(d, 'Sent back to re-check', rows.length,
+      `<button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button>`)}
+      ${rows.map(c => fiRow(d, c)).join('')}
+    </div>
+  </div></div>` +
+  `<div class="foot">${
+    state.picking && selFI(d) ? `<div class="actbar">
+      <button class="btn ok" data-act="clear">Mark ${selFI(d)} Clear</button>
+      <button class="btn no" data-act="keep">Keep ${selFI(d)} Suspected</button></div>`
+    : !left.length ? `<div class="actbar">
+      <button class="btn dark" data-act="resend">Send back to the JEN</button></div>`
+    : navbar()}</div>`;
+}
+
+function viewFIDT(){
+  const d = dtOf();
   const all = d.cons.concat(d.cleared);
   const sus = all.filter(c => fiState(d, c) !== 'c');
   const clr = all.filter(c => fiState(d, c) === 'c');
-  const pool = onTask ? sentBack(d)
-             : state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
+  const pool = state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
   const rows = pool.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
-  const left = fiLeft(d);
-
   const tab = (id, label, n) => `<button class="fitab ${state.fiTab === id ? 'on' : ''}"
     data-act="fiTab" data-tab="${id}"><span class="lb">${label}</span>
     <span class="bd">${n}</span></button>`;
 
-  return appbar('Check Consumers', {plain:false}) +
+  return appbar('Check Consumers') +
   `<div class="scroll" id="scroll"><div class="pad fipad">
     <div>
       <div class="fidrops">
         <button class="fidrop"><span>${esc(d.name)}</span>${I.chev()}</button>
         <button class="fidrop"><span>Last 12 months</span>${I.chev()}</button>
       </div>
-      ${onTask ? '' : `<div class="fitabs">
+      <div class="fitabs">
         ${tab('all','All', all.length)}${tab('sus','Suspected', sus.length)}${tab('clr','Clear', clr.length)}
-      </div>`}
+      </div>
     </div>
-    <div class="filist">
-      <div class="fihead"><div class="l"><p class="t">Consumer List</p>
-        <span class="pill">${pool.length}</span></div>
-        ${d.state === 'rwk' ? `<button class="sel" data-act="picking">${
-          state.picking ? 'Done' : 'Select'}</button>` : ''}</div>
+    ${fiHeader(d, 'Consumer List', pool.length, '')}
       ${rows.map(c => fiRow(d, c)).join('')}
       <div class="findc">
         <div class="r"><span class="ic">${I.usersPlus()}</span>
@@ -1407,16 +1435,13 @@ function viewFI(){
         <button class="add">${I.plus()}Add Consumer From another DT</button>
       </div>
     </div>
-  </div></div>` +
-  /* The hand-back only exists while the DT is in the FI's court. */
-  `<div class="foot">${
-    d.state !== 'rwk' ? navbar()
-    : state.picking && selFI(d) ? `<div class="actbar">
-      <button class="btn ok" data-act="clear">Mark ${selFI(d)} Clear</button>
-      <button class="btn no" data-act="keep">Keep ${selFI(d)} Suspected</button></div>`
-    : !left.length ? `<div class="actbar">
-      <button class="btn dark" data-act="resend">Send back to the JEN</button></div>`
-    : navbar()}</div>`;
+  </div></div>` + `<div class="foot">${navbar()}</div>`;
+}
+
+function viewFI(){
+  const d = dtOf();
+  if(!d) return viewHome();
+  return d.state === 'rwk' ? viewFITask() : viewFIDT();
 }
 const selFI = d => fiLeft(d).filter(c => d.sel[c.id]).length;
 
@@ -1694,10 +1719,11 @@ const VIEWS = {fi: viewFI,home:() => state.tab === 'home' ? viewHome() : viewStu
                dtlist:viewDTList, dt:viewDT, consumer:viewConsumer};
 
 const CAPS = {
-  fi:'<b>The FI\u2019s screen,</b> node 3128:16747 as drawn. One Clear/Suspected control per row, three states. The hand-back bar is the only addition, and only while the DT is theirs.',
+  fi:'<b>The FI\u2019s screen,</b> node 3128:16747. A task lists only what the JEN sent back \u2014 no DT picker, no tabs, no add-a-consumer. Browse to the same DT and it is the whole record, with the tabs and the add route.',
   home:'<b>Home.</b> Rebuilt from node 3128:15679. Theft opens the browse path; Asset Tasks opens the approval queue.',
   hub:'<b>Asset tab.</b> Its own landing page: Actions, then one row per asset workflow. Theft joins DT Indexing and Network Changes.',
-  tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. Same rail, same card.',
+  tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. '
+    + 'The FI\u2019s theft queue is rework only, so it drops the rail.',
   level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT to review its suspected consumers.',
   dt:'<b>Two jobs, one screen.</b> From a task it is an approval: the suspected shortlist and a verdict. From Theft browse it is the record: both lists, nothing to decide.',
@@ -1839,7 +1865,7 @@ document.addEventListener('click', e => {
     state.modal = {kind:'resend', n:cleared.length, k:back_.length - cleared.length,
                    who:ROLES.jen.name};
     state.picking = false;
-    if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = 'sent'; }
+    if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = noRail() ? 'rwk' : 'sent'; }
     render(); return;
   }
   if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
@@ -1866,6 +1892,7 @@ document.addEventListener('click', e => {
     const ok = okOf(d), back = backOf(d), t = taskOf(d.code);
     d.state = back ? 'rwk' : 'ok';
     d.editing = false;
+    if(back) d.rwkDue = 'Due in 3 days';
     d.due = 'Closed 17 Dec';
     if(t) t.closedHere = true;
     d.note = back
