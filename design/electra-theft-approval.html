@@ -1358,10 +1358,9 @@ function fiState(d, c){
   return d.cleared.indexOf(c) !== -1 ? 'c' : 's';
 }
 
-function fiRow(d, c){
+function fiRow(d, c, live){
   const st = fiState(d, c);
-  const live = d.state === 'rwk';
-  const card = `<div class="firow" data-act="consumer" data-id="${c.id}">
+  const card = `<div class="firow" data-act="${state.picking ? 'fisel' : 'consumer'}" data-id="${c.id}">
     <span class="tx">
       <span class="nm">${esc(c.name)}</span>
       <span class="kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
@@ -1399,7 +1398,7 @@ function viewFITask(){
   `<div class="scroll" id="scroll"><div class="pad fipad">
     ${fiHeader(d, 'Sent back to re-check', rows.length,
       `<button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button>`)}
-      ${rows.map(c => fiRow(d, c)).join('')}
+      ${rows.map(c => fiRow(d, c, true)).join('')}
     </div>
   </div></div>` +
   `<div class="foot">${
@@ -1434,7 +1433,7 @@ function viewFIDT(){
       </div>
     </div>
     ${fiHeader(d, 'Consumer List', pool.length, '')}
-      ${rows.map(c => fiRow(d, c)).join('')}
+      ${rows.map(c => fiRow(d, c, false)).join('')}
       <div class="findc">
         <div class="r"><span class="ic">${I.usersPlus()}</span>
           <div style="flex:1;min-width:0;padding-right:32px">
@@ -1450,9 +1449,9 @@ function viewFIDT(){
 function viewFI(){
   const d = dtOf();
   if(!d) return viewHome();
-  return d.state === 'rwk' ? viewFITask() : viewFIDT();
+  return state.from === 'tasks' && d.state === 'rwk' ? viewFITask() : viewFIDT();
 }
-const selFI = d => fiLeft(d).filter(c => d.sel[c.id]).length;
+const selFI = d => sentBack(d).filter(c => d.sel[c.id]).length;
 
 /* Two ways in, two different jobs.
    From a task, this is an approval: the suspected shortlist, and a verdict.
@@ -1609,7 +1608,8 @@ function viewConsumer(){
   const c = d.cons.concat(d.cleared).find(x => x.id === state.consumer);
   if(!c) return viewDT();
   const v = d.verdict[c.id];
-  const fi = isFI() && d.state === 'rwk';
+  const fi = isFI() && state.from === 'tasks' && d.state === 'rwk'
+           && sentBack(d).indexOf(c) !== -1;
   const approving = !isFI() && state.from === 'tasks' && d.cons.indexOf(c) !== -1;
   const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
   const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
@@ -1846,8 +1846,8 @@ document.addEventListener('click', e => {
   if(a === 'fione' && d){ d.fi[el.dataset.id] = el.dataset.v; back(); return; }
   if((a === 'clear' || a === 'keep') && d){
     const v = a === 'clear' ? 'clear' : 'keep';
-    fiLeft(d).filter(c => d.sel[c.id]).forEach(c => { d.fi[c.id] = v; d.sel[c.id] = false; });
-    if(!fiLeft(d).length) state.picking = false;
+    sentBack(d).filter(c => d.sel[c.id]).forEach(c => { d.fi[c.id] = v; d.sel[c.id] = false; });
+    state.picking = false;
     render(); return;
   }
   if(a === 'resend' && d){
@@ -1879,6 +1879,7 @@ document.addEventListener('click', e => {
   }
   if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
   if(a === 'picking'){ state.picking = !state.picking; render(); return; }
+  if(a === 'fisel' && d){ const id = el.dataset.id; d.sel[id] = !d.sel[id]; render(); return; }
   if(a === 'fiset' && d){
     const id = el.dataset.id;
     d.fi[id] = d.fi[id] === el.dataset.v ? null : el.dataset.v;
