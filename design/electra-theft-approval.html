@@ -790,7 +790,6 @@ function makeDT(code, name, feeder, sus, clr, total, submitter, when, due){
     amt: Math.round(lakh(sumC - sumB) * 10) / 10, cons,
     dtv: null,   /* the FI's call on the DT itself: null, 'clear' or 'sus' */
     sel: Object.fromEntries(cons.concat(cleared).map(c => [c.id, c.id.indexOf('C-') === -1])),
-    verdict: Object.fromEntries(cons.map(c => [c.id, null])),
     fi: Object.fromEntries(cons.map(c => [c.id, null])), note:null};
 }
 
@@ -849,8 +848,18 @@ const fiLive = d => {
    estimate stays: it is what the meters said, not what the survey found. */
 function dtClear(d){
   d.dtv = 'clear';
-  d.cons.forEach(c => { d.cleared.push(c); d.clr++; });
+  d.moved = d.cons.slice();   /* remember, so a change of mind can be honest */
+  d.moved.forEach(c => { d.cleared.push(c); d.clr++; });
   d.cons = [];
+}
+function dtUndo(d){
+  if(d.moved){
+    d.moved.forEach(c => d.cleared.splice(d.cleared.indexOf(c), 1));
+    d.cons = d.moved.concat(d.cons);
+    d.clr -= d.moved.length;
+    d.moved = null;
+  }
+  d.dtv = null;
 }
 
 /* Seed the three feeders into the three states they move between. */
@@ -990,11 +999,6 @@ function back(){
 }
 
 const dtOf = () => DTS.find(d => d.code === state.dt);
-const undecided = d => d.cons.filter(c => !d.verdict[c.id]);
-const pickable = d => d.editing ? d.cons : undecided(d);
-const selOf  = d => pickable(d).filter(c => d.sel[c.id]).length;
-const okOf   = d => d.cons.filter(c => d.verdict[c.id] === 'ok').length;
-const backOf = d => d.cons.filter(c => d.verdict[c.id] === 'back').length;
 const money = l => !l ? '\u20B90' : '\u20B9' + (l >= 100 ? (l/100).toFixed(2) + ' Cr' : l >= 1 ? l.toFixed(1) + 'L' : Math.round(l*100) + 'K');
 
 const TASK_TABS = [{id:'open',label:'To do'},{id:'closed',label:'Closed'}];
@@ -1464,11 +1468,13 @@ const dtTab = () => DT_TABS().some(t => t.id === state.dtTab) ? state.dtTab : DT
 
 function viewDTList(){
   const tabId = dtTab();
-  const rows = dtIn(DT_TABS().find(t => t.id === tabId));
+  const rows = listed(dtIn(DT_TABS().find(t => t.id === tabId)), 'area');
   const body = rows.length ? rows.map(d =>
       `<button class="dtrow" data-act="open" data-dt="${d.code}">${dtCard(d)}</button>`).join('') :
     `<div class="empty">${I.alert('#98A2B3',28)}<h4>Nothing here yet</h4>
-      <p>DTs land here once you act on them.</p></div>`;
+      <p>${state.filter && state.filter !== 'all'
+        ? 'No ' + esc(state.filter.toLowerCase()) + ' DT is in this tab.'
+        : 'DTs land here once you act on them.'}</p></div>`;
   return appbar('Theft', {module:true, views:true}) +
   `<div class="scroll" id="scroll"><div class="pad tight">
     <div class="drops">
@@ -1495,7 +1501,6 @@ function fiState(d, c){
   const f = d.fi[c.id];
   if(f === 'clear') return 'c';
   if(f === 'keep')  return 's';
-  if(d.verdict[c.id] === 'back') return '';      // the JEN's question, still open
   return d.cleared.indexOf(c) !== -1 ? 'c' : 's';
 }
 
@@ -1539,7 +1544,8 @@ function viewFI(){
   const sus = all.filter(c => fiState(d, c) !== 'c');
   const clr = all.filter(c => fiState(d, c) === 'c');
   const pool = state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
-  const rows = pool.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
+  const shown = listed(pool, 'status');
+  const rows = shown.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
   const sel = all.filter(c => d.sel[c.id]).length;
   const tab = (id, label, n) => `<button class="fitab ${state.fiTab === id ? 'on' : ''}"
     data-act="fiTab" data-tab="${id}"><span class="lb">${label}</span>
@@ -1566,7 +1572,7 @@ function viewFI(){
     </div>
     <div class="filist">
       <div class="fihead"><div class="l"><p class="t">Consumer List</p>
-        <span class="pill">${pool.length}</span></div>${
+        <span class="pill">${shown.length}</span></div>${
         live ? `<button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button>` : ''}</div>
       ${rows.map(c => fiRow(d, c, live)).join('')}
       <div class="findc">
@@ -1804,6 +1810,31 @@ function viewFeeder(){
   </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
+/* The consumer record's own chart, months and payment key. */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const PAY = {ok:['#75E0A7','On time'], late:['#FDB022','Late'],
+             part:['#C7D7FE','Part paid'], unpaid:['#FDA29B','Unpaid']};
+
+function billingChart(vals){
+  const top = 2500, H = 278, PAD = 40, W = 264;
+  const lines = [2500, 2000, 1500, 1000, 500, 0];
+  const step = W / (vals.length - 1);
+  const pts = vals.map((v, i) =>
+    `${(PAD + i * step).toFixed(1)},${(H - 22 - (Math.min(v, top) / top) * (H - 40)).toFixed(1)}`).join(' ');
+  return `<div class="chart">
+    <div class="plot">
+      ${lines.map((n, i) => `<div class="gl" style="top:${(i * ((H - 40) / 5) + 11).toFixed(1)}px">
+        <span>${n.toLocaleString('en-IN')}</span><i></i></div>`).join('')}
+      <svg class="line" width="100%" height="${H}" viewBox="0 0 ${PAD + W} ${H}" preserveAspectRatio="none">
+        <polyline points="${pts}" fill="none" stroke="#7A5AF8" stroke-width="2"
+          stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+    <div class="xax">${MONTHS.map(m => `<span>${m}</span>`).join('')}</div>
+  </div>`;
+}
+
 function viewConsumer(){
   const d = dtOf();
   if(!d) return viewHome();
@@ -1885,16 +1916,35 @@ function viewConsumer(){
 /* ============================================================
    Sheets, modals, toast
    ============================================================ */
-const SORTS = [{id:'amount',label:'Highest approximate theft'},
-               {id:'az',label:'Consumer Name A-Z'},{id:'za',label:'Consumer Name Z-A'}];
-const FILTERS = [{id:'all',label:'All consumers'},
-                 {id:'kept',label:'Only the ones I approved'},
-                 {id:'drop',label:'Only the ones I sent back'}];
+/* Filter and Sort act on whichever list is open, so the sheet's own words
+   follow it. Filter takes the one cut the tabs above the list do not: a DT's
+   area, a consumer's billing status. */
+const onFI = () => state.view === 'fi';
+const SORTS = () => onFI()
+  ? [{id:'amount',label:'Highest approximate theft'},
+     {id:'az',label:'Consumer Name A-Z'}, {id:'za',label:'Consumer Name Z-A'}]
+  : [{id:'amount',label:'Highest approximate theft'},
+     {id:'az',label:'DT Name A-Z'}, {id:'za',label:'DT Name Z-A'}];
+const FILTERS = () => onFI()
+  ? [{id:'all',label:'All consumers'},
+     {id:'Regular',label:'Regular only'}, {id:'Defaulter',label:'Defaulters only'}]
+  : [{id:'all',label:'All DTs'},
+     {id:'Rural',label:'Rural only'}, {id:'Urban',label:'Urban only'}];
+
+/* One pass for both lists: cut by the sheet's filter, then order it. */
+function listed(rows, key){
+  const f = state.filter, out = f && f !== 'all'
+    ? rows.filter(r => r[key] === f) : rows.slice();
+  if(state.sort === 'az') out.sort((a,b) => a.name.localeCompare(b.name));
+  else if(state.sort === 'za') out.sort((a,b) => b.name.localeCompare(a.name));
+  else if(state.sort === 'amount') out.sort((a,b) => (b.amt || 0) - (a.amt || 0));
+  return out;
+}
 
 function sheetMarkup(){
   if(!state.sheet) return '';
   const isSort = state.sheet === 'sort';
-  const opts = isSort ? SORTS : FILTERS, cur = isSort ? state.sort : state.filter;
+  const opts = isSort ? SORTS() : FILTERS(), cur = isSort ? state.sort : state.filter;
   return `<div class="scrim" data-act="closeSheet"></div>
   <div class="sheet" role="dialog" aria-modal="true">
     <div class="sheet-h"><h3>${isSort ? 'Sort By' : 'Filter'}</h3>
@@ -2003,7 +2053,7 @@ document.addEventListener('click', e => {
   }
   /* A theft task is a feeder. From the browse path you land on a DT instead. */
   if(a === 'task'){ nav('feeder', {fdr: el.dataset.fdr, from:'tasks'}); return; }
-  if(a === 'open'){ nav('checkdt', {dt: el.dataset.dt, from:'dtlist'}); return; }
+  if(a === 'open'){ state.filter = 'all'; nav('checkdt', {dt: el.dataset.dt, from:'dtlist'}); return; }
   if(a === 'opendt'){ nav('checkdt', {dt: el.dataset.dt, from: state.from}); return; }
   if(a === 'backFdr'){ back(); return; }
   if(a === 'consumer'){ nav('consumer', {consumer: el.dataset.id}); return; }
@@ -2011,15 +2061,6 @@ document.addEventListener('click', e => {
   if(a === 'fsel'){
     const f = fdrOf(state.fdr); if(!f) return;
     f.sel[el.dataset.dt] = !f.sel[el.dataset.dt]; render(); return;
-  }
-  if(a === 'toggle' && d){ d.sel[el.dataset.id] = !d.sel[el.dataset.id]; render(); return; }
-  if(a === 'one' && d){
-    const v = el.dataset.v;
-    d.verdict[el.dataset.id] = v;
-    state.toast = v === 'ok' ? 'Approved as suspected' : 'Going back for a re-check';
-    back();
-    setTimeout(() => { state.toast = null; render(); }, 1800);
-    return;
   }
   if(a === 'role'){
     state.role = isFI() ? 'jen' : 'fi';
@@ -2037,12 +2078,12 @@ document.addEventListener('click', e => {
   }
   if(a === 'dtsus' && d){
     d.dtv = 'sus';
-    state.picking = false; state.fiTab = 'all';
+    state.picking = false; state.fiTab = 'all'; state.filter = 'all';
     nav('fi', {dt: d.code, from: state.from}); return;
   }
-  if(a === 'undo' && d){ d.dtv = null; render(); return; }
+  if(a === 'undo' && d){ dtUndo(d); render(); return; }
   if(a === 'cons' && d){
-    state.picking = false; state.fiTab = 'all';
+    state.picking = false; state.fiTab = 'all'; state.filter = 'all';
     nav('fi', {dt: d.code, from: state.from}); return;
   }
   if(a === 'csubmit' && d){ state.picking = false; back(); return; }
@@ -2053,6 +2094,24 @@ document.addEventListener('click', e => {
     state.picking = false;
     render(); return;
   }
+  if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
+  if(a === 'picking'){
+    state.picking = !state.picking;
+    /* Start a selection empty, not with the survey's own split already ticked. */
+    if(d) d.cons.concat(d.cleared).forEach(c => d.sel[c.id] = false);
+    render(); return;
+  }
+  if(a === 'fisel' && d){ const id = el.dataset.id; d.sel[id] = !d.sel[id]; render(); return; }
+  if(a === 'fiset' && d){
+    const id = el.dataset.id;
+    d.fi[id] = d.fi[id] === el.dataset.v ? null : el.dataset.v;
+    render(); return;
+  }
+
+  if(a === 'sheet'){ state.sheet = el.dataset.sheet; render(); return; }
+  if(a === 'closeSheet'){ state.sheet = null; render(); return; }
+  if(a === 'setSort'){ state.sort = el.dataset.id; state.sheet = null; render(); return; }
+  if(a === 'setFilter'){ state.filter = el.dataset.id; state.sheet = null; render(); return; }
   if(a === 'unit'){ state.unit = el.dataset.unit; render(); return; }
 
   /* The JEN answers a feeder DT by DT; the FI hands one back the same way. */
