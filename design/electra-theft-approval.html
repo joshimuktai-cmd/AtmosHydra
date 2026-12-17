@@ -1921,6 +1921,11 @@ function viewFeeder(){
   const banner = f.state === 'ok'
     ? `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
         <div><p class="ins-t">Approved</p><p class="ins-b">${esc(f.note || '')}</p></div></div>`
+    : f.state === 'pend' && isFI()
+    ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.clock('#667085',16)}</span>
+        <div><p class="ins-t">With ${esc(ROLES.jen.name)}</p>
+          <p class="ins-b">All ${fdrDTs(f).length} DTs on this feeder have gone over.
+            Nothing to do here until they answer.</p></div></div>`
     : f.state === 'rwk'
     ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
         <div><p class="ins-t">${isFI() ? 'Sent back to you' : 'Out with the FI'}</p>
@@ -2107,7 +2112,7 @@ function viewConsumer(){
   `<div class="foot">${fi ? `<div class="actbar">
     <button class="btn ok" data-act="fione" data-v="clear" data-id="${c.id}">Mark as Clear</button>
     <button class="btn no" data-act="fione" data-v="keep" data-id="${c.id}">Mark as Suspected</button>
-    </div>` : navbar()}</div>`;
+    </div>` : ''}</div>`;
 }
 
 /* ============================================================
@@ -2192,7 +2197,7 @@ const CAPS = {
   feeder_fi:'<b>No send button.</b> The feeder leaves for the JEN the moment its last DT has a status \u2014 a part-checked feeder is no use to review.',
   steps:'<b>The DT\u2019s two steps.</b> Check Consumers appears only on a suspected DT and is optional \u2014 the DT-level call is the output, the consumer list only pinpoints it. Confirm is open either way.',
   checkdt:'<b>Check DT,</b> node 210:21073. Every figure on it is a DT aggregate \u2014 which is why the JEN can be shown it. Suspected sends the FI into the consumer list; Clear closes the DT.',
-  consumer:'<b>Evidence.</b> The same consumer screen the FI sees, with the two actions on it.'
+  consumer:'<b>Evidence.</b> The consumer\u2019s own record. The two marking actions sit on it only while the DT is suspected and the feeder is still the FI\u2019s; otherwise it is a record to read.'
 };
 
 function render(reset){
