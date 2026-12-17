@@ -825,13 +825,16 @@ const fdrSus  = f => fdrDTs(f).filter(d => d.dtv === 'sus');
 const fdrAmt  = f => fdrDTs(f).reduce((n, d) => n + (d.dtv === 'sus' ? d.amt : 0), 0);
 const fdrSel  = f => fdrDTs(f).filter(d => f.sel && f.sel[d.code]).length;
 
-/* A DT's state reads two things: whether the FI has called it, and what the
-   JEN said back. The DT never carries a state of its own. */
+/* A DT's state reads three things: whether the FI has called it, whether the
+   feeder has gone up, and what the JEN said back. The DT carries none of it.
+   'done' is the gap that used to be missing — called, but still the FI's,
+   because the feeder has not been submitted. */
 function dtState(d){
   const f = fdrOfDT(d), v = f && f.verdict[d.code];
   if(v === 'back') return 'rwk';
-  if(!d.dtv) return 'open';
-  return v === 'ok' ? 'ok' : 'pend';
+  if(v === 'ok')   return 'ok';
+  if(!d.dtv)       return 'open';
+  return f && f.state === 'open' ? 'done' : 'pend';
 }
 
 /* A DT stays the FI's work until the whole feeder goes to the JEN. In rework
@@ -1417,9 +1420,10 @@ function dtCard(d, o){
   const pct = d.dtv ? Math.round(((d.cons.length + d.clr) / d.total) * 100) : 0;
   const sPc = (d.cons.length / d.total) * 100, cPc = (d.clr / d.total) * 100;
   const st = dtState(d);
-  const tone = st === 'ok' ? 'green' : st === 'open' ? 'grey' : st === 'rwk' ? '' : 'red';
-  const col  = st === 'ok' ? '#17B26A' : st === 'open' ? '#98A2B3'
-             : st === 'rwk' ? '#667085' : '#F97066';
+  const tone = st === 'open' ? 'grey' : st === 'rwk' ? ''
+             : d.dtv === 'clear' ? 'green' : 'red';
+  const col  = st === 'open' ? '#98A2B3' : st === 'rwk' ? '#667085'
+             : d.dtv === 'clear' ? '#17B26A' : '#F97066';
   return `<div class="dtcard">
     <div class="dt-top">
       <span class="thumb ${tone}">${I.square(col)}</span>
@@ -1443,16 +1447,24 @@ function dtCard(d, o){
   </div>`;
 }
 
-/* The same list reads differently to each role: work to the FI, a verdict queue
-   to the JEN. */
+/* The same list reads differently to each role: work to the FI, a verdict
+   queue to the JEN. Between them the tabs cover all five states, so no DT
+   drops out of the record. */
 const DT_TABS = () => isFI()
-  ? [{id:'open',label:'To check'},{id:'pend',label:'Checked'},{id:'rwk',label:'Rework'}]
-  : [{id:'pend',label:'Awaiting you'},{id:'ok',label:'Approved'},{id:'rwk',label:'Rework'}];
+  ? [{id:'open', label:'To check',     has:['open']},
+     {id:'done', label:'Checked',      has:['done','pend']},
+     {id:'ok',   label:'Approved',     has:['ok']},
+     {id:'rwk',  label:'Rework',       has:['rwk']}]
+  : [{id:'fi',   label:'With the FI',  has:['open','done']},
+     {id:'pend', label:'Awaiting you', has:['pend']},
+     {id:'ok',   label:'Approved',     has:['ok']},
+     {id:'rwk',  label:'Rework',       has:['rwk']}];
+const dtIn = t => DTS.filter(d => t.has.indexOf(dtState(d)) !== -1);
 const dtTab = () => DT_TABS().some(t => t.id === state.dtTab) ? state.dtTab : DT_TABS()[0].id;
 
 function viewDTList(){
   const tabId = dtTab();
-  const rows = DTS.filter(d => dtState(d) === tabId);
+  const rows = dtIn(DT_TABS().find(t => t.id === tabId));
   const body = rows.length ? rows.map(d =>
       `<button class="dtrow" data-act="open" data-dt="${d.code}">${dtCard(d)}</button>`).join('') :
     `<div class="empty">${I.alert('#98A2B3',28)}<h4>Nothing here yet</h4>
@@ -1464,7 +1476,7 @@ function viewDTList(){
       <button class="drop"><span>Last 12 months</span>${I.chev()}</button>
     </div>
     <div class="tabwrap"><div class="tabs">${DT_TABS().map(t => {
-      const n = DTS.filter(d => dtState(d) === t.id).length;
+      const n = dtIn(t).length;
       return `<button class="tab ${tabId === t.id ? 'on' : ''}" data-act="dtTab" data-tab="${t.id}">
         <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
     }).join('')}</div></div>
@@ -1769,7 +1781,8 @@ function viewFeeder(){
       <div class="fc-st">
         <span class="u"><span class="n s">${fdrSus(f).length}</span><span class="lab">Suspected DT</span></span>
         <span class="u"><span class="n c">${dts.length - left.length}</span><span class="lab">Checked</span></span>
-        <span class="u"><span class="n">${left.length}</span><span class="lab">To check</span></span>
+        <span class="u"><span class="n">${left.length}</span><span class="lab">${
+          isFI() ? 'To check' : 'With the FI'}</span></span>
       </div>
     </div>
     ${banner}
@@ -2069,7 +2082,7 @@ document.addEventListener('click', e => {
   if(a === 'fsend'){
     const f = fdrOf(state.fdr); if(!f) return;
     const dts = fdrDTs(f), again = f.state === 'rwk';
-    if(again) fdrBack(f).forEach(x => f.verdict[x.code] = null);
+    if(again) fdrBack(f).forEach(x => { f.verdict[x.code] = null; f.sel[x.code] = true; });
     f.state = 'pend';
     f.due = again ? 'Re-checked 17 Dec' : 'Due in 3 days';
     f.sentOn = null;
