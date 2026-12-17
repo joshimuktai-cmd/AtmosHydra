@@ -1671,9 +1671,9 @@ function viewFI(){
   let foot;
   if(live && state.picking && sel) foot = `<div class="actbar">
       <button class="btn ok" data-act="clear">Mark ${sel} Clear</button>
-      <button class="btn no" data-act="keep">Keep ${sel} Suspected</button></div>`;
+      <button class="btn no" data-act="keep">Keep ${sel} Suspected</button></div>` + navbar();
   else if(live) foot = `<div class="actbar">
-      <button class="btn dark" data-act="csubmit">Submit</button></div>`;
+      <button class="btn dark" data-act="csubmit">Submit</button></div>` + navbar();
   else foot = navbar();
 
   return appbar('Check Consumers') +
