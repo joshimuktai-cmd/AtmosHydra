@@ -201,30 +201,38 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fihead .sel{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
 .seg.ro b{pointer-events:none}
-.firow{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:16px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
-.firow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start;
+/* Card per node 3031:26875: a fixed 96px block, text top left, status tag top
+   right, the Clear/Suspected group under it. */
+.firow{position:relative;height:96px;width:100%;background:#fff;
+  border:1px solid var(--g200);border-radius:4px}
+.firow .tx{position:absolute;left:16px;top:16px;right:136px;
+  display:flex;flex-direction:column;gap:4px;align-items:flex-start;
   text-align:left;pointer-events:none}
 .firow .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.firow .kno{display:flex;gap:4px;font-size:12px;line-height:18px}
-.firow .kno .k{color:var(--g600)}
-.firow .kno .v{font-weight:500;color:var(--g900)}
+.firow .kv{display:flex;gap:4px;font-size:12px;line-height:18px;white-space:nowrap}
+.firow .kv .k{color:var(--g600)}
+.firow .kv .v{font-weight:500;color:var(--g900)}
+.firow .rtag{position:absolute;right:16px;top:16px;height:18px;padding:3px 8px;
+  display:flex;align-items:center;justify-content:center;background:#fff;
+  border:1px solid var(--g300);border-radius:4px;font-size:10px;line-height:18px;
+  font-weight:500;color:var(--g700);pointer-events:none}
+.firow .cbx{position:absolute;right:16px;top:50%;transform:translateY(-50%)}
 
 /* One control, three states: undecided, clear, suspected. */
-.seg{display:flex;height:32px;flex:none;border-radius:4px;overflow:hidden}
-.seg b{height:32px;padding:8px;display:flex;align-items:center;justify-content:center;
+.seg{position:absolute;right:16px;top:48px;display:flex;height:30px;border-radius:2px;overflow:hidden}
+.seg b{height:30px;padding:8px;display:flex;align-items:center;justify-content:center;
   font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}
-.seg .c{border:1px solid var(--g300);border-right:0;border-radius:4px 0 0 4px;
+.seg .c{border:1px solid var(--g300);border-right:0;border-radius:2px 0 0 2px;
   background:#fff;color:var(--g600);min-width:45px}
-.seg .s{border:1px solid var(--g300);border-radius:0 4px 4px 0;background:#fff;color:var(--g600)}
+.seg .s{border:1px solid var(--g300);border-radius:0 2px 2px 0;background:#fff;color:var(--g600)}
 .seg.is-s .c{color:var(--g400)}
 .seg.is-s .s{background:#FEF3F2;border-color:#FECDCA;color:#F97066}
 .seg.is-c .c{background:#ECFDF3;border-color:#75E0A7;color:#067647;border-right:1px solid #75E0A7}
 .seg.is-c .s{background:var(--g50);color:var(--g400);border-left:0}
 
 .fiwrap{border:1px solid var(--g200);border-radius:2px;box-shadow:var(--sh-sm);overflow:hidden}
-.fiwrap .firow{border:0;border-radius:0;padding:12px}
+.fiwrap .firow{border:0;border-radius:0}
 .fifrom{background:var(--g50);padding:2px 4px 2px 12px;
   font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
 
@@ -1369,8 +1377,10 @@ function fiRow(d, c, live){
   const card = `<div class="firow" data-act="${state.picking ? 'fisel' : 'consumer'}" data-id="${c.id}">
     <span class="tx">
       <span class="nm">${esc(c.name)}</span>
-      <span class="kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
+      <span class="kv"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
+      <span class="kv"><span class="k">AC No.</span><span class="v">${esc(c.acc)}</span></span>
     </span>
+    <span class="rtag">${c.status === 'Defaulter' ? 'D' : 'R'}</span>
     ${state.picking ? cbx(!!d.sel[c.id]) : `<span class="seg ${st ? 'is-' + st : ''}${live ? '' : ' ro'}">
       ${live ? `<b class="c" data-act="fiset" data-v="clear" data-id="${c.id}">Clear</b>
       <b class="s" data-act="fiset" data-v="keep" data-id="${c.id}">Suspected</b>`
