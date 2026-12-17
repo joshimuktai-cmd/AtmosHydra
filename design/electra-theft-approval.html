@@ -704,6 +704,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .cwrap .dtcard{border:0;border-radius:0;box-shadow:none}
 .dt-meta.tagged{padding:8px 12px;display:flex}
 .dtrow.off{opacity:.45}
+.jnote{display:block;margin-top:6px;font-style:italic;color:var(--g700)}
 </style>
 </head>
 <body>
@@ -880,6 +881,7 @@ const fdrDTs  = f => f.dts.map(c => DTS.find(d => d.code === c));
 const fdrBack = f => fdrDTs(f).filter(d => f.verdict[d.code] === 'back');
 const fdrLeft = f => fdrDTs(f).filter(d => !d.dtv);
 const fdrSus  = f => fdrDTs(f).filter(d => d.dtv === 'sus');
+const fdrClr  = f => fdrDTs(f).filter(d => d.dtv === 'clear');
 const fdrAmt  = f => fdrDTs(f).reduce((n, d) => n + (d.dtv === 'sus' ? d.amt : 0), 0);
 const fdrSel  = f => fdrDTs(f).filter(d => f.sel && f.sel[d.code]).length;
 
@@ -897,6 +899,10 @@ function dtState(d){
 
 /* A DT stays the FI's work until the whole feeder goes to the JEN. In rework
    only the DTs that actually came back are theirs again. */
+/* Marking consumers belongs to a suspected DT. Before that the list is
+   readable but not actionable, and a cleared DT needs no consumer check. */
+const consLive = d => fiLive(d) && d.dtv === 'sus';
+
 const fiLive = d => {
   const f = fdrOfDT(d);
   return isFI() && !!f &&
@@ -930,7 +936,8 @@ function dtUndo(d){
   fdrDTs(k).forEach((d, i) => { d.dtv = 'sus'; k.verdict[d.code] = i === 2 ? 'back' : 'ok'; });
   const r = DTS.find(d => d.code === 'D-1077');
   r.dtv = null;
-  r.note = 'Sent back on 09 Dec. The JEN wants this DT looked at again.';
+  r.note = 'Billing here has been steady for two cycles. Walk the LT line again before you call it suspected.';
+  k.backNote = r.note;
   /* Bhankrota is still the FI's own: one DT done, one left to check */
   dtClear(DTS.find(d => d.code === 'D-1008'));
 })();
@@ -1624,7 +1631,7 @@ function fiRow(d, c, live){
 function viewFI(){
   const d = dtOf();
   if(!d) return viewHome();
-  const live = fiLive(d);
+  const live = consLive(d);
   const all = d.cons.concat(d.cleared);
   const sus = all.filter(c => fiState(d, c) !== 'c');
   const clr = all.filter(c => fiState(d, c) === 'c');
@@ -1786,7 +1793,7 @@ function viewCheckDT(){
         <p class="insight-t">Highest Potential Theft (${DT_MONTHS[d.peak]} 2024)</p>
         <p class="insight-b">${money(lakh(peakGap))} estimated loss was identified in
           ${DT_MONTHS[d.peak]}, the highest in the 12 months period.</p></div></div>
-    ${isFI() && d.dtv ? `<button class="jump" data-act="cons">
+    ${isFI() ? `<button class="jump" data-act="cons">
       <span>Consumer List</span>${I.arrowUR()}</button>` : ''}
     <button class="jump" data-act="noop"><span>Asset Details</span>${I.arrowUR()}</button>
     <button class="jump" data-act="noop"><span>Activity Log</span>${I.arrowUR()}</button>
@@ -1852,17 +1859,17 @@ function viewSteps(){
   if(!d) return viewHome();
   const sus = d.dtv === 'sus';
   const consDone = sus && d.cons.concat(d.cleared).some(c => d.fi[c.id]);
-  const row = (act, label, done) => `<button class="step" data-act="${act}">
+  const row = (act, label, done, note) => `<button class="step" data-act="${act}">
     <span class="st-l"><span class="st-t">${label}</span>
-      ${done ? I.tick() : ''}</span>${I.chevR('#667085', 20)}</button>`;
+      ${done ? I.tick() : note ? `<span class="optchip">${note}</span>` : ''}
+    </span>${I.chevR('#667085', 20)}</button>`;
   return appbar('Assessment', {plain:true}) +
   `<div class="scroll" id="scroll"><div class="pad tight">
     ${row('stepdt', 'Check DT', !!d.dtv)}
-    ${sus ? row('cons', 'Check Consumers', consDone) : ''}
+    ${sus ? row('cons', 'Check Consumers', consDone, 'Optional') : ''}
   </div></div>` +
   `<div class="foot"><div class="stepbar">
-    <button class="btn dark" data-act="confirm"
-      ${sus && !consDone ? 'disabled' : ''}>Confirm</button>
+    <button class="btn dark" data-act="confirm">Confirm</button>
     <button class="btn ghost" data-act="saveexit">Save And Exit</button>
   </div></div>`;
 }
@@ -1889,7 +1896,9 @@ function viewFeeder(){
     ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
         <div><p class="ins-t">${isFI() ? 'Sent back to you' : 'Out with the FI'}</p>
           <p class="ins-b">${nBack} DT${nBack === 1 ? '' : 's'} went back on ${esc(f.sentOn || '')}${
-            isFI() ? '. Check each one again, then send the feeder back.' : '.'}</p></div></div>`
+            isFI() ? '. Check each one again, then send the feeder back.' : '.'}
+            ${isFI() && f.backNote ? `<span class="jnote">\u201C${esc(f.backNote)}\u201D</span>` : ''}
+          </p></div></div>`
     : '';
 
   let foot;
@@ -1941,15 +1950,19 @@ function viewFeeder(){
       <p class="fc-sub">${esc(f.code)} · ${dts.length} DT · ${esc(f.name)} Substation</p>
       <div class="fc-st">
         <span class="u"><span class="n s">${fdrSus(f).length}</span><span class="lab">Suspected DT</span></span>
-        <span class="u"><span class="n c">${dts.length - left.length}</span><span class="lab">Checked</span></span>
-        <span class="u"><span class="n">${left.length}</span><span class="lab">${
-          isFI() ? 'To check' : 'With the FI'}</span></span>
+        <span class="u"><span class="n c">${fdrClr(f).length}</span><span class="lab">Cleared</span></span>
+        <span class="u"><span class="n">${left.length}</span><span class="lab">To check</span></span>
       </div>
     </div>
     ${banner}
     <div class="sec"><div class="sec-l">
       <p class="sec-t">${isFI() && f.state === 'rwk' ? 'To check again' : 'Distribution Transformers'}</p>
       <span class="pill">${rows.length}</span></div></div>
+    ${approving && nBack ? `<div class="asec">
+      <p class="sec-t">Note for the FI</p>
+      <textarea class="ta" data-fnote="1" rows="3"
+        placeholder="Say what needs checking again...">${esc(f.backNote || '')}</textarea>
+    </div>` : ''}
     ${rows.map(d => {
       const pick = approving && !f.verdict[d.code];
       return `<div class="crow">
@@ -1998,7 +2011,7 @@ function viewConsumer(){
   const v = null;
   /* The JEN never reaches a consumer. The FI acts on one only while the DT
      is their own open work. */
-  const fi = fiLive(d);
+  const fi = consLive(d);
   const approving = false;
   const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
   const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
@@ -2147,7 +2160,7 @@ const CAPS = {
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT for its Check DT page.',
   feeder:'<b>The feeder is the unit of work.</b> The FI checks every DT in it; once the last one has a status the feeder goes to the JEN, who answers it DT by DT. Nobody opens a consumer from here.',
   assess:'<b>The assessment,</b> between calling a DT and committing it. Clear or Suspected opens this form \u2014 what the assessment found, the FI\u2019s remarks, any documents. Only Submit marks the DT.',
-  steps:'<b>The DT\u2019s two steps.</b> Check Consumers appears only on a suspected DT; a clear one has nobody left to look at, so Confirm opens straight away.',
+  steps:'<b>The DT\u2019s two steps.</b> Check Consumers appears only on a suspected DT and is optional \u2014 the DT-level call is the output, the consumer list only pinpoints it. Confirm is open either way.',
   checkdt:'<b>Check DT,</b> node 210:21073. Every figure on it is a DT aggregate \u2014 which is why the JEN can be shown it. Suspected sends the FI into the consumer list; Clear closes the DT.',
   consumer:'<b>Evidence.</b> The same consumer screen the FI sees, with the two actions on it.'
 };
@@ -2171,10 +2184,12 @@ function render(reset){
 const CRUMBS = [{id:'home',label:'Home'},{id:'hub',label:'Asset'},{id:'tasks',label:'Queue'},{id:'level',label:'Browse'},
                 {id:'dtlist',label:'DT list'},{id:'checkdt',label:'Check DT'}];
 document.addEventListener('input', e => {
-  const el = e.target.closest && e.target.closest('[data-remarks]');
-  if(!el) return;
-  const d = dtOf();
-  if(d) d.remarks = el.value;   /* no render: that would take the caret away */
+  if(!e.target.closest) return;
+  /* no render on either: that would take the caret away mid-sentence */
+  const r = e.target.closest('[data-remarks]');
+  if(r){ const d = dtOf(); if(d) d.remarks = r.value; return; }
+  const n = e.target.closest('[data-fnote]');
+  if(n){ const f = fdrOf(state.fdr); if(f) f.backNote = n.value; }
 });
 
 function renderCrumbs(){
@@ -2321,7 +2336,8 @@ document.addEventListener('click', e => {
   if(a === 'fsubmit'){
     const f = fdrOf(state.fdr); if(!f) return;
     const dts = fdrDTs(f), back = fdrBack(f), ok = dts.length - back.length;
-    back.forEach(x => x.dtv = null);          // the FI has to call them again
+    /* the FI has to call them again, and carries the JEN's note with them */
+    back.forEach(x => { x.dtv = null; x.note = f.backNote || ''; });
     f.state = back.length ? 'rwk' : 'ok';
     f.sentOn = '17 Dec';
     f.due = back.length ? 'Due in 3 days' : 'Closed 17 Dec';
