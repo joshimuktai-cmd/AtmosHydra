@@ -683,8 +683,7 @@ function makeConsumers(n, dtCode){
       tariff: String(between(230000, 239999)),
       load: pick([2, 4, 5, 8, 10, 16]),
       status: rnd() > .88 ? 'Defaulter' : 'Regular',
-      billed: between(180, 620) / 100,
-      collected: between(90, 420) / 100,
+      billed: 0, collected: 0,   // filled below: collected is a share of billed
       units: between(180, 420),
       reason: pick(['Consumption dropped 68% while load stayed',
                     'Meter stopped recording in Jul',
@@ -695,6 +694,9 @@ function makeConsumers(n, dtCode){
       pay: Array.from({length:12}, () => pick(['ok','ok','ok','ok','late','late','part','part','unpaid'])),
       added: rnd() > .88 ? 'D-24' + between(1000,9999) : null
     });
+    const c = out[out.length - 1];
+    c.billed = between(180, 620) / 100;
+    c.collected = Math.round(c.billed * between(38, 94)) / 100;
   }
   return out;
 }
@@ -726,6 +728,7 @@ const DTS = [
   d.cons.slice(5).forEach(c => d.verdict[c.id] = 'ok');
   d.note = '5 consumers sent back on 09 Dec. Awaiting the FI\u2019s re-check.';
   d.rwkDue = 'Due in 2 days';
+  d.sentOn = '09 Dec';
 })();
 
 /* a task is the JEN's unit of work: one DT survey waiting on a verdict */
@@ -767,9 +770,11 @@ const assetRows = () => TASKS.map(t => {
   const d = DTS.find(x => x.code === t.dt);
   return {tid:t.tid, wf:'theft', state:d.state, dtName:d.name, dtCode:d.code,
           cap:d.kva + ' kVA', feeder:d.feeder, by:d.submitter, km:t.km,
-          due:d.due, rwkDue:d.rwkDue, late:t.urgency === 'late' && d.state === 'pend',
+          due:d.due, rwkDue:d.rwkDue, sentOn:d.sentOn,
+          late:t.urgency === 'late' && d.state === 'pend',
           sus:d.cons.length, amt:d.amt, dt:d.code, fiSent:!!d.fiSent,
-          back:sentBack(d).length};
+          back:sentBack(d).length,
+          backAmt:sentBack(d).reduce((n, c) => n + c.amt, 0)};
 }).concat(IDX);
 
 const RAIL_JEN = [{id:'pend', label:'Pending Approval'},
@@ -1085,14 +1090,17 @@ function assetCard(r){
   const lateCls = closed ? (r.state === 'rej' ? 'is-late' : 'is-ok') : (r.late ? 'is-late' : '');
   const ic = closed ? I.check(r.state === 'rej' ? '#F04438' : '#067647')
                     : I.clock(r.late ? '#F04438' : '#98A2B3', 16);
-  const mine = isFI() && r.wf === 'theft' && r.state === 'rwk';
+  /* Rework reads from both sides: the FI owes the re-check, the JEN is waiting on it. */
+  const rwk = r.wf === 'theft' && r.state === 'rwk';
+  const mine = isFI() && rwk;
   const rows = [['DT Code', r.dtCode], ['DT Capacity', r.cap], ['Feeder Name', r.feeder],
                 [isFI() ? 'Raised by' : 'Assignee',
                  isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']];
-  const band = mine
+  const band = rwk
     ? `<div class="vstrip rwk">${I.refresh('#B54708',16)}
-        <span class="sp">${r.back} consumer${r.back === 1 ? '' : 's'} to re-check</span>
-        <span class="ids">${money(r.amt)}</span></div>`
+        <span class="sp">${r.back} consumer${r.back === 1 ? '' : 's'} ${
+          mine ? 'to re-check' : 'out with the FI'}</span>
+        <span class="ids">${money(r.backAmt)}</span></div>`
     : r.wf === 'theft'
     ? `<div class="vstrip theft">${I.alert('#B42318',16)}
         <span class="sp">${r.sus} suspected consumers</span>
@@ -1116,7 +1124,8 @@ function assetCard(r){
     ${band}
     <div class="acard-f">
       <span class="acard-fl">${I.pin('#475467',16)}${esc(r.km)}</span>
-      <span class="acard-fr ${lateCls}">${ic}${esc(mine ? r.rwkDue : r.due)}</span>
+      <span class="acard-fr ${lateCls}">${ic}${esc(
+        mine ? r.rwkDue : rwk ? 'Sent back ' + r.sentOn : r.due)}</span>
     </div>
   </button>`;
 }
@@ -1605,7 +1614,7 @@ function viewConsumer(){
   const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
   const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
 
-  return appbar('Check Consumers') +
+  return appbar(c.name) +
   `<div class="scroll" id="scroll"><div class="pad cpad">
     <div class="idc">
       <div class="idc-h">
@@ -1634,7 +1643,7 @@ function viewConsumer(){
           <p class="met-s">${c.units} kWh Units</p></div>
         <div class="met"><span class="i">${I.info()}</span>
           <p class="met-k">Total collected amount</p><p class="met-v">${money(c.collected)}</p>
-          <p class="met-s">${Math.round(c.units * .92)} kWh Units</p></div>
+          <p class="met-s">${Math.round(c.units * c.collected / c.billed)} kWh Units</p></div>
       </div>
     </div>
 
@@ -1892,8 +1901,8 @@ document.addEventListener('click', e => {
     const ok = okOf(d), back = backOf(d), t = taskOf(d.code);
     d.state = back ? 'rwk' : 'ok';
     d.editing = false;
-    if(back) d.rwkDue = 'Due in 3 days';
-    d.due = 'Closed 17 Dec';
+    if(back){ d.rwkDue = 'Due in 3 days'; d.sentOn = '17 Dec'; }
+    else d.due = 'Closed 17 Dec';
     if(t) t.closedHere = true;
     d.note = back
       ? back + ' consumer' + (back === 1 ? '' : 's') + ' sent back to ' + d.submitter +
