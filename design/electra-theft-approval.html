@@ -649,7 +649,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fc-st .lab{font-size:12px;line-height:18px;color:var(--g600)}
 .cwrap .dtrow{width:100%}
 .cwrap .dtcard{border:0;border-radius:0;box-shadow:none}
-.dtag{display:flex;padding:8px 12px;background:var(--g50);border-top:1px solid var(--g200)}
+.dt-meta.tagged{padding:8px 12px;display:flex}
 .dtrow.off{opacity:.45}
 </style>
 </head>
@@ -1437,8 +1437,9 @@ function dtCard(d, o){
       <div class="bar3">${d.dtv ? `<i class="s" style="width:${sPc.toFixed(1)}%"></i>
         <i class="c" style="width:${cPc.toFixed(1)}%"></i>` : ''}<i class="r"></i></div>
     </div>
-    ${o.meta === false ? '' :
-      `<div class="dt-meta">Surveyed by ${esc(d.submitter)} · ${esc(d.when)}</div>`}
+    ${o.tag ? `<div class="dt-meta tagged">${o.tag}</div>`
+      : o.meta === false ? ''
+      : `<div class="dt-meta">Surveyed by ${esc(d.submitter)} · ${esc(d.when)}</div>`}
   </div>`;
 }
 
@@ -1753,7 +1754,7 @@ function viewFeeder(){
   const tag = d => {
     const v = f.verdict[d.code];
     if(v === 'ok')   return '<span class="tag ok">Approved</span>';
-    if(v === 'back') return '<span class="tag rwk">Sent back</span>';
+    if(v === 'back') return '<span class="tag rwk">Rework</span>';
     if(d.dtv === 'sus')   return '<span class="tag sus">Suspected</span>';
     if(d.dtv === 'clear') return '<span class="tag ok">Clear</span>';
     return '<span class="tag">Not checked</span>';
@@ -1784,8 +1785,7 @@ function viewFeeder(){
           : '<span class="cgap"></span>') : ''}
         <div class="cwrap">
           <button class="dtrow${pick && !f.sel[d.code] ? ' off' : ''}"
-            data-act="opendt" data-dt="${d.code}">${dtCard(d, {meta:true})}</button>
-          <div class="dtag">${tag(d)}</div>
+            data-act="opendt" data-dt="${d.code}">${dtCard(d, {tag: tag(d)})}</button>
         </div></div>`;
     }).join('')}
   </div></div>` + `<div class="foot">${foot}</div>`;
