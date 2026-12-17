@@ -783,9 +783,14 @@ const RAIL_JEN = [{id:'pend', label:'Pending Approval'},
 const RAIL_FI  = [{id:'rwk',  label:'Sent back to you'},
                   {id:'sent', label:'With the JEN'},
                   {id:'closed', label:'Closed'}];
-/* The FI's theft queue is rework only — one list, so no rail over it. */
-const noRail = () => isFI() && state.wf === 'theft';
-const rail = () => isFI() ? RAIL_FI : RAIL_JEN;
+/* Theft only reaches the FI as rework, so their rail is the work and the
+   record of it — no middle state for a DT that is back with the JEN. */
+const RAIL_FI_THEFT = [{id:'rwk',    label:'Sent back to you'},
+                       {id:'closed', label:'Closed'}];
+const rail = () => !isFI() ? RAIL_JEN
+                 : state.wf === 'theft' ? RAIL_FI_THEFT : RAIL_FI;
+/* Keep the open tab on a rail that still has it. */
+const railTab = () => rail().some(t => t.id === state.taskTab) ? state.taskTab : rail()[0].id;
 
 const inRail = id => assetRows().filter(r => {
   if(id === 'closed') return r.state === 'ok' || r.state === 'rej';
@@ -1175,11 +1180,12 @@ function viewHub(){
 }
 
 function viewTasks(){
-  const rows = inRail(noRail() ? 'rwk' : state.taskTab);
+  const tab = railTab();
+  const rows = inRail(tab);
   const body = rows.length ? rows.map(assetCard).join('') :
     `<div class="empty">${I.checkOk('#47CD89', 28)}<h4>${
-      noRail() ? 'Nothing to re-check' : 'No tasks found'}</h4>
-      <p>${noRail() ? 'The JEN has not sent anything back to you.'
+      isFI() && tab === 'rwk' ? 'Nothing to re-check' : 'No tasks found'}</h4>
+      <p>${isFI() && tab === 'rwk' ? 'The JEN has not sent anything back to you.'
                     : 'Nothing in this queue for the filters you have on.'}</p></div>`;
   return `<div class="head"><div class="sb">
       <p class="sb-t">9:41</p><div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div></div>
@@ -1192,9 +1198,9 @@ function viewTasks(){
         <button class="ico-btn" aria-label="Map view">${I.mapIc('#475467')}</button>
       </div>
     </div>
-    ${noRail() ? '' : `<div class="railwrap"><div class="rail">${rail().map(t =>
-      `<button class="rtab ${state.taskTab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
-        ${t.label}<span class="rcount">${inRail(t.id).length}</span></button>`).join('')}</div></div>`}
+    <div class="railwrap"><div class="rail">${rail().map(t =>
+      `<button class="rtab ${tab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
+        ${t.label}<span class="rcount">${inRail(t.id).length}</span></button>`).join('')}</div></div>
     </div>
   <div class="scroll" id="scroll"><div class="apad">
     ${body}
@@ -1732,7 +1738,7 @@ const CAPS = {
   home:'<b>Home.</b> Rebuilt from node 3128:15679. Theft opens the browse path; Asset Tasks opens the approval queue.',
   hub:'<b>Asset tab.</b> Its own landing page: Actions, then one row per asset workflow. Theft joins DT Indexing and Network Changes.',
   tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. '
-    + 'The FI\u2019s theft queue is rework only, so it drops the rail.',
+    + 'Theft only reaches the FI as rework, so their rail is that work and the record of it.',
   level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT to review its suspected consumers.',
   dt:'<b>Two jobs, one screen.</b> From a task it is an approval: the suspected shortlist and a verdict. From Theft browse it is the record: both lists, nothing to decide.',
@@ -1874,7 +1880,7 @@ document.addEventListener('click', e => {
     state.modal = {kind:'resend', n:cleared.length, k:back_.length - cleared.length,
                    who:ROLES.jen.name};
     state.picking = false;
-    if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = noRail() ? 'rwk' : 'sent'; }
+    if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = 'rwk'; }
     render(); return;
   }
   if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
