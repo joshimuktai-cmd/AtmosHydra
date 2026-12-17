@@ -339,10 +339,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .selall p{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
 .crow{display:flex;gap:8px;align-items:center;width:100%}
-.vdot{width:16px;height:16px;flex:none;border-radius:4px;display:flex;align-items:center;
-  justify-content:center;border:1px solid}
-.vdot.ok{background:var(--suc50);border-color:var(--suc200)}
-.vdot.back{background:var(--g50);border-color:var(--g200)}
+.cgap{width:16px;flex:none}
+.crow.flat .cwrap{margin:0}
 .tag.ok{background:var(--suc50);border-color:var(--suc200);color:var(--suc700)}
 .split .n{font-weight:600;color:var(--g900)}
 .cwrap{flex:1;min-width:0;border:1px solid var(--g200);border-radius:4px;overflow:hidden;background:#fff}
@@ -359,6 +357,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .c-rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .c-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);white-space:nowrap}
 .ccard.off .c-amt{color:var(--g400)}
+.ccard.clr .c-amt{color:var(--g900)}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;
   font-size:12px;line-height:18px;font-weight:600;border:1px solid;white-space:nowrap}
 .tag.sus{background:var(--err50);border-color:var(--err200);color:var(--err400)}
@@ -488,6 +487,7 @@ const I = {
   alert:(c='#667085',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none"><path d="M8 5.33333V8M8 10.6667H8.00667M14.6667 8C14.6667 11.6819 11.6819 14.6667 8 14.6667C4.3181 14.6667 1.33333 11.6819 1.33333 8C1.33333 4.3181 4.3181 1.33333 8 1.33333C11.6819 1.33333 14.6667 4.3181 14.6667 8Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   refresh:(c='#F04438',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M21 3v6h-6M3 21v-6h6M3.51 9a9 9 0 0114.85-3.36L21 9M21 15a9 9 0 01-14.85 3.36L3 15" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pencil:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2.5 14.375 14.02 2.855a1.77 1.77 0 1 1 2.502 2.503L5.002 16.877l-3.127.625.625-3.127z" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   undo:(c='#667085')=>`<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3.2 3.6V6M3.2 6h2.4M3.2 6A3.6 3.6 0 118 9.4" stroke="${c}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   check:(c='white')=>`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 3L4.5 8.5L2 6" stroke="${c}" stroke-width="1.6666" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   dash:(c='white')=>`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6H9.5" stroke="${c}" stroke-width="1.6666" stroke-linecap="round"/></svg>`,
@@ -564,10 +564,11 @@ function makeConsumers(n, dtCode){
 
 function makeDT(code, name, feeder, sus, clr, total, submitter, when, due, st){
   const cons = makeConsumers(sus, code);
+  const cleared = makeConsumers(clr, code + 'C');
   return {code, name, feeder, state:st, submitter, when, due,
-    kva: pick([16, 25, 63, 100, 160]), total, clr,
+    kva: pick([16, 25, 63, 100, 160]), total, clr, cleared,
     amt: cons.reduce((s,c) => s + c.amt, 0), cons,
-    sel: Object.fromEntries(cons.map(c => [c.id, true])),
+    sel: Object.fromEntries(cons.concat(cleared).map(c => [c.id, c.id.indexOf('C-') === -1])),
     verdict: Object.fromEntries(cons.map(c => [c.id, null])), note:null};
 }
 
@@ -657,7 +658,7 @@ const LEVELS = {
 const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, consumer:null, sheet:null, modal:null, toast:null,
-  sort:'amount', filter:'all', unit:'kWh', from:null
+  sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus'
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -680,7 +681,8 @@ function back(){
 
 const dtOf = () => DTS.find(d => d.code === state.dt);
 const undecided = d => d.cons.filter(c => !d.verdict[c.id]);
-const selOf  = d => undecided(d).filter(c => d.sel[c.id]).length;
+const pickable = d => d.editing ? d.cons : undecided(d);
+const selOf  = d => pickable(d).filter(c => d.sel[c.id]).length;
 const okOf   = d => d.cons.filter(c => d.verdict[c.id] === 'ok').length;
 const backOf = d => d.cons.filter(c => d.verdict[c.id] === 'back').length;
 const money = l => '₹' + (l >= 100 ? (l/100).toFixed(2) + ' Cr' : l >= 1 ? l.toFixed(1) + 'L' : Math.round(l*100) + 'K');
@@ -712,6 +714,7 @@ function appbar(title, o){
                : `<p class="bar-t">${esc(title)}</p>`}
     <div class="bar-r">
       ${o.views ? `<span class="vtog"><b>${I.list()}</b><b class="on">${I.mapIc()}</b></span>` : ''}
+      ${o.edit ? `<button class="ico-btn" data-act="edit" aria-label="Edit verdicts">${I.pencil()}</button>` : ''}
       ${o.plain ? '' : `<button class="ico-btn" aria-label="Search">${I.search()}</button>
       <button class="ico-btn" aria-label="More">${I.dots()}</button>`}
     </div></div></div>`;
@@ -1127,15 +1130,19 @@ function viewDTList(){
 /* ============================================================
    The review — both paths land here
    ============================================================ */
-function consumerRow(d, c){
+function consumerRow(d, c, approving, onClr){
   const v = d.verdict[c.id], on = d.sel[c.id];
-  if(v) return `<div class="crow decided">
-    <span class="vdot ${v}">${v === 'ok' ? I.check('#17B26A') : I.undo('#667085')}</span>
-    <div class="cwrap"><div class="ccard off">
+  const live = approving && d.state === 'pend' && (d.editing || !v);
+  const tag = onClr ? ['ok','Cleared']
+            : v && approving ? (v === 'ok' ? ['ok','Approved'] : ['rwk','Sent back'])
+            : ['sus','Suspected'];
+  if(!live) return `<div class="crow${approving && d.state === 'pend' ? '' : ' flat'}">
+    ${approving && d.state === 'pend' ? '<span class="cgap"></span>' : ''}
+    <div class="cwrap"><div class="ccard${v && approving ? ' off' : ''}${onClr ? ' clr' : ''}">
       <span class="c-tx"><span class="c-nm">${esc(c.name)}</span>
         <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span></span>
       <span class="c-rt"><span class="c-amt">${money(c.amt)}</span>
-        <span class="tag ${v === 'ok' ? 'ok' : 'rwk'}">${v === 'ok' ? 'Approved' : 'Sent back'}</span></span>
+        <span class="tag ${tag[0]}">${tag[1]}</span></span>
     </div></div></div>`;
   return `<div class="crow">
     <button data-act="toggle" data-id="${c.id}"
@@ -1145,36 +1152,40 @@ function consumerRow(d, c){
         <span class="c-tx"><span class="c-nm">${esc(c.name)}</span>
           <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span></span>
         <span class="c-rt"><span class="c-amt">${money(c.amt)}</span>
-          <span class="tag sus">Suspected</span></span>
+          <span class="tag ${tag[0]}">${tag[1]}</span></span>
       </button>
       ${c.added ? `<div class="cnote">Added from DT ${esc(c.added)}</div>` : ''}
     </div>
   </div>`;
 }
 
+/* Two ways in, two different jobs.
+   From a task, this is an approval: the suspected shortlist, and a verdict.
+   From the Theft browse path, it is a record: both lists, nothing to decide. */
 function viewDT(){
   const d = dtOf();
   if(!d) return viewHome();
   const t = taskOf(d.code);
-  const all = d.cons.length, left = undecided(d), sel = selOf(d);
+  const approving = state.from === 'tasks';
+  const onClr = !approving && state.clist === 'clr';
+  const all = d.cons.length, left = pickable(d), sel = selOf(d);
   const ok = okOf(d), back = backOf(d);
   const done = d.state !== 'pend';
 
-  let rows = d.cons.slice();
+  let rows = (onClr ? d.cleared : d.cons).slice();
   if(state.sort === 'amount') rows.sort((a,b) => b.amt - a.amt);
   if(state.sort === 'az')     rows.sort((a,b) => a.name.localeCompare(b.name));
   if(state.sort === 'za')     rows.sort((a,b) => b.name.localeCompare(a.name));
-  if(state.filter === 'kept') rows = rows.filter(c => d.verdict[c.id] === 'ok');
-  if(state.filter === 'drop') rows = rows.filter(c => d.verdict[c.id] === 'back');
+  if(approving && state.filter === 'kept') rows = rows.filter(c => d.verdict[c.id] === 'ok');
+  if(approving && state.filter === 'drop') rows = rows.filter(c => d.verdict[c.id] === 'back');
 
   const banner = done ? `<div class="ins">
       <span style="flex:none;margin-top:1px">${d.state === 'ok' ? I.checkOk('#17B26A',16) : I.refresh('#F97066',16)}</span>
       <div><p class="ins-t">${d.state === 'ok' ? 'Approved' : 'Sent for rework'}</p>
         <p class="ins-b">${esc(d.note || '')}</p></div></div>` : '';
 
-  // Both buttons act on the selection, so both stay live whenever something is ticked.
   let foot;
-  if(done) foot = navbar();
+  if(!approving || done) foot = navbar();
   else if(!left.length) foot = `
     <div class="split"><span class="l">
       <span class="u"><span class="n ok">${ok}</span><span class="lab">approved</span></span>
@@ -1186,32 +1197,39 @@ function viewDT(){
       <span class="u"><span class="n">${sel}</span><span class="lab">selected of ${left.length}</span></span>
       ${ok + back ? `<span class="u"><span class="n ok">${ok}</span><span class="lab">\u2713</span>
         <span class="n no">${back}</span><span class="lab">\u21BA</span></span>` : ''}
-    </span><span class="hint">${sel ? 'Pick an action' : 'Select consumers to act on'}</span></div>
+    </span><span class="hint">${d.editing ? 'Editing \u2014 change any row'
+      : sel ? 'Pick an action' : 'Select consumers to act on'}</span></div>
     <div class="actbar">
       <button class="btn ok" data-act="approve" ${sel ? '' : 'disabled'}>Approve${sel ? ' ' + sel : ''}</button>
       <button class="btn no" data-act="rework" ${sel ? '' : 'disabled'}>Send${sel ? ' ' + sel : ''} Back</button>
     </div>`;
 
-  return appbar(t ? t.tid : 'Review DT') +
+  const tab = (id, label, n) => `<button class="tab ${state.clist === id ? 'on' : ''}"
+    data-act="clist" data-list="${id}"><span class="tab-l">${label}</span><span class="cnt">${n}</span></button>`;
+
+  return appbar(approving ? (t ? t.tid : 'Review DT') : esc(d.code), {edit: approving && done}) +
   `<div class="scroll" id="scroll"><div class="pad tight">
     ${dtCard(d, {meta:true})}
-    ${banner}
-    <div class="sec" style="margin-top:8px">
-      <div class="sec-l"><p class="sec-t">Suspected Consumers</p><span class="pill">${all}</span></div>
-      ${done ? '' : `<button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>`}
+    ${approving ? banner : ''}
+    ${approving ? '' : `<div class="tabwrap"><div class="tabs">
+      ${tab('sus','Suspected', all)}${tab('clr','Cleared', d.cleared.length)}</div></div>`}
+    <div class="sec">
+      <div class="sec-l"><p class="sec-t">${onClr ? 'Cleared' : 'Suspected Consumers'}</p>
+        <span class="pill">${rows.length}</span></div>
+      <button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>
     </div>
-    ${done || !left.length ? '' : `<button class="selall" data-act="selectAll">
-      ${cbx(sel === left.length, sel > 0 && sel < left.length)}<p>Select All</p></button>`}
-    ${rows.length ? rows.map(c => consumerRow(d, c)).join('') :
+    ${approving && !done && left.length ? `<button class="selall" data-act="selectAll">
+      ${cbx(sel === left.length, sel > 0 && sel < left.length)}<p>Select All</p></button>` : ''}
+    ${rows.length ? rows.map(c => consumerRow(d, c, approving, onClr)).join('') :
       `<div class="empty">${I.alert('#98A2B3',28)}<h4>No consumers match</h4>
         <p>Clear the filter to see the full list.</p></div>`}
-    ${done ? '' : `<div class="info">
+    ${approving && !done ? `<div class="info">
       <div class="info-r"><span class="info-i">${I.usersPlus()}</span>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
           <p class="info-t">Tick who the action applies to</p>
           <p class="info-b">Approve keeps them on the suspect shortlist. Send Back returns them
             to ${esc(d.submitter)} for a re-check. You can do some of each.</p></div></div>
-    </div>`}
+    </div>` : ''}
   </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
@@ -1296,7 +1314,7 @@ function viewConsumer(){
       </div>
     </div>
   </div></div>` +
-  `<div class="foot">${d.state === 'pend' && !v ? `<div class="actbar">
+  `<div class="foot">${state.from === 'tasks' && d.state === 'pend' && !v ? `<div class="actbar">
     <button class="btn ok" data-act="one" data-v="ok" data-id="${c.id}">Approve</button>
     <button class="btn no" data-act="one" data-v="back" data-id="${c.id}">Send Back</button>
     </div>` : navbar()}</div>`;
@@ -1350,7 +1368,7 @@ const CAPS = {
   tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. Same rail, same card.',
   level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT to review its suspected consumers.',
-  dt:'<b>Review.</b> Tick who an action applies to, then Approve or Send Back. Both stay live, and you can do some of each.',
+  dt:'<b>Two jobs, one screen.</b> From a task it is an approval: the suspected shortlist and a verdict. From Theft browse it is the record: both lists, nothing to decide.',
   consumer:'<b>Evidence.</b> The same consumer screen the FI sees, with the two actions on it.'
 };
 
@@ -1416,6 +1434,7 @@ document.addEventListener('click', e => {
   }
   if(a === 'task' || a === 'open'){
     state.filter = 'all';
+    state.clist = 'sus';
     nav('dt', {dt: el.dataset.dt, from: a === 'task' ? 'tasks' : 'dtlist'});
     return;
   }
@@ -1431,11 +1450,20 @@ document.addEventListener('click', e => {
     return;
   }
   if(a === 'selectAll' && d){
-    const left = undecided(d), all = selOf(d) === left.length;
+    const left = pickable(d), all = selOf(d) === left.length;
     left.forEach(c => d.sel[c.id] = !all);
     render(); return;
   }
 
+  if(a === 'edit' && d){
+    const t = taskOf(d.code);
+    d.state = 'pend'; d.editing = true; d.due = 'Reopened 17 Dec'; d.note = null;
+    if(t) t.closedHere = false;
+    d.cons.forEach(c => d.sel[c.id] = false);
+    state.filter = 'all';
+    render(true); return;
+  }
+  if(a === 'clist'){ state.clist = el.dataset.list; render(true); return; }
   if(a === 'sheet'){ state.sheet = el.dataset.sheet; render(); return; }
   if(a === 'closeSheet'){ state.sheet = null; render(); return; }
   if(a === 'setSort'){ state.sort = el.dataset.id; state.sheet = null; render(); return; }
@@ -1444,13 +1472,14 @@ document.addEventListener('click', e => {
 
   if((a === 'approve' || a === 'rework') && d){
     const v = a === 'approve' ? 'ok' : 'back';
-    undecided(d).filter(c => d.sel[c.id]).forEach(c => d.verdict[c.id] = v);
+    pickable(d).filter(c => d.sel[c.id]).forEach(c => d.verdict[c.id] = v);
     state.toast = null;
     render(); return;
   }
   if(a === 'submit' && d){
     const ok = okOf(d), back = backOf(d), t = taskOf(d.code);
     d.state = back ? 'rwk' : 'ok';
+    d.editing = false;
     d.due = 'Closed 17 Dec';
     if(t) t.closedHere = true;
     d.note = back
