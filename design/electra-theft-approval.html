@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Theft Approval — JEN</title>
+<title>Theft — JEN end to end</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,65 +13,125 @@
   --g25:#FCFCFD; --g50:#F9FAFB; --g100:#F2F4F7; --g200:#EAECF0; --g300:#D0D5DD;
   --g400:#98A2B3; --g500:#667085; --g600:#475467; --g700:#344054; --g900:#101828;
   --slate800:#1D2939; --neutral1:#1B202A;
-  --ind50:#F5F8FF; --ind100:#E0EAFF; --ind200:#C7D7FE; --ind500:#6172F3;
-  --err50:#FEF3F2; --err100:#FEE4E2; --err200:#FECDCA; --err400:#F97066; --err500:#F04438;
+  --ind50:#F5F8FF; --ind100:#E0EAFF; --ind200:#C7D7FE; --ind500:#6172F3; --ind600:#444CE7;
+  --err50:#FEF3F2; --err100:#FEE4E2; --err200:#FECDCA; --err300:#FDA29B;
+  --err400:#F97066; --err500:#F04438; --err700:#B42318;
   --suc50:#ECFDF3; --suc200:#ABEFC6; --suc300:#75E0A7; --suc400:#47CD89; --suc500:#17B26A; --suc700:#067647;
+  --wrn50:#FFFAEB; --wrn200:#FEDF89; --wrn400:#FDB022; --wrn500:#F79009; --wrn700:#B54708;
   --sh-sm:0 4px 12px 0 #70798F1F;
-  --sh-head:0 4px 6px 0 #70798F1F;
   --sh-bar:0 4px 20px 0 #5C657A1F, 0 -2px 20px 0 #5C657A1F;
   --sh-drop:0 2px 2px 0 #70788F0F;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-p,h1,h2,h3,dl,dd,figure{margin:0}
+p,h1,h2,h3,h4,dl,dd,figure{margin:0}
 body{background:#0E1117;font-family:Figtree,system-ui,-apple-system,sans-serif;
-  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:10px 16px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 
-.shell{display:flex;flex-direction:column;align-items:center;gap:14px}
+.shell{display:flex;flex-direction:column;align-items:center;gap:9px}
 .phone{width:360px;height:800px;background:var(--g25);border-radius:14px;overflow:hidden;
   position:relative;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-.cap{color:#8A94A6;font-size:12px;line-height:18px;text-align:center;max-width:360px}
+.cap{color:#8A94A6;font-size:12px;line-height:18px;text-align:center;max-width:430px}
 .cap b{color:#D7DCE5;font-weight:600}
+.crumbs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:620px}
+.crumbs button{padding:6px 11px;border-radius:4px;background:#171C26;color:#8A94A6;
+  font-size:11px;line-height:16px;font-weight:600;border:1px solid #232A36}
+.crumbs button.on{background:#fff;color:#0E1117;border-color:#fff}
 
 /* ---- app shell ---- */
 .app{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--g25);overflow:hidden}
-
-/* status bar 44 */
 .sb{height:44px;background:#fff;display:flex;align-items:center;justify-content:space-between;
   padding:0 16px;flex:none;position:relative;z-index:3}
 .sb-t{font-size:15px;font-weight:600;color:#000;letter-spacing:-.2px}
 .sb-r{display:flex;align-items:center;gap:5px}
 
-/* header: 44 + 60 = 104 */
 .head{flex:none;background:#fff;border-bottom:1px solid var(--g200);box-shadow:var(--sh-sm);position:relative;z-index:2}
-.bar{height:60px;display:flex;align-items:center;gap:12px;padding:16px;}
+.bar{height:60px;display:flex;align-items:center;gap:12px;padding:16px}
 .bar .ico-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;flex:none}
 .bar .ico-btn:active{background:var(--g100)}
 .bar-t{font-size:16px;line-height:24px;font-weight:600;color:var(--g900);flex:1;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-r{display:flex;align-items:center;flex:none}
 .back{width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;transform:rotate(180deg)}
-
-/* select-mode header: 44 + 58 = 102 */
+.burger{width:20px;height:20px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.burger i{display:block;height:2px;border-radius:1px;background:var(--g900)}
+.mod{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.mod p{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.vtog{display:flex;border:1px solid var(--g200);border-radius:4px;overflow:hidden;flex:none;margin-right:2px}
+.vtog b{width:30px;height:28px;display:flex;align-items:center;justify-content:center;background:#fff}
+.vtog b.on{background:var(--ind50)}
 
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .pad{padding:12px 16px 24px;display:flex;flex-direction:column;gap:24px}
+.pad.tight{gap:16px}
 .foot{flex:none}
 
-/* ---- dropdown row ---- */
+/* ---- home ---- */
+.hsec{display:flex;flex-direction:column;gap:12px}
+.hsec-h{display:flex;align-items:center;justify-content:space-between}
+.hsec-h h3{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.hsec-h .more{display:flex;align-items:center;gap:2px;font-size:12px;line-height:18px;font-weight:600;color:var(--g600)}
+.hsec-h .stamp{display:flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--g500)}
+.panel{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden}
+.panel-t{padding:16px 16px 12px;display:flex;flex-direction:column;gap:2px}
+.panel-k{font-size:12px;line-height:18px;color:var(--g600)}
+.panel-v{font-size:26px;line-height:34px;font-weight:600;color:var(--g900);letter-spacing:-.4px}
+.panel-sub{padding:0 16px 12px;display:flex;align-items:baseline;justify-content:space-between;
+  font-size:12px;line-height:18px;color:var(--g600)}
+
+.heat{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;padding:0 16px 14px}
+.heat i{display:block;aspect-ratio:1;border-radius:1.5px}
+
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--g200);width:100%}
+.lrow .emo{width:36px;height:36px;flex:none;border-radius:4px;background:var(--g50);
+  border:.5px solid var(--g200);display:flex;align-items:center;justify-content:center}
+.lrow .emo.red{background:var(--err50);border-color:var(--err100)}
+.lrow .emo.amb{background:var(--wrn50);border-color:var(--wrn200)}
+.lrow .emo.grn{background:var(--suc50);border-color:var(--suc200)}
+.lrow .emo.ind{background:var(--ind50);border-color:var(--ind200)}
+.lrow .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.lrow .tt{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.lrow .ss{font-size:12px;line-height:18px;color:var(--g600)}
+.lrow .rt{display:flex;align-items:center;gap:6px;flex:none}
+.lrow .amt{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.lrow.off .tt,.lrow.off .ss,.lrow.off .amt{color:var(--g400)}
+.lrow.off .emo{opacity:.45}
+
+.seg3{display:flex;gap:2px;height:4px;margin:0 16px 12px}
+.seg3 i{display:block;height:4px;border-radius:1px}
+.tri{display:flex;border-top:1px solid var(--g200)}
+.tri > div{flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tri > div + div{border-left:1px solid var(--g200)}
+.tri .k{display:flex;align-items:center;gap:5px;font-size:12px;line-height:18px;color:var(--g600)}
+.tri .k i{width:7px;height:7px;border-radius:999px;display:block}
+.tri .v{font-size:18px;line-height:26px;font-weight:600}
+
+.jmap{height:176px;background:var(--g50);border-bottom:1px solid var(--g200);position:relative;overflow:hidden}
+.jlbl{font-size:9px;font-weight:700;fill:#fff}
+.quad{display:flex;flex-wrap:wrap}
+.quad > button{width:50%;padding:12px;border-top:1px solid var(--g200);display:flex;flex-direction:column;gap:2px}
+.quad > button:nth-child(odd){border-right:1px solid var(--g200)}
+.quad .k{display:flex;align-items:center;justify-content:space-between;font-size:12px;line-height:18px;color:var(--g600)}
+.quad .v{font-size:18px;line-height:26px;font-weight:600;color:var(--g900)}
+
+.tabbar{background:#fff;box-shadow:var(--sh-bar);display:flex;align-items:stretch}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 11px}
+.tabbar p{font-size:11px;line-height:16px;font-weight:500;color:var(--g500)}
+.tabbar button.on p{color:var(--ind500);font-weight:600}
+
+/* ---- dropdowns, tabs, section head ---- */
 .drops{display:flex;gap:8px}
 .drop{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:13px;
-  box-shadow:var(--sh-drop)}
+  background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:13px;box-shadow:var(--sh-drop)}
 .drop span{font-size:12px;line-height:16px;font-weight:500;color:var(--g400);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ---- tabs ---- */
-.tabwrap{border-bottom:1px solid var(--g200);padding-top:12px}
-.tabs{display:flex;gap:12px}
-.tab{flex:1;height:38px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;
-  border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabwrap{border-bottom:1px solid var(--g200);padding-top:12px;overflow-x:auto;scrollbar-width:none}
+.tabwrap::-webkit-scrollbar{display:none}
+.tabs{display:flex;gap:12px;min-width:100%}
+.tab{flex:1;min-width:max-content;height:38px;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:8px;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tab-l{font-size:12px;line-height:18px;font-weight:600;color:var(--g600);white-space:nowrap}
 .tab.on{border-bottom-color:#000}
 .tab.on .tab-l{color:#000}
@@ -79,22 +139,32 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
 .tab.on .cnt{color:#000}
 
-/* ---- section header ---- */
 .sec{display:flex;align-items:center;justify-content:space-between}
 .sec-l{display:flex;align-items:center;gap:8px}
 .sec-t{font-size:14px;line-height:20px;font-weight:600;color:#000}
 .pill{background:var(--g50);border:1px solid var(--g200);border-radius:4px;padding:2px 8px;
   font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
 .sec-a{font-size:14px;line-height:20px;font-weight:600;color:#000}
-.sec-a.ind{color:var(--ind500)}
+
+/* ---- level card ---- */
+.lvl{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);
+  overflow:hidden;width:100%;display:block}
+.lvl-t{padding:12px 16px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--g200)}
+.lvl-r1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.lvl-code{font-size:12px;line-height:18px;color:var(--g600)}
+.lvl-nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.lvl-sub{font-size:12px;line-height:18px;color:var(--g600)}
+.lvl-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);white-space:nowrap}
 
 /* ---- DT card ---- */
-.dtrow{display:flex;gap:8px;align-items:center;width:100%;text-align:left}
+.dtrow{display:flex;gap:8px;align-items:center;width:100%}
 .dtcard{flex:1;min-width:0;border:1px solid var(--g200);border-radius:4px;overflow:hidden;
   box-shadow:var(--sh-sm);display:flex;flex-direction:column;background:#fff}
 .dt-top{background:#fff;border-bottom:1px solid var(--g200);padding:12px;display:flex;gap:8px;align-items:flex-start}
 .thumb{width:28px;height:28px;flex:none;background:var(--g50);border:.5px solid var(--g200);
   border-radius:4px;display:flex;align-items:center;justify-content:center}
+.thumb.red{background:var(--err50);border-color:var(--err100)}
+.thumb.green{background:var(--suc50);border-color:var(--suc200)}
 .dt-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .dt-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dt-code{display:flex;align-items:center;gap:4px}
@@ -102,16 +172,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .dt-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);text-align:right;white-space:nowrap}
 .dt-nm{font-size:14px;line-height:20px;font-weight:600;color:#000}
 .dt-bot{background:#fff;padding:12px 12px 12px 16px;display:flex;flex-direction:column;gap:8px}
-.dt-bot.idle{background:var(--g50)}
 .dt-st{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;line-height:18px;white-space:nowrap}
 .dt-st .grp{display:flex;align-items:center;gap:8px}
 .dt-st .u{display:flex;align-items:center;gap:4px}
 .dt-st .n{font-weight:500}
 .dt-st .n.s{color:var(--err400)}
 .dt-st .n.c{color:var(--suc400)}
-.dt-st .lab{color:var(--g600)}
-.dt-st .pc{color:var(--g600)}
-.dt-bot.idle .dt-st .lab,.dt-bot.idle .dt-st .pc{color:var(--g400)}
+.dt-st .lab,.dt-st .pc{color:var(--g600)}
 .bar3{display:flex;gap:1px;height:4px}
 .bar3 i{height:4px;border-radius:1px;display:block}
 .bar3 .s{background:var(--err400)}
@@ -120,18 +187,42 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .dt-meta{background:var(--g50);border-top:1px solid var(--g200);padding:2px 4px 2px 12px;
   font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
 
-/* ---- checkbox ---- */
+/* ---- task card ---- */
+.tcard{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);
+  overflow:hidden;width:100%;display:block}
+.tc-h{padding:12px;display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--g200)}
+.tc-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tc-r1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.tc-id{font-size:12px;line-height:18px;color:var(--g600)}
+.tc-nm{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.tc-b{padding:10px 16px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--g200)}
+.tc-b .r{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  font-size:12px;line-height:18px;height:18px}
+.tc-b .k{color:var(--g600)}
+.tc-b .v{font-weight:500;color:var(--g900);text-align:right}
+.tc-f{padding:9px 16px;display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;line-height:18px;color:var(--g600)}
+.tc-f span{display:flex;align-items:center;gap:5px}
+.tc-f .is-late{color:var(--err500);font-weight:600}
+.tc-f .is-ok{color:var(--suc700);font-weight:600}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;
+  font-size:11px;line-height:16px;font-weight:600;border:1px solid;white-space:nowrap}
+.badge.new{background:var(--ind50);border-color:var(--ind200);color:var(--ind600)}
+.badge.late{background:var(--err50);border-color:var(--err200);color:var(--err700)}
+.badge.due{background:var(--wrn50);border-color:var(--wrn200);color:var(--wrn700)}
+.badge.ok{background:var(--suc50);border-color:var(--suc200);color:var(--suc700)}
+.badge.rwk{background:var(--g50);border-color:var(--g200);color:var(--g600)}
+
+/* ---- checkbox + consumer row ---- */
 .cbx{width:16px;height:16px;flex:none;border:1px solid var(--g300);border-radius:4px;background:#fff;
   display:flex;align-items:center;justify-content:center;overflow:hidden}
-.cbx.on{background:var(--ind500);border-color:var(--ind500)}
-.cbx.mix{background:var(--ind500);border-color:var(--ind500)}
+.cbx.on,.cbx.mix{background:var(--ind500);border-color:var(--ind500)}
 .selall{display:flex;align-items:center;gap:8px}
 .selall p{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
-/* ---- consumer row ---- */
 .crow{display:flex;gap:8px;align-items:center;width:100%}
-.ccard{flex:1;min-width:0;background:#fff;border:1px solid var(--g200);border-radius:4px;
-  padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.cwrap{flex:1;min-width:0;border:1px solid var(--g200);border-radius:4px;overflow:hidden;background:#fff}
+.ccard{width:100%;background:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ccard.off{background:var(--g50)}
 .c-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .c-nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);
@@ -144,30 +235,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .c-rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .c-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);white-space:nowrap}
 .ccard.off .c-amt{color:var(--g400)}
-
-/* segmented tag, exactly the FI button-group states */
-.seg{display:flex;height:32px;border-radius:2px;overflow:hidden;flex:none}
-.seg b{display:flex;align-items:center;justify-content:center;padding:8px;
-  font-size:12px;line-height:18px;font-weight:600;border:1px solid var(--g300);background:#fff;color:var(--g600)}
-.seg b:first-child{border-right:0;border-radius:4px 0 0 4px}
-.seg b:last-child{border-radius:0 4px 4px 0}
-.seg.sus b:first-child{color:var(--g400)}
-.seg.sus b:last-child{background:var(--err50);border-color:var(--err200);color:var(--err400)}
-.seg.clr b:first-child{background:var(--suc50);border-color:var(--suc300);color:var(--suc700)}
-.seg.clr b:last-child{color:var(--g400)}
-
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;
   font-size:12px;line-height:18px;font-weight:600;border:1px solid;white-space:nowrap}
 .tag.sus{background:var(--err50);border-color:var(--err200);color:var(--err400)}
 .tag.rwk{background:var(--g50);border-color:var(--g200);color:var(--g600)}
-.tag.ok{background:var(--suc50);border-color:var(--suc300);color:var(--suc700)}
-
 .cnote{background:var(--g50);border-top:1px solid var(--g200);padding:2px 4px 2px 12px;
   font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
-.cwrap{flex:1;min-width:0;border:1px solid var(--g200);border-radius:4px;overflow:hidden;background:#fff}
-.cwrap .ccard{border:0;border-radius:0;width:100%}
 
-/* ---- info card ---- */
+/* ---- info / insight ---- */
 .info{background:var(--ind50);border:1px solid var(--ind200);border-radius:4px;padding:16px;
   display:flex;flex-direction:column;gap:8px;align-items:center}
 .info-r{display:flex;gap:8px;align-items:flex-start;width:100%}
@@ -175,9 +250,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   border-radius:4px;display:flex;align-items:center;justify-content:center}
 .info-t{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
 .info-b{font-size:12px;line-height:18px;color:var(--g700)}
-.info-d{height:1px;background:var(--ind200);width:100%}
-.info-a{display:flex;align-items:center;gap:4px;height:24px;padding:8px;border-radius:4px;
-  font-size:12px;line-height:18px;font-weight:600;color:var(--ind500)}
+.ins{background:var(--ind50);border:1px solid var(--ind200);border-radius:4px;padding:12px;
+  display:flex;gap:8px;align-items:flex-start}
+.ins-t{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+.ins-b{font-size:12px;line-height:18px;color:var(--g700)}
 
 /* ---- bottom bars ---- */
 .actbar{background:#fff;box-shadow:var(--sh-bar);padding:16px;display:flex;gap:16px}
@@ -192,7 +268,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .navbar > button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0}
 .navbar > button + button{border-left:1px solid var(--g200)}
 .navbar p{font-size:16px;line-height:24px;font-weight:500;color:var(--g700)}
-
 .split{background:#fff;border-top:1px solid var(--g200);padding:10px 16px;display:flex;
   align-items:center;justify-content:space-between;font-size:12px;line-height:18px}
 .split .l{display:flex;align-items:center;gap:12px}
@@ -203,16 +278,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .split .lab{color:var(--g600)}
 .split .hint{color:var(--g400)}
 
-/* ---- DT summary strip on review screen ---- */
+/* ---- summary + consumer detail ---- */
 .sum{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden}
 .sum-g{display:flex;border-top:1px solid var(--g200)}
+.sum-g:first-child{border-top:0}
 .sum-g > div{flex:1;padding:12px;display:flex;flex-direction:column;gap:2px}
 .sum-g > div + div{border-left:1px solid var(--g200)}
 .sum-k{font-size:12px;line-height:18px;color:var(--g600)}
 .sum-v{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 .sum-v.red{color:var(--err500)}
-
-/* ---- consumer detail ---- */
 .dcard{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden}
 .dcard-h{padding:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .dl{border-top:1px solid var(--g200);padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -230,16 +304,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .toggle b{padding:6px 14px;font-size:12px;line-height:18px;font-weight:600;color:var(--g600);background:#fff}
 .toggle b.on{background:var(--g50);color:var(--g900)}
 .toggle b + b{border-left:1px solid var(--g200)}
-.ins{background:var(--ind50);border:1px solid var(--ind200);border-radius:4px;padding:12px;
-  display:flex;gap:8px;align-items:flex-start}
-.ins-t{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
-.ins-b{font-size:12px;line-height:18px;color:var(--g700)}
 .pay{display:flex;gap:4px}
 .pay i{flex:1;height:14px;border-radius:2px;display:block}
 
-/* ---- scrim, modal, sheet ---- */
-.scrim{position:absolute;inset:0;background:rgba(29,41,57,.55);z-index:20;
-  animation:fade .16s ease-out}
+/* ---- scrim, modal, sheet, toast ---- */
+.scrim{position:absolute;inset:0;background:rgba(29,41,57,.55);z-index:20;animation:fade .16s ease-out}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .modal{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:21;
   background:#fff;border-radius:8px;padding:24px;display:flex;flex-direction:column;
@@ -251,36 +320,27 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .modal h3{font-size:18px;line-height:26px;font-weight:600;color:var(--g900);text-align:center}
 .modal p{font-size:14px;line-height:20px;color:var(--g600);text-align:center}
 .modal .btn{width:100%;flex:none;margin-top:16px}
-
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:#fff;
   border-radius:12px 12px 0 0;padding:16px 16px 24px;animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .sheet-h h3{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
-.opt{display:flex;align-items:center;gap:12px;padding:12px 0}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 0;width:100%}
 .opt p{font-size:14px;line-height:20px;color:var(--g700)}
-.radio{width:16px;height:16px;border-radius:999px;border:1px solid var(--g300);flex:none;
-  display:flex;align-items:center;justify-content:center}
+.radio{width:16px;height:16px;border-radius:999px;border:1px solid var(--g300);flex:none}
 .radio.on{border:5px solid var(--ind500)}
-
 .toast{position:absolute;left:16px;right:16px;bottom:92px;z-index:22;background:var(--neutral1);
   border-radius:4px;padding:12px 14px;display:flex;align-items:center;gap:8px;
   box-shadow:0 8px 24px rgba(0,0,0,.28);animation:up .18s ease-out}
 .toast p{font-size:13px;line-height:18px;font-weight:500;color:#fff}
-
 .empty{padding:48px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .empty h4{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 .empty p{font-size:12px;line-height:18px;color:var(--g600)}
-
-.switch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.switch button{padding:7px 12px;border-radius:4px;background:#171C26;color:#8A94A6;
-  font-size:12px;line-height:16px;font-weight:600;border:1px solid #232A36}
-.switch button.on{background:#fff;color:#0E1117;border-color:#fff}
 </style>
 </head>
 <body>
 <div class="shell">
-  <div class="switch" id="roleSwitch"></div>
+  <div class="crumbs" id="crumbs"></div>
   <div class="phone"><div class="app" id="app"></div></div>
   <p class="cap" id="cap"></p>
 </div>
@@ -289,16 +349,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 'use strict';
 
 /* ============================================================
-   Icons — every path lifted from the Figma asset SVGs.
+   Icons — paths lifted from the Figma asset SVGs.
    ============================================================ */
 const I = {
   arrow:(c='#101828')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4.16666 10H15.8333M10 15.8333L15.8333 10L10 4.16666" stroke="${c}" stroke-width="1.66666" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  chevron:(c='#667085')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" opacity=".5"><path d="M4 6L8 10L12 6" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chev:(c='#667085',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" opacity=".5"><path d="M4 6L8 10L12 6" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chevR:(c='#98A2B3',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none"><path d="M6 12L10 8L6 4" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   search:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="${c}" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   dots:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10.8333 10C10.8333 10.4602 10.4602 10.8333 10 10.8333C9.53976 10.8333 9.16667 10.4602 9.16667 10C9.16667 9.53976 9.53976 9.16667 10 9.16667C10.4602 9.16667 10.8333 9.53976 10.8333 10ZM10.8333 4.16667C10.8333 4.6269 10.4602 5 10 5C9.53976 5 9.16667 4.6269 9.16667 4.16667C9.16667 3.70643 9.53976 3.33333 10 3.33333C10.4602 3.33333 10.8333 3.70643 10.8333 4.16667ZM10.8333 15.8333C10.8333 16.2936 10.4602 16.6667 10 16.6667C9.53976 16.6667 9.16667 16.2936 9.16667 15.8333C9.16667 15.3731 9.53976 15 10 15C10.4602 15 10.8333 15.3731 10.8333 15.8333Z" stroke="${c}" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   filter:(c='#475467')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8H12M2 4H14M6 12H10" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   sort:(c='#475467')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M11.3333 2.66667V13.3333M14 10.6667L11.3333 13.3333L8.66667 10.6667M4.66667 13.3333V2.66667M7.33333 5.33333L4.66667 2.66667L2 5.33333" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  plus:(c='#6172F3')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.16667V15.8333M4.16667 10H15.8333" stroke="${c}" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   usersPlus:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M12.6667 14V10M10.6667 12H14.6667M8 10H5.33333C4.09082 10 3.46957 10 2.97951 10.203C2.3261 10.4736 1.80697 10.9928 1.53632 11.6462C1.33333 12.1362 1.33333 12.7575 1.33333 14M10.3333 2.19384C11.3106 2.58943 12 3.54754 12 4.66667C12 5.78579 11.3106 6.7439 10.3333 7.13949M9 4.66667C9 6.13943 7.80609 7.33333 6.33333 7.33333C4.86057 7.33333 3.66667 6.13943 3.66667 4.66667C3.66667 3.19391 4.86057 2 6.33333 2C7.80609 2 9 3.19391 9 4.66667Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   alert:(c='#667085',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none"><path d="M8 5.33333V8M8 10.6667H8.00667M14.6667 8C14.6667 11.6819 11.6819 14.6667 8 14.6667C4.3181 14.6667 1.33333 11.6819 1.33333 8C1.33333 4.3181 4.3181 1.33333 8 1.33333C11.6819 1.33333 14.6667 4.3181 14.6667 8Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -309,24 +369,36 @@ const I = {
   square:(c='#667085')=>`<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.25 3.25C1.25 2.54993 1.25 2.1999 1.38624 1.93251C1.50608 1.69731 1.69731 1.50608 1.93251 1.38624C2.1999 1.25 2.54993 1.25 3.25 1.25H6.75C7.45007 1.25 7.8001 1.25 8.06749 1.38624C8.30269 1.50608 8.49392 1.69731 8.61376 1.93251C8.75 2.1999 8.75 2.54993 8.75 3.25V6.75C8.75 7.45007 8.75 7.8001 8.61376 8.06749C8.49392 8.30269 8.30269 8.49392 8.06749 8.61376C7.8001 8.75 7.45007 8.75 6.75 8.75H3.25C2.54993 8.75 2.1999 8.75 1.93251 8.61376C1.69731 8.49392 1.50608 8.30269 1.38624 8.06749C1.25 7.8001 1.25 7.45007 1.25 6.75V3.25Z" fill="${c}" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   xs:(c='#667085')=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   bulb:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 12.4V13.3a2 2 0 104 0v-.9M8 1.3v.7M2 7.3h-.7M3.7 3l-.5-.5M12.3 3l.5-.5M14.7 7.3H14M12 7.3a4 4 0 11-8 0 4 4 0 018 0z" stroke="${c}" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  clock:(c='#98A2B3',s=12)=>`<svg width="${s}" height="${s}" viewBox="0 0 12 12" fill="none"><path d="M6 3v3l2 1M11 6A5 5 0 111 6a5 5 0 0110 0z" stroke="${c}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pin:(c='#98A2B3',s=12)=>`<svg width="${s}" height="${s}" viewBox="0 0 12 12" fill="none"><path d="M10 5c0 2.8-4 6-4 6S2 7.8 2 5a4 4 0 118 0z" stroke="${c}" stroke-width="1.1" stroke-linejoin="round"/><circle cx="6" cy="5" r="1.4" stroke="${c}" stroke-width="1.1"/></svg>`,
+  shield:(c='#101828')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 14.7s5.3-2.7 5.3-6.7V3.7L8 1.3 2.7 3.7V8c0 4 5.3 6.7 5.3 6.7z" stroke="${c}" stroke-width="1.33" stroke-linejoin="round"/></svg>`,
+  lock:(c='#98A2B3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="${c}" stroke-width="1.33"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="${c}" stroke-width="1.33"/></svg>`,
+  list:(c='#475467')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  mapIc:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 2.5L2 4v9.5l4-1.5 4 1.5 4-1.5V2.5l-4 1.5-4-1.5zM6 2.5V12M10 4v9.5" stroke="${c}" stroke-width="1.33" stroke-linejoin="round"/></svg>`,
+  tHome:(c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1V10z" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+  tAsset:(c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="6" rx="8" ry="3" stroke="${c}" stroke-width="1.7"/><path d="M4 6v5c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 13v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5" stroke="${c}" stroke-width="1.7"/></svg>`,
+  tCons:(c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="${c}" stroke-width="1.7"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 5.2a3.2 3.2 0 010 5.6M18 14.9c2.1.6 3.5 2.3 3.5 5.1" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+  tDash:(c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4" height="8" rx="1" stroke="${c}" stroke-width="1.7"/><rect x="10" y="7" width="4" height="13" rx="1" stroke="${c}" stroke-width="1.7"/><rect x="17" y="3" width="4" height="17" rx="1" stroke="${c}" stroke-width="1.7"/></svg>`,
+  bolt:(c='#F04438')=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11l-1 8.5 9-11.5h-6.5L13 2z" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+  coins:(c='#F79009')=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="6" stroke="${c}" stroke-width="1.7"/><path d="M15.5 4.2a6 6 0 010 13.6M9 6.5v5M7.2 8h3.2M7.2 10.2h3.6" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+  pulse:(c='#17B26A')=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  plug:(c='#98A2B3')=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 2v5M15 2v5M6 7h12v3a6 6 0 01-6 6 6 6 0 01-6-6V7zM12 16v6" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  clip:(c='#6172F3')=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 3h6v3H9zM8 4.5H6a1 1 0 00-1 1V20a1 1 0 001 1h12a1 1 0 001-1V5.5a1 1 0 00-1-1h-2M8.5 13.5l2.5 2.5 4.5-5" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  people:(c='#6172F3')=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="${c}" stroke-width="1.7"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 5.2a3.2 3.2 0 010 5.6M18 14.9c2.1.6 3.5 2.3 3.5 5.1" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/></svg>`,
   wifi:()=>`<svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 10.2l1.8-2.2a2.8 2.8 0 00-3.6 0L8 10.2z" fill="#000"/><path d="M4.4 5.9a5.6 5.6 0 017.2 0" stroke="#000" stroke-width="1.4" stroke-linecap="round"/><path d="M2 3.3a9.2 9.2 0 0112 0" stroke="#000" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-  sig:()=>`<svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect x="0" y="7.5" width="3" height="3.5" rx="1" fill="#000"/><rect x="4.6" y="5" width="3" height="6" rx="1" fill="#000"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1" fill="#000"/><rect x="13.8" y="0" width="3" height="11" rx="1" fill="#000"/></svg>`,
+  sig:()=>`<svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect y="7.5" width="3" height="3.5" rx="1" fill="#000"/><rect x="4.6" y="5" width="3" height="6" rx="1" fill="#000"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1" fill="#000"/><rect x="13.8" width="3" height="11" rx="1" fill="#000"/></svg>`,
   batt:()=>`<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#000"/><path d="M23 4.2v3.6c.9-.3 1.4-.9 1.4-1.8s-.5-1.5-1.4-1.8z" fill="#000" fill-opacity=".4"/></svg>`
 };
-
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ============================================================
-   Fixture data.
-   One feeder's worth of DTs the FI has finished surveying and
-   submitted. Numbers are modelled, not survey data.
+   Fixtures. Numbers are modelled, not survey data.
    ============================================================ */
 const FIRST = ['Lakshman','Nadar','Megha','Adinath','Laxmi','Saran','Lucky','Saransh','Ram','Jaggan',
                'Kamla','Dinesh','Pooja','Rajendra','Sunita','Mahesh','Geeta','Hemant','Kavita','Naresh',
                'Bhanu','Shalini','Omprakash','Devi','Harish','Mamta','Raghav','Anita'];
-const LAST  = ['Choudhari','Laxman','Shree','Tiwari','Devi','Choudhari','Narayan','Goyal','Bahadur','Harphul',
+const LAST  = ['Choudhari','Laxman','Shree','Tiwari','Devi','Narayan','Goyal','Bahadur','Harphul',
                'Meena','Saini','Yadav','Gurjar','Sharma','Verma','Jat','Rathore','Bairwa','Kumawat'];
-
 let SEED = 97;
 const rnd = () => (SEED = (SEED * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 const pick = a => a[Math.floor(rnd() * a.length)];
@@ -335,13 +407,12 @@ const between = (a,b) => a + Math.floor(rnd() * (b - a + 1));
 function makeConsumers(n, dtCode){
   const out = [];
   for(let i = 0; i < n; i++){
-    const amt = between(8, 320) / 100;                 // lakh
     out.push({
       id: dtCode + '-' + i,
       name: pick(FIRST) + ' ' + pick(LAST),
       kno: '1' + String(between(1000000, 9999999)),
       acc: String(between(100000000, 999999999)),
-      amt,
+      amt: between(8, 320) / 100,
       cat: rnd() > .78 ? 'Commercial' : 'Domestic',
       tariff: String(between(230000, 239999)),
       load: pick([2, 4, 5, 8, 10, 16]),
@@ -354,7 +425,6 @@ function makeConsumers(n, dtCode){
                     'Zero units billed for 4 months',
                     'Billed units far below connected load',
                     'Sharp drop right after meter change']),
-      // 12 monthly points for the billing chart
       trend: Array.from({length:12}, () => between(420, 1650)),
       pay: Array.from({length:12}, () => pick(['ok','ok','ok','late','late','miss'])),
       added: rnd() > .88 ? 'D-24' + between(1000,9999) : null
@@ -363,264 +433,496 @@ function makeConsumers(n, dtCode){
   return out;
 }
 
-function makeDT(code, name, area, feeder, sus, clr, total, submitter, when, state){
+function makeDT(code, name, feeder, sus, clr, total, submitter, when, due, st){
   const cons = makeConsumers(sus, code);
-  return {
-    code, name, area, feeder, state, submitter, when,
-    phase: rnd() > .5 ? '3 Phase' : '1 Phase (R)',
-    kva: pick([16, 25, 63, 100, 160]),
-    total, clr,
-    amt: cons.reduce((s,c) => s + c.amt, 0),
-    cons,
-    // JEN's per-consumer verdict: true = agreed suspected, false = send back
-    keep: Object.fromEntries(cons.map(c => [c.id, true])),
-    note: null
-  };
+  return {code, name, feeder, state:st, submitter, when, due,
+    kva: pick([16, 25, 63, 100, 160]), total, clr,
+    amt: cons.reduce((s,c) => s + c.amt, 0), cons,
+    keep: Object.fromEntries(cons.map(c => [c.id, true])), note:null};
 }
 
 const DTS = [
-  makeDT('D-1024','Ram Bahadur Ke Ghar Ke Saamne','Rural','Adarsh Nagar', 24, 124, 180,'Rajesh Kumar','14 Dec','pend'),
-  makeDT('D-1031','Jaggender Harphul Ke Makan Ke Peeche','Urban','Adarsh Nagar', 9, 86, 112,'Rajesh Kumar','14 Dec','pend'),
-  makeDT('D-1047','Katputali Nagar Chauraha','Urban','Katputali Nagar', 17, 143, 201,'Sunil Meena','13 Dec','pend'),
-  makeDT('D-1052','Bus Stand Ke Paas','Rural','Katputali Nagar', 6, 54, 74,'Sunil Meena','13 Dec','pend'),
-  makeDT('D-1066','School Ke Samne Wala Pole','Rural','Bhankrota', 31, 96, 160,'Mahesh Jat','12 Dec','pend'),
-  makeDT('D-1019','Pani Ki Tanki Ke Niche','Urban','Adarsh Nagar', 12, 118, 144,'Rajesh Kumar','11 Dec','ok'),
-  makeDT('D-1008','Mandir Ke Peeche','Rural','Bhankrota', 8, 72, 96,'Mahesh Jat','10 Dec','ok'),
-  makeDT('D-1077','Naya Bazaar Transformer','Urban','Katputali Nagar', 14, 88, 118,'Sunil Meena','09 Dec','rwk')
+  makeDT('D-1024','Ram Bahadur Ke Ghar Ke Saamne','Adarsh Nagar',24,124,180,'Rajesh Kumar','14 Dec','Overdue by 2 days','pend'),
+  makeDT('D-1031','Jaggender Harphul Ke Makan Ke Peeche','Adarsh Nagar',9,86,112,'Rajesh Kumar','14 Dec','Overdue by 1 day','pend'),
+  makeDT('D-1047','Katputali Nagar Chauraha','Katputali Nagar',17,143,201,'Sunil Meena','15 Dec','Due today','pend'),
+  makeDT('D-1052','Bus Stand Ke Paas','Katputali Nagar',6,54,74,'Sunil Meena','15 Dec','Due today','pend'),
+  makeDT('D-1066','School Ke Samne Wala Pole','Bhankrota',31,96,160,'Mahesh Jat','16 Dec','Due in 2 days','pend'),
+  makeDT('D-1019','Pani Ki Tanki Ke Niche','Adarsh Nagar',12,118,144,'Rajesh Kumar','11 Dec','Closed 11 Dec','ok'),
+  makeDT('D-1008','Mandir Ke Peeche','Bhankrota',8,72,96,'Mahesh Jat','10 Dec','Closed 10 Dec','ok'),
+  makeDT('D-1077','Naya Bazaar Transformer','Katputali Nagar',14,88,118,'Sunil Meena','09 Dec','Closed 09 Dec','rwk')
 ];
 DTS.find(d => d.state === 'rwk').note = '5 consumers sent back on 09 Dec. Awaiting the FI’s re-check.';
 
+/* a task is the JEN's unit of work: one DT survey waiting on a verdict */
+const TASKS = DTS.map((d, i) => ({
+  tid: 'T-' + (4120 + i * 7),
+  dt: d.code,
+  km: (between(4, 240) / 10).toFixed(1) + ' km',
+  urgency: d.state !== 'pend' ? 'closed' : i < 2 ? 'late' : i < 4 ? 'due' : 'soon'
+}));
+const taskOf = code => TASKS.find(t => t.dt === code);
+
+/* the browse hierarchy behind Impact > Theft */
+const LEVELS = {
+  division: {next:'subdivision', title:'Division', drop:'Kotputli Circle', rows:[
+    {code:null, name:'Ajmer Division',   sub:'10 Substations · 15 Feeders · 500 DT', amt:51.2, sus:9600, clr:11400, pc:65},
+    {code:null, name:'Udaipur Division', sub:'10 Substations · 15 Feeders · 500 DT', amt:36.2, sus:5600, clr:12400, pc:68},
+    {code:null, name:'Jaipur Division',  sub:'10 Substations · 15 Feeders · 500 DT', amt:24.2, sus:10800, clr:7000, pc:95}
+  ]},
+  subdivision: {next:'substation', title:'Subdivision', drop:'Jaipur Division', rows:[
+    {code:null, name:'Sanganer Subdivision', sub:'10 Substations · 14 Feeders · 512 DT', amt:8.3, sus:6000, clr:4000, pc:64},
+    {code:null, name:'Chomu Subdivision',    sub:'09 Substations · 13 Feeders · 489 DT', amt:6.7, sus:810, clr:1240, pc:53},
+    {code:null, name:'Phagi Subdivision',    sub:'08 Substations · 12 Feeders · 456 DT', amt:4.5, sus:560, clr:1240, pc:53}
+  ]},
+  substation: {next:'feeder', title:'Substation', drop:'Sanganer Subdivision', rows:[
+    {code:'A-2023', name:'Anand Vihar Substation',  sub:'12 Feeders · 456 DT', amt:30.2, sus:56, clr:124, pc:53},
+    {code:'C-4041', name:'Shyam Nagar Substation',  sub:'12 Feeders · 456 DT', amt:32.5, sus:56, clr:124, pc:53},
+    {code:'B-3032', name:'Adarsh Nagar Substation', sub:'12 Feeders · 456 DT', amt:28.0, sus:56, clr:124, pc:53}
+  ]},
+  feeder: {next:'dtlist', title:'Feeder', drop:'Adarsh Nagar Substation', rows:[
+    {code:'11A', name:'Adarsh Nagar 11kV',    sub:'180 DT', amt:36.7, sus:24, clr:124, pc:82},
+    {code:'11D', name:'Katputali Nagar 11kV', sub:'201 DT', amt:30.8, sus:17, clr:143, pc:80},
+    {code:'11G', name:'Bhankrota 11kV',       sub:'160 DT', amt:26.4, sus:31, clr:96,  pc:79}
+  ]}
+};
+
 /* ============================================================
-   State + routing. The artifact host swallows hash routes, so
-   this keeps its own view stack.
+   State. The artifact host swallows hash routes, so the app
+   keeps its own view stack.
    ============================================================ */
 const state = {
-  view: 'list',
-  tab: 'pend',
-  dt: null,
-  consumer: null,
-  sheet: null,
-  modal: null,
-  toast: null,
-  sort: 'amount',
-  filter: 'all',
-  unit: 'kWh'
+  view:'home', tab:'home', taskTab:'open', dtTab:'pend', level:'division',
+  dt:null, consumer:null, sheet:null, modal:null, toast:null,
+  sort:'amount', filter:'all', unit:'kWh', from:null
 };
 const HIST = [];
+const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
+  level:state.level, dt:state.dt, consumer:state.consumer, from:state.from});
 
 function nav(view, opts){
-  HIST.push({view: state.view, dt: state.dt, consumer: state.consumer, tab: state.tab});
+  HIST.push(SNAP());
   state.view = view;
   Object.assign(state, opts || {});
   state.sheet = null;
-  render();
-  const s = document.getElementById('scroll');
-  if(s) s.scrollTop = 0;
+  render(true);
 }
 function back(){
   const h = HIST.pop();
-  if(!h){ state.view = 'list'; render(); return; }
+  if(!h){ state.view = 'home'; state.tab = 'home'; render(true); return; }
   Object.assign(state, h);
   state.sheet = null;
-  render();
+  render(true);
 }
 
 const dtOf = () => DTS.find(d => d.code === state.dt);
-const keptOf = dt => dt.cons.filter(c => dt.keep[c.id]).length;
-const dropOf = dt => dt.cons.length - keptOf(dt);
+const keptOf = d => d.cons.filter(c => d.keep[c.id]).length;
+const dropOf = d => d.cons.length - keptOf(d);
+const money = l => '₹' + (l >= 100 ? (l/100).toFixed(2) + ' Cr' : l >= 1 ? l.toFixed(1) + 'L' : Math.round(l*100) + 'K');
+
+const TASK_TABS = [{id:'open',label:'To do'},{id:'closed',label:'Closed'}];
+const URGENCY = {late:0, due:1, soon:2};
+const tasksIn = id => {
+  const open = id !== 'closed';
+  return TASKS
+    .filter(t => (DTS.find(x => x.code === t.dt).state === 'pend') === open)
+    .sort((a,b) => (URGENCY[a.urgency] ?? 9) - (URGENCY[b.urgency] ?? 9));
+};
+const urgencyCount = u => TASKS.filter(t =>
+  DTS.find(x => x.code === t.dt).state === 'pend' && t.urgency === u).length;
+const openTaskCount = () => TASKS.filter(t => DTS.find(x => x.code === t.dt).state === 'pend').length;
 
 /* ============================================================
    Shared chrome
    ============================================================ */
-function statusbar(){
-  return `<div class="sb">
-    <p class="sb-t">9:41</p>
-    <div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div>
-  </div>`;
+const statusbar = () => `<div class="sb">
+  <p class="sb-t">9:41</p><div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div></div>`;
+
+function appbar(title, o){
+  o = o || {};
+  return `<div class="head">${statusbar()}<div class="bar">
+    ${o.menu ? `<button class="burger" data-act="noop" aria-label="Menu"><i></i><i></i><i></i></button>`
+             : `<button class="back" data-act="back" aria-label="Back">${I.arrow()}</button>`}
+    ${o.module ? `<span class="mod">${I.shield()}<p>${esc(title)}</p>${I.chev('#101828',14)}</span>`
+               : `<p class="bar-t">${esc(title)}</p>`}
+    <div class="bar-r">
+      ${o.views ? `<span class="vtog"><b>${I.list()}</b><b class="on">${I.mapIc()}</b></span>` : ''}
+      ${o.plain ? '' : `<button class="ico-btn" aria-label="Search">${I.search()}</button>
+      <button class="ico-btn" aria-label="More">${I.dots()}</button>`}
+    </div></div></div>`;
 }
 
-function appbar(title, opts){
-  const o = opts || {};
-  return `<div class="head">
-    ${statusbar()}
-    <div class="bar">
-      ${o.noBack ? '' : `<button class="back" data-act="back" aria-label="Back">${I.arrow()}</button>`}
-      <p class="bar-t">${esc(title)}</p>
-      <div class="bar-r">
-        <button class="ico-btn" aria-label="Search">${I.search()}</button>
-        <button class="ico-btn" aria-label="More">${I.dots()}</button>
-      </div>
-    </div>
-  </div>`;
-}
+const cbx = (on, mixed) =>
+  `<span class="cbx ${mixed ? 'mix' : on ? 'on' : ''}">${mixed ? I.dash() : on ? I.check() : ''}</span>`;
 
-function cbx(on, mixed){
-  const cls = mixed ? 'cbx mix' : on ? 'cbx on' : 'cbx';
-  return `<span class="${cls}">${mixed ? I.dash() : on ? I.check() : ''}</span>`;
-}
+const navbar = () => `<div class="navbar">
+  <button data-act="sheet" data-sheet="filter">${I.filter()}<p>Filter</p></button>
+  <button data-act="sheet" data-sheet="sort">${I.sort()}<p>Sort</p></button></div>`;
 
-function navbar(){
-  return `<div class="navbar">
-    <button data-act="sheet" data-sheet="filter">${I.filter()}<p>Filter</p></button>
-    <button data-act="sheet" data-sheet="sort">${I.sort()}<p>Sort</p></button>
-  </div>`;
-}
-
-function money(l){
-  return '₹' + (l >= 1 ? l.toFixed(1) + 'L' : Math.round(l * 100) + 'K');
+/* 72 cells, sorted worst-first, like the Figma's progress block */
+function heat(sus, clr, pending){
+  const N = 72, tot = sus + clr + pending || 1;
+  const nS = Math.round(N * sus / tot), nC = Math.round(N * clr / tot);
+  let out = '';
+  for(let i = 0; i < N; i++){
+    const col = i < nS ? (i < nS * .35 ? '#F04438' : '#F97066')
+              : i < nS + nC ? (i < nS + nC * .6 ? '#17B26A' : '#47CD89')
+              : (i % 3 ? '#EAECF0' : '#D0D5DD');
+    out += `<i style="background:${col}"></i>`;
+  }
+  return `<div class="heat">${out}</div>`;
 }
 
 /* ============================================================
-   Screen 1 — the DT approval queue
+   Home
    ============================================================ */
-const TABS = [
-  {id:'pend', label:'Pending'},
-  {id:'ok',   label:'Approved'},
-  {id:'rwk',  label:'Rework'}
-];
+const TOTAL_SUS = () => DTS.reduce((s,d) => s + d.cons.length, 0);
+const TOTAL_AMT = () => DTS.reduce((s,d) => s + d.amt, 0);
 
-function tabRow(){
-  return `<div class="tabwrap"><div class="tabs">${TABS.map(t => {
-    const n = DTS.filter(d => d.state === t.id).length;
-    return `<button class="tab ${state.tab === t.id ? 'on' : ''}" data-act="tab" data-tab="${t.id}">
-      <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
-  }).join('')}</div></div>`;
+function viewHome(){
+  if(state.tab !== 'home') return viewStub();
+  const open = openTaskCount();
+  const late = urgencyCount('late'), due = urgencyCount('due'), soon = urgencyCount('soon');
+  const w = n => Math.max(4, (n / (open || 1)) * 100);
+
+  return appbar('Home', {menu:true, plain:true}) +
+  `<div class="scroll" id="scroll"><div class="pad">
+
+    <div class="hsec">
+      <div class="hsec-h"><h3>Impact</h3>
+        <span class="stamp">${I.clock('#667085')}17 Dec, 09:14</span></div>
+      <div class="panel">
+        <div class="panel-t"><p class="panel-k">Actionable in your jurisdiction</p>
+          <p class="panel-v">${money(TOTAL_AMT() * 1.6)}</p></div>
+        <div class="panel-sub"><span>Overview</span><span>1,115 DTs</span></div>
+        ${heat(TOTAL_SUS(), 190, 804)}
+        <button class="lrow" data-act="theft">
+          <span class="emo red">${I.bolt()}</span>
+          <span class="tx"><span class="tt">Theft</span>
+            <span class="ss">${TOTAL_SUS()} Suspected DTs</span></span>
+          <span class="rt"><span class="amt">${money(TOTAL_AMT())}</span>${I.chevR()}</span>
+        </button>
+        <div class="lrow"><span class="emo amb">${I.coins()}</span>
+          <span class="tx"><span class="tt">Recovery</span>
+            <span class="ss">23 DTs with unpaid dues</span></span>
+          <span class="rt"><span class="amt">₹1.36 Cr</span>${I.chevR()}</span></div>
+        <div class="lrow"><span class="emo grn">${I.pulse()}</span>
+          <span class="tx"><span class="tt">Health</span>
+            <span class="ss">476 High risk DTs</span></span>
+          <span class="rt"><span class="amt">₹62.0 L</span>${I.chevR()}</span></div>
+        <div class="lrow off"><span class="emo">${I.plug()}</span>
+          <span class="tx"><span class="tt">Outages</span><span class="ss">Coming Soon</span></span>
+          <span class="rt">${I.lock()}</span></div>
+      </div>
+    </div>
+
+    <div class="hsec">
+      <div class="hsec-h"><h3>Tasks</h3>
+        <button class="more" data-act="tasks">View All ${I.chevR('#475467',14)}</button></div>
+      <div class="panel">
+        <div class="panel-t"><p class="panel-k">Pending Tasks</p><p class="panel-v">${open}</p></div>
+        <div class="seg3">
+          <i style="background:var(--err400);width:${w(late)}%"></i>
+          <i style="background:var(--wrn400);width:${w(due)}%"></i>
+          <i style="background:var(--g300);width:${w(soon)}%"></i>
+        </div>
+        <div class="tri">
+          <div><span class="k"><i style="background:var(--err400)"></i>Overdue</span>
+            <span class="v" style="color:var(--err500)">${late}</span></div>
+          <div><span class="k"><i style="background:var(--wrn400)"></i>Due today</span>
+            <span class="v" style="color:var(--wrn500)">${due}</span></div>
+          <div><span class="k"><i style="background:var(--g300)"></i>Pending</span>
+            <span class="v" style="color:var(--g500)">${soon}</span></div>
+        </div>
+        <button class="lrow" data-act="tasks" data-tab="open">
+          <span class="emo ind">${I.clip()}</span>
+          <span class="tx"><span class="tt">Theft Approvals</span>
+            <span class="ss">${late} Overdue · ${due} Due Today</span></span>
+          <span class="rt"><span class="amt">${open}</span>${I.chevR()}</span>
+        </button>
+        <div class="lrow"><span class="emo ind">${I.people()}</span>
+          <span class="tx"><span class="tt">Consumer Tasks</span>
+            <span class="ss">2 Overdue · 12 Due Today</span></span>
+          <span class="rt"><span class="amt">31</span>${I.chevR()}</span></div>
+        <div class="lrow off"><span class="emo">${I.clip('#98A2B3')}</span>
+          <span class="tx"><span class="tt">Other</span><span class="ss">Coming Soon</span></span>
+          <span class="rt">${I.lock()}</span></div>
+      </div>
+    </div>
+
+    <div class="hsec">
+      <div class="hsec-h"><h3>Jurisdiction</h3>
+        <span class="more">Open Map ${I.chevR('#475467',14)}</span></div>
+      <div class="panel">
+        <div class="jmap">${jmap()}</div>
+        <div class="quad">
+          <button><span class="k">Applications ${I.chevR('#98A2B3',12)}</span><span class="v">128</span></button>
+          <button><span class="k">Complaints ${I.chevR('#98A2B3',12)}</span><span class="v">54</span></button>
+          <button><span class="k">Assets ${I.chevR('#98A2B3',12)}</span><span class="v">1,204</span></button>
+          <button><span class="k">Consumers ${I.chevR('#98A2B3',12)}</span><span class="v">38.2K</span></button>
+        </div>
+      </div>
+    </div>
+
+  </div></div>` + tabbar();
 }
 
-function dtCard(d, opts){
-  const o = opts || {};
-  // Figma: the coloured run is the share checked, split suspected : cleared.
-  const checked = d.cons.length + d.clr;
-  const pct = Math.round((checked / d.total) * 100);
-  const sPc = (d.cons.length / d.total) * 100;
-  const cPc = (d.clr / d.total) * 100;
-  const meta = o.meta === false ? '' :
-    `<div class="dt-meta">Submitted by ${esc(d.submitter)} · ${esc(d.when)}</div>`;
+function jmap(){
+  const L = (x,y,t) => `<g><rect x="${x}" y="${y}" width="26" height="13" rx="2" fill="#C11574"/>
+    <text x="${x+13}" y="${y+9.4}" text-anchor="middle" class="jlbl">${t}</text></g>`;
+  let grid = '';
+  for(let i = 0; i <= 328; i += 28) grid += `<line x1="${i}" y1="0" x2="${i}" y2="176" stroke="#EDF0F4"/>`;
+  for(let j = 0; j <= 176; j += 28) grid += `<line x1="0" y1="${j}" x2="328" y2="${j}" stroke="#EDF0F4"/>`;
+  return `<svg width="100%" height="176" viewBox="0 0 328 176" preserveAspectRatio="xMidYMid slice">
+    ${grid}
+    <path d="M4 136H92V52H150V30H246V96H300" stroke="#C11574" stroke-width="1.6" fill="none"/>
+    <path d="M150 52H214V110H262" stroke="#C11574" stroke-width="1.6" fill="none"/>
+    <path d="M92 96H140" stroke="#C11574" stroke-width="1.6" fill="none"/>
+    <path d="M246 60V128" stroke="#C11574" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/>
+    <path d="M30 136H88" stroke="#C11574" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/>
+    ${[[92,52],[150,30],[246,96],[214,110],[140,96]].map(([x,y]) =>
+      `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#1D2939" stroke-width="1.6"/>`).join('')}
+    ${L(96,38,'11E')}${L(196,20,'11K')}${L(290,36,'11J')}${L(58,62,'11B')}
+    ${L(152,62,'11F')}${L(142,100,'11D')}${L(72,118,'11A')}${L(106,142,'11C')}
+    ${L(206,122,'11G')}${L(286,112,'11H')}
+    <text x="8" y="14" font-size="8" fill="#98A2B3">500 m grid</text>
+    <text x="106" y="24" font-size="8" fill="#475467">Malviya Nagar</text>
+    <text x="250" y="16" font-size="8" fill="#475467">Mansarovar</text>
+    <text x="8" y="58" font-size="8" fill="#475467">Adarsh Nagar</text>
+    <text x="220" y="142" font-size="8" fill="#475467">Vaishali</text>
+  </svg>`;
+}
+
+function tabbar(){
+  const t = (id, label, icon) => `<button class="${state.tab === id ? 'on' : ''}"
+    data-act="tab" data-tab="${id}">${icon(state.tab === id ? '#6172F3' : '#667085')}<p>${label}</p></button>`;
+  return `<div class="foot"><div class="tabbar">
+    ${t('home','Home',I.tHome)}${t('asset','Asset',I.tAsset)}
+    ${t('consumer','Consumer',I.tCons)}${t('dash','Dashboard',I.tDash)}
+  </div></div>`;
+}
+
+function viewStub(){
+  const name = {asset:'Asset', consumer:'Consumer', dash:'Dashboard'}[state.tab];
+  return appbar(name, {menu:true, plain:true}) +
+  `<div class="scroll" id="scroll"><div class="empty" style="padding-top:140px">
+    ${I.lock('#98A2B3')}<h4>${name} is not in this prototype</h4>
+    <p>This build covers the theft approval journey only.<br>Tap Home to go back to it.</p>
+  </div></div>` + tabbar();
+}
+
+/* ============================================================
+   Task list — the JEN's queue of DT surveys awaiting a verdict
+   ============================================================ */
+function taskCard(t){
+  const d = DTS.find(x => x.code === t.dt);
+  const closed = d.state !== 'pend';
+  const bCls = closed ? (d.state === 'ok' ? 'ok' : 'rwk')
+             : t.urgency === 'late' ? 'late' : t.urgency === 'due' ? 'due' : 'new';
+  const bTxt = closed ? (d.state === 'ok' ? 'Approved' : 'Rework')
+             : t.urgency === 'late' ? 'Overdue' : t.urgency === 'due' ? 'Due today' : 'Pending';
+  const fCls = closed ? (d.state === 'ok' ? 'is-ok' : '') : t.urgency === 'late' ? 'is-late' : '';
+  const ic = closed ? I.checkOk(d.state === 'ok' ? '#067647' : '#475467', 12)
+                    : I.clock(t.urgency === 'late' ? '#F04438' : '#98A2B3');
+  return `<button class="tcard" data-act="task" data-dt="${d.code}">
+    <div class="tc-h">
+      <span class="thumb ${closed ? (d.state === 'ok' ? 'green' : '') : 'red'}">
+        ${I.square(closed ? (d.state === 'ok' ? '#17B26A' : '#667085') : '#F97066')}</span>
+      <span class="tc-tt">
+        <span class="tc-r1"><span class="tc-id">${esc(t.tid)}</span>
+          <span class="badge ${bCls}">${bTxt}</span></span>
+        <span class="tc-nm">${esc(d.name)}</span>
+      </span>
+    </div>
+    <div class="tc-b">
+      <div class="r"><span class="k">DT code</span><span class="v">${esc(d.code)}</span></div>
+      <div class="r"><span class="k">Feeder</span><span class="v">${esc(d.feeder)}</span></div>
+      <div class="r"><span class="k">Suspected</span>
+        <span class="v" style="color:var(--err500)">${d.cons.length} of ${d.cons.length + d.clr}</span></div>
+      <div class="r"><span class="k">Surveyed by</span><span class="v">${esc(d.submitter)}</span></div>
+    </div>
+    <div class="tc-f">
+      <span>${I.pin()}${esc(t.km)}</span>
+      <span class="${fCls}">${ic}${esc(d.due)}</span>
+    </div>
+  </button>`;
+}
+
+function viewTasks(){
+  const rows = tasksIn(state.taskTab);
+  const body = rows.length ? rows.map(taskCard).join('') :
+    `<div class="empty">${I.checkOk('#47CD89', 28)}<h4>Nothing in this list</h4>
+      <p>${state.taskTab === 'closed' ? 'Tasks you finish will be listed here.' : 'Every approval is done. Nice.'}</p></div>`;
+  return appbar('Theft Approvals') +
+  `<div class="scroll" id="scroll"><div class="pad tight">
+    <div class="drops">
+      <button class="drop"><span>Kotputli Circle</span>${I.chev()}</button>
+      <button class="drop"><span>All feeders</span>${I.chev()}</button>
+    </div>
+    <div class="tabwrap"><div class="tabs">${TASK_TABS.map(t => {
+      const n = tasksIn(t.id).length;
+      return `<button class="tab ${state.taskTab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
+        <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
+    }).join('')}</div></div>
+    <div class="sec"><div class="sec-l"><p class="sec-t">Task List</p>
+      <span class="pill">${rows.length}</span></div></div>
+    ${body}
+  </div></div>` + `<div class="foot">${navbar()}</div>`;
+}
+
+/* ============================================================
+   Browse path — Theft > Division > Subdivision > Substation >
+   Feeder > DT list. One card, four depths.
+   ============================================================ */
+function levelCard(r, next){
+  const sW = (r.sus / (r.sus + r.clr)) * r.pc, cW = (r.clr / (r.sus + r.clr)) * r.pc;
+  const fmt = n => n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : n;
+  return `<button class="lvl" data-act="level" data-next="${next}">
+    <span class="lvl-t">
+      ${r.code ? `<span class="lvl-code">${esc(r.code)}</span>` : ''}
+      <span class="lvl-r1"><span class="lvl-nm">${esc(r.name)}</span>
+        <span class="lvl-amt">${money(r.amt)}</span></span>
+      <span class="lvl-sub">${r.sub}</span>
+    </span>
+    <span class="dt-bot" style="display:flex">
+      <span class="dt-st"><span class="grp">
+        <span class="u"><span class="n s">${fmt(r.sus)}</span><span class="lab">Suspected</span></span>
+        <span class="u"><span class="n c">${fmt(r.clr)}</span><span class="lab">Cleared</span></span>
+      </span><span class="pc">${r.pc}% Checked</span></span>
+      <span class="bar3" style="display:flex">
+        <i class="s" style="width:${sW.toFixed(1)}%"></i>
+        <i class="c" style="width:${cW.toFixed(1)}%"></i><i class="r"></i></span>
+    </span>
+  </button>`;
+}
+
+function viewLevel(){
+  const L = LEVELS[state.level];
+  return appbar('Theft', {module:true, views:true}) +
+  `<div class="scroll" id="scroll"><div class="pad tight">
+    <div class="drops">
+      <button class="drop"><span>${esc(L.drop)}</span>${I.chev()}</button>
+      <button class="drop"><span>Last 12 months</span>${I.chev()}</button>
+    </div>
+    <div class="panel">
+      <div class="panel-sub" style="padding:14px 16px 10px"><span>Progress</span><span>6,115 DTs</span></div>
+      ${heat(1800, 3600, 715)}
+    </div>
+    <div class="sec"><div class="sec-l"><p class="sec-t">${L.title}</p>
+      <span class="pill">${String(L.rows.length).padStart(2,'0')}</span></div></div>
+    ${L.rows.map(r => levelCard(r, L.next)).join('')}
+  </div></div>` + `<div class="foot">${navbar()}</div>`;
+}
+
+/* DT list at the bottom of the browse path */
+function dtCard(d, o){
+  o = o || {};
+  const pct = Math.round(((d.cons.length + d.clr) / d.total) * 100);
+  const sPc = (d.cons.length / d.total) * 100, cPc = (d.clr / d.total) * 100;
+  const tone = d.state === 'ok' ? 'green' : d.state === 'rwk' ? '' : 'red';
+  const col  = d.state === 'ok' ? '#17B26A' : d.state === 'rwk' ? '#667085' : '#F97066';
   return `<div class="dtcard">
     <div class="dt-top">
-      <span class="thumb">${I.square(d.state === 'ok' ? '#17B26A' : d.state === 'rwk' ? '#F97066' : '#667085')}</span>
+      <span class="thumb ${tone}">${I.square(col)}</span>
       <div class="dt-tx">
-        <div class="dt-r1">
-          <span class="dt-code"><p>${esc(d.code)}</p>${I.speedo()}</span>
-          <p class="dt-amt">${money(d.amt)}</p>
-        </div>
+        <div class="dt-r1"><span class="dt-code"><p>${esc(d.code)}</p>${I.speedo()}</span>
+          <p class="dt-amt">${money(d.amt)}</p></div>
         <p class="dt-nm">${esc(d.name)}</p>
       </div>
     </div>
     <div class="dt-bot">
-      <div class="dt-st">
-        <span class="grp">
-          <span class="u"><span class="n s">${d.cons.length}</span><span class="lab">Suspected</span></span>
-          <span class="u"><span class="n c">${d.clr}</span><span class="lab">Cleared</span></span>
-        </span>
-        <span class="pc">${pct}% Checked</span>
-      </div>
-      <div class="bar3">
-        <i class="s" style="width:${sPc.toFixed(1)}%"></i><i class="c" style="width:${cPc.toFixed(1)}%"></i><i class="r"></i>
-      </div>
+      <div class="dt-st"><span class="grp">
+        <span class="u"><span class="n s">${d.cons.length}</span><span class="lab">Suspected</span></span>
+        <span class="u"><span class="n c">${d.clr}</span><span class="lab">Cleared</span></span>
+      </span><span class="pc">${pct}% Checked</span></div>
+      <div class="bar3"><i class="s" style="width:${sPc.toFixed(1)}%"></i>
+        <i class="c" style="width:${cPc.toFixed(1)}%"></i><i class="r"></i></div>
     </div>
-    ${meta}
+    ${o.meta === false ? '' :
+      `<div class="dt-meta">Surveyed by ${esc(d.submitter)} · ${esc(d.when)}</div>`}
   </div>`;
 }
 
-function viewList(){
-  const rows = DTS.filter(d => d.state === state.tab);
+const DT_TABS = [{id:'pend',label:'Awaiting you'},{id:'ok',label:'Approved'},{id:'rwk',label:'Rework'}];
+
+function viewDTList(){
+  const rows = DTS.filter(d => d.state === state.dtTab);
   const body = rows.length ? rows.map(d =>
-      `<button class="dtrow" data-act="open" data-dt="${d.code}">${dtCard(d)}</button>`
-    ).join('') :
-    `<div class="empty">${I.alert('#98A2B3', 28)}
-      <h4>Nothing here yet</h4>
-      <p>${state.tab === 'ok' ? 'Approved DTs will be listed here.' : 'DTs you send back will be listed here.'}</p>
-    </div>`;
-
-  const label = state.tab === 'pend' ? 'Waiting on you' : state.tab === 'ok' ? 'Approved' : 'Sent for rework';
-
-  return appbar('Theft Approval') +
-  `<div class="scroll" id="scroll"><div class="pad">
+      `<button class="dtrow" data-act="open" data-dt="${d.code}">${dtCard(d)}</button>`).join('') :
+    `<div class="empty">${I.alert('#98A2B3',28)}<h4>Nothing here yet</h4>
+      <p>DTs land here once you act on them.</p></div>`;
+  return appbar('Theft', {module:true, views:true}) +
+  `<div class="scroll" id="scroll"><div class="pad tight">
     <div class="drops">
-      <button class="drop"><span>Adarsh Nagar 11kV</span>${I.chevron()}</button>
-      <button class="drop"><span>Last 12 months</span>${I.chevron()}</button>
+      <button class="drop"><span>Adarsh Nagar 11kV</span>${I.chev()}</button>
+      <button class="drop"><span>Last 12 months</span>${I.chev()}</button>
     </div>
-    ${tabRow()}
-    <div style="display:flex;flex-direction:column;gap:16px;margin-top:-8px">
-      <div class="sec">
-        <div class="sec-l"><p class="sec-t">${label}</p><span class="pill">${rows.length}</span></div>
-      </div>
-      ${body}
-    </div>
-  </div></div>` +
-  `<div class="foot">${navbar()}</div>`;
+    <div class="tabwrap"><div class="tabs">${DT_TABS.map(t => {
+      const n = DTS.filter(d => d.state === t.id).length;
+      return `<button class="tab ${state.dtTab === t.id ? 'on' : ''}" data-act="dtTab" data-tab="${t.id}">
+        <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
+    }).join('')}</div></div>
+    <div class="sec"><div class="sec-l"><p class="sec-t">DT List</p>
+      <span class="pill">${rows.length}</span></div></div>
+    ${body}
+  </div></div>` + `<div class="foot">${navbar()}</div>`;
 }
 
 /* ============================================================
-   Screen 2 — review one DT's suspected consumers
+   The review — both paths land here
    ============================================================ */
 function consumerRow(d, c){
   const on = d.keep[c.id];
-  const note = c.added ? `<div class="cnote">Added from DT ${esc(c.added)}</div>` : '';
   return `<div class="crow">
-    <button data-act="toggle" data-id="${c.id}" aria-label="${on ? 'Deselect' : 'Select'} ${esc(c.name)}">${cbx(on)}</button>
+    <button data-act="toggle" data-id="${c.id}"
+      aria-label="${on ? 'Deselect' : 'Select'} ${esc(c.name)}">${cbx(on)}</button>
     <div class="cwrap">
       <button class="ccard ${on ? '' : 'off'}" data-act="consumer" data-id="${c.id}">
-        <span class="c-tx">
-          <span class="c-nm">${esc(c.name)}</span>
-          <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
-        </span>
-        <span class="c-rt">
-          <span class="c-amt">${money(c.amt)}</span>
-          <span class="tag ${on ? 'sus' : 'rwk'}">${on ? 'Suspected' : 'Send back'}</span>
-        </span>
+        <span class="c-tx"><span class="c-nm">${esc(c.name)}</span>
+          <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span></span>
+        <span class="c-rt"><span class="c-amt">${money(c.amt)}</span>
+          <span class="tag ${on ? 'sus' : 'rwk'}">${on ? 'Suspected' : 'Send back'}</span></span>
       </button>
-      ${note}
+      ${c.added ? `<div class="cnote">Added from DT ${esc(c.added)}</div>` : ''}
     </div>
   </div>`;
 }
 
 function viewDT(){
   const d = dtOf();
-  if(!d) return viewList();
+  if(!d) return viewHome();
+  const t = taskOf(d.code);
   const kept = keptOf(d), drop = dropOf(d), all = d.cons.length;
   const done = d.state !== 'pend';
 
-  let sorted = d.cons.slice();
-  if(state.sort === 'amount') sorted.sort((a,b) => b.amt - a.amt);
-  if(state.sort === 'az')     sorted.sort((a,b) => a.name.localeCompare(b.name));
-  if(state.sort === 'za')     sorted.sort((a,b) => b.name.localeCompare(a.name));
-  if(state.filter === 'kept') sorted = sorted.filter(c => d.keep[c.id]);
-  if(state.filter === 'drop') sorted = sorted.filter(c => !d.keep[c.id]);
+  let rows = d.cons.slice();
+  if(state.sort === 'amount') rows.sort((a,b) => b.amt - a.amt);
+  if(state.sort === 'az')     rows.sort((a,b) => a.name.localeCompare(b.name));
+  if(state.sort === 'za')     rows.sort((a,b) => b.name.localeCompare(a.name));
+  if(state.filter === 'kept') rows = rows.filter(c => d.keep[c.id]);
+  if(state.filter === 'drop') rows = rows.filter(c => !d.keep[c.id]);
 
-  const head = appbar('Review DT');
-
-  const banner = done ? `<div class="ins" style="margin-bottom:-8px">
+  const banner = done ? `<div class="ins">
       <span style="flex:none;margin-top:1px">${d.state === 'ok' ? I.checkOk('#17B26A',16) : I.refresh('#F97066',16)}</span>
       <div><p class="ins-t">${d.state === 'ok' ? 'Approved' : 'Sent for rework'}</p>
         <p class="ins-b">${esc(d.note || 'All ' + all + ' consumers were approved as suspected.')}</p></div>
     </div>` : '';
-
-  const list = sorted.length ? sorted.map(c => consumerRow(d, c)).join('') :
-    `<div class="empty">${I.alert('#98A2B3',28)}<h4>No consumers match</h4>
-      <p>Clear the filter to see the full list.</p></div>`;
-
-  const selAll = done ? '' : `<button class="selall" data-act="selectAll">
-      ${cbx(kept === all, kept > 0 && kept < all)}<p>Select All</p></button>`;
 
   const foot = done ? navbar() : `
     <div class="split">
       <span class="l">
         <span class="u"><span class="n ok">${kept}</span><span class="lab">to approve</span></span>
         <span class="u"><span class="n no">${drop}</span><span class="lab">to send back</span></span>
-      </span>
-      <span class="hint">${drop ? 'Rework needed' : 'All agreed'}</span>
+      </span><span class="hint">${drop ? 'Rework needed' : 'All agreed'}</span>
     </div>
     <div class="actbar">
       <button class="btn ok" data-act="approve" ${drop ? 'disabled' : ''}>Approve All</button>
       <button class="btn no" data-act="rework" ${drop ? '' : 'disabled'}>Send ${drop || ''} for Rework</button>
     </div>`;
 
-  return head +
-  `<div class="scroll" id="scroll"><div class="pad">
+  return appbar(t ? t.tid : 'Review DT') +
+  `<div class="scroll" id="scroll"><div class="pad tight">
     ${dtCard(d, {meta:false})}
-    <div class="sum" style="margin-top:-16px">
+    <div class="sum">
       <div class="sum-g">
         <div><p class="sum-k">Feeder</p><p class="sum-v">${esc(d.feeder)}</p></div>
         <div><p class="sum-k">Rating</p><p class="sum-v">${d.kva} kVA</p></div>
@@ -631,67 +933,60 @@ function viewDT(){
       </div>
     </div>
     ${banner}
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="sec">
-        <div class="sec-l"><p class="sec-t">Suspected Consumers</p><span class="pill">${all}</span></div>
-        ${done ? '' : `<button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>`}
-      </div>
-      ${selAll}
-      ${list}
-      ${done ? '' : `<div class="info">
-        <div class="info-r">
-          <span class="info-i">${I.usersPlus()}</span>
-          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-            <p class="info-t">Untick what you disagree with</p>
-            <p class="info-b">Unticked consumers go back to ${esc(d.submitter)} for a re-check. The rest stay on the suspect shortlist.</p>
-          </div>
-        </div>
-      </div>`}
+    <div class="sec" style="margin-top:8px">
+      <div class="sec-l"><p class="sec-t">Suspected Consumers</p><span class="pill">${all}</span></div>
+      ${done ? '' : `<button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>`}
     </div>
-  </div></div>` +
-  `<div class="foot">${foot}</div>`;
+    ${done ? '' : `<button class="selall" data-act="selectAll">
+      ${cbx(kept === all, kept > 0 && kept < all)}<p>Select All</p></button>`}
+    ${rows.length ? rows.map(c => consumerRow(d, c)).join('') :
+      `<div class="empty">${I.alert('#98A2B3',28)}<h4>No consumers match</h4>
+        <p>Clear the filter to see the full list.</p></div>`}
+    ${done ? '' : `<div class="info">
+      <div class="info-r"><span class="info-i">${I.usersPlus()}</span>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+          <p class="info-t">Untick what you disagree with</p>
+          <p class="info-b">Unticked consumers go back to ${esc(d.submitter)} for a re-check.
+            The rest stay on the suspect shortlist.</p></div></div>
+    </div>`}
+  </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
 /* ============================================================
-   Screen 3 — one consumer, the evidence JEN judges on
+   Consumer detail
    ============================================================ */
-function sparkline(vals, colour){
-  const W = 296, H = 150, pad = 8;
-  const max = Math.max(...vals) * 1.12, min = 0;
-  const x = i => pad + (i * (W - pad * 2)) / (vals.length - 1);
-  const y = v => H - pad - ((v - min) / (max - min)) * (H - pad * 2);
-  const pts = vals.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const area = `${pad},${H-pad} ${pts} ${W-pad},${H-pad}`;
-  const grid = [0,.25,.5,.75,1].map(f => {
-    const gy = pad + f * (H - pad * 2);
-    return `<line x1="${pad}" y1="${gy}" x2="${W-pad}" y2="${gy}" stroke="#EAECF0" stroke-width="1"/>`;
-  }).join('');
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">
-    ${grid}
-    <polygon points="${area}" fill="${colour}" opacity=".07"/>
-    <polyline points="${pts}" fill="none" stroke="${colour}" stroke-width="2"
-      stroke-linejoin="round" stroke-linecap="round"/>
-  </svg>`;
-}
-
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function sparkline(vals, colour){
+  const W = 296, H = 150, p = 8, max = Math.max(...vals) * 1.12;
+  const x = i => p + (i * (W - p * 2)) / (vals.length - 1);
+  const y = v => H - p - (v / max) * (H - p * 2);
+  const pts = vals.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const grid = [0,.25,.5,.75,1].map(f => {
+    const gy = (p + f * (H - p * 2)).toFixed(1);
+    return `<line x1="${p}" y1="${gy}" x2="${W-p}" y2="${gy}" stroke="#EAECF0"/>`;
+  }).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;max-width:100%">
+    ${grid}<polygon points="${p},${H-p} ${pts} ${W-p},${H-p}" fill="${colour}" opacity=".07"/>
+    <polyline points="${pts}" fill="none" stroke="${colour}" stroke-width="2"
+      stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
 
 function viewConsumer(){
   const d = dtOf();
   const c = d && d.cons.find(x => x.id === state.consumer);
   if(!c) return viewDT();
   const on = d.keep[c.id];
-  const payColour = {ok:'#75E0A7', late:'#FEC84B', miss:'#FDA29B'};
-
+  const pcol = {ok:'#75E0A7', late:'#FEC84B', miss:'#FDA29B'};
   return appbar('Check Consumer') +
   `<div class="scroll" id="scroll"><div class="pad">
     <div class="dcard">
       <div class="dcard-h">
         <div style="flex:1;min-width:0">
           <p class="c-nm" style="font-size:16px;line-height:24px">${esc(c.name)}</p>
-          <span class="c-kno" style="margin-top:2px"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
-        </div>
-        <p class="c-amt">${money(c.amt)}</p>
+          <span class="c-kno" style="margin-top:2px"><span class="k">KNo.</span>
+            <span class="v">${esc(c.kno)}</span></span>
+        </div><p class="c-amt">${money(c.amt)}</p>
       </div>
       <div class="dl">
         <div class="r"><span class="k">A/C No.</span><span class="v">${esc(c.acc)}</span></div>
@@ -701,7 +996,6 @@ function viewConsumer(){
         <div class="r"><span class="k">Sanctioned Load</span><span class="v">${c.load} kW</span></div>
       </div>
     </div>
-
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="sec"><div class="sec-l"><p class="sec-t">Overview</p>
         <span class="pill">Nov 2024 - Oct 2025</span></div></div>
@@ -712,34 +1006,26 @@ function viewConsumer(){
           <p class="ov-s">${Math.round(c.units * .92)} kWh Units</p></div>
       </div>
     </div>
-
     <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="sec">
-        <p class="sec-t">Billing Trend</p>
+      <div class="sec"><p class="sec-t">Billing Trend</p>
         <div class="toggle">
           <b class="${state.unit === 'kWh' ? 'on' : ''}" data-act="unit" data-unit="kWh">kWh</b>
           <b class="${state.unit === 'INR' ? 'on' : ''}" data-act="unit" data-unit="INR">INR</b>
-        </div>
-      </div>
+        </div></div>
       <div class="chart">
         ${sparkline(state.unit === 'kWh' ? c.trend : c.trend.map(v => Math.round(v * 7.4)), '#7A5AF8')}
         <div style="display:flex;justify-content:space-between;margin-top:6px">
           ${MONTHS.map(m => `<span style="font-size:9px;line-height:14px;color:var(--g500)">${m}</span>`).join('')}
         </div>
       </div>
-      <div class="ins">
-        <span class="info-i" style="width:28px;height:28px">${I.bulb()}</span>
-        <div style="flex:1;min-width:0">
-          <p class="ins-t">Why this one is flagged</p>
-          <p class="ins-b">${esc(c.reason)}</p>
-        </div>
-      </div>
+      <div class="ins"><span class="info-i" style="width:28px;height:28px">${I.bulb()}</span>
+        <div style="flex:1;min-width:0"><p class="ins-t">Why this one is flagged</p>
+          <p class="ins-b">${esc(c.reason)}</p></div></div>
     </div>
-
     <div style="display:flex;flex-direction:column;gap:12px">
       <p class="sec-t">Payment behaviour</p>
       <div class="chart">
-        <div class="pay">${c.pay.map(p => `<i style="background:${payColour[p]}"></i>`).join('')}</div>
+        <div class="pay">${c.pay.map(p => `<i style="background:${pcol[p]}"></i>`).join('')}</div>
         <div style="display:flex;justify-content:space-between;margin-top:8px">
           <span style="font-size:11px;line-height:16px;color:var(--g500)">Nov 2024</span>
           <span style="font-size:11px;line-height:16px;color:var(--g500)">Oct 2025</span>
@@ -748,38 +1034,28 @@ function viewConsumer(){
     </div>
   </div></div>` +
   `<div class="foot">${d.state === 'pend' ? `<div class="actbar">
-    <button class="btn ${on ? 'no' : 'ok'}" data-act="flip" data-id="${c.id}" style="flex:1">
-      ${on ? 'Send back for re-check' : 'Keep as suspected'}</button>
-  </div>` : navbar()}</div>`;
+    <button class="btn ${on ? 'no' : 'ok'}" data-act="flip" data-id="${c.id}">
+      ${on ? 'Send back for re-check' : 'Keep as suspected'}</button></div>` : navbar()}</div>`;
 }
 
 /* ============================================================
-   Sheets and modals
+   Sheets, modals, toast
    ============================================================ */
-const SORTS = [
-  {id:'amount', label:'Highest approximate theft'},
-  {id:'az',     label:'Consumer Name A-Z'},
-  {id:'za',     label:'Consumer Name Z-A'}
-];
-const FILTERS = [
-  {id:'all',  label:'All consumers'},
-  {id:'kept', label:'Only the ones I agreed with'},
-  {id:'drop', label:'Only the ones I unticked'}
-];
+const SORTS = [{id:'amount',label:'Highest approximate theft'},
+               {id:'az',label:'Consumer Name A-Z'},{id:'za',label:'Consumer Name Z-A'}];
+const FILTERS = [{id:'all',label:'All consumers'},
+                 {id:'kept',label:'Only the ones I agreed with'},
+                 {id:'drop',label:'Only the ones I unticked'}];
 
 function sheetMarkup(){
   if(!state.sheet) return '';
   const isSort = state.sheet === 'sort';
-  const opts = isSort ? SORTS : FILTERS;
-  const cur = isSort ? state.sort : state.filter;
+  const opts = isSort ? SORTS : FILTERS, cur = isSort ? state.sort : state.filter;
   return `<div class="scrim" data-act="closeSheet"></div>
   <div class="sheet" role="dialog" aria-modal="true">
-    <div class="sheet-h">
-      <h3>${isSort ? 'Sort By' : 'Filter'}</h3>
-      <button data-act="closeSheet" aria-label="Close">${I.xs()}</button>
-    </div>
-    ${opts.map(o => `<button class="opt" style="width:100%;text-align:left"
-      data-act="${isSort ? 'setSort' : 'setFilter'}" data-id="${o.id}">
+    <div class="sheet-h"><h3>${isSort ? 'Sort By' : 'Filter'}</h3>
+      <button data-act="closeSheet" aria-label="Close">${I.xs()}</button></div>
+    ${opts.map(o => `<button class="opt" data-act="${isSort ? 'setSort' : 'setFilter'}" data-id="${o.id}">
       <span class="radio ${cur === o.id ? 'on' : ''}"></span><p>${o.label}</p></button>`).join('')}
   </div>`;
 }
@@ -790,68 +1066,88 @@ function modalMarkup(){
   return `<div class="scrim"></div>
   <div class="modal" role="dialog" aria-modal="true">
     <span class="modal-i ${m.tone}">${m.tone === 'green' ? I.checkOk() : I.refresh()}</span>
-    <h3>${esc(m.title)}</h3>
-    <p>${esc(m.body)}</p>
+    <h3>${esc(m.title)}</h3><p>${esc(m.body)}</p>
     <button class="btn dark" data-act="closeModal">Done</button>
   </div>`;
 }
 
-function toastMarkup(){
-  if(!state.toast) return '';
-  return `<div class="toast">${I.checkOk('#47CD89',16)}<p>${esc(state.toast)}</p></div>`;
-}
+const toastMarkup = () => state.toast
+  ? `<div class="toast">${I.checkOk('#47CD89',16)}<p>${esc(state.toast)}</p></div>` : '';
 
 /* ============================================================
-   Render + events
+   Render
    ============================================================ */
-const VIEWS = {list: viewList, dt: viewDT, consumer: viewConsumer};
+const VIEWS = {home:viewHome, tasks:viewTasks, level:viewLevel,
+               dtlist:viewDTList, dt:viewDT, consumer:viewConsumer};
 
-function render(){
+const CAPS = {
+  home:'<b>Home.</b> Impact names the money, Tasks names the work. Both routes reach the same review.',
+  tasks:'<b>Task cards.</b> One card per DT survey waiting on a verdict: who surveyed it, and when it is due.',
+  level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
+  dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT to review its suspected consumers.',
+  dt:'<b>Review.</b> Untick anyone you disagree with. Approve All stays live only while every consumer is ticked.',
+  consumer:'<b>Evidence.</b> The same consumer screen the FI sees, so both judge on the same numbers.'
+};
+
+function render(reset){
   const app = document.getElementById('app');
-  // Ticking a row rebuilds the DOM. Without this the 24-row list jumps
-  // back to the top on every tap, which makes the screen unusable.
+  // Ticking a row rebuilds the DOM; without this the list jumps to the top on every tap.
   const prev = document.getElementById('scroll');
-  const keep = prev ? prev.scrollTop : 0;
-  app.innerHTML = (VIEWS[state.view] || viewList)() + sheetMarkup() + modalMarkup() + toastMarkup();
+  const keep = reset ? 0 : (prev ? prev.scrollTop : 0);
+  app.innerHTML = (VIEWS[state.view] || viewHome)() + sheetMarkup() + modalMarkup() + toastMarkup();
   const next = document.getElementById('scroll');
   if(next) next.scrollTop = keep;
   document.getElementById('cap').innerHTML = CAPS[state.view] || '';
-  renderSwitch();
+  renderCrumbs();
 }
 
-const CAPS = {
-  list: '<b>Approval queue.</b> Every DT the FI has finished surveying, with its suspected and cleared counts. Tap one to review it.',
-  dt: '<b>Review.</b> Untick anyone you disagree with. Approve All stays live only while every consumer is ticked.',
-  consumer: '<b>Evidence.</b> The same consumer screen the FI sees, so the JEN judges on the same numbers.'
-};
-
-function renderSwitch(){
-  const el = document.getElementById('roleSwitch');
-  el.innerHTML = TABS.map(t =>
-    `<button class="${state.view === 'list' && state.tab === t.id ? 'on' : ''}"
-      data-jump="${t.id}">${t.label}</button>`).join('') +
-    `<button data-reset="1">Reset</button>`;
+const CRUMBS = [{id:'home',label:'Home'},{id:'tasks',label:'Tasks'},{id:'level',label:'Browse'},
+                {id:'dtlist',label:'DT list'},{id:'dt',label:'Review'}];
+function renderCrumbs(){
+  document.getElementById('crumbs').innerHTML =
+    CRUMBS.map(c => `<button class="${state.view === c.id ? 'on' : ''}" data-jump="${c.id}">${c.label}</button>`)
+    .join('') + `<button data-reset="1">Reset</button>`;
 }
 
 document.addEventListener('click', e => {
   const jump = e.target.closest('[data-jump]');
-  if(jump){ state.view = 'list'; state.tab = jump.dataset.jump; HIST.length = 0; render(); return; }
+  if(jump){
+    HIST.length = 0;
+    const v = jump.dataset.jump;
+    state.view = v; state.tab = 'home';
+    if(v === 'level') state.level = 'division';
+    if(v === 'dt' && !state.dt) state.dt = DTS[0].code;
+    render(true); return;
+  }
   if(e.target.closest('[data-reset]')){ location.reload(); return; }
 
-  const t = e.target.closest('[data-act]');
-  if(!t) return;
-  const a = t.dataset.act;
-  const d = dtOf();
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const a = el.dataset.act, d = dtOf();
 
+  if(a === 'noop') return;
   if(a === 'back'){ back(); return; }
-  if(a === 'tab'){ state.tab = t.dataset.tab; render(); return; }
-  if(a === 'open'){ state.filter = 'all'; nav('dt', {dt: t.dataset.dt}); return; }
-  if(a === 'consumer'){ nav('consumer', {consumer: t.dataset.id}); return; }
+  if(a === 'tab'){ state.tab = el.dataset.tab; state.view = 'home'; HIST.length = 0; render(true); return; }
+  if(a === 'theft'){ nav('level', {level:'division'}); return; }
+  if(a === 'tasks'){ nav('tasks', el.dataset.tab ? {taskTab: el.dataset.tab} : {}); return; }
+  if(a === 'taskTab'){ state.taskTab = el.dataset.tab; render(true); return; }
+  if(a === 'dtTab'){ state.dtTab = el.dataset.tab; render(true); return; }
+  if(a === 'level'){
+    const next = el.dataset.next;
+    nav(next === 'dtlist' ? 'dtlist' : 'level', next === 'dtlist' ? {} : {level: next});
+    return;
+  }
+  if(a === 'task' || a === 'open'){
+    state.filter = 'all';
+    nav('dt', {dt: el.dataset.dt, from: a === 'task' ? 'tasks' : 'dtlist'});
+    return;
+  }
+  if(a === 'consumer'){ nav('consumer', {consumer: el.dataset.id}); return; }
 
-  if(a === 'toggle' && d){ d.keep[t.dataset.id] = !d.keep[t.dataset.id]; render(); return; }
+  if(a === 'toggle' && d){ d.keep[el.dataset.id] = !d.keep[el.dataset.id]; render(); return; }
   if(a === 'flip' && d){
-    d.keep[t.dataset.id] = !d.keep[t.dataset.id];
-    state.toast = d.keep[t.dataset.id] ? 'Kept as suspected' : 'Will go back for a re-check';
+    d.keep[el.dataset.id] = !d.keep[el.dataset.id];
+    state.toast = d.keep[el.dataset.id] ? 'Kept as suspected' : 'Will go back for a re-check';
     render();
     setTimeout(() => { state.toast = null; render(); }, 1800);
     return;
@@ -862,14 +1158,15 @@ document.addEventListener('click', e => {
     render(); return;
   }
 
-  if(a === 'sheet'){ state.sheet = t.dataset.sheet; render(); return; }
+  if(a === 'sheet'){ state.sheet = el.dataset.sheet; render(); return; }
   if(a === 'closeSheet'){ state.sheet = null; render(); return; }
-  if(a === 'setSort'){ state.sort = t.dataset.id; state.sheet = null; render(); return; }
-  if(a === 'setFilter'){ state.filter = t.dataset.id; state.sheet = null; render(); return; }
-  if(a === 'unit'){ state.unit = t.dataset.unit; render(); return; }
+  if(a === 'setSort'){ state.sort = el.dataset.id; state.sheet = null; render(); return; }
+  if(a === 'setFilter'){ state.filter = el.dataset.id; state.sheet = null; render(); return; }
+  if(a === 'unit'){ state.unit = el.dataset.unit; render(); return; }
 
   if(a === 'approve' && d){
     d.state = 'ok';
+    d.due = 'Closed 17 Dec';
     d.note = 'All ' + d.cons.length + ' consumers were approved as suspected.';
     state.modal = {tone:'green', title:'DT Approved',
       body:'The ' + d.cons.length + ' consumers stay on the suspect shortlist and move to the next step.'};
@@ -878,6 +1175,7 @@ document.addEventListener('click', e => {
   if(a === 'rework' && d){
     const drop = dropOf(d), kept = keptOf(d);
     d.state = 'rwk';
+    d.due = 'Closed 17 Dec';
     d.note = drop + ' consumer' + (drop === 1 ? '' : 's') + ' sent back to ' + d.submitter +
              '. ' + kept + ' stay on the shortlist.';
     state.modal = {tone:'red', title:'Sent for Rework',
@@ -885,14 +1183,17 @@ document.addEventListener('click', e => {
     render(); return;
   }
   if(a === 'closeModal'){
+    const cur = dtOf();
     state.modal = null;
-    state.tab = dtOf() ? dtOf().state : state.tab;
-    state.view = 'list'; HIST.length = 0;
-    render(); return;
+    // Land back where the task was picked up, with the lists already updated.
+    if(state.from === 'tasks'){ state.view = 'tasks'; state.taskTab = 'closed'; }
+    else { state.view = 'dtlist'; state.dtTab = cur ? cur.state : 'pend'; }
+    HIST.length = 0;
+    render(true); return;
   }
 });
 
-render();
+render(true);
 </script>
 </body>
 </html>
