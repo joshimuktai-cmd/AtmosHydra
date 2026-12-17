@@ -175,6 +175,68 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
 .sec-a{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
+/* ---- FI consumer list (node 3128:16747) ---- */
+.fipad{gap:24px}
+.fidrops{display:flex;gap:8px}
+.fidrop{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:13px;
+  filter:drop-shadow(0 2px 2px rgba(112,120,143,.06))}
+.fidrop span{font-size:12px;line-height:16px;font-weight:500;color:var(--g400);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.fitabs{border-bottom:1px solid var(--g200);padding-top:12px;display:flex;gap:12px}
+.fitab{flex:1;min-width:0;height:38px;padding:8px;display:flex;align-items:center;
+  justify-content:center;gap:8px;border-bottom:2px solid transparent}
+.fitab.on{border-bottom-color:#000}
+.fitab .lb{font-size:12px;line-height:18px;font-weight:600;color:var(--g600)}
+.fitab.on .lb{color:#000}
+.fitab .bd{background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:2px 8px;
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
+.fitab.on .bd{color:#000}
+
+.filist{display:flex;flex-direction:column;gap:16px;padding-bottom:24px}
+.fihead{display:flex;align-items:center;justify-content:space-between}
+.fihead .l{display:flex;align-items:center;gap:8px}
+.fihead .t{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.fihead .sel{font-size:14px;line-height:20px;font-weight:600;color:#000}
+
+.firow{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.firow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.firow .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.firow .kno{display:flex;gap:4px;font-size:12px;line-height:18px}
+.firow .kno .k{color:var(--g600)}
+.firow .kno .v{font-weight:500;color:var(--g900)}
+
+/* One control, three states: undecided, clear, suspected. */
+.seg{display:flex;height:32px;flex:none;border-radius:4px;overflow:hidden}
+.seg b{height:32px;padding:8px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}
+.seg .c{border:1px solid var(--g300);border-right:0;border-radius:4px 0 0 4px;
+  background:#fff;color:var(--g600);min-width:45px}
+.seg .s{border:1px solid var(--g300);border-radius:0 4px 4px 0;background:#fff;color:var(--g600)}
+.seg.is-s .c{color:var(--g400)}
+.seg.is-s .s{background:#FEF3F2;border-color:#FECDCA;color:#F97066}
+.seg.is-c .c{background:#ECFDF3;border-color:#75E0A7;color:#067647;border-right:1px solid #75E0A7}
+.seg.is-c .s{background:var(--g50);color:var(--g400);border-left:0}
+
+.fiwrap{border:1px solid var(--g200);border-radius:2px;box-shadow:var(--sh-sm);overflow:hidden}
+.fiwrap .firow{border:0;border-radius:0;padding:12px}
+.fifrom{background:var(--g50);padding:2px 4px 2px 12px;
+  font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
+
+.findc{background:#F5F8FF;border:1px solid #C7D7FE;border-radius:4px;padding:16px;
+  display:flex;flex-direction:column;align-items:center;gap:8px}
+.findc .r{display:flex;gap:8px;align-items:flex-start;width:100%}
+.findc .ic{width:32px;height:32px;flex:none;background:#E0EAFF;border:.5px solid #E0EAFF;
+  border-radius:4px;display:flex;align-items:center;justify-content:center}
+.findc .t{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+.findc .b{font-size:12px;line-height:18px;color:var(--g700)}
+.findc hr{width:100%;height:1px;border:0;background:#C7D7FE}
+.findc .add{height:24px;padding:8px;display:flex;align-items:center;justify-content:center;gap:4px;
+  border-radius:4px;font-size:12px;line-height:18px;font-weight:600;color:var(--ind500)}
+
 /* ---- consumer detail (node 3128:12631) ---- */
 .cpad{gap:24px}
 .grp16{display:flex;flex-direction:column;gap:16px}
@@ -554,6 +616,7 @@ const I = {
   alert:(c='#667085',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none"><path d="M8 5.33333V8M8 10.6667H8.00667M14.6667 8C14.6667 11.6819 11.6819 14.6667 8 14.6667C4.3181 14.6667 1.33333 11.6819 1.33333 8C1.33333 4.3181 4.3181 1.33333 8 1.33333C11.6819 1.33333 14.6667 4.3181 14.6667 8Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   refresh:(c='#F04438',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M21 3v6h-6M3 21v-6h6M3.51 9a9 9 0 0114.85-3.36L21 9M21 15a9 9 0 01-14.85 3.36L3 15" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  plus:(c='#6172F3')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.167v11.666M4.167 10h11.666" stroke="${c}" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   info:(c='#98A2B3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 10.667V8m0-2.667h.007M14.667 8A6.667 6.667 0 1 1 1.333 8a6.667 6.667 0 0 1 13.334 0z" stroke="${c}" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   bulb16:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6.667 11.772v1.561a1.333 1.333 0 1 0 2.666 0v-1.561M8 1.333V2M2 8h-.667M3.667 3.667 3.267 3.267M12.333 3.667l.4-.4M14.667 8H14M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" stroke="${c}" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   pencil:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2.5 14.375 14.02 2.855a1.77 1.77 0 1 1 2.502 2.503L5.002 16.877l-3.127.625.625-3.127z" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -749,7 +812,8 @@ const LEVELS = {
 const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, consumer:null, sheet:null, modal:null, toast:null,
-  sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen'
+  sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen',
+  fiTab:'all', picking:false
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -1260,6 +1324,88 @@ function consumerRow(d, c, approving, onClr, fi){
   </div>`;
 }
 
+/* The FI's consumer list, to node 3128:16747. One segmented control per row
+   with three states; the task card and the hand-back are what we add to it. */
+function fiState(d, c){
+  const f = d.fi[c.id];
+  if(f === 'clear') return 'c';
+  if(f === 'keep')  return 's';
+  if(d.verdict[c.id] === 'back') return '';      // the JEN's question, still open
+  return d.cleared.indexOf(c) !== -1 ? 'c' : 's';
+}
+
+function fiRow(d, c){
+  const st = fiState(d, c);
+  const card = `<div class="firow">
+    <button class="tx" data-act="consumer" data-id="${c.id}">
+      <span class="nm">${esc(c.name)}</span>
+      <span class="kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
+    </button>
+    ${state.picking ? cbx(!!d.sel[c.id]) : `<span class="seg ${st ? 'is-' + st : ''}">
+      <b class="c" data-act="fiset" data-v="clear" data-id="${c.id}">Clear</b>
+      <b class="s" data-act="fiset" data-v="keep" data-id="${c.id}">Suspected</b>
+    </span>`}
+  </div>`;
+  return c.added
+    ? `<div class="fiwrap">${card}<div class="fifrom">Added from DT ${esc(c.added)}</div></div>`
+    : card;
+}
+
+function viewFI(){
+  const d = dtOf();
+  if(!d) return viewHome();
+  const t = taskOf(d.code);
+  const all = d.cons.concat(d.cleared);
+  const sus = all.filter(c => fiState(d, c) !== 'c');
+  const clr = all.filter(c => fiState(d, c) === 'c');
+  const pool = state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
+  const rows = pool.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
+  const left = fiLeft(d);
+
+  const tab = (id, label, n) => `<button class="fitab ${state.fiTab === id ? 'on' : ''}"
+    data-act="fiTab" data-tab="${id}"><span class="lb">${label}</span>
+    <span class="bd">${n}</span></button>`;
+
+  return appbar('Check Consumers', {plain:false}) +
+  `<div class="scroll" id="scroll"><div class="pad fipad">
+    ${dtCard(d, {meta:true})}
+    ${left.length ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
+      <div><p class="ins-t">${left.length} sent back by the JEN</p>
+        <p class="ins-b">Set each one Clear or Suspected, then hand the DT back.</p></div></div>` : ''}
+    <div>
+      <div class="fidrops">
+        <button class="fidrop"><span>${esc(d.name)}</span>${I.chev()}</button>
+        <button class="fidrop"><span>Last 12 months</span>${I.chev()}</button>
+      </div>
+      <div class="fitabs">
+        ${tab('all','All', all.length)}${tab('sus','Suspected', sus.length)}${tab('clr','Clear', clr.length)}
+      </div>
+    </div>
+    <div class="filist">
+      <div class="fihead"><div class="l"><p class="t">Consumer List</p>
+        <span class="pill">${pool.length}</span></div>
+        <button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button></div>
+      ${rows.map(c => fiRow(d, c)).join('')}
+      <div class="findc">
+        <div class="r"><span class="ic">${I.usersPlus()}</span>
+          <div style="flex:1;min-width:0;padding-right:32px">
+            <p class="t">Cant find the consumer ?</p>
+            <p class="b">The suspected consumer may be mapped to another DT</p></div></div>
+        <hr>
+        <button class="add">${I.plus()}Add Consumer From another DT</button>
+      </div>
+    </div>
+  </div></div>` +
+  `<div class="foot">${
+    state.picking && selFI(d) ? `<div class="actbar">
+      <button class="btn ok" data-act="clear">Mark ${selFI(d)} Clear</button>
+      <button class="btn no" data-act="keep">Keep ${selFI(d)} Suspected</button></div>`
+    : !left.length ? `<div class="actbar">
+      <button class="btn dark" data-act="resend">Send back to the JEN</button></div>`
+    : navbar()}</div>`;
+}
+const selFI = d => fiLeft(d).filter(c => d.sel[c.id]).length;
+
 /* Two ways in, two different jobs.
    From a task, this is an approval: the suspected shortlist, and a verdict.
    From the Theft browse path, it is a record: both lists, nothing to decide. */
@@ -1415,8 +1561,7 @@ function viewConsumer(){
   const c = d.cons.concat(d.cleared).find(x => x.id === state.consumer);
   if(!c) return viewDT();
   const v = d.verdict[c.id];
-  const fi = isFI() && state.from === 'tasks' && d.state === 'rwk'
-             && d.verdict[c.id] === 'back';
+  const fi = isFI() && d.state === 'rwk' && d.verdict[c.id] === 'back';
   const approving = !isFI() && state.from === 'tasks' && d.cons.indexOf(c) !== -1;
   const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
   const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
@@ -1531,10 +1676,11 @@ const toastMarkup = () => state.toast
 /* ============================================================
    Render
    ============================================================ */
-const VIEWS = {home:() => state.tab === 'home' ? viewHome() : viewStub(), hub:viewHub, tasks:viewTasks, level:viewLevel,
+const VIEWS = {fi: viewFI,home:() => state.tab === 'home' ? viewHome() : viewStub(), hub:viewHub, tasks:viewTasks, level:viewLevel,
                dtlist:viewDTList, dt:viewDT, consumer:viewConsumer};
 
 const CAPS = {
+  fi:'<b>The FI\u2019s screen,</b> node 3128:16747. One Clear/Suspected control per row, three states. The task card and the hand-back are what we add.',
   home:'<b>Home.</b> Rebuilt from node 3128:15679. Theft opens the browse path; Asset Tasks opens the approval queue.',
   hub:'<b>Asset tab.</b> Its own landing page: Actions, then one row per asset workflow. Theft joins DT Indexing and Network Changes.',
   tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. Same rail, same card.',
@@ -1608,6 +1754,11 @@ document.addEventListener('click', e => {
   if(a === 'task' || a === 'open'){
     state.filter = 'all';
     state.clist = 'sus';
+    const tgt = DTS.find(x => x.code === el.dataset.dt);
+    if(a === 'task' && isFI() && tgt && tgt.state === 'rwk'){
+      state.fiTab = 'all'; state.picking = false;
+      nav('fi', {dt: el.dataset.dt, from:'tasks'}); return;
+    }
     nav('dt', {dt: el.dataset.dt, from: a === 'task' ? 'tasks' : 'dtlist'});
     return;
   }
@@ -1646,7 +1797,8 @@ document.addEventListener('click', e => {
   if(a === 'fione' && d){ d.fi[el.dataset.id] = el.dataset.v; back(); return; }
   if((a === 'clear' || a === 'keep') && d){
     const v = a === 'clear' ? 'clear' : 'keep';
-    fiLeft(d).filter(c => d.sel[c.id]).forEach(c => d.fi[c.id] = v);
+    fiLeft(d).filter(c => d.sel[c.id]).forEach(c => { d.fi[c.id] = v; d.sel[c.id] = false; });
+    if(!fiLeft(d).length) state.picking = false;
     render(); return;
   }
   if(a === 'resend' && d){
@@ -1668,6 +1820,15 @@ document.addEventListener('click', e => {
     const t = taskOf(d.code); if(t) t.closedHere = false;
     state.modal = {kind:'resend', n:cleared.length, k:back_.length - cleared.length,
                    who:ROLES.jen.name};
+    state.picking = false;
+    if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = 'sent'; }
+    render(); return;
+  }
+  if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
+  if(a === 'picking'){ state.picking = !state.picking; render(); return; }
+  if(a === 'fiset' && d){
+    const id = el.dataset.id;
+    d.fi[id] = d.fi[id] === el.dataset.v ? null : el.dataset.v;
     render(); return;
   }
   if(a === 'clist'){ state.clist = el.dataset.list; render(true); return; }
