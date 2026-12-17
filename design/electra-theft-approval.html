@@ -207,7 +207,55 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .dt-meta{background:var(--g50);border-top:1px solid var(--g200);padding:2px 4px 2px 12px;
   font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
 
-/* ---- task card ---- */
+/* ---- asset queue card: lifted from the DT Indexing build ---- */
+.apad{padding:16px;display:flex;flex-direction:column;gap:16px}
+.railwrap{background:#fff;border-top:1px solid var(--g200);overflow-x:auto;scrollbar-width:none}
+.railwrap::-webkit-scrollbar{display:none}
+.rail{display:flex;min-width:100%;padding:0 4px}
+.rtab{flex:1;min-width:max-content;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 10px;border-bottom:2px solid transparent;white-space:nowrap;
+  font-size:14px;line-height:20px;font-weight:500;color:var(--g600)}
+.rtab.on{border-bottom-color:#000;color:#000;font-weight:600}
+.rcount{background:var(--g50);border:1px solid var(--g200);border-radius:4px;padding:0 6px;
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g600)}
+.rtab.on .rcount{color:#000}
+.wfchips{display:flex;gap:8px;flex-wrap:wrap}
+.wchip{padding:6px 12px;border:1px solid var(--g200);border-radius:4px;background:#fff;
+  font-size:13px;line-height:18px;font-weight:500;color:var(--g600)}
+.wchip.on{background:var(--neutral1);border-color:var(--neutral1);color:#fff}
+
+.acard{border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden;
+  background:#fff;text-align:left;display:block;width:100%;transition:box-shadow .14s,transform .14s}
+.acard:active{transform:scale(.993);box-shadow:0 1px 2px 0 rgba(16,24,40,.08)}
+.acard-h{padding:16px;border-bottom:1px solid var(--g200);display:grid;
+  grid-template-columns:48px 1fr;gap:12px}
+.athumb{width:48px;height:48px;border-radius:4px;object-fit:cover;display:block;
+  background:var(--g100);align-self:center;box-shadow:inset 0 0 0 1px rgba(16,24,40,.08)}
+.acard-tt{min-width:0;display:flex;flex-direction:column;gap:8px}
+.acard-r1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+.acard-tid{font-size:14px;line-height:20px;color:var(--g600)}
+.acard-nm{font-size:16px;line-height:24px;font-weight:600;color:var(--g900);word-break:break-word}
+.wtag{flex:none;display:flex;align-items:center;padding:2px 10px;border-radius:4px;
+  font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;border:1px solid}
+.wtag.theft{background:var(--err50);border-color:var(--err200);color:var(--err700)}
+.wtag.idx{background:var(--ind50);border-color:var(--ind200);color:var(--ind600)}
+.acard-b{padding:16px;border-bottom:1px solid var(--g200);display:flex;flex-direction:column;gap:12px}
+.arow{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.arow dt{font-size:14px;line-height:20px;color:var(--g600)}
+.arow dd{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--g900);text-align:right}
+.vstrip{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid var(--g200);
+  font-size:13px;line-height:18px;font-weight:600}
+.vstrip svg{flex:none}
+.vstrip .sp{flex:1;min-width:0}
+.vstrip .ids{flex:none}
+.vstrip.theft{background:var(--err50);color:var(--err700)}
+.vstrip.review{background:var(--wrn50);color:var(--wrn700)}
+.acard-f{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.acard-fl,.acard-fr{display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:var(--g600)}
+.acard-fr.is-late{color:var(--err500)}
+.acard-fr.is-ok{color:var(--suc700)}
+
+/* ---- small task card (kept for other lists) ---- */
 .tcard{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);
   overflow:hidden;width:100%;display:block}
 .tc-h{padding:12px;display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--g200)}
@@ -415,6 +463,7 @@ const I = {
   sig:()=>`<svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect y="7.5" width="3" height="3.5" rx="1" fill="#000"/><rect x="4.6" y="5" width="3" height="6" rx="1" fill="#000"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1" fill="#000"/><rect x="13.8" width="3" height="11" rx="1" fill="#000"/></svg>`,
   batt:()=>`<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#000"/><path d="M23 4.2v3.6c.9-.3 1.4-.9 1.4-1.8s-.5-1.5-1.4-1.8z" fill="#000" fill-opacity=".4"/></svg>`
 };
+const DT_PHOTO = 'data:image/jpeg;base64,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';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ============================================================
@@ -489,6 +538,40 @@ const TASKS = DTS.map((d, i) => ({
 }));
 const taskOf = code => TASKS.find(t => t.dt === code);
 
+/* The Asset tab is one queue for every asset workflow, not a theft screen.
+   These DT Indexing rows are the neighbours the theft approvals sit beside;
+   that flow itself lives in the DT Indexing prototype. */
+const IDX = [
+  {tid:'T- 1333', wf:'idx', state:'pend', dtName:'Jaggender Harphul Ke Makan Ke Samne',
+   dtCode:'1234567123', cap:'16 kVA', feeder:'Adarsh Nagar', by:'Rajesh Kumar',
+   km:'2.5 km Away', due:'Overdue', late:true, flags:['Name not matched','Load mismatch']},
+  {tid:'T- 1334', wf:'idx', state:'pend', dtName:'Ram Bahadur Ke Ghar Ke Samne',
+   dtCode:'1234567123', cap:'25 kVA', feeder:'Adarsh Nagar', by:'Raghu Prasad',
+   km:'4.1 km Away', due:'Due in 3 days', late:false, flags:['Rating off-list']},
+  {tid:'T- 1335', wf:'idx', state:'rwk', dtName:'DT-12', dtCode:'--', cap:'16 kVA',
+   feeder:'Adarsh Nagar', by:'Rajesh Kumar', km:'2.5 km Away', due:'Overdue', late:true,
+   flags:['Photo missing','Rating off-list']},
+  {tid:'T- 1337', wf:'idx', state:'ok', dtName:'Jaggender Harphul Ke Makan Ke Samne',
+   dtCode:'1234567', cap:'63 kVA', feeder:'Adarsh Nagar', by:'Rakesh Kumar',
+   km:'6.8 km Away', due:'20 Sep 2025', late:false, flags:[]}
+];
+
+/* One row shape for both workflows, so the queue reads as one list. */
+const assetRows = () => TASKS.map(t => {
+  const d = DTS.find(x => x.code === t.dt);
+  return {tid:t.tid, wf:'theft', state:d.state, dtName:d.name, dtCode:d.code,
+          cap:d.kva + ' kVA', feeder:d.feeder, by:d.submitter, km:t.km,
+          due:d.due, late:t.urgency === 'late' && d.state === 'pend',
+          sus:d.cons.length, amt:d.amt, dt:d.code};
+}).concat(IDX);
+
+const RAIL = [{id:'pend', label:'Pending Approval'},
+              {id:'rwk',  label:'Rework'},
+              {id:'closed', label:'Closed'}];
+const inRail = id => assetRows().filter(r =>
+  id === 'closed' ? (r.state === 'ok' || r.state === 'rej') : r.state === id)
+  .filter(r => !state.wf || r.wf === state.wf);
+
 /* the browse hierarchy behind Impact > Theft */
 const LEVELS = {
   division: {next:'subdivision', title:'Division', drop:'Kotputli Circle', rows:[
@@ -518,7 +601,7 @@ const LEVELS = {
    keeps its own view stack.
    ============================================================ */
 const state = {
-  view:'home', tab:'home', taskTab:'open', dtTab:'pend', level:'division',
+  view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, consumer:null, sheet:null, modal:null, toast:null,
   sort:'amount', filter:'all', unit:'kWh', from:null
 };
@@ -773,59 +856,68 @@ function viewStub(){
 /* ============================================================
    Task list — the JEN's queue of DT surveys awaiting a verdict
    ============================================================ */
-function taskCard(t){
-  const d = DTS.find(x => x.code === t.dt);
-  const closed = d.state !== 'pend';
-  const bCls = closed ? (d.state === 'ok' ? 'ok' : 'rwk')
-             : t.urgency === 'late' ? 'late' : t.urgency === 'due' ? 'due' : 'new';
-  const bTxt = closed ? (d.state === 'ok' ? 'Approved' : 'Rework')
-             : t.urgency === 'late' ? 'Overdue' : t.urgency === 'due' ? 'Due today' : 'Pending';
-  const fCls = closed ? (d.state === 'ok' ? 'is-ok' : '') : t.urgency === 'late' ? 'is-late' : '';
-  const ic = closed ? I.checkOk(d.state === 'ok' ? '#067647' : '#475467', 12)
-                    : I.clock(t.urgency === 'late' ? '#F04438' : '#98A2B3');
-  return `<button class="tcard" data-act="task" data-dt="${d.code}">
-    <div class="tc-h">
-      <span class="thumb ${closed ? (d.state === 'ok' ? 'green' : '') : 'red'}">
-        ${I.square(closed ? (d.state === 'ok' ? '#17B26A' : '#667085') : '#F97066')}</span>
-      <span class="tc-tt">
-        <span class="tc-r1"><span class="tc-id">${esc(t.tid)}</span>
-          <span class="badge ${bCls}">${bTxt}</span></span>
-        <span class="tc-nm">${esc(d.name)}</span>
-      </span>
+/* The card is the DT Indexing one, unchanged: 48px photo, 16/24 name,
+   a dl of rows, a status band, and a pin/clock footer. */
+function assetCard(r){
+  const closed = r.state === 'ok' || r.state === 'rej';
+  const lateCls = closed ? (r.state === 'rej' ? 'is-late' : 'is-ok') : (r.late ? 'is-late' : '');
+  const ic = closed ? I.check(r.state === 'rej' ? '#F04438' : '#067647')
+                    : I.clock(r.late ? '#F04438' : '#98A2B3', 16);
+  const rows = [['DT Code', r.dtCode], ['DT Capacity', r.cap],
+                ['Feeder Name', r.feeder], ['Assignee', r.by + ' \u2022 FI']];
+  const band = r.wf === 'theft'
+    ? `<div class="vstrip theft">${I.alert('#B42318',16)}
+        <span class="sp">${r.sus} suspected consumers</span>
+        <span class="ids">${money(r.amt)}</span></div>`
+    : (r.flags.length ? `<div class="vstrip review">${I.alert('#B54708',16)}
+        <span class="sp">${esc(r.flags[0])}</span>
+        ${r.flags.length > 1 ? `<span class="ids">+${r.flags.length - 1}</span>` : ''}</div>` : '');
+  return `<button class="acard" data-act="${r.wf === 'theft' ? 'task' : 'idx'}"
+      ${r.dt ? `data-dt="${r.dt}"` : ''}>
+    <div class="acard-h">
+      <img class="athumb" src="${DT_PHOTO}" alt="">
+      <div class="acard-tt">
+        <div class="acard-r1"><p class="acard-tid">${esc(r.tid)}</p>
+          <span class="wtag ${r.wf}">${r.wf === 'theft' ? 'Theft' : 'DT Indexing'}</span></div>
+        <p class="acard-nm">${esc(r.dtName)}</p>
+      </div>
     </div>
-    <div class="tc-b">
-      <div class="r"><span class="k">DT code</span><span class="v">${esc(d.code)}</span></div>
-      <div class="r"><span class="k">Feeder</span><span class="v">${esc(d.feeder)}</span></div>
-      <div class="r"><span class="k">Suspected</span>
-        <span class="v" style="color:var(--err500)">${d.cons.length} of ${d.cons.length + d.clr}</span></div>
-      <div class="r"><span class="k">Surveyed by</span><span class="v">${esc(d.submitter)}</span></div>
-    </div>
-    <div class="tc-f">
-      <span>${I.pin()}${esc(t.km)}</span>
-      <span class="${fCls}">${ic}${esc(d.due)}</span>
+    <dl class="acard-b">${rows.map(([k,v]) =>
+      `<div class="arow"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${band}
+    <div class="acard-f">
+      <span class="acard-fl">${I.pin('#475467',16)}${esc(r.km)}</span>
+      <span class="acard-fr ${lateCls}">${ic}${esc(r.due)}</span>
     </div>
   </button>`;
 }
 
+const WF = [{id:'', label:'All work'}, {id:'theft', label:'Theft approval'},
+            {id:'idx', label:'DT Indexing'}];
+
 function viewTasks(){
-  const rows = tasksIn(state.taskTab);
-  const body = rows.length ? rows.map(taskCard).join('') :
-    `<div class="empty">${I.checkOk('#47CD89', 28)}<h4>Nothing in this list</h4>
-      <p>${state.taskTab === 'closed' ? 'Tasks you finish will be listed here.' : 'Every approval is done. Nice.'}</p></div>`;
-  return appbar('Asset Tasks', {menu: state.view === 'tasks' && state.tab === 'asset'}) +
-  `<div class="scroll" id="scroll"><div class="pad tight">
-    <div class="drops">
-      <button class="drop"><span>Theft approval</span>${I.chev()}</button>
-      <button class="drop"><span>Kotputli Circle</span>${I.chev()}</button>
+  const rows = inRail(state.taskTab);
+  const body = rows.length ? rows.map(assetCard).join('') :
+    `<div class="empty">${I.checkOk('#47CD89', 28)}<h4>No tasks found</h4>
+      <p>Nothing in this queue for the filters you have on.</p></div>`;
+  return `<div class="head"><div class="sb">
+      <p class="sb-t">9:41</p><div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div></div>
+    <div class="bar">
+      <button class="burger" data-act="noop" aria-label="Menu"><i></i><i></i><i></i></button>
+      <p class="bar-t">Tasks</p>
+      <div class="bar-r">
+        <button class="ico-btn" aria-label="Search">${I.search()}</button>
+        <button class="ico-btn" aria-label="Map view">${I.mapIc('#475467')}</button>
+      </div>
     </div>
-    <div class="tabwrap"><div class="tabs">${TASK_TABS.map(t => {
-      const n = tasksIn(t.id).length;
-      return `<button class="tab ${state.taskTab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
-        <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
-    }).join('')}</div></div>
-    <div class="sec"><div class="sec-l"><p class="sec-t">Task List</p>
-      <span class="pill">${rows.length}</span></div>
-      <button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button></div>
+    <div class="railwrap"><div class="rail">${RAIL.map(t =>
+      `<button class="rtab ${state.taskTab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
+        ${t.label}<span class="rcount">${inRail(t.id).length}</span></button>`).join('')}</div></div>
+    </div>
+  <div class="scroll" id="scroll"><div class="apad">
+    <div class="wfchips">${WF.map(w =>
+      `<button class="wchip ${state.wf === w.id ? 'on' : ''}" data-act="wf" data-wf="${w.id}">
+        ${w.label}</button>`).join('')}</div>
     ${body}
   </div></div>` + tabbar();
 }
@@ -1150,7 +1242,7 @@ const VIEWS = {home:() => state.tab === 'home' ? viewHome() : viewStub(), tasks:
 
 const CAPS = {
   home:'<b>Home.</b> Rebuilt from node 3128:15679. Theft opens the browse path; Asset Tasks opens the approval queue.',
-  tasks:'<b>Asset Tasks.</b> The approval entry point, reached from the Asset tab or from Home. One card per DT survey.',
+  tasks:'<b>Asset tab.</b> One queue for every asset workflow. Theft approvals sit beside DT Indexing on the same card and the same rail.',
   level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT to review its suspected consumers.',
   dt:'<b>Review.</b> Tick who an action applies to, then Approve or Send Back. Both stay live, and you can do some of each.',
@@ -1169,7 +1261,7 @@ function render(reset){
   renderCrumbs();
 }
 
-const CRUMBS = [{id:'home',label:'Home'},{id:'tasks',label:'Asset Tasks'},{id:'level',label:'Browse'},
+const CRUMBS = [{id:'home',label:'Home'},{id:'tasks',label:'Asset'},{id:'level',label:'Browse'},
                 {id:'dtlist',label:'DT list'},{id:'dt',label:'Review'}];
 function renderCrumbs(){
   document.getElementById('crumbs').innerHTML =
@@ -1204,6 +1296,12 @@ document.addEventListener('click', e => {
   if(a === 'theft'){ nav('level', {level:'division'}); return; }
   if(a === 'tasks'){ nav('tasks', el.dataset.tab ? {taskTab: el.dataset.tab} : {}); return; }
   if(a === 'taskTab'){ state.taskTab = el.dataset.tab; render(true); return; }
+  if(a === 'wf'){ state.wf = el.dataset.wf; render(true); return; }
+  if(a === 'idx'){
+    state.modal = {tone:'green', title:'DT Indexing task',
+      body:'This queue holds every asset workflow. The DT Indexing flow itself is a separate prototype.'};
+    render(); return;
+  }
   if(a === 'dtTab'){ state.dtTab = el.dataset.tab; render(true); return; }
   if(a === 'level'){
     const next = el.dataset.next;
@@ -1262,9 +1360,12 @@ document.addEventListener('click', e => {
   }
   if(a === 'closeModal'){
     const cur = dtOf();
+    const wasInfo = state.modal && state.modal.title === 'DT Indexing task';
     state.modal = null;
+    if(wasInfo){ render(); return; }
     // Land back where the task was picked up, with the lists already updated.
-    if(state.from === 'tasks'){ state.view = 'tasks'; state.tab = 'asset'; state.taskTab = 'closed'; }
+    if(state.from === 'tasks'){ state.view = 'tasks'; state.tab = 'asset';
+      state.taskTab = cur && cur.state === 'rwk' ? 'rwk' : 'closed'; }
     else { state.view = 'dtlist'; state.dtTab = cur ? cur.state : 'pend'; }
     HIST.length = 0;
     render(true); return;
