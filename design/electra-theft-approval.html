@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theft Approval — JEN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---- tokens, straight from the Figma style list ---- */
+:root{
+  --g25:#FCFCFD; --g50:#F9FAFB; --g100:#F2F4F7; --g200:#EAECF0; --g300:#D0D5DD;
+  --g400:#98A2B3; --g500:#667085; --g600:#475467; --g700:#344054; --g900:#101828;
+  --slate800:#1D2939; --neutral1:#1B202A;
+  --ind50:#F5F8FF; --ind100:#E0EAFF; --ind200:#C7D7FE; --ind500:#6172F3;
+  --err50:#FEF3F2; --err100:#FEE4E2; --err200:#FECDCA; --err400:#F97066; --err500:#F04438;
+  --suc50:#ECFDF3; --suc200:#ABEFC6; --suc300:#75E0A7; --suc400:#47CD89; --suc500:#17B26A; --suc700:#067647;
+  --sh-sm:0 4px 12px 0 #70798F1F;
+  --sh-head:0 4px 6px 0 #70798F1F;
+  --sh-bar:0 4px 20px 0 #5C657A1F, 0 -2px 20px 0 #5C657A1F;
+  --sh-drop:0 2px 2px 0 #70788F0F;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+p,h1,h2,h3,dl,dd,figure{margin:0}
+body{background:#0E1117;font-family:Figtree,system-ui,-apple-system,sans-serif;
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+.shell{display:flex;flex-direction:column;align-items:center;gap:14px}
+.phone{width:360px;height:800px;background:var(--g25);border-radius:14px;overflow:hidden;
+  position:relative;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.cap{color:#8A94A6;font-size:12px;line-height:18px;text-align:center;max-width:360px}
+.cap b{color:#D7DCE5;font-weight:600}
+
+/* ---- app shell ---- */
+.app{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--g25);overflow:hidden}
+
+/* status bar 44 */
+.sb{height:44px;background:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;flex:none;position:relative;z-index:3}
+.sb-t{font-size:15px;font-weight:600;color:#000;letter-spacing:-.2px}
+.sb-r{display:flex;align-items:center;gap:5px}
+
+/* header: 44 + 60 = 104 */
+.head{flex:none;background:#fff;border-bottom:1px solid var(--g200);box-shadow:var(--sh-sm);position:relative;z-index:2}
+.bar{height:60px;display:flex;align-items:center;gap:12px;padding:16px;}
+.bar .ico-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;flex:none}
+.bar .ico-btn:active{background:var(--g100)}
+.bar-t{font-size:16px;line-height:24px;font-weight:600;color:var(--g900);flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-r{display:flex;align-items:center;flex:none}
+.back{width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;transform:rotate(180deg)}
+
+/* select-mode header: 44 + 58 = 102 */
+
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.pad{padding:12px 16px 24px;display:flex;flex-direction:column;gap:24px}
+.foot{flex:none}
+
+/* ---- dropdown row ---- */
+.drops{display:flex;gap:8px}
+.drop{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:13px;
+  box-shadow:var(--sh-drop)}
+.drop span{font-size:12px;line-height:16px;font-weight:500;color:var(--g400);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- tabs ---- */
+.tabwrap{border-bottom:1px solid var(--g200);padding-top:12px}
+.tabs{display:flex;gap:12px}
+.tab{flex:1;height:38px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;
+  border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab-l{font-size:12px;line-height:18px;font-weight:600;color:var(--g600);white-space:nowrap}
+.tab.on{border-bottom-color:#000}
+.tab.on .tab-l{color:#000}
+.cnt{background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:2px 8px;
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
+.tab.on .cnt{color:#000}
+
+/* ---- section header ---- */
+.sec{display:flex;align-items:center;justify-content:space-between}
+.sec-l{display:flex;align-items:center;gap:8px}
+.sec-t{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.pill{background:var(--g50);border:1px solid var(--g200);border-radius:4px;padding:2px 8px;
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
+.sec-a{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.sec-a.ind{color:var(--ind500)}
+
+/* ---- DT card ---- */
+.dtrow{display:flex;gap:8px;align-items:center;width:100%;text-align:left}
+.dtcard{flex:1;min-width:0;border:1px solid var(--g200);border-radius:4px;overflow:hidden;
+  box-shadow:var(--sh-sm);display:flex;flex-direction:column;background:#fff}
+.dt-top{background:#fff;border-bottom:1px solid var(--g200);padding:12px;display:flex;gap:8px;align-items:flex-start}
+.thumb{width:28px;height:28px;flex:none;background:var(--g50);border:.5px solid var(--g200);
+  border-radius:4px;display:flex;align-items:center;justify-content:center}
+.dt-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dt-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dt-code{display:flex;align-items:center;gap:4px}
+.dt-code p{font-size:12px;line-height:18px;color:var(--g600);white-space:nowrap}
+.dt-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);text-align:right;white-space:nowrap}
+.dt-nm{font-size:14px;line-height:20px;font-weight:600;color:#000}
+.dt-bot{background:#fff;padding:12px 12px 12px 16px;display:flex;flex-direction:column;gap:8px}
+.dt-bot.idle{background:var(--g50)}
+.dt-st{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;line-height:18px;white-space:nowrap}
+.dt-st .grp{display:flex;align-items:center;gap:8px}
+.dt-st .u{display:flex;align-items:center;gap:4px}
+.dt-st .n{font-weight:500}
+.dt-st .n.s{color:var(--err400)}
+.dt-st .n.c{color:var(--suc400)}
+.dt-st .lab{color:var(--g600)}
+.dt-st .pc{color:var(--g600)}
+.dt-bot.idle .dt-st .lab,.dt-bot.idle .dt-st .pc{color:var(--g400)}
+.bar3{display:flex;gap:1px;height:4px}
+.bar3 i{height:4px;border-radius:1px;display:block}
+.bar3 .s{background:var(--err400)}
+.bar3 .c{background:var(--suc400)}
+.bar3 .r{background:var(--g200);flex:1;min-width:1px}
+.dt-meta{background:var(--g50);border-top:1px solid var(--g200);padding:2px 4px 2px 12px;
+  font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
+
+/* ---- checkbox ---- */
+.cbx{width:16px;height:16px;flex:none;border:1px solid var(--g300);border-radius:4px;background:#fff;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cbx.on{background:var(--ind500);border-color:var(--ind500)}
+.cbx.mix{background:var(--ind500);border-color:var(--ind500)}
+.selall{display:flex;align-items:center;gap:8px}
+.selall p{font-size:14px;line-height:20px;font-weight:600;color:#000}
+
+/* ---- consumer row ---- */
+.crow{display:flex;gap:8px;align-items:center;width:100%}
+.ccard{flex:1;min-width:0;background:#fff;border:1px solid var(--g200);border-radius:4px;
+  padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.ccard.off{background:var(--g50)}
+.c-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.c-nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard.off .c-nm{color:var(--g500)}
+.c-kno{display:flex;gap:4px;font-size:12px;line-height:18px;white-space:nowrap}
+.c-kno .k{color:var(--g600)}
+.c-kno .v{font-weight:500;color:var(--g900)}
+.ccard.off .c-kno .v{color:var(--g500)}
+.c-rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.c-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);white-space:nowrap}
+.ccard.off .c-amt{color:var(--g400)}
+
+/* segmented tag, exactly the FI button-group states */
+.seg{display:flex;height:32px;border-radius:2px;overflow:hidden;flex:none}
+.seg b{display:flex;align-items:center;justify-content:center;padding:8px;
+  font-size:12px;line-height:18px;font-weight:600;border:1px solid var(--g300);background:#fff;color:var(--g600)}
+.seg b:first-child{border-right:0;border-radius:4px 0 0 4px}
+.seg b:last-child{border-radius:0 4px 4px 0}
+.seg.sus b:first-child{color:var(--g400)}
+.seg.sus b:last-child{background:var(--err50);border-color:var(--err200);color:var(--err400)}
+.seg.clr b:first-child{background:var(--suc50);border-color:var(--suc300);color:var(--suc700)}
+.seg.clr b:last-child{color:var(--g400)}
+
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;
+  font-size:12px;line-height:18px;font-weight:600;border:1px solid;white-space:nowrap}
+.tag.sus{background:var(--err50);border-color:var(--err200);color:var(--err400)}
+.tag.rwk{background:var(--g50);border-color:var(--g200);color:var(--g600)}
+.tag.ok{background:var(--suc50);border-color:var(--suc300);color:var(--suc700)}
+
+.cnote{background:var(--g50);border-top:1px solid var(--g200);padding:2px 4px 2px 12px;
+  font-size:10px;line-height:18px;font-weight:500;color:var(--g600)}
+.cwrap{flex:1;min-width:0;border:1px solid var(--g200);border-radius:4px;overflow:hidden;background:#fff}
+.cwrap .ccard{border:0;border-radius:0;width:100%}
+
+/* ---- info card ---- */
+.info{background:var(--ind50);border:1px solid var(--ind200);border-radius:4px;padding:16px;
+  display:flex;flex-direction:column;gap:8px;align-items:center}
+.info-r{display:flex;gap:8px;align-items:flex-start;width:100%}
+.info-i{width:32px;height:32px;flex:none;background:var(--ind100);border:.5px solid var(--ind100);
+  border-radius:4px;display:flex;align-items:center;justify-content:center}
+.info-t{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+.info-b{font-size:12px;line-height:18px;color:var(--g700)}
+.info-d{height:1px;background:var(--ind200);width:100%}
+.info-a{display:flex;align-items:center;gap:4px;height:24px;padding:8px;border-radius:4px;
+  font-size:12px;line-height:18px;font-weight:600;color:var(--ind500)}
+
+/* ---- bottom bars ---- */
+.actbar{background:#fff;box-shadow:var(--sh-bar);padding:16px;display:flex;gap:16px}
+.btn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 16px;border-radius:4px;font-size:16px;line-height:24px;font-weight:600;color:#fff;
+  overflow:hidden;white-space:nowrap}
+.btn.ok{background:var(--suc500)}
+.btn.no{background:var(--err500)}
+.btn.dark{background:var(--neutral1)}
+.btn[disabled]{background:var(--g100);color:var(--g400);cursor:default}
+.navbar{background:#fff;box-shadow:var(--sh-bar);display:flex;align-items:center}
+.navbar > button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0}
+.navbar > button + button{border-left:1px solid var(--g200)}
+.navbar p{font-size:16px;line-height:24px;font-weight:500;color:var(--g700)}
+
+.split{background:#fff;border-top:1px solid var(--g200);padding:10px 16px;display:flex;
+  align-items:center;justify-content:space-between;font-size:12px;line-height:18px}
+.split .l{display:flex;align-items:center;gap:12px}
+.split .u{display:flex;align-items:center;gap:4px}
+.split .n{font-weight:600}
+.split .n.ok{color:var(--suc500)}
+.split .n.no{color:var(--err500)}
+.split .lab{color:var(--g600)}
+.split .hint{color:var(--g400)}
+
+/* ---- DT summary strip on review screen ---- */
+.sum{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden}
+.sum-g{display:flex;border-top:1px solid var(--g200)}
+.sum-g > div{flex:1;padding:12px;display:flex;flex-direction:column;gap:2px}
+.sum-g > div + div{border-left:1px solid var(--g200)}
+.sum-k{font-size:12px;line-height:18px;color:var(--g600)}
+.sum-v{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.sum-v.red{color:var(--err500)}
+
+/* ---- consumer detail ---- */
+.dcard{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden}
+.dcard-h{padding:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dl{border-top:1px solid var(--g200);padding:16px;display:flex;flex-direction:column;gap:10px}
+.dl .r{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:12px;line-height:18px}
+.dl .k{color:var(--g600)}
+.dl .v{font-weight:500;color:var(--g900);text-align:right}
+.ov{display:flex;gap:16px}
+.ov > div{flex:1;min-width:0;background:#fff;border:1px solid var(--g200);border-radius:4px;
+  box-shadow:var(--sh-sm);padding:12px;display:flex;flex-direction:column;gap:8px}
+.ov-k{font-size:12px;line-height:18px;color:var(--g600)}
+.ov-v{font-size:20px;line-height:28px;font-weight:600;color:var(--g900)}
+.ov-s{font-size:11px;line-height:16px;color:var(--g400);border-top:1px solid var(--g200);padding-top:8px}
+.chart{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);padding:12px}
+.toggle{display:flex;border:1px solid var(--g200);border-radius:4px;overflow:hidden}
+.toggle b{padding:6px 14px;font-size:12px;line-height:18px;font-weight:600;color:var(--g600);background:#fff}
+.toggle b.on{background:var(--g50);color:var(--g900)}
+.toggle b + b{border-left:1px solid var(--g200)}
+.ins{background:var(--ind50);border:1px solid var(--ind200);border-radius:4px;padding:12px;
+  display:flex;gap:8px;align-items:flex-start}
+.ins-t{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+.ins-b{font-size:12px;line-height:18px;color:var(--g700)}
+.pay{display:flex;gap:4px}
+.pay i{flex:1;height:14px;border-radius:2px;display:block}
+
+/* ---- scrim, modal, sheet ---- */
+.scrim{position:absolute;inset:0;background:rgba(29,41,57,.55);z-index:20;
+  animation:fade .16s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:21;
+  background:#fff;border-radius:8px;padding:24px;display:flex;flex-direction:column;
+  align-items:center;gap:8px;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-50%) scale(.96)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+.modal-i{width:48px;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.modal-i.red{background:var(--err50);border:1px solid var(--err100)}
+.modal-i.green{background:var(--suc50);border:1px solid var(--suc200)}
+.modal h3{font-size:18px;line-height:26px;font-weight:600;color:var(--g900);text-align:center}
+.modal p{font-size:14px;line-height:20px;color:var(--g600);text-align:center}
+.modal .btn{width:100%;flex:none;margin-top:16px}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:#fff;
+  border-radius:12px 12px 0 0;padding:16px 16px 24px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-h h3{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 0}
+.opt p{font-size:14px;line-height:20px;color:var(--g700)}
+.radio{width:16px;height:16px;border-radius:999px;border:1px solid var(--g300);flex:none;
+  display:flex;align-items:center;justify-content:center}
+.radio.on{border:5px solid var(--ind500)}
+
+.toast{position:absolute;left:16px;right:16px;bottom:92px;z-index:22;background:var(--neutral1);
+  border-radius:4px;padding:12px 14px;display:flex;align-items:center;gap:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.28);animation:up .18s ease-out}
+.toast p{font-size:13px;line-height:18px;font-weight:500;color:#fff}
+
+.empty{padding:48px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.empty h4{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.empty p{font-size:12px;line-height:18px;color:var(--g600)}
+
+.switch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.switch button{padding:7px 12px;border-radius:4px;background:#171C26;color:#8A94A6;
+  font-size:12px;line-height:16px;font-weight:600;border:1px solid #232A36}
+.switch button.on{background:#fff;color:#0E1117;border-color:#fff}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="switch" id="roleSwitch"></div>
+  <div class="phone"><div class="app" id="app"></div></div>
+  <p class="cap" id="cap"></p>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Icons — every path lifted from the Figma asset SVGs.
+   ============================================================ */
+const I = {
+  arrow:(c='#101828')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4.16666 10H15.8333M10 15.8333L15.8333 10L10 4.16666" stroke="${c}" stroke-width="1.66666" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chevron:(c='#667085')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" opacity=".5"><path d="M4 6L8 10L12 6" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  search:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="${c}" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  dots:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10.8333 10C10.8333 10.4602 10.4602 10.8333 10 10.8333C9.53976 10.8333 9.16667 10.4602 9.16667 10C9.16667 9.53976 9.53976 9.16667 10 9.16667C10.4602 9.16667 10.8333 9.53976 10.8333 10ZM10.8333 4.16667C10.8333 4.6269 10.4602 5 10 5C9.53976 5 9.16667 4.6269 9.16667 4.16667C9.16667 3.70643 9.53976 3.33333 10 3.33333C10.4602 3.33333 10.8333 3.70643 10.8333 4.16667ZM10.8333 15.8333C10.8333 16.2936 10.4602 16.6667 10 16.6667C9.53976 16.6667 9.16667 16.2936 9.16667 15.8333C9.16667 15.3731 9.53976 15 10 15C10.4602 15 10.8333 15.3731 10.8333 15.8333Z" stroke="${c}" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  filter:(c='#475467')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8H12M2 4H14M6 12H10" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  sort:(c='#475467')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M11.3333 2.66667V13.3333M14 10.6667L11.3333 13.3333L8.66667 10.6667M4.66667 13.3333V2.66667M7.33333 5.33333L4.66667 2.66667L2 5.33333" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  plus:(c='#6172F3')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.16667V15.8333M4.16667 10H15.8333" stroke="${c}" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  usersPlus:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M12.6667 14V10M10.6667 12H14.6667M8 10H5.33333C4.09082 10 3.46957 10 2.97951 10.203C2.3261 10.4736 1.80697 10.9928 1.53632 11.6462C1.33333 12.1362 1.33333 12.7575 1.33333 14M10.3333 2.19384C11.3106 2.58943 12 3.54754 12 4.66667C12 5.78579 11.3106 6.7439 10.3333 7.13949M9 4.66667C9 6.13943 7.80609 7.33333 6.33333 7.33333C4.86057 7.33333 3.66667 6.13943 3.66667 4.66667C3.66667 3.19391 4.86057 2 6.33333 2C7.80609 2 9 3.19391 9 4.66667Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  alert:(c='#667085',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none"><path d="M8 5.33333V8M8 10.6667H8.00667M14.6667 8C14.6667 11.6819 11.6819 14.6667 8 14.6667C4.3181 14.6667 1.33333 11.6819 1.33333 8C1.33333 4.3181 4.3181 1.33333 8 1.33333C11.6819 1.33333 14.6667 4.3181 14.6667 8Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  refresh:(c='#F04438',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M21 3v6h-6M3 21v-6h6M3.51 9a9 9 0 0114.85-3.36L21 9M21 15a9 9 0 01-14.85 3.36L3 15" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  check:(c='white')=>`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 3L4.5 8.5L2 6" stroke="${c}" stroke-width="1.6666" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  dash:(c='white')=>`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6H9.5" stroke="${c}" stroke-width="1.6666" stroke-linecap="round"/></svg>`,
+  speedo:(c='#667085')=>`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8.87267 7.99998C9.2681 7.43307 9.5 6.74361 9.5 6C9.5 5.74256 9.4722 5.4916 9.41945 5.24998M3.12734 8C2.73191 7.43308 2.5 6.74362 2.5 6C2.5 4.067 4.067 2.5 6 2.5C6.21107 2.5 6.41777 2.51868 6.61855 2.55449M8.24995 3.75L5.99995 6M11 6C11 8.76142 8.76142 11 6 11C3.23858 11 1 8.76142 1 6C1 3.23858 3.23858 1 6 1C8.76142 1 11 3.23858 11 6ZM6.5 6C6.5 6.27614 6.27614 6.5 6 6.5C5.72386 6.5 5.5 6.27614 5.5 6C5.5 5.72386 5.72386 5.5 6 5.5C6.27614 5.5 6.5 5.72386 6.5 6Z" stroke="${c}" stroke-width=".75" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  square:(c='#667085')=>`<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.25 3.25C1.25 2.54993 1.25 2.1999 1.38624 1.93251C1.50608 1.69731 1.69731 1.50608 1.93251 1.38624C2.1999 1.25 2.54993 1.25 3.25 1.25H6.75C7.45007 1.25 7.8001 1.25 8.06749 1.38624C8.30269 1.50608 8.49392 1.69731 8.61376 1.93251C8.75 2.1999 8.75 2.54993 8.75 3.25V6.75C8.75 7.45007 8.75 7.8001 8.61376 8.06749C8.49392 8.30269 8.30269 8.49392 8.06749 8.61376C7.8001 8.75 7.45007 8.75 6.75 8.75H3.25C2.54993 8.75 2.1999 8.75 1.93251 8.61376C1.69731 8.49392 1.50608 8.30269 1.38624 8.06749C1.25 7.8001 1.25 7.45007 1.25 6.75V3.25Z" fill="${c}" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  xs:(c='#667085')=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bulb:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 12.4V13.3a2 2 0 104 0v-.9M8 1.3v.7M2 7.3h-.7M3.7 3l-.5-.5M12.3 3l.5-.5M14.7 7.3H14M12 7.3a4 4 0 11-8 0 4 4 0 018 0z" stroke="${c}" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  wifi:()=>`<svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 10.2l1.8-2.2a2.8 2.8 0 00-3.6 0L8 10.2z" fill="#000"/><path d="M4.4 5.9a5.6 5.6 0 017.2 0" stroke="#000" stroke-width="1.4" stroke-linecap="round"/><path d="M2 3.3a9.2 9.2 0 0112 0" stroke="#000" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  sig:()=>`<svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect x="0" y="7.5" width="3" height="3.5" rx="1" fill="#000"/><rect x="4.6" y="5" width="3" height="6" rx="1" fill="#000"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1" fill="#000"/><rect x="13.8" y="0" width="3" height="11" rx="1" fill="#000"/></svg>`,
+  batt:()=>`<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#000"/><path d="M23 4.2v3.6c.9-.3 1.4-.9 1.4-1.8s-.5-1.5-1.4-1.8z" fill="#000" fill-opacity=".4"/></svg>`
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ============================================================
+   Fixture data.
+   One feeder's worth of DTs the FI has finished surveying and
+   submitted. Numbers are modelled, not survey data.
+   ============================================================ */
+const FIRST = ['Lakshman','Nadar','Megha','Adinath','Laxmi','Saran','Lucky','Saransh','Ram','Jaggan',
+               'Kamla','Dinesh','Pooja','Rajendra','Sunita','Mahesh','Geeta','Hemant','Kavita','Naresh',
+               'Bhanu','Shalini','Omprakash','Devi','Harish','Mamta','Raghav','Anita'];
+const LAST  = ['Choudhari','Laxman','Shree','Tiwari','Devi','Choudhari','Narayan','Goyal','Bahadur','Harphul',
+               'Meena','Saini','Yadav','Gurjar','Sharma','Verma','Jat','Rathore','Bairwa','Kumawat'];
+
+let SEED = 97;
+const rnd = () => (SEED = (SEED * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const between = (a,b) => a + Math.floor(rnd() * (b - a + 1));
+
+function makeConsumers(n, dtCode){
+  const out = [];
+  for(let i = 0; i < n; i++){
+    const amt = between(8, 320) / 100;                 // lakh
+    out.push({
+      id: dtCode + '-' + i,
+      name: pick(FIRST) + ' ' + pick(LAST),
+      kno: '1' + String(between(1000000, 9999999)),
+      acc: String(between(100000000, 999999999)),
+      amt,
+      cat: rnd() > .78 ? 'Commercial' : 'Domestic',
+      tariff: String(between(230000, 239999)),
+      load: pick([2, 4, 5, 8, 10, 16]),
+      status: rnd() > .88 ? 'Defaulter' : 'Regular',
+      billed: between(180, 620) / 100,
+      collected: between(90, 420) / 100,
+      units: between(180, 420),
+      reason: pick(['Consumption dropped 68% while load stayed',
+                    'Meter stopped recording in Jul',
+                    'Zero units billed for 4 months',
+                    'Billed units far below connected load',
+                    'Sharp drop right after meter change']),
+      // 12 monthly points for the billing chart
+      trend: Array.from({length:12}, () => between(420, 1650)),
+      pay: Array.from({length:12}, () => pick(['ok','ok','ok','late','late','miss'])),
+      added: rnd() > .88 ? 'D-24' + between(1000,9999) : null
+    });
+  }
+  return out;
+}
+
+function makeDT(code, name, area, feeder, sus, clr, total, submitter, when, state){
+  const cons = makeConsumers(sus, code);
+  return {
+    code, name, area, feeder, state, submitter, when,
+    phase: rnd() > .5 ? '3 Phase' : '1 Phase (R)',
+    kva: pick([16, 25, 63, 100, 160]),
+    total, clr,
+    amt: cons.reduce((s,c) => s + c.amt, 0),
+    cons,
+    // JEN's per-consumer verdict: true = agreed suspected, false = send back
+    keep: Object.fromEntries(cons.map(c => [c.id, true])),
+    note: null
+  };
+}
+
+const DTS = [
+  makeDT('D-1024','Ram Bahadur Ke Ghar Ke Saamne','Rural','Adarsh Nagar', 24, 124, 180,'Rajesh Kumar','14 Dec','pend'),
+  makeDT('D-1031','Jaggender Harphul Ke Makan Ke Peeche','Urban','Adarsh Nagar', 9, 86, 112,'Rajesh Kumar','14 Dec','pend'),
+  makeDT('D-1047','Katputali Nagar Chauraha','Urban','Katputali Nagar', 17, 143, 201,'Sunil Meena','13 Dec','pend'),
+  makeDT('D-1052','Bus Stand Ke Paas','Rural','Katputali Nagar', 6, 54, 74,'Sunil Meena','13 Dec','pend'),
+  makeDT('D-1066','School Ke Samne Wala Pole','Rural','Bhankrota', 31, 96, 160,'Mahesh Jat','12 Dec','pend'),
+  makeDT('D-1019','Pani Ki Tanki Ke Niche','Urban','Adarsh Nagar', 12, 118, 144,'Rajesh Kumar','11 Dec','ok'),
+  makeDT('D-1008','Mandir Ke Peeche','Rural','Bhankrota', 8, 72, 96,'Mahesh Jat','10 Dec','ok'),
+  makeDT('D-1077','Naya Bazaar Transformer','Urban','Katputali Nagar', 14, 88, 118,'Sunil Meena','09 Dec','rwk')
+];
+DTS.find(d => d.state === 'rwk').note = '5 consumers sent back on 09 Dec. Awaiting the FI’s re-check.';
+
+/* ============================================================
+   State + routing. The artifact host swallows hash routes, so
+   this keeps its own view stack.
+   ============================================================ */
+const state = {
+  view: 'list',
+  tab: 'pend',
+  dt: null,
+  consumer: null,
+  sheet: null,
+  modal: null,
+  toast: null,
+  sort: 'amount',
+  filter: 'all',
+  unit: 'kWh'
+};
+const HIST = [];
+
+function nav(view, opts){
+  HIST.push({view: state.view, dt: state.dt, consumer: state.consumer, tab: state.tab});
+  state.view = view;
+  Object.assign(state, opts || {});
+  state.sheet = null;
+  render();
+  const s = document.getElementById('scroll');
+  if(s) s.scrollTop = 0;
+}
+function back(){
+  const h = HIST.pop();
+  if(!h){ state.view = 'list'; render(); return; }
+  Object.assign(state, h);
+  state.sheet = null;
+  render();
+}
+
+const dtOf = () => DTS.find(d => d.code === state.dt);
+const keptOf = dt => dt.cons.filter(c => dt.keep[c.id]).length;
+const dropOf = dt => dt.cons.length - keptOf(dt);
+
+/* ============================================================
+   Shared chrome
+   ============================================================ */
+function statusbar(){
+  return `<div class="sb">
+    <p class="sb-t">9:41</p>
+    <div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div>
+  </div>`;
+}
+
+function appbar(title, opts){
+  const o = opts || {};
+  return `<div class="head">
+    ${statusbar()}
+    <div class="bar">
+      ${o.noBack ? '' : `<button class="back" data-act="back" aria-label="Back">${I.arrow()}</button>`}
+      <p class="bar-t">${esc(title)}</p>
+      <div class="bar-r">
+        <button class="ico-btn" aria-label="Search">${I.search()}</button>
+        <button class="ico-btn" aria-label="More">${I.dots()}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function cbx(on, mixed){
+  const cls = mixed ? 'cbx mix' : on ? 'cbx on' : 'cbx';
+  return `<span class="${cls}">${mixed ? I.dash() : on ? I.check() : ''}</span>`;
+}
+
+function navbar(){
+  return `<div class="navbar">
+    <button data-act="sheet" data-sheet="filter">${I.filter()}<p>Filter</p></button>
+    <button data-act="sheet" data-sheet="sort">${I.sort()}<p>Sort</p></button>
+  </div>`;
+}
+
+function money(l){
+  return '₹' + (l >= 1 ? l.toFixed(1) + 'L' : Math.round(l * 100) + 'K');
+}
+
+/* ============================================================
+   Screen 1 — the DT approval queue
+   ============================================================ */
+const TABS = [
+  {id:'pend', label:'Pending'},
+  {id:'ok',   label:'Approved'},
+  {id:'rwk',  label:'Rework'}
+];
+
+function tabRow(){
+  return `<div class="tabwrap"><div class="tabs">${TABS.map(t => {
+    const n = DTS.filter(d => d.state === t.id).length;
+    return `<button class="tab ${state.tab === t.id ? 'on' : ''}" data-act="tab" data-tab="${t.id}">
+      <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
+  }).join('')}</div></div>`;
+}
+
+function dtCard(d, opts){
+  const o = opts || {};
+  // Figma: the coloured run is the share checked, split suspected : cleared.
+  const checked = d.cons.length + d.clr;
+  const pct = Math.round((checked / d.total) * 100);
+  const sPc = (d.cons.length / d.total) * 100;
+  const cPc = (d.clr / d.total) * 100;
+  const meta = o.meta === false ? '' :
+    `<div class="dt-meta">Submitted by ${esc(d.submitter)} · ${esc(d.when)}</div>`;
+  return `<div class="dtcard">
+    <div class="dt-top">
+      <span class="thumb">${I.square(d.state === 'ok' ? '#17B26A' : d.state === 'rwk' ? '#F97066' : '#667085')}</span>
+      <div class="dt-tx">
+        <div class="dt-r1">
+          <span class="dt-code"><p>${esc(d.code)}</p>${I.speedo()}</span>
+          <p class="dt-amt">${money(d.amt)}</p>
+        </div>
+        <p class="dt-nm">${esc(d.name)}</p>
+      </div>
+    </div>
+    <div class="dt-bot">
+      <div class="dt-st">
+        <span class="grp">
+          <span class="u"><span class="n s">${d.cons.length}</span><span class="lab">Suspected</span></span>
+          <span class="u"><span class="n c">${d.clr}</span><span class="lab">Cleared</span></span>
+        </span>
+        <span class="pc">${pct}% Checked</span>
+      </div>
+      <div class="bar3">
+        <i class="s" style="width:${sPc.toFixed(1)}%"></i><i class="c" style="width:${cPc.toFixed(1)}%"></i><i class="r"></i>
+      </div>
+    </div>
+    ${meta}
+  </div>`;
+}
+
+function viewList(){
+  const rows = DTS.filter(d => d.state === state.tab);
+  const body = rows.length ? rows.map(d =>
+      `<button class="dtrow" data-act="open" data-dt="${d.code}">${dtCard(d)}</button>`
+    ).join('') :
+    `<div class="empty">${I.alert('#98A2B3', 28)}
+      <h4>Nothing here yet</h4>
+      <p>${state.tab === 'ok' ? 'Approved DTs will be listed here.' : 'DTs you send back will be listed here.'}</p>
+    </div>`;
+
+  const label = state.tab === 'pend' ? 'Waiting on you' : state.tab === 'ok' ? 'Approved' : 'Sent for rework';
+
+  return appbar('Theft Approval') +
+  `<div class="scroll" id="scroll"><div class="pad">
+    <div class="drops">
+      <button class="drop"><span>Adarsh Nagar 11kV</span>${I.chevron()}</button>
+      <button class="drop"><span>Last 12 months</span>${I.chevron()}</button>
+    </div>
+    ${tabRow()}
+    <div style="display:flex;flex-direction:column;gap:16px;margin-top:-8px">
+      <div class="sec">
+        <div class="sec-l"><p class="sec-t">${label}</p><span class="pill">${rows.length}</span></div>
+      </div>
+      ${body}
+    </div>
+  </div></div>` +
+  `<div class="foot">${navbar()}</div>`;
+}
+
+/* ============================================================
+   Screen 2 — review one DT's suspected consumers
+   ============================================================ */
+function consumerRow(d, c){
+  const on = d.keep[c.id];
+  const note = c.added ? `<div class="cnote">Added from DT ${esc(c.added)}</div>` : '';
+  return `<div class="crow">
+    <button data-act="toggle" data-id="${c.id}" aria-label="${on ? 'Deselect' : 'Select'} ${esc(c.name)}">${cbx(on)}</button>
+    <div class="cwrap">
+      <button class="ccard ${on ? '' : 'off'}" data-act="consumer" data-id="${c.id}">
+        <span class="c-tx">
+          <span class="c-nm">${esc(c.name)}</span>
+          <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
+        </span>
+        <span class="c-rt">
+          <span class="c-amt">${money(c.amt)}</span>
+          <span class="tag ${on ? 'sus' : 'rwk'}">${on ? 'Suspected' : 'Send back'}</span>
+        </span>
+      </button>
+      ${note}
+    </div>
+  </div>`;
+}
+
+function viewDT(){
+  const d = dtOf();
+  if(!d) return viewList();
+  const kept = keptOf(d), drop = dropOf(d), all = d.cons.length;
+  const done = d.state !== 'pend';
+
+  let sorted = d.cons.slice();
+  if(state.sort === 'amount') sorted.sort((a,b) => b.amt - a.amt);
+  if(state.sort === 'az')     sorted.sort((a,b) => a.name.localeCompare(b.name));
+  if(state.sort === 'za')     sorted.sort((a,b) => b.name.localeCompare(a.name));
+  if(state.filter === 'kept') sorted = sorted.filter(c => d.keep[c.id]);
+  if(state.filter === 'drop') sorted = sorted.filter(c => !d.keep[c.id]);
+
+  const head = appbar('Review DT');
+
+  const banner = done ? `<div class="ins" style="margin-bottom:-8px">
+      <span style="flex:none;margin-top:1px">${d.state === 'ok' ? I.checkOk('#17B26A',16) : I.refresh('#F97066',16)}</span>
+      <div><p class="ins-t">${d.state === 'ok' ? 'Approved' : 'Sent for rework'}</p>
+        <p class="ins-b">${esc(d.note || 'All ' + all + ' consumers were approved as suspected.')}</p></div>
+    </div>` : '';
+
+  const list = sorted.length ? sorted.map(c => consumerRow(d, c)).join('') :
+    `<div class="empty">${I.alert('#98A2B3',28)}<h4>No consumers match</h4>
+      <p>Clear the filter to see the full list.</p></div>`;
+
+  const selAll = done ? '' : `<button class="selall" data-act="selectAll">
+      ${cbx(kept === all, kept > 0 && kept < all)}<p>Select All</p></button>`;
+
+  const foot = done ? navbar() : `
+    <div class="split">
+      <span class="l">
+        <span class="u"><span class="n ok">${kept}</span><span class="lab">to approve</span></span>
+        <span class="u"><span class="n no">${drop}</span><span class="lab">to send back</span></span>
+      </span>
+      <span class="hint">${drop ? 'Rework needed' : 'All agreed'}</span>
+    </div>
+    <div class="actbar">
+      <button class="btn ok" data-act="approve" ${drop ? 'disabled' : ''}>Approve All</button>
+      <button class="btn no" data-act="rework" ${drop ? '' : 'disabled'}>Send ${drop || ''} for Rework</button>
+    </div>`;
+
+  return head +
+  `<div class="scroll" id="scroll"><div class="pad">
+    ${dtCard(d, {meta:false})}
+    <div class="sum" style="margin-top:-16px">
+      <div class="sum-g">
+        <div><p class="sum-k">Feeder</p><p class="sum-v">${esc(d.feeder)}</p></div>
+        <div><p class="sum-k">Rating</p><p class="sum-v">${d.kva} kVA</p></div>
+      </div>
+      <div class="sum-g">
+        <div><p class="sum-k">Surveyed by</p><p class="sum-v">${esc(d.submitter)}</p></div>
+        <div><p class="sum-k">Probable theft</p><p class="sum-v red">${money(d.amt)}</p></div>
+      </div>
+    </div>
+    ${banner}
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="sec">
+        <div class="sec-l"><p class="sec-t">Suspected Consumers</p><span class="pill">${all}</span></div>
+        ${done ? '' : `<button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>`}
+      </div>
+      ${selAll}
+      ${list}
+      ${done ? '' : `<div class="info">
+        <div class="info-r">
+          <span class="info-i">${I.usersPlus()}</span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+            <p class="info-t">Untick what you disagree with</p>
+            <p class="info-b">Unticked consumers go back to ${esc(d.submitter)} for a re-check. The rest stay on the suspect shortlist.</p>
+          </div>
+        </div>
+      </div>`}
+    </div>
+  </div></div>` +
+  `<div class="foot">${foot}</div>`;
+}
+
+/* ============================================================
+   Screen 3 — one consumer, the evidence JEN judges on
+   ============================================================ */
+function sparkline(vals, colour){
+  const W = 296, H = 150, pad = 8;
+  const max = Math.max(...vals) * 1.12, min = 0;
+  const x = i => pad + (i * (W - pad * 2)) / (vals.length - 1);
+  const y = v => H - pad - ((v - min) / (max - min)) * (H - pad * 2);
+  const pts = vals.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const area = `${pad},${H-pad} ${pts} ${W-pad},${H-pad}`;
+  const grid = [0,.25,.5,.75,1].map(f => {
+    const gy = pad + f * (H - pad * 2);
+    return `<line x1="${pad}" y1="${gy}" x2="${W-pad}" y2="${gy}" stroke="#EAECF0" stroke-width="1"/>`;
+  }).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">
+    ${grid}
+    <polygon points="${area}" fill="${colour}" opacity=".07"/>
+    <polyline points="${pts}" fill="none" stroke="${colour}" stroke-width="2"
+      stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function viewConsumer(){
+  const d = dtOf();
+  const c = d && d.cons.find(x => x.id === state.consumer);
+  if(!c) return viewDT();
+  const on = d.keep[c.id];
+  const payColour = {ok:'#75E0A7', late:'#FEC84B', miss:'#FDA29B'};
+
+  return appbar('Check Consumer') +
+  `<div class="scroll" id="scroll"><div class="pad">
+    <div class="dcard">
+      <div class="dcard-h">
+        <div style="flex:1;min-width:0">
+          <p class="c-nm" style="font-size:16px;line-height:24px">${esc(c.name)}</p>
+          <span class="c-kno" style="margin-top:2px"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
+        </div>
+        <p class="c-amt">${money(c.amt)}</p>
+      </div>
+      <div class="dl">
+        <div class="r"><span class="k">A/C No.</span><span class="v">${esc(c.acc)}</span></div>
+        <div class="r"><span class="k">Category</span><span class="v">${esc(c.cat)}</span></div>
+        <div class="r"><span class="k">Tariff Code</span><span class="v">${esc(c.tariff)}</span></div>
+        <div class="r"><span class="k">Status</span><span class="v">${esc(c.status)}</span></div>
+        <div class="r"><span class="k">Sanctioned Load</span><span class="v">${c.load} kW</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="sec"><div class="sec-l"><p class="sec-t">Overview</p>
+        <span class="pill">Nov 2024 - Oct 2025</span></div></div>
+      <div class="ov">
+        <div><p class="ov-k">Total billed amount</p><p class="ov-v">${money(c.billed)}</p>
+          <p class="ov-s">${c.units} kWh Units</p></div>
+        <div><p class="ov-k">Total collected</p><p class="ov-v">${money(c.collected)}</p>
+          <p class="ov-s">${Math.round(c.units * .92)} kWh Units</p></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="sec">
+        <p class="sec-t">Billing Trend</p>
+        <div class="toggle">
+          <b class="${state.unit === 'kWh' ? 'on' : ''}" data-act="unit" data-unit="kWh">kWh</b>
+          <b class="${state.unit === 'INR' ? 'on' : ''}" data-act="unit" data-unit="INR">INR</b>
+        </div>
+      </div>
+      <div class="chart">
+        ${sparkline(state.unit === 'kWh' ? c.trend : c.trend.map(v => Math.round(v * 7.4)), '#7A5AF8')}
+        <div style="display:flex;justify-content:space-between;margin-top:6px">
+          ${MONTHS.map(m => `<span style="font-size:9px;line-height:14px;color:var(--g500)">${m}</span>`).join('')}
+        </div>
+      </div>
+      <div class="ins">
+        <span class="info-i" style="width:28px;height:28px">${I.bulb()}</span>
+        <div style="flex:1;min-width:0">
+          <p class="ins-t">Why this one is flagged</p>
+          <p class="ins-b">${esc(c.reason)}</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <p class="sec-t">Payment behaviour</p>
+      <div class="chart">
+        <div class="pay">${c.pay.map(p => `<i style="background:${payColour[p]}"></i>`).join('')}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px">
+          <span style="font-size:11px;line-height:16px;color:var(--g500)">Nov 2024</span>
+          <span style="font-size:11px;line-height:16px;color:var(--g500)">Oct 2025</span>
+        </div>
+      </div>
+    </div>
+  </div></div>` +
+  `<div class="foot">${d.state === 'pend' ? `<div class="actbar">
+    <button class="btn ${on ? 'no' : 'ok'}" data-act="flip" data-id="${c.id}" style="flex:1">
+      ${on ? 'Send back for re-check' : 'Keep as suspected'}</button>
+  </div>` : navbar()}</div>`;
+}
+
+/* ============================================================
+   Sheets and modals
+   ============================================================ */
+const SORTS = [
+  {id:'amount', label:'Highest approximate theft'},
+  {id:'az',     label:'Consumer Name A-Z'},
+  {id:'za',     label:'Consumer Name Z-A'}
+];
+const FILTERS = [
+  {id:'all',  label:'All consumers'},
+  {id:'kept', label:'Only the ones I agreed with'},
+  {id:'drop', label:'Only the ones I unticked'}
+];
+
+function sheetMarkup(){
+  if(!state.sheet) return '';
+  const isSort = state.sheet === 'sort';
+  const opts = isSort ? SORTS : FILTERS;
+  const cur = isSort ? state.sort : state.filter;
+  return `<div class="scrim" data-act="closeSheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-h">
+      <h3>${isSort ? 'Sort By' : 'Filter'}</h3>
+      <button data-act="closeSheet" aria-label="Close">${I.xs()}</button>
+    </div>
+    ${opts.map(o => `<button class="opt" style="width:100%;text-align:left"
+      data-act="${isSort ? 'setSort' : 'setFilter'}" data-id="${o.id}">
+      <span class="radio ${cur === o.id ? 'on' : ''}"></span><p>${o.label}</p></button>`).join('')}
+  </div>`;
+}
+
+function modalMarkup(){
+  if(!state.modal) return '';
+  const m = state.modal;
+  return `<div class="scrim"></div>
+  <div class="modal" role="dialog" aria-modal="true">
+    <span class="modal-i ${m.tone}">${m.tone === 'green' ? I.checkOk() : I.refresh()}</span>
+    <h3>${esc(m.title)}</h3>
+    <p>${esc(m.body)}</p>
+    <button class="btn dark" data-act="closeModal">Done</button>
+  </div>`;
+}
+
+function toastMarkup(){
+  if(!state.toast) return '';
+  return `<div class="toast">${I.checkOk('#47CD89',16)}<p>${esc(state.toast)}</p></div>`;
+}
+
+/* ============================================================
+   Render + events
+   ============================================================ */
+const VIEWS = {list: viewList, dt: viewDT, consumer: viewConsumer};
+
+function render(){
+  const app = document.getElementById('app');
+  // Ticking a row rebuilds the DOM. Without this the 24-row list jumps
+  // back to the top on every tap, which makes the screen unusable.
+  const prev = document.getElementById('scroll');
+  const keep = prev ? prev.scrollTop : 0;
+  app.innerHTML = (VIEWS[state.view] || viewList)() + sheetMarkup() + modalMarkup() + toastMarkup();
+  const next = document.getElementById('scroll');
+  if(next) next.scrollTop = keep;
+  document.getElementById('cap').innerHTML = CAPS[state.view] || '';
+  renderSwitch();
+}
+
+const CAPS = {
+  list: '<b>Approval queue.</b> Every DT the FI has finished surveying, with its suspected and cleared counts. Tap one to review it.',
+  dt: '<b>Review.</b> Untick anyone you disagree with. Approve All stays live only while every consumer is ticked.',
+  consumer: '<b>Evidence.</b> The same consumer screen the FI sees, so the JEN judges on the same numbers.'
+};
+
+function renderSwitch(){
+  const el = document.getElementById('roleSwitch');
+  el.innerHTML = TABS.map(t =>
+    `<button class="${state.view === 'list' && state.tab === t.id ? 'on' : ''}"
+      data-jump="${t.id}">${t.label}</button>`).join('') +
+    `<button data-reset="1">Reset</button>`;
+}
+
+document.addEventListener('click', e => {
+  const jump = e.target.closest('[data-jump]');
+  if(jump){ state.view = 'list'; state.tab = jump.dataset.jump; HIST.length = 0; render(); return; }
+  if(e.target.closest('[data-reset]')){ location.reload(); return; }
+
+  const t = e.target.closest('[data-act]');
+  if(!t) return;
+  const a = t.dataset.act;
+  const d = dtOf();
+
+  if(a === 'back'){ back(); return; }
+  if(a === 'tab'){ state.tab = t.dataset.tab; render(); return; }
+  if(a === 'open'){ state.filter = 'all'; nav('dt', {dt: t.dataset.dt}); return; }
+  if(a === 'consumer'){ nav('consumer', {consumer: t.dataset.id}); return; }
+
+  if(a === 'toggle' && d){ d.keep[t.dataset.id] = !d.keep[t.dataset.id]; render(); return; }
+  if(a === 'flip' && d){
+    d.keep[t.dataset.id] = !d.keep[t.dataset.id];
+    state.toast = d.keep[t.dataset.id] ? 'Kept as suspected' : 'Will go back for a re-check';
+    render();
+    setTimeout(() => { state.toast = null; render(); }, 1800);
+    return;
+  }
+  if(a === 'selectAll' && d){
+    const all = keptOf(d) === d.cons.length;
+    d.cons.forEach(c => d.keep[c.id] = !all);
+    render(); return;
+  }
+
+  if(a === 'sheet'){ state.sheet = t.dataset.sheet; render(); return; }
+  if(a === 'closeSheet'){ state.sheet = null; render(); return; }
+  if(a === 'setSort'){ state.sort = t.dataset.id; state.sheet = null; render(); return; }
+  if(a === 'setFilter'){ state.filter = t.dataset.id; state.sheet = null; render(); return; }
+  if(a === 'unit'){ state.unit = t.dataset.unit; render(); return; }
+
+  if(a === 'approve' && d){
+    d.state = 'ok';
+    d.note = 'All ' + d.cons.length + ' consumers were approved as suspected.';
+    state.modal = {tone:'green', title:'DT Approved',
+      body:'The ' + d.cons.length + ' consumers stay on the suspect shortlist and move to the next step.'};
+    render(); return;
+  }
+  if(a === 'rework' && d){
+    const drop = dropOf(d), kept = keptOf(d);
+    d.state = 'rwk';
+    d.note = drop + ' consumer' + (drop === 1 ? '' : 's') + ' sent back to ' + d.submitter +
+             '. ' + kept + ' stay on the shortlist.';
+    state.modal = {tone:'red', title:'Sent for Rework',
+      body: drop + ' consumer' + (drop === 1 ? '' : 's') + ' went back to ' + d.submitter + ' for a re-check.'};
+    render(); return;
+  }
+  if(a === 'closeModal'){
+    state.modal = null;
+    state.tab = dtOf() ? dtOf().state : state.tab;
+    state.view = 'list'; HIST.length = 0;
+    render(); return;
+  }
+});
+
+render();
+</script>
+</body>
+</html>
