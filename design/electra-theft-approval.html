@@ -200,9 +200,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fihead .t{font-size:14px;line-height:20px;font-weight:600;color:#000}
 .fihead .sel{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
+.seg.ro b{pointer-events:none}
 .firow{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:16px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
-.firow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.firow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start;
+  text-align:left;pointer-events:none}
 .firow .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .firow .kno{display:flex;gap:4px;font-size:12px;line-height:18px}
@@ -1336,14 +1338,16 @@ function fiState(d, c){
 
 function fiRow(d, c){
   const st = fiState(d, c);
-  const card = `<div class="firow">
-    <button class="tx" data-act="consumer" data-id="${c.id}">
+  const live = d.state === 'rwk';
+  const card = `<div class="firow" data-act="consumer" data-id="${c.id}">
+    <span class="tx">
       <span class="nm">${esc(c.name)}</span>
       <span class="kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span>
-    </button>
-    ${state.picking ? cbx(!!d.sel[c.id]) : `<span class="seg ${st ? 'is-' + st : ''}">
-      <b class="c" data-act="fiset" data-v="clear" data-id="${c.id}">Clear</b>
-      <b class="s" data-act="fiset" data-v="keep" data-id="${c.id}">Suspected</b>
+    </span>
+    ${state.picking ? cbx(!!d.sel[c.id]) : `<span class="seg ${st ? 'is-' + st : ''}${live ? '' : ' ro'}">
+      ${live ? `<b class="c" data-act="fiset" data-v="clear" data-id="${c.id}">Clear</b>
+      <b class="s" data-act="fiset" data-v="keep" data-id="${c.id}">Suspected</b>`
+      : `<b class="c">Clear</b><b class="s">Suspected</b>`}
     </span>`}
   </div>`;
   return c.added
@@ -1384,7 +1388,8 @@ function viewFI(){
     <div class="filist">
       <div class="fihead"><div class="l"><p class="t">Consumer List</p>
         <span class="pill">${pool.length}</span></div>
-        <button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button></div>
+        ${d.state === 'rwk' ? `<button class="sel" data-act="picking">${
+          state.picking ? 'Done' : 'Select'}</button>` : ''}</div>
       ${rows.map(c => fiRow(d, c)).join('')}
       <div class="findc">
         <div class="r"><span class="ic">${I.usersPlus()}</span>
@@ -1396,8 +1401,10 @@ function viewFI(){
       </div>
     </div>
   </div></div>` +
+  /* The hand-back only exists while the DT is in the FI's court. */
   `<div class="foot">${
-    state.picking && selFI(d) ? `<div class="actbar">
+    d.state !== 'rwk' ? navbar()
+    : state.picking && selFI(d) ? `<div class="actbar">
       <button class="btn ok" data-act="clear">Mark ${selFI(d)} Clear</button>
       <button class="btn no" data-act="keep">Keep ${selFI(d)} Suspected</button></div>`
     : !left.length ? `<div class="actbar">
@@ -1561,7 +1568,7 @@ function viewConsumer(){
   const c = d.cons.concat(d.cleared).find(x => x.id === state.consumer);
   if(!c) return viewDT();
   const v = d.verdict[c.id];
-  const fi = isFI() && d.state === 'rwk' && d.verdict[c.id] === 'back';
+  const fi = isFI() && d.state === 'rwk';
   const approving = !isFI() && state.from === 'tasks' && d.cons.indexOf(c) !== -1;
   const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
   const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
@@ -1754,12 +1761,12 @@ document.addEventListener('click', e => {
   if(a === 'task' || a === 'open'){
     state.filter = 'all';
     state.clist = 'sus';
-    const tgt = DTS.find(x => x.code === el.dataset.dt);
-    if(a === 'task' && isFI() && tgt && tgt.state === 'rwk'){
+    const from = a === 'task' ? 'tasks' : 'dtlist';
+    if(isFI()){
       state.fiTab = 'all'; state.picking = false;
-      nav('fi', {dt: el.dataset.dt, from:'tasks'}); return;
+      nav('fi', {dt: el.dataset.dt, from}); return;
     }
-    nav('dt', {dt: el.dataset.dt, from: a === 'task' ? 'tasks' : 'dtlist'});
+    nav('dt', {dt: el.dataset.dt, from});
     return;
   }
   if(a === 'consumer'){ nav('consumer', {consumer: el.dataset.id}); return; }
@@ -1802,17 +1809,21 @@ document.addEventListener('click', e => {
     render(); return;
   }
   if(a === 'resend' && d){
-    const back_ = sentBack(d);
-    const cleared = back_.filter(c => d.fi[c.id] === 'clear');
+    const touched = d.cons.concat(d.cleared).filter(c => d.fi[c.id]);
+    const cleared = touched.filter(c => d.fi[c.id] === 'clear' && d.cons.indexOf(c) !== -1);
+    const kept    = touched.filter(c => d.fi[c.id] === 'keep');
     cleared.forEach(c => {
       d.cons.splice(d.cons.indexOf(c), 1);
       d.cleared.unshift(c); d.clr++;
       delete d.verdict[c.id];
     });
-    back_.filter(c => d.fi[c.id] === 'keep').forEach(c => {
+    kept.forEach(c => {
+      const i = d.cleared.indexOf(c);
+      if(i !== -1){ d.cleared.splice(i, 1); d.clr--; d.cons.push(c); }
       d.verdict[c.id] = null; d.sel[c.id] = true;
       c.reChecked = true;
     });
+    const back_ = {length: cleared.length + kept.length};
     d.amt = d.cons.reduce((n, c) => n + c.amt, 0);
     d.state = 'pend'; d.fiSent = true; d.editing = false;
     d.due = 'Re-checked 17 Dec';
