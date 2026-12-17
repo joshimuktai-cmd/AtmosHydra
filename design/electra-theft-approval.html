@@ -176,23 +176,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sec-a{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
 /* ---- FI consumer list (node 3128:16747) ---- */
-.fipad{gap:24px}
+.fipad{gap:24px;padding-top:16px}
 .fidrops{display:flex;gap:8px}
 .fidrop{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:13px;
   filter:drop-shadow(0 2px 2px rgba(112,120,143,.06))}
 .fidrop span{font-size:12px;line-height:16px;font-weight:500;color:var(--g400);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-.fitabs{border-bottom:1px solid var(--g200);padding-top:12px;display:flex;gap:12px}
-.fitab{flex:1;min-width:0;height:38px;padding:8px;display:flex;align-items:center;
-  justify-content:center;gap:8px;border-bottom:2px solid transparent}
-.fitab.on{border-bottom-color:#000}
-.fitab .lb{font-size:12px;line-height:18px;font-weight:600;color:var(--g600)}
-.fitab.on .lb{color:#000}
-.fitab .bd{background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:2px 8px;
-  font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
-.fitab.on .bd{color:#000}
 
 .filist{display:flex;flex-direction:column;gap:16px;padding-bottom:24px}
 .fihead{display:flex;align-items:center;justify-content:space-between}
@@ -420,13 +410,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .athumb{width:48px;height:48px;border-radius:4px;object-fit:cover;display:block;
   background:var(--g100);align-self:center;box-shadow:inset 0 0 0 1px rgba(16,24,40,.08)}
 .acard-tt{min-width:0;display:flex;flex-direction:column;gap:8px}
-.acard-r1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
-.acard-tid{font-size:14px;line-height:20px;color:var(--g600)}
+.acard-r1{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:20px;flex-wrap:wrap}
+.acard-tid{font-size:14px;line-height:20px;color:var(--g600);white-space:nowrap;margin-right:auto}
 .acard-nm{font-size:16px;line-height:24px;font-weight:600;color:var(--g900);word-break:break-word}
-.wtag{flex:none;display:flex;align-items:center;padding:2px 10px;border-radius:4px;
+.wtag{flex:none;display:flex;align-items:center;padding:2px 10px;border-radius:4px;white-space:nowrap;
   font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;border:1px solid}
 .wtag.theft{background:var(--err50);border-color:var(--err200);color:var(--err700)}
 .wtag.idx{background:var(--ind50);border-color:var(--ind200);color:var(--ind600)}
+.wtag.rwk{background:var(--wrn50);border-color:var(--wrn200);color:var(--wrn700);padding:2px 8px}
+.vstrip.rwk{background:var(--wrn50);color:var(--wrn700)}
 .acard-b{padding:16px;border-bottom:1px solid var(--g200);display:flex;flex-direction:column;gap:12px}
 .arow{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .arow dt{font-size:14px;line-height:20px;color:var(--g600)}
@@ -815,7 +808,7 @@ const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, consumer:null, sheet:null, modal:null, toast:null,
   sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen',
-  fiTab:'all', picking:false
+  picking:false
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -1083,9 +1076,13 @@ function assetCard(r){
   const rows = [['DT Code', r.dtCode], ['DT Capacity', r.cap], ['Feeder Name', r.feeder],
                 [isFI() ? 'Raised by' : 'Assignee',
                  isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']];
-  const band = r.wf === 'theft'
+  const band = mine
+    ? `<div class="vstrip rwk">${I.refresh('#B54708',16)}
+        <span class="sp">${r.back} consumer${r.back === 1 ? '' : 's'} to re-check</span>
+        <span class="ids">${money(r.amt)}</span></div>`
+    : r.wf === 'theft'
     ? `<div class="vstrip theft">${I.alert('#B42318',16)}
-        <span class="sp">${mine ? r.back + ' to re-check' : r.sus + ' suspected consumers'}</span>
+        <span class="sp">${r.sus} suspected consumers</span>
         <span class="ids">${money(r.amt)}</span></div>`
     : (r.flags.length ? `<div class="vstrip review">${I.alert('#B54708',16)}
         <span class="sp">${esc(r.flags[0])}</span>
@@ -1096,7 +1093,8 @@ function assetCard(r){
       <img class="athumb" src="${DT_PHOTO}" alt="">
       <div class="acard-tt">
         <div class="acard-r1"><p class="acard-tid">${esc(r.tid)}</p>
-          <span class="wtag ${r.wf}">${r.wf === 'theft' ? 'Theft' : 'DT Indexing'}</span></div>
+          <span class="wtag ${r.wf}">${r.wf === 'theft' ? 'Theft' : 'DT Indexing'}</span>
+          ${mine ? `<span class="wtag rwk">Sent back by JEN</span>` : ''}</div>
         <p class="acard-nm">${esc(r.dtName)}</p>
       </div>
     </div>
@@ -1359,31 +1357,15 @@ function viewFI(){
   const d = dtOf();
   if(!d) return viewHome();
   const t = taskOf(d.code);
-  const all = d.cons.concat(d.cleared);
-  const sus = all.filter(c => fiState(d, c) !== 'c');
-  const clr = all.filter(c => fiState(d, c) === 'c');
-  const pool = state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
+  const pool = d.cons.concat(d.cleared);
   const rows = pool.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
   const left = fiLeft(d);
 
-  const tab = (id, label, n) => `<button class="fitab ${state.fiTab === id ? 'on' : ''}"
-    data-act="fiTab" data-tab="${id}"><span class="lb">${label}</span>
-    <span class="bd">${n}</span></button>`;
-
   return appbar('Check Consumers', {plain:false}) +
   `<div class="scroll" id="scroll"><div class="pad fipad">
-    ${dtCard(d, {meta:true})}
-    ${left.length ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
-      <div><p class="ins-t">${left.length} sent back by the JEN</p>
-        <p class="ins-b">Set each one Clear or Suspected, then hand the DT back.</p></div></div>` : ''}
-    <div>
-      <div class="fidrops">
-        <button class="fidrop"><span>${esc(d.name)}</span>${I.chev()}</button>
-        <button class="fidrop"><span>Last 12 months</span>${I.chev()}</button>
-      </div>
-      <div class="fitabs">
-        ${tab('all','All', all.length)}${tab('sus','Suspected', sus.length)}${tab('clr','Clear', clr.length)}
-      </div>
+    <div class="fidrops">
+      <button class="fidrop"><span>${esc(d.name)}</span>${I.chev()}</button>
+      <button class="fidrop"><span>Last 12 months</span>${I.chev()}</button>
     </div>
     <div class="filist">
       <div class="fihead"><div class="l"><p class="t">Consumer List</p>
@@ -1687,7 +1669,7 @@ const VIEWS = {fi: viewFI,home:() => state.tab === 'home' ? viewHome() : viewStu
                dtlist:viewDTList, dt:viewDT, consumer:viewConsumer};
 
 const CAPS = {
-  fi:'<b>The FI\u2019s screen,</b> node 3128:16747. One Clear/Suspected control per row, three states. The task card and the hand-back are what we add.',
+  fi:'<b>The FI\u2019s screen,</b> node 3128:16747 as drawn. One Clear/Suspected control per row, three states. The hand-back bar is the only addition, and only while the DT is theirs.',
   home:'<b>Home.</b> Rebuilt from node 3128:15679. Theft opens the browse path; Asset Tasks opens the approval queue.',
   hub:'<b>Asset tab.</b> Its own landing page: Actions, then one row per asset workflow. Theft joins DT Indexing and Network Changes.',
   tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. Same rail, same card.',
@@ -1763,7 +1745,7 @@ document.addEventListener('click', e => {
     state.clist = 'sus';
     const from = a === 'task' ? 'tasks' : 'dtlist';
     if(isFI()){
-      state.fiTab = 'all'; state.picking = false;
+      state.picking = false;
       nav('fi', {dt: el.dataset.dt, from}); return;
     }
     nav('dt', {dt: el.dataset.dt, from});
@@ -1835,7 +1817,6 @@ document.addEventListener('click', e => {
     if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = 'sent'; }
     render(); return;
   }
-  if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
   if(a === 'picking'){ state.picking = !state.picking; render(); return; }
   if(a === 'fiset' && d){
     const id = el.dataset.id;
