@@ -880,6 +880,31 @@ const fdrOfDT = d => FEEDERS.find(f => f.name === d.feeder);
 const fdrDTs  = f => f.dts.map(c => DTS.find(d => d.code === c));
 const fdrBack = f => fdrDTs(f).filter(d => f.verdict[d.code] === 'back');
 const fdrLeft = f => fdrDTs(f).filter(d => !d.dtv);
+
+/* A feeder goes to the JEN on its own, the moment its last DT has a status.
+   There is no send button: a part-checked feeder is no use to review, and a
+   complete one leaves the FI nothing more to decide. */
+function fdrSend(f){
+  const again = f.state === 'rwk';
+  if(again) fdrBack(f).forEach(x => { f.verdict[x.code] = null; f.sel[x.code] = true; });
+  f.state = 'pend';
+  f.due = again ? 'Re-checked 17 Dec' : 'Due in 3 days';
+  f.sentOn = null;
+  f.backNote = '';          /* the note belonged to the round that just closed */
+  return again;
+}
+
+/* Runs when the FI leaves a DT, and does nothing until that was the last one. */
+function maybeSend(){
+  const f = fdrOf(state.fdr);
+  if(!f || !isFI() || fdrLeft(f).length) return false;
+  if(f.state !== 'open' && f.state !== 'rwk') return false;
+  const n = fdrDTs(f).length, sus = fdrSus(f).length, again = fdrSend(f);
+  state.modal = {tone:'green', title: again ? 'Sent back to the JEN' : 'Sent for Approval',
+    body:'That was the last DT on ' + f.name + ' 11kV. All ' + n + ' are with ' +
+         ROLES.jen.name + ' now, ' + sus + ' of them suspected.'};
+  return true;
+}
 const fdrSus  = f => fdrDTs(f).filter(d => d.dtv === 'sus');
 const fdrClr  = f => fdrDTs(f).filter(d => d.dtv === 'clear');
 const fdrAmt  = f => fdrDTs(f).reduce((n, d) => n + (d.dtv === 'sus' ? d.amt : 0), 0);
@@ -1922,15 +1947,15 @@ function viewFeeder(){
   else if(isFI() && f.state === 'open') foot = `
     <div class="split"><span class="l">
       <span class="u"><span class="n">${dts.length - left.length}</span><span class="lab">of ${dts.length} checked</span></span>
-    </span><span class="hint">${left.length ? left.length + ' left' : 'Ready to send'}</span></div>
-    <div class="actbar"><button class="btn dark" data-act="fsend" ${left.length ? 'disabled' : ''}>
-      Send to the JEN</button></div>`;
+    </span><span class="hint">${left.length
+      ? left.length + ' left \u00B7 goes to ' + ROLES.jen.name.split(' ')[0] + ' at ' + dts.length
+      : 'All checked'}</span></div>` + navbar();
   else if(isFI() && f.state === 'rwk') foot = `
     <div class="split"><span class="l">
       <span class="u"><span class="n">${nBack - reLeft}</span><span class="lab">of ${nBack} re-checked</span></span>
-    </span><span class="hint">${reLeft ? reLeft + ' left' : 'Ready to send'}</span></div>
-    <div class="actbar"><button class="btn dark" data-act="fsend" ${reLeft ? 'disabled' : ''}>
-      Send back to the JEN</button></div>`;
+    </span><span class="hint">${reLeft
+      ? reLeft + ' left \u00B7 goes back on the last one'
+      : 'All re-checked'}</span></div>` + navbar();
   else foot = navbar();
 
   const tag = d => {
@@ -2160,6 +2185,7 @@ const CAPS = {
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT for its Check DT page.',
   feeder:'<b>The feeder is the unit of work.</b> The FI checks every DT in it; once the last one has a status the feeder goes to the JEN, who answers it DT by DT. Nobody opens a consumer from here.',
   assess:'<b>The assessment,</b> between calling a DT and committing it. Clear or Suspected opens this form \u2014 what the assessment found, the FI\u2019s remarks, any documents. Only Submit marks the DT.',
+  feeder_fi:'<b>No send button.</b> The feeder leaves for the JEN the moment its last DT has a status \u2014 a part-checked feeder is no use to review.',
   steps:'<b>The DT\u2019s two steps.</b> Check Consumers appears only on a suspected DT and is optional \u2014 the DT-level call is the output, the consumer list only pinpoints it. Confirm is open either way.',
   checkdt:'<b>Check DT,</b> node 210:21073. Every figure on it is a DT aggregate \u2014 which is why the JEN can be shown it. Suspected sends the FI into the consumer list; Clear closes the DT.',
   consumer:'<b>Evidence.</b> The same consumer screen the FI sees, with the two actions on it.'
@@ -2177,7 +2203,8 @@ function render(reset){
      one in sight, or picking the last tab leaves it off the right edge. */
   const on = app.querySelector('.tabwrap .tab.on');
   if(on) on.scrollIntoView({block:'nearest', inline:'nearest'});
-  document.getElementById('cap').innerHTML = CAPS[state.view] || '';
+  document.getElementById('cap').innerHTML =
+    CAPS[state.view + (isFI() ? '_fi' : '')] || CAPS[state.view] || '';
   renderCrumbs();
 }
 
@@ -2291,7 +2318,7 @@ document.addEventListener('click', e => {
     state.view = 'steps'; render(true); return;
   }
   if(a === 'stepdt' && d){ nav('checkdt', {dt: d.code, from: state.from}); return; }
-  if(a === 'confirm' || a === 'saveexit'){ back(); return; }
+  if(a === 'confirm' || a === 'saveexit'){ maybeSend(); back(); return; }
   if(a === 'undo' && d){ dtUndo(d); render(); return; }
   if(a === 'cons' && d){
     state.picking = false; state.fiTab = 'all';
@@ -2348,19 +2375,6 @@ document.addEventListener('click', e => {
                dts[0].submitter + ' to be checked again.'}
       : {tone:'green', title:'Feeder Approved',
          body:'All ' + ok + ' DTs on ' + f.name + ' 11kV were approved and move to the next step.'};
-    render(); return;
-  }
-  if(a === 'fsend'){
-    const f = fdrOf(state.fdr); if(!f) return;
-    const dts = fdrDTs(f), again = f.state === 'rwk';
-    if(again) fdrBack(f).forEach(x => { f.verdict[x.code] = null; f.sel[x.code] = true; });
-    f.state = 'pend';
-    f.due = again ? 'Re-checked 17 Dec' : 'Due in 3 days';
-    f.sentOn = null;
-    state.modal = {tone:'green', title: again ? 'Sent back to the JEN' : 'Sent for Approval',
-      body: dts.length + ' DTs on ' + f.name + ' 11kV are with ' + ROLES.jen.name +
-            ' now. ' + fdrSus(f).length + ' of them ' +
-            (fdrSus(f).length === 1 ? 'is' : 'are') + ' suspected.'};
     render(); return;
   }
   if(a === 'closeModal'){
