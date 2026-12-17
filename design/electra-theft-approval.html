@@ -176,6 +176,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sec-a{font-size:14px;line-height:20px;font-weight:600;color:#000}
 
 /* ---- FI consumer list (node 3128:16747) ---- */
+.fitabs{border-bottom:1px solid var(--g200);padding-top:12px;display:flex;gap:12px}
+.fitab{flex:1;min-width:0;height:38px;padding:8px;display:flex;align-items:center;
+  justify-content:center;gap:8px;border-bottom:2px solid transparent}
+.fitab.on{border-bottom-color:#000}
+.fitab .lb{font-size:12px;line-height:18px;font-weight:600;color:var(--g600)}
+.fitab.on .lb{color:#000}
+.fitab .bd{background:var(--g50);border:1px solid var(--g200);border-radius:2px;padding:2px 8px;
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
+.fitab.on .bd{color:#000}
 .fipad{gap:24px;padding-top:16px}
 .fidrops{display:flex;gap:8px}
 .fidrop{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -808,7 +817,7 @@ const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, consumer:null, sheet:null, modal:null, toast:null,
   sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen',
-  picking:false
+  picking:false, fiTab:'all'
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -1357,15 +1366,31 @@ function viewFI(){
   const d = dtOf();
   if(!d) return viewHome();
   const t = taskOf(d.code);
-  const pool = d.cons.concat(d.cleared);
+  /* A task only exists because the JEN sent consumers back, so a task shows
+     those and nothing else. Reached any other way, this is the whole DT. */
+  const onTask = d.state === 'rwk';
+  const all = d.cons.concat(d.cleared);
+  const sus = all.filter(c => fiState(d, c) !== 'c');
+  const clr = all.filter(c => fiState(d, c) === 'c');
+  const pool = onTask ? sentBack(d)
+             : state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
   const rows = pool.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
   const left = fiLeft(d);
 
+  const tab = (id, label, n) => `<button class="fitab ${state.fiTab === id ? 'on' : ''}"
+    data-act="fiTab" data-tab="${id}"><span class="lb">${label}</span>
+    <span class="bd">${n}</span></button>`;
+
   return appbar('Check Consumers', {plain:false}) +
   `<div class="scroll" id="scroll"><div class="pad fipad">
-    <div class="fidrops">
-      <button class="fidrop"><span>${esc(d.name)}</span>${I.chev()}</button>
-      <button class="fidrop"><span>Last 12 months</span>${I.chev()}</button>
+    <div>
+      <div class="fidrops">
+        <button class="fidrop"><span>${esc(d.name)}</span>${I.chev()}</button>
+        <button class="fidrop"><span>Last 12 months</span>${I.chev()}</button>
+      </div>
+      ${onTask ? '' : `<div class="fitabs">
+        ${tab('all','All', all.length)}${tab('sus','Suspected', sus.length)}${tab('clr','Clear', clr.length)}
+      </div>`}
     </div>
     <div class="filist">
       <div class="fihead"><div class="l"><p class="t">Consumer List</p>
@@ -1745,7 +1770,7 @@ document.addEventListener('click', e => {
     state.clist = 'sus';
     const from = a === 'task' ? 'tasks' : 'dtlist';
     if(isFI()){
-      state.picking = false;
+      state.picking = false; state.fiTab = 'all';
       nav('fi', {dt: el.dataset.dt, from}); return;
     }
     nav('dt', {dt: el.dataset.dt, from});
@@ -1817,6 +1842,7 @@ document.addEventListener('click', e => {
     if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = 'sent'; }
     render(); return;
   }
+  if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
   if(a === 'picking'){ state.picking = !state.picking; render(); return; }
   if(a === 'fiset' && d){
     const id = el.dataset.id;
