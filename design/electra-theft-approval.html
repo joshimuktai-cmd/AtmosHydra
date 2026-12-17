@@ -73,6 +73,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .hpad{padding:0 16px 32px}
 .hbar{background:#fff;padding:16px;display:flex;align-items:center;gap:16px}
 .hbar p{font-size:16px;line-height:24px;font-weight:600;color:#000}
+.rolepill{margin-left:auto;display:flex;align-items:center;gap:6px;padding:4px 10px;
+  background:var(--ind50);border:1px solid var(--ind200);border-radius:999px;
+  font-size:11px;line-height:16px;font-weight:600;color:var(--ind600)}
+.rolepill span{font-weight:400;color:var(--ind500)}
+.bar-r .rolepill,.hub-bar .rolepill{margin-left:0}
 .hmenu{width:24px;height:24px;border-radius:2px;flex:none;display:flex}
 .hmenu img{width:24px;height:24px;display:block}
 .hsec{display:flex;flex-direction:column;width:100%}
@@ -169,6 +174,75 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .pill{background:var(--g50);border:1px solid var(--g200);border-radius:4px;padding:2px 8px;
   font-size:12px;line-height:18px;font-weight:500;color:var(--g600);text-align:center}
 .sec-a{font-size:14px;line-height:20px;font-weight:600;color:#000}
+
+/* ---- consumer detail (node 3128:12631) ---- */
+.cpad{gap:24px}
+.grp16{display:flex;flex-direction:column;gap:16px}
+.grp12{display:flex;flex-direction:column;gap:12px}
+.grp10{display:flex;flex-direction:column;gap:10px}
+
+.idc{border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);overflow:hidden}
+.idc-h{background:#fff;border-bottom:1px solid var(--g200);padding:16px;
+  display:flex;gap:12px;align-items:flex-start}
+.idc-x{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.idc-nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);word-break:break-word}
+.idc-kno{display:flex;gap:4px;font-size:12px;line-height:18px}
+.idc-kno .k{color:var(--g600)}
+.idc-kno .v{font-weight:500;color:var(--g900)}
+.idc-amt{width:80px;text-align:right;font-size:14px;line-height:20px;font-weight:600;color:var(--err500)}
+.idc-b{background:#fff;padding:16px;display:flex;flex-direction:column;gap:12px}
+.idc-b .r{display:flex;gap:12px;align-items:center;font-size:12px;line-height:18px}
+.idc-b .k{width:92px;flex:none;color:var(--g600)}
+.idc-b .v{font-weight:500;color:var(--g900)}
+.rtag{background:#fff;border:1px solid var(--g300);border-radius:4px;padding:3px 8px;height:18px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;line-height:18px;font-weight:500;color:var(--g700)}
+
+.mets{display:flex;gap:16px;align-items:stretch}
+.met{flex:1;min-width:0;position:relative;background:#fff;border-radius:4px;padding:12px 16px;
+  filter:drop-shadow(0 4px 6px rgba(112,121,143,.12));display:flex;flex-direction:column;gap:4px}
+.met .i{position:absolute;right:12px;top:12px;width:16px;height:16px;line-height:0}
+.met-k{font-size:12px;line-height:18px;font-weight:500;color:var(--g600);
+  padding-right:20px;min-height:36px}
+.met-v{font-size:18px;line-height:28px;font-weight:600;color:var(--g900)}
+.met-s{border-top:1px solid var(--g100);padding-top:12px;margin-top:auto;
+  font-size:10px;line-height:16px;color:var(--g500)}
+
+.bgrp{display:flex;border:1px solid var(--g300);border-radius:4px;overflow:hidden;
+  box-shadow:0 2px 4px rgba(112,120,143,.16);flex:none}
+.bgrp b{min-height:32px;padding:8px 16px;display:flex;align-items:center;justify-content:center;
+  background:#fff;font-size:12px;line-height:18px;font-weight:600;color:var(--g700)}
+.bgrp b+b{border-left:1px solid var(--g300)}
+.bgrp b.on{background:var(--g50);color:#182230}
+
+.chart{background:#fff;border:1px solid var(--g200);border-radius:4px;
+  filter:drop-shadow(0 2px 2px rgba(112,120,143,.16));padding:12px 16px 12px 12px}
+.plot{position:relative;height:278px}
+.plot .gl{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px}
+.plot .gl span{width:32px;flex:none;text-align:right;
+  font-size:10px;line-height:18px;color:var(--g600)}
+.plot .gl i{flex:1;height:1px;background:var(--g200)}
+.plot .line{position:absolute;inset:0}
+.xax{display:flex;justify-content:space-between;padding-left:40px;margin-top:4px}
+.xax span{font-size:10px;line-height:18px;color:var(--g600)}
+
+.insight{background:#F5F8FF;border:1px solid #C7D7FE;border-radius:4px;padding:16px;
+  display:flex;gap:12px;align-items:center}
+.ib{width:32px;height:32px;flex:none;background:var(--ind50);border:.5px solid #C7D7FE;
+  border-radius:4px;display:flex;align-items:center;justify-content:center}
+.insight-t{font-size:12px;line-height:18px;font-weight:600;color:#000}
+.insight-b{font-size:12px;line-height:18px;color:var(--g600);margin-top:2px}
+
+.paycard{background:#fff;border:1px solid var(--g200);border-radius:2px;padding:15px;
+  display:flex;flex-direction:column;gap:12px}
+.pay{display:flex;gap:3px}
+.pay i{flex:1;height:12px}
+.payr{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--g500)}
+.payl{border-top:1px solid var(--g100);padding-top:11px;display:flex;flex-wrap:wrap;gap:8px 20px}
+.payl .u{display:flex;align-items:center;gap:4px}
+.payl .u i{width:10px;height:10px;flex:none}
+.payl .lab{font-size:10px;line-height:16px;color:var(--g600)}
+.payl b{font-size:12px;line-height:16px;font-weight:600;color:var(--g900)}
 
 /* ---- browse progress panel (node 3128:14997) ---- */
 .prog{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);
@@ -422,13 +496,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .ov-k{font-size:12px;line-height:18px;color:var(--g600)}
 .ov-v{font-size:20px;line-height:28px;font-weight:600;color:var(--g900)}
 .ov-s{font-size:11px;line-height:16px;color:var(--g400);border-top:1px solid var(--g200);padding-top:8px}
-.chart{background:#fff;border:1px solid var(--g200);border-radius:4px;box-shadow:var(--sh-sm);padding:12px}
-.toggle{display:flex;border:1px solid var(--g200);border-radius:4px;overflow:hidden}
-.toggle b{padding:6px 14px;font-size:12px;line-height:18px;font-weight:600;color:var(--g600);background:#fff}
-.toggle b.on{background:var(--g50);color:var(--g900)}
-.toggle b + b{border-left:1px solid var(--g200)}
-.pay{display:flex;gap:4px}
-.pay i{flex:1;height:14px;border-radius:2px;display:block}
 
 /* ---- scrim, modal, sheet, toast ---- */
 .scrim{position:absolute;inset:0;background:rgba(29,41,57,.55);z-index:20;animation:fade .16s ease-out}
@@ -487,6 +554,8 @@ const I = {
   alert:(c='#667085',s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none"><path d="M8 5.33333V8M8 10.6667H8.00667M14.6667 8C14.6667 11.6819 11.6819 14.6667 8 14.6667C4.3181 14.6667 1.33333 11.6819 1.33333 8C1.33333 4.3181 4.3181 1.33333 8 1.33333C11.6819 1.33333 14.6667 4.3181 14.6667 8Z" stroke="${c}" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   refresh:(c='#F04438',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M21 3v6h-6M3 21v-6h6M3.51 9a9 9 0 0114.85-3.36L21 9M21 15a9 9 0 01-14.85 3.36L3 15" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  info:(c='#98A2B3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 10.667V8m0-2.667h.007M14.667 8A6.667 6.667 0 1 1 1.333 8a6.667 6.667 0 0 1 13.334 0z" stroke="${c}" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bulb16:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6.667 11.772v1.561a1.333 1.333 0 1 0 2.666 0v-1.561M8 1.333V2M2 8h-.667M3.667 3.667 3.267 3.267M12.333 3.667l.4-.4M14.667 8H14M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" stroke="${c}" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   pencil:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2.5 14.375 14.02 2.855a1.77 1.77 0 1 1 2.502 2.503L5.002 16.877l-3.127.625.625-3.127z" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   undo:(c='#667085')=>`<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3.2 3.6V6M3.2 6h2.4M3.2 6A3.6 3.6 0 118 9.4" stroke="${c}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   check:(c='white')=>`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 3L4.5 8.5L2 6" stroke="${c}" stroke-width="1.6666" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -555,7 +624,7 @@ function makeConsumers(n, dtCode){
                     'Billed units far below connected load',
                     'Sharp drop right after meter change']),
       trend: Array.from({length:12}, () => between(420, 1650)),
-      pay: Array.from({length:12}, () => pick(['ok','ok','ok','late','late','miss'])),
+      pay: Array.from({length:12}, () => pick(['ok','ok','ok','ok','late','late','part','part','unpaid'])),
       added: rnd() > .88 ? 'D-24' + between(1000,9999) : null
     });
   }
@@ -569,7 +638,8 @@ function makeDT(code, name, feeder, sus, clr, total, submitter, when, due, st){
     kva: pick([16, 25, 63, 100, 160]), total, clr, cleared,
     amt: cons.reduce((s,c) => s + c.amt, 0), cons,
     sel: Object.fromEntries(cons.concat(cleared).map(c => [c.id, c.id.indexOf('C-') === -1])),
-    verdict: Object.fromEntries(cons.map(c => [c.id, null])), note:null};
+    verdict: Object.fromEntries(cons.map(c => [c.id, null])),
+    fi: Object.fromEntries(cons.map(c => [c.id, null])), note:null};
 }
 
 const DTS = [
@@ -582,7 +652,12 @@ const DTS = [
   makeDT('D-1008','Mandir Ke Peeche','Bhankrota',8,72,96,'Mahesh Jat','10 Dec','Closed 10 Dec','ok'),
   makeDT('D-1077','Naya Bazaar Transformer','Katputali Nagar',14,88,118,'Sunil Meena','09 Dec','Closed 09 Dec','rwk')
 ];
-DTS.find(d => d.state === 'rwk').note = '5 consumers sent back on 09 Dec. Awaiting the FI’s re-check.';
+(() => {
+  const d = DTS.find(x => x.state === 'rwk');
+  d.cons.slice(0, 5).forEach(c => d.verdict[c.id] = 'back');
+  d.cons.slice(5).forEach(c => d.verdict[c.id] = 'ok');
+  d.note = '5 consumers sent back on 09 Dec. Awaiting the FI\u2019s re-check.';
+})();
 
 /* a task is the JEN's unit of work: one DT survey waiting on a verdict */
 const TASKS = DTS.map((d, i) => ({
@@ -592,6 +667,13 @@ const TASKS = DTS.map((d, i) => ({
   urgency: d.state !== 'pend' ? 'closed' : i < 2 ? 'late' : i < 4 ? 'due' : 'soon'
 }));
 const taskOf = code => TASKS.find(t => t.dt === code);
+
+/* Two roles share these screens. The JEN decides; the FI re-checks what
+   came back. The same DT is a different job to each. */
+const isFI = () => state.role === 'fi';
+const ROLES = {jen:{short:'JEN', name:'Vikas Sharma'}, fi:{short:'FI', name:'Rajesh Kumar'}};
+const sentBack = d => d.cons.filter(c => d.verdict[c.id] === 'back');
+const fiLeft   = d => sentBack(d).filter(c => !d.fi[c.id]);
 
 /* The Asset tab is one queue for every asset workflow, not a theft screen.
    These DT Indexing rows are the neighbours the theft approvals sit beside;
@@ -617,15 +699,24 @@ const assetRows = () => TASKS.map(t => {
   return {tid:t.tid, wf:'theft', state:d.state, dtName:d.name, dtCode:d.code,
           cap:d.kva + ' kVA', feeder:d.feeder, by:d.submitter, km:t.km,
           due:d.due, late:t.urgency === 'late' && d.state === 'pend',
-          sus:d.cons.length, amt:d.amt, dt:d.code};
+          sus:d.cons.length, amt:d.amt, dt:d.code, fiSent:!!d.fiSent,
+          back:sentBack(d).length};
 }).concat(IDX);
 
-const RAIL = [{id:'pend', label:'Pending Approval'},
-              {id:'rwk',  label:'Rework'},
-              {id:'closed', label:'Closed'}];
-const inRail = id => assetRows().filter(r =>
-  id === 'closed' ? (r.state === 'ok' || r.state === 'rej') : r.state === id)
-  .filter(r => !state.wf || r.wf === state.wf);
+const RAIL_JEN = [{id:'pend', label:'Pending Approval'},
+                  {id:'rwk',  label:'Rework'},
+                  {id:'closed', label:'Closed'}];
+const RAIL_FI  = [{id:'rwk',  label:'Sent back to you'},
+                  {id:'sent', label:'With the JEN'},
+                  {id:'closed', label:'Closed'}];
+const rail = () => isFI() ? RAIL_FI : RAIL_JEN;
+
+const inRail = id => assetRows().filter(r => {
+  if(id === 'closed') return r.state === 'ok' || r.state === 'rej';
+  if(id === 'sent')   return r.state === 'pend' && r.fiSent;
+  if(id === 'pend')   return r.state === 'pend';
+  return r.state === id;
+}).filter(r => !state.wf || r.wf === state.wf);
 
 /* the browse hierarchy behind Impact > Theft */
 const LEVELS = {
@@ -658,7 +749,7 @@ const LEVELS = {
 const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, consumer:null, sheet:null, modal:null, toast:null,
-  sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus'
+  sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen'
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -788,6 +879,8 @@ function viewHome(){
     <div class="hbar">
       <button class="hmenu" data-act="noop" aria-label="Menu"><img src="${FA.menu}" alt=""></button>
       <p>Home</p>
+      <button class="rolepill" data-act="role">${ROLES[state.role].short}
+        <span>${esc(ROLES[state.role].name.split(' ')[0])}</span></button>
     </div></div>
 
   <div class="scroll" id="scroll"><div class="hpad">
@@ -920,11 +1013,13 @@ function assetCard(r){
   const lateCls = closed ? (r.state === 'rej' ? 'is-late' : 'is-ok') : (r.late ? 'is-late' : '');
   const ic = closed ? I.check(r.state === 'rej' ? '#F04438' : '#067647')
                     : I.clock(r.late ? '#F04438' : '#98A2B3', 16);
-  const rows = [['DT Code', r.dtCode], ['DT Capacity', r.cap],
-                ['Feeder Name', r.feeder], ['Assignee', r.by + ' \u2022 FI']];
+  const mine = isFI() && r.wf === 'theft' && r.state === 'rwk';
+  const rows = [['DT Code', r.dtCode], ['DT Capacity', r.cap], ['Feeder Name', r.feeder],
+                [isFI() ? 'Raised by' : 'Assignee',
+                 isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']];
   const band = r.wf === 'theft'
     ? `<div class="vstrip theft">${I.alert('#B42318',16)}
-        <span class="sp">${r.sus} suspected consumers</span>
+        <span class="sp">${mine ? r.back + ' to re-check' : r.sus + ' suspected consumers'}</span>
         <span class="ids">${money(r.amt)}</span></div>`
     : (r.flags.length ? `<div class="vstrip review">${I.alert('#B54708',16)}
         <span class="sp">${esc(r.flags[0])}</span>
@@ -944,7 +1039,7 @@ function assetCard(r){
     ${band}
     <div class="acard-f">
       <span class="acard-fl">${I.pin('#475467',16)}${esc(r.km)}</span>
-      <span class="acard-fr ${lateCls}">${ic}${esc(r.due)}</span>
+      <span class="acard-fr ${lateCls}">${ic}${esc(mine ? 'Sent back 09 Dec' : r.due)}</span>
     </div>
   </button>`;
 }
@@ -961,12 +1056,13 @@ function viewHub(){
         <span class="t2">${esc(t2)}</span>
       </span>
     </${go ? 'button' : 'span'}>`;
-  const theftOpen = DTS.filter(d => d.state === 'pend').length;
+  const theftOpen = DTS.filter(d => isFI() ? d.state === 'rwk' : d.state === 'pend').length;
   return `<div class="head"><div class="sb">
       <p class="sb-t">9:41</p><div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div></div>
     <div class="hub-bar">
       <button class="burger" data-act="noop" aria-label="Menu"><i></i><i></i><i></i></button>
       <p class="bar-t">Assets</p>
+      <button class="rolepill" data-act="role">${ROLES[state.role].short}</button>
     </div></div>
   <div class="scroll" id="scroll"><div class="hub">
     <section class="acts-sec">
@@ -982,7 +1078,8 @@ function viewHub(){
       <h2>Tasks</h2>
       <div class="tasklinks">
         ${task(ART.dti,'','DT Indexing','Link or add DT details','99+','queue','idx')}
-        ${task(FA.theft,' theft','Theft','Approve suspected consumers',
+        ${task(FA.theft,' theft','Theft',
+               isFI() ? 'Re-check what came back' : 'Approve suspected consumers',
                String(theftOpen).padStart(2,'0'),'queue','theft')}
         ${task(ART.net,' crop','Network Changes','Make network changes','05',null)}
         ${task(ART.rep,'','Asset Replacement','Coming Soon',null,null)}
@@ -1002,11 +1099,12 @@ function viewTasks(){
       <button class="back" data-act="back" aria-label="Back">${I.arrow()}</button>
       <p class="bar-t">${state.wf === 'idx' ? 'DT Indexing' : state.wf === 'theft' ? 'Theft' : 'Tasks'}</p>
       <div class="bar-r">
+        <button class="rolepill" data-act="role">${ROLES[state.role].short}</button>
         <button class="ico-btn" aria-label="Search">${I.search()}</button>
         <button class="ico-btn" aria-label="Map view">${I.mapIc('#475467')}</button>
       </div>
     </div>
-    <div class="railwrap"><div class="rail">${RAIL.map(t =>
+    <div class="railwrap"><div class="rail">${rail().map(t =>
       `<button class="rtab ${state.taskTab === t.id ? 'on' : ''}" data-act="taskTab" data-tab="${t.id}">
         ${t.label}<span class="rcount">${inRail(t.id).length}</span></button>`).join('')}</div></div>
     </div>
@@ -1130,20 +1228,23 @@ function viewDTList(){
 /* ============================================================
    The review — both paths land here
    ============================================================ */
-function consumerRow(d, c, approving, onClr){
-  const v = d.verdict[c.id], on = d.sel[c.id];
-  const live = approving && d.state === 'pend' && (d.editing || !v);
-  const tag = onClr ? ['ok','Cleared']
+function consumerRow(d, c, approving, onClr, fi){
+  const v = d.verdict[c.id], f = d.fi[c.id], on = d.sel[c.id];
+  const live = fi ? !f : approving && d.state === 'pend' && (d.editing || !v);
+  const tag = fi ? (f === 'clear' ? ['ok','Cleared'] : f === 'keep' ? ['sus','Still suspected']
+                                                     : ['rwk','Sent back'])
+            : onClr ? ['ok','Cleared']
             : v && approving ? (v === 'ok' ? ['ok','Approved'] : ['rwk','Sent back'])
-            : ['sus','Suspected'];
-  if(!live) return `<div class="crow${approving && d.state === 'pend' ? '' : ' flat'}">
-    ${approving && d.state === 'pend' ? '<span class="cgap"></span>' : ''}
-    <div class="cwrap"><div class="ccard${v && approving ? ' off' : ''}${onClr ? ' clr' : ''}">
+            : c.reChecked ? ['sus','Re-checked'] : ['sus','Suspected'];
+  if(!live) return `<div class="crow${(approving && d.state === 'pend') || fi ? '' : ' flat'}">
+    ${(approving && d.state === 'pend') || fi ? '<span class="cgap"></span>' : ''}
+    <div class="cwrap"><button class="ccard${(v && approving) || f ? ' off' : ''}${onClr ? ' clr' : ''}"
+      data-act="consumer" data-id="${c.id}">
       <span class="c-tx"><span class="c-nm">${esc(c.name)}</span>
         <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span></span>
       <span class="c-rt"><span class="c-amt">${money(c.amt)}</span>
         <span class="tag ${tag[0]}">${tag[1]}</span></span>
-    </div></div></div>`;
+    </button></div></div>`;
   return `<div class="crow">
     <button data-act="toggle" data-id="${c.id}"
       aria-label="${on ? 'Deselect' : 'Select'} ${esc(c.name)}">${cbx(on)}</button>
@@ -1166,13 +1267,14 @@ function viewDT(){
   const d = dtOf();
   if(!d) return viewHome();
   const t = taskOf(d.code);
-  const approving = state.from === 'tasks';
-  const onClr = !approving && state.clist === 'clr';
+  const fi = isFI() && state.from === 'tasks' && d.state === 'rwk';
+  const approving = !isFI() && state.from === 'tasks';
+  const onClr = !approving && !fi && state.clist === 'clr';
   const all = d.cons.length, left = pickable(d), sel = selOf(d);
   const ok = okOf(d), back = backOf(d);
   const done = d.state !== 'pend';
 
-  let rows = (onClr ? d.cleared : d.cons).slice();
+  let rows = (fi ? sentBack(d) : onClr ? d.cleared : d.cons).slice();
   if(state.sort === 'amount') rows.sort((a,b) => b.amt - a.amt);
   if(state.sort === 'az')     rows.sort((a,b) => a.name.localeCompare(b.name));
   if(state.sort === 'za')     rows.sort((a,b) => b.name.localeCompare(a.name));
@@ -1184,8 +1286,28 @@ function viewDT(){
       <div><p class="ins-t">${d.state === 'ok' ? 'Approved' : 'Sent for rework'}</p>
         <p class="ins-b">${esc(d.note || '')}</p></div></div>` : '';
 
+  const fLeft = fi ? fiLeft(d) : [], fSel = fLeft.filter(c => d.sel[c.id]).length;
+  const nClr = fi ? sentBack(d).filter(c => d.fi[c.id] === 'clear').length : 0;
+  const nKeep = fi ? sentBack(d).filter(c => d.fi[c.id] === 'keep').length : 0;
+
   let foot;
-  if(!approving || done) foot = navbar();
+  if(fi && !fLeft.length) foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n ok">${nClr}</span><span class="lab">cleared</span></span>
+      <span class="u"><span class="n no">${nKeep}</span><span class="lab">still suspected</span></span>
+    </span><span class="hint">All ${sentBack(d).length} re-checked</span></div>
+    <div class="actbar"><button class="btn dark" data-act="resend">Send back to the JEN</button></div>`;
+  else if(fi) foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n">${fSel}</span><span class="lab">selected of ${fLeft.length}</span></span>
+      ${nClr + nKeep ? `<span class="u"><span class="n ok">${nClr}</span><span class="lab">\u2713</span>
+        <span class="n no">${nKeep}</span><span class="lab">!</span></span>` : ''}
+    </span><span class="hint">${fSel ? 'Pick an action' : 'Select consumers to re-check'}</span></div>
+    <div class="actbar">
+      <button class="btn ok" data-act="clear" ${fSel ? '' : 'disabled'}>Mark${fSel ? ' ' + fSel : ''} Clear</button>
+      <button class="btn no" data-act="keep" ${fSel ? '' : 'disabled'}>Keep${fSel ? ' ' + fSel : ''} Suspected</button>
+    </div>`;
+  else if(!approving || done) foot = navbar();
   else if(!left.length) foot = `
     <div class="split"><span class="l">
       <span class="u"><span class="n ok">${ok}</span><span class="lab">approved</span></span>
@@ -1207,23 +1329,34 @@ function viewDT(){
   const tab = (id, label, n) => `<button class="tab ${state.clist === id ? 'on' : ''}"
     data-act="clist" data-list="${id}"><span class="tab-l">${label}</span><span class="cnt">${n}</span></button>`;
 
-  return appbar(approving ? (t ? t.tid : 'Review DT') : esc(d.code), {edit: approving && done}) +
+  return appbar(approving || fi ? (t ? t.tid : 'Review DT') : esc(d.code),
+                {edit: approving && done}) +
   `<div class="scroll" id="scroll"><div class="pad tight">
     ${dtCard(d, {meta:true})}
-    ${approving ? banner : ''}
-    ${approving ? '' : `<div class="tabwrap"><div class="tabs">
+    ${fi ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
+      <div><p class="ins-t">Sent back by the JEN</p>
+        <p class="ins-b">${esc(d.note || 'Re-check each one, then send the DT back for approval.')}</p></div></div>`
+      : approving ? banner : ''}
+    ${approving || fi ? '' : `<div class="tabwrap"><div class="tabs">
       ${tab('sus','Suspected', all)}${tab('clr','Cleared', d.cleared.length)}</div></div>`}
     <div class="sec">
-      <div class="sec-l"><p class="sec-t">${onClr ? 'Cleared' : 'Suspected Consumers'}</p>
+      <div class="sec-l"><p class="sec-t">${fi ? 'To re-check' : onClr ? 'Cleared' : 'Suspected Consumers'}</p>
         <span class="pill">${rows.length}</span></div>
       <button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>
     </div>
-    ${approving && !done && left.length ? `<button class="selall" data-act="selectAll">
-      ${cbx(sel === left.length, sel > 0 && sel < left.length)}<p>Select All</p></button>` : ''}
-    ${rows.length ? rows.map(c => consumerRow(d, c, approving, onClr)).join('') :
+    ${(approving && !done && left.length) || (fi && fLeft.length) ? `<button class="selall" data-act="selectAll">
+      ${fi ? cbx(fSel === fLeft.length, fSel > 0 && fSel < fLeft.length)
+           : cbx(sel === left.length, sel > 0 && sel < left.length)}<p>Select All</p></button>` : ''}
+    ${rows.length ? rows.map(c => consumerRow(d, c, approving, onClr, fi)).join('') :
       `<div class="empty">${I.alert('#98A2B3',28)}<h4>No consumers match</h4>
         <p>Clear the filter to see the full list.</p></div>`}
-    ${approving && !done ? `<div class="info">
+    ${fi ? `<div class="info">
+      <div class="info-r"><span class="info-i">${I.usersPlus()}</span>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+          <p class="info-t">Re-check each one</p>
+          <p class="info-b">Mark Clear drops a consumer from the suspect list. Keep Suspected
+            puts them back in front of the JEN. Open a card to see the billing first.</p></div></div>
+    </div>` : approving && !done ? `<div class="info">
       <div class="info-r"><span class="info-i">${I.usersPlus()}</span>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
           <p class="info-t">Tick who the action applies to</p>
@@ -1253,68 +1386,104 @@ function sparkline(vals, colour){
       stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 
+/* Consumer detail, to node 3128:12631. */
+const PAY = {ok:['#75E0A7','On time'], late:['#FDB022','Late'],
+             part:['#C7D7FE','Part paid'], unpaid:['#FDA29B','Unpaid']};
+
+function billingChart(vals){
+  const top = 2500, H = 278, PAD = 40, W = 264;
+  const lines = [2500, 2000, 1500, 1000, 500, 0];
+  const step = W / (vals.length - 1);
+  const pts = vals.map((v, i) =>
+    `${(PAD + i * step).toFixed(1)},${(H - 22 - (Math.min(v, top) / top) * (H - 40)).toFixed(1)}`).join(' ');
+  return `<div class="chart">
+    <div class="plot">
+      ${lines.map((n, i) => `<div class="gl" style="top:${(i * ((H - 40) / 5) + 11).toFixed(1)}px">
+        <span>${n.toLocaleString('en-IN')}</span><i></i></div>`).join('')}
+      <svg class="line" width="100%" height="${H}" viewBox="0 0 ${PAD + W} ${H}" preserveAspectRatio="none">
+        <polyline points="${pts}" fill="none" stroke="#7A5AF8" stroke-width="2"
+          stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+    <div class="xax">${MONTHS.map(m => `<span>${m}</span>`).join('')}</div>
+  </div>`;
+}
+
 function viewConsumer(){
   const d = dtOf();
-  const c = d && d.cons.find(x => x.id === state.consumer);
+  if(!d) return viewHome();
+  const c = d.cons.concat(d.cleared).find(x => x.id === state.consumer);
   if(!c) return viewDT();
   const v = d.verdict[c.id];
-  const pcol = {ok:'#75E0A7', late:'#FEC84B', miss:'#FDA29B'};
-  return appbar('Check Consumer') +
-  `<div class="scroll" id="scroll"><div class="pad">
-    <div class="dcard">
-      <div class="dcard-h">
-        <div style="flex:1;min-width:0">
-          <p class="c-nm" style="font-size:16px;line-height:24px">${esc(c.name)}</p>
-          <span class="c-kno" style="margin-top:2px"><span class="k">KNo.</span>
-            <span class="v">${esc(c.kno)}</span></span>
-        </div><p class="c-amt">${money(c.amt)}</p>
+  const fi = isFI() && state.from === 'tasks' && d.state === 'rwk'
+             && d.verdict[c.id] === 'back';
+  const approving = !isFI() && state.from === 'tasks' && d.cons.indexOf(c) !== -1;
+  const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
+  const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
+
+  return appbar('Check Consumers') +
+  `<div class="scroll" id="scroll"><div class="pad cpad">
+    <div class="idc">
+      <div class="idc-h">
+        <div class="idc-x">
+          <p class="idc-nm">${esc(c.name)}</p>
+          <p class="idc-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></p>
+        </div>
+        <p class="idc-amt">${money(c.amt)}</p>
       </div>
-      <div class="dl">
+      <div class="idc-b">
         <div class="r"><span class="k">A/C No.</span><span class="v">${esc(c.acc)}</span></div>
         <div class="r"><span class="k">Category</span><span class="v">${esc(c.cat)}</span></div>
         <div class="r"><span class="k">Tariff Code</span><span class="v">${esc(c.tariff)}</span></div>
-        <div class="r"><span class="k">Status</span><span class="v">${esc(c.status)}</span></div>
+        <div class="r"><span class="k">Status</span><span class="v">${esc(c.status)}</span>
+          <span class="rtag">${esc(c.status[0])}</span></div>
         <div class="r"><span class="k">Sanctioned Load</span><span class="v">${c.load} kW</span></div>
       </div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:16px">
+
+    <div class="grp16">
       <div class="sec"><div class="sec-l"><p class="sec-t">Overview</p>
         <span class="pill">Nov 2024 - Oct 2025</span></div></div>
-      <div class="ov">
-        <div><p class="ov-k">Total billed amount</p><p class="ov-v">${money(c.billed)}</p>
-          <p class="ov-s">${c.units} kWh Units</p></div>
-        <div><p class="ov-k">Total collected</p><p class="ov-v">${money(c.collected)}</p>
-          <p class="ov-s">${Math.round(c.units * .92)} kWh Units</p></div>
+      <div class="mets">
+        <div class="met"><span class="i">${I.info()}</span>
+          <p class="met-k">Total billed amount</p><p class="met-v">${money(c.billed)}</p>
+          <p class="met-s">${c.units} kWh Units</p></div>
+        <div class="met"><span class="i">${I.info()}</span>
+          <p class="met-k">Total collected amount</p><p class="met-v">${money(c.collected)}</p>
+          <p class="met-s">${Math.round(c.units * .92)} kWh Units</p></div>
       </div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:16px">
+
+    <div class="grp12">
       <div class="sec"><p class="sec-t">Billing Trend</p>
-        <div class="toggle">
+        <div class="bgrp">
           <b class="${state.unit === 'kWh' ? 'on' : ''}" data-act="unit" data-unit="kWh">kWh</b>
           <b class="${state.unit === 'INR' ? 'on' : ''}" data-act="unit" data-unit="INR">INR</b>
         </div></div>
-      <div class="chart">
-        ${sparkline(state.unit === 'kWh' ? c.trend : c.trend.map(v => Math.round(v * 7.4)), '#7A5AF8')}
-        <div style="display:flex;justify-content:space-between;margin-top:6px">
-          ${MONTHS.map(m => `<span style="font-size:9px;line-height:14px;color:var(--g500)">${m}</span>`).join('')}
-        </div>
-      </div>
-      <div class="ins"><span class="info-i" style="width:28px;height:28px">${I.bulb()}</span>
-        <div style="flex:1;min-width:0"><p class="ins-t">Why this one is flagged</p>
-          <p class="ins-b">${esc(c.reason)}</p></div></div>
+      ${billingChart(vals)}
     </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
+
+    <div class="insight">
+      <span class="ib">${I.bulb16()}</span>
+      <div style="flex:1;min-width:0"><p class="insight-t">Insight</p>
+        <p class="insight-b">${esc(c.reason)}</p></div>
+    </div>
+
+    <div class="grp10">
       <p class="sec-t">Payment behaviour</p>
-      <div class="chart">
-        <div class="pay">${c.pay.map(p => `<i style="background:${pcol[p]}"></i>`).join('')}</div>
-        <div style="display:flex;justify-content:space-between;margin-top:8px">
-          <span style="font-size:11px;line-height:16px;color:var(--g500)">Nov 2024</span>
-          <span style="font-size:11px;line-height:16px;color:var(--g500)">Oct 2025</span>
-        </div>
+      <div class="paycard">
+        <div class="pay">${c.pay.map(x => `<i style="background:${PAY[x][0]}"></i>`).join('')}</div>
+        <div class="payr"><span>Nov 2024</span><span>Oct 2025</span></div>
+        <div class="payl">${tally.map(([k, n]) =>
+          `<span class="u"><i style="background:${PAY[k][0]}"></i>
+            <span class="lab">${PAY[k][1]}</span><b>${n}</b></span>`).join('')}</div>
       </div>
     </div>
   </div></div>` +
-  `<div class="foot">${state.from === 'tasks' && d.state === 'pend' && !v ? `<div class="actbar">
+  `<div class="foot">${fi ? `<div class="actbar">
+    <button class="btn ok" data-act="fione" data-v="clear" data-id="${c.id}">Mark as Clear</button>
+    <button class="btn no" data-act="fione" data-v="keep" data-id="${c.id}">Mark as Suspected</button>
+    </div>` : approving && d.state === 'pend' && (!v || d.editing) ? `<div class="actbar">
     <button class="btn ok" data-act="one" data-v="ok" data-id="${c.id}">Approve</button>
     <button class="btn no" data-act="one" data-v="back" data-id="${c.id}">Send Back</button>
     </div>` : navbar()}</div>`;
@@ -1344,7 +1513,10 @@ function sheetMarkup(){
 
 function modalMarkup(){
   if(!state.modal) return '';
-  const m = state.modal;
+  let m = state.modal;
+  if(m.kind === 'resend') m = {tone:'green', title:'Sent back to the JEN',
+    body: `${m.k} consumer${m.k === 1 ? '' : 's'} stay suspected and ${m.n} ` +
+          `${m.n === 1 ? 'was' : 'were'} cleared. ${esc(m.who)} picks it up again.`};
   return `<div class="scrim"></div>
   <div class="modal" role="dialog" aria-modal="true">
     <span class="modal-i ${m.tone}">${m.tone === 'green' ? I.checkOk() : I.refresh()}</span>
@@ -1398,7 +1570,7 @@ document.addEventListener('click', e => {
     HIST.length = 0;
     const v = jump.dataset.jump;
     state.view = v; state.tab = (v === 'tasks' || v === 'hub') ? 'asset' : 'home';
-    if(v === 'tasks') state.wf = 'theft';
+    if(v === 'tasks'){ state.wf = 'theft'; state.taskTab = isFI() ? 'rwk' : 'pend'; }
     if(v === 'level') state.level = 'division';
     if(v === 'dt' && !state.dt) state.dt = DTS[0].code;
     render(true); return;
@@ -1417,7 +1589,8 @@ document.addEventListener('click', e => {
     render(true); return;
   }
   if(a === 'asset'){ nav('hub', {tab:'asset'}); return; }
-  if(a === 'queue'){ nav('tasks', {tab:'asset', wf: el.dataset.wf, taskTab:'pend'}); return; }
+  if(a === 'queue'){
+    nav('tasks', {tab:'asset', wf: el.dataset.wf, taskTab: isFI() ? 'rwk' : 'pend'}); return; }
   if(a === 'theft'){ nav('level', {level:'division'}); return; }
   if(a === 'tasks'){ nav('tasks', el.dataset.tab ? {taskTab: el.dataset.tab} : {}); return; }
   if(a === 'taskTab'){ state.taskTab = el.dataset.tab; render(true); return; }
@@ -1450,7 +1623,8 @@ document.addEventListener('click', e => {
     return;
   }
   if(a === 'selectAll' && d){
-    const left = pickable(d), all = selOf(d) === left.length;
+    const left = (isFI() && d.state === 'rwk') ? fiLeft(d) : pickable(d);
+    const n = left.filter(c => d.sel[c.id]).length, all = n === left.length;
     left.forEach(c => d.sel[c.id] = !all);
     render(); return;
   }
@@ -1462,6 +1636,39 @@ document.addEventListener('click', e => {
     d.cons.forEach(c => d.sel[c.id] = false);
     state.filter = 'all';
     render(true); return;
+  }
+  if(a === 'role'){
+    state.role = isFI() ? 'jen' : 'fi';
+    state.taskTab = isFI() ? 'rwk' : 'pend';
+    HIST.length = 0; state.view = 'home'; state.tab = 'home';
+    render(true); return;
+  }
+  if(a === 'fione' && d){ d.fi[el.dataset.id] = el.dataset.v; back(); return; }
+  if((a === 'clear' || a === 'keep') && d){
+    const v = a === 'clear' ? 'clear' : 'keep';
+    fiLeft(d).filter(c => d.sel[c.id]).forEach(c => d.fi[c.id] = v);
+    render(); return;
+  }
+  if(a === 'resend' && d){
+    const back_ = sentBack(d);
+    const cleared = back_.filter(c => d.fi[c.id] === 'clear');
+    cleared.forEach(c => {
+      d.cons.splice(d.cons.indexOf(c), 1);
+      d.cleared.unshift(c); d.clr++;
+      delete d.verdict[c.id];
+    });
+    back_.filter(c => d.fi[c.id] === 'keep').forEach(c => {
+      d.verdict[c.id] = null; d.sel[c.id] = true;
+      c.reChecked = true;
+    });
+    d.amt = d.cons.reduce((n, c) => n + c.amt, 0);
+    d.state = 'pend'; d.fiSent = true; d.editing = false;
+    d.due = 'Re-checked 17 Dec';
+    d.note = null;
+    const t = taskOf(d.code); if(t) t.closedHere = false;
+    state.modal = {kind:'resend', n:cleared.length, k:back_.length - cleared.length,
+                   who:ROLES.jen.name};
+    render(); return;
   }
   if(a === 'clist'){ state.clist = el.dataset.list; render(true); return; }
   if(a === 'sheet'){ state.sheet = el.dataset.sheet; render(); return; }
@@ -1500,7 +1707,7 @@ document.addEventListener('click', e => {
     if(wasInfo){ render(); return; }
     // Land back where the task was picked up, with the lists already updated.
     if(state.from === 'tasks'){ state.view = 'tasks'; state.tab = 'asset'; state.wf = 'theft';
-      state.taskTab = cur && cur.state === 'rwk' ? 'rwk' : 'closed'; }
+      state.taskTab = isFI() ? 'sent' : cur && cur.state === 'rwk' ? 'rwk' : 'closed'; }
     else { state.view = 'dtlist'; state.dtTab = cur ? cur.state : 'pend'; }
     HIST.length = 0;
     render(true); return;
