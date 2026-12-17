@@ -601,6 +601,56 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .empty{padding:48px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .empty h4{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 .empty p{font-size:12px;line-height:18px;color:var(--g600)}
+
+/* ---- Check DT, node 210:21073 ---- */
+.dtwrap{border:1px solid var(--g200);border-radius:4px;overflow:hidden;background:#fff;
+  box-shadow:0 4px 12px rgba(112,121,143,.12)}
+.dtwrap .dtcard{border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--g200)}
+.dspec{display:flex;flex-direction:column;gap:12px;padding:16px 16px 16px 12px}
+.srow{display:flex;gap:12px;align-items:flex-start}
+.srow dt{width:86px;flex:none;font-size:12px;line-height:18px;color:var(--g600)}
+.srow dd{flex:1;min-width:0;font-size:12px;line-height:18px;font-weight:500;color:var(--g900)}
+.ovh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ovh .sec-t{white-space:nowrap}
+.ovh .badge{background:var(--g50);border-color:var(--g200);color:var(--g600);
+  font-size:12px;line-height:18px;font-weight:500}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mgrid .met{border:1px solid var(--g200);min-height:100px}
+.dplot{position:relative;height:230px}
+.dplot i{position:absolute;left:0;right:0;height:1px;background:var(--g200)}
+.dplot svg{position:absolute;inset:0}
+.dxax{display:flex;justify-content:space-between;margin-top:4px}
+.dxax span{font-size:10px;line-height:18px;color:var(--g600)}
+.dleg{display:flex;gap:12px;margin-top:16px}
+.lg{display:flex;gap:8px;align-items:center;font-size:12px;line-height:18px;color:#000}
+.lg i{width:12px;height:4px;border-radius:7px;flex:none}
+.jump{width:100%;height:52px;padding:0 15px;background:#fff;border:1px solid var(--g200);
+  border-radius:4px;box-shadow:0 4px 12px rgba(112,121,143,.12);
+  display:flex;align-items:center;justify-content:space-between}
+.jump span{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.ins.grn{background:var(--suc50);border-color:var(--suc200)}
+.thumb.grey{background:var(--g50);border-color:var(--g200)}
+.lnk{font-size:12px;line-height:18px;font-weight:600;color:var(--g700);
+  text-decoration:underline;text-underline-offset:2px}
+
+/* ---- the feeder review ---- */
+.fcard{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:16px;
+  display:flex;flex-direction:column;gap:4px;box-shadow:0 4px 12px rgba(112,121,143,.12)}
+.fc-r1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.fc-nm{font-size:16px;line-height:24px;font-weight:600;color:var(--g900);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-amt{font-size:14px;line-height:20px;font-weight:600;color:var(--err500);flex:none}
+.fc-sub{font-size:12px;line-height:18px;color:var(--g600)}
+.fc-st{display:flex;gap:16px;margin-top:8px;padding-top:12px;border-top:1px solid var(--g100)}
+.fc-st .u{display:flex;gap:4px;align-items:baseline}
+.fc-st .n{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.fc-st .n.s{color:var(--err400)}
+.fc-st .n.c{color:var(--suc400)}
+.fc-st .lab{font-size:12px;line-height:18px;color:var(--g600)}
+.cwrap .dtrow{width:100%}
+.cwrap .dtcard{border:0;border-radius:0;box-shadow:none}
+.dtag{display:flex;padding:8px 12px;background:var(--g50);border-top:1px solid var(--g200)}
+.dtrow.off{opacity:.45}
 </style>
 </head>
 <body>
@@ -630,6 +680,9 @@ const I = {
   checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   refresh:(c='#F04438',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M21 3v6h-6M3 21v-6h6M3.51 9a9 9 0 0114.85-3.36L21 9M21 15a9 9 0 01-14.85 3.36L3 15" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   plus:(c='#6172F3')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.167v11.666M4.167 10h11.666" stroke="${c}" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  arrowUR:(c = '#101828') => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+    <path d="M5.83 14.17 14.17 5.83m0 0H5.83m8.34 0v8.34" stroke="${c}" stroke-width="1.67"
+      stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   info:(c='#98A2B3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 10.667V8m0-2.667h.007M14.667 8A6.667 6.667 0 1 1 1.333 8a6.667 6.667 0 0 1 13.334 0z" stroke="${c}" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   bulb16:(c='#6172F3')=>`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6.667 11.772v1.561a1.333 1.333 0 1 0 2.666 0v-1.561M8 1.333V2M2 8h-.667M3.667 3.667 3.267 3.267M12.333 3.667l.4-.4M14.667 8H14M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" stroke="${c}" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   pencil:(c='#475467')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2.5 14.375 14.02 2.855a1.77 1.77 0 1 1 2.502 2.503L5.002 16.877l-3.127.625.625-3.127z" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -709,51 +762,120 @@ function makeConsumers(n, dtCode){
   return out;
 }
 
-function makeDT(code, name, feeder, sus, clr, total, submitter, when, due, st){
+/* 12 months of consumption against billing. Billing trails consumption,
+   and the gap between the two is what gets called theft — so the metric
+   cards on Check DT are one calculation, not three separate guesses. */
+const DT_MONTHS = ['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep'];
+const RATE = 1336;   /* the fixture's rupees a unit, the same for every figure */
+const lakh = u => u * RATE / 100000;
+
+function makeDT(code, name, feeder, sus, clr, total, submitter, when, due){
   const cons = makeConsumers(sus, code);
   const cleared = makeConsumers(clr, code + 'C');
-  return {code, name, feeder, state:st, submitter, when, due,
-    kva: pick([16, 25, 63, 100, 160]), total, clr, cleared,
-    amt: cons.reduce((s,c) => s + c.amt, 0), cons,
+  const mC = [], mB = [];
+  for(let i = 0; i < 12; i++){
+    const c = between(150, 280);
+    mC.push(c);
+    mB.push(Math.round(c * between(62, 99) / 100));
+  }
+  const sumC = mC.reduce((a, b) => a + b, 0), sumB = mB.reduce((a, b) => a + b, 0);
+  let peak = 0;
+  mC.forEach((c, i) => { if(c - mB[i] > mC[peak] - mB[peak]) peak = i; });
+  return {code, name, feeder, submitter, when, due,
+    kva: pick([16, 25, 63, 100, 160]),
+    phase: pick(['1 Phase (R)', '1 Phase (Y)', '1 Phase (B)', '3 Phase']),
+    area: pick(['Rural', 'Urban']),
+    total, clr, cleared, mC, mB, sumC, sumB, peak,
+    smart: Math.round(total * between(31, 78) / 100),
+    amt: Math.round(lakh(sumC - sumB) * 10) / 10, cons,
+    dtv: null,   /* the FI's call on the DT itself: null, 'clear' or 'sus' */
     sel: Object.fromEntries(cons.concat(cleared).map(c => [c.id, c.id.indexOf('C-') === -1])),
     verdict: Object.fromEntries(cons.map(c => [c.id, null])),
     fi: Object.fromEntries(cons.map(c => [c.id, null])), note:null};
 }
 
 const DTS = [
-  makeDT('D-1024','Ram Bahadur Ke Ghar Ke Saamne','Adarsh Nagar',24,124,180,'Rajesh Kumar','14 Dec','Overdue by 2 days','pend'),
-  makeDT('D-1031','Jaggender Harphul Ke Makan Ke Peeche','Adarsh Nagar',9,86,112,'Rajesh Kumar','14 Dec','Overdue by 1 day','pend'),
-  makeDT('D-1047','Katputali Nagar Chauraha','Katputali Nagar',17,143,201,'Sunil Meena','15 Dec','Due today','pend'),
-  makeDT('D-1052','Bus Stand Ke Paas','Katputali Nagar',6,54,74,'Sunil Meena','15 Dec','Due today','pend'),
-  makeDT('D-1066','School Ke Samne Wala Pole','Bhankrota',31,96,160,'Mahesh Jat','16 Dec','Due in 2 days','pend'),
-  makeDT('D-1019','Pani Ki Tanki Ke Niche','Adarsh Nagar',12,118,144,'Rajesh Kumar','11 Dec','Closed 11 Dec','ok'),
-  makeDT('D-1008','Mandir Ke Peeche','Bhankrota',8,72,96,'Mahesh Jat','10 Dec','Closed 10 Dec','ok'),
-  makeDT('D-1077','Naya Bazaar Transformer','Katputali Nagar',14,88,118,'Sunil Meena','09 Dec','Closed 09 Dec','rwk')
+  makeDT('D-1024','Ram Bahadur Ke Ghar Ke Saamne','Adarsh Nagar',24,124,180,'Rajesh Kumar','14 Dec','Overdue by 2 days'),
+  makeDT('D-1031','Jaggender Harphul Ke Makan Ke Peeche','Adarsh Nagar',9,86,112,'Rajesh Kumar','14 Dec','Overdue by 1 day'),
+  makeDT('D-1047','Katputali Nagar Chauraha','Katputali Nagar',17,143,201,'Sunil Meena','15 Dec','Due today'),
+  makeDT('D-1052','Bus Stand Ke Paas','Katputali Nagar',6,54,74,'Sunil Meena','15 Dec','Due today'),
+  makeDT('D-1066','School Ke Samne Wala Pole','Bhankrota',31,96,160,'Mahesh Jat','16 Dec','Due in 2 days'),
+  makeDT('D-1019','Pani Ki Tanki Ke Niche','Adarsh Nagar',12,118,144,'Rajesh Kumar','11 Dec','Closed 11 Dec'),
+  makeDT('D-1008','Mandir Ke Peeche','Bhankrota',8,72,96,'Mahesh Jat','10 Dec','Closed 10 Dec'),
+  makeDT('D-1077','Naya Bazaar Transformer','Katputali Nagar',14,88,118,'Sunil Meena','09 Dec','Closed 09 Dec')
 ];
+/* The FI works a feeder, DT by DT. It is the feeder that reaches the JEN,
+   once every DT in it has been called, and the JEN answers it DT by DT. */
+const FEEDERS = [
+  {code:'F-1120', name:'Adarsh Nagar',    state:'pend', due:'Overdue by 2 days', sentOn:null},
+  {code:'F-1126', name:'Katputali Nagar', state:'rwk',  due:'Due in 2 days',     sentOn:'09 Dec'},
+  {code:'F-1132', name:'Bhankrota',       state:'open', due:'Due in 3 days',     sentOn:null}
+];
+FEEDERS.forEach(f => {
+  f.dts = DTS.filter(d => d.feeder === f.name).map(d => d.code);
+  f.verdict = Object.fromEntries(f.dts.map(c => [c, null]));
+  f.sel = Object.fromEntries(f.dts.map(c => [c, true]));
+});
+const fdrOf   = code => FEEDERS.find(f => f.code === code);
+const fdrOfDT = d => FEEDERS.find(f => f.name === d.feeder);
+const fdrDTs  = f => f.dts.map(c => DTS.find(d => d.code === c));
+const fdrBack = f => fdrDTs(f).filter(d => f.verdict[d.code] === 'back');
+const fdrLeft = f => fdrDTs(f).filter(d => !d.dtv);
+const fdrSus  = f => fdrDTs(f).filter(d => d.dtv === 'sus');
+const fdrAmt  = f => fdrDTs(f).reduce((n, d) => n + (d.dtv === 'sus' ? d.amt : 0), 0);
+const fdrSel  = f => fdrDTs(f).filter(d => f.sel && f.sel[d.code]).length;
+
+/* A DT's state reads two things: whether the FI has called it, and what the
+   JEN said back. The DT never carries a state of its own. */
+function dtState(d){
+  const f = fdrOfDT(d), v = f && f.verdict[d.code];
+  if(v === 'back') return 'rwk';
+  if(!d.dtv) return 'open';
+  return v === 'ok' ? 'ok' : 'pend';
+}
+
+/* A DT stays the FI's work until the whole feeder goes to the JEN. In rework
+   only the DTs that actually came back are theirs again. */
+const fiLive = d => {
+  const f = fdrOfDT(d);
+  return isFI() && state.from === 'tasks' && !!f &&
+    (f.state === 'open' || (f.state === 'rwk' && f.verdict[d.code] === 'back'));
+};
+
+/* Clearing a DT moves every consumer on it to the cleared side. The metering
+   estimate stays: it is what the meters said, not what the survey found. */
+function dtClear(d){
+  d.dtv = 'clear';
+  d.cons.forEach(c => { d.cleared.push(c); d.clr++; });
+  d.cons = [];
+}
+
+/* Seed the three feeders into the three states they move between. */
 (() => {
-  const d = DTS.find(x => x.state === 'rwk');
-  d.cons.slice(0, 5).forEach(c => d.verdict[c.id] = 'back');
-  d.cons.slice(5).forEach(c => d.verdict[c.id] = 'ok');
-  d.note = '5 consumers sent back on 09 Dec. Awaiting the FI\u2019s re-check.';
-  d.rwkDue = 'Due in 2 days';
-  d.sentOn = '09 Dec';
+  /* Adarsh Nagar is with the JEN: every DT called, nothing answered yet */
+  DTS.filter(d => d.feeder === 'Adarsh Nagar').forEach(d => d.dtv = d.cons.length ? 'sus' : 'clear');
+  /* Katputali Nagar came back: two DTs approved, one sent back to be re-checked */
+  const k = fdrOf('F-1126');
+  fdrDTs(k).forEach((d, i) => { d.dtv = 'sus'; k.verdict[d.code] = i === 2 ? 'back' : 'ok'; });
+  const r = DTS.find(d => d.code === 'D-1077');
+  r.dtv = null;
+  r.note = 'Sent back on 09 Dec. The JEN wants this DT looked at again.';
+  /* Bhankrota is still the FI's own: one DT done, one left to check */
+  dtClear(DTS.find(d => d.code === 'D-1008'));
 })();
 
-/* a task is the JEN's unit of work: one DT survey waiting on a verdict */
-const TASKS = DTS.map((d, i) => ({
-  tid: 'T-' + (4120 + i * 7),
-  dt: d.code,
+/* A task is a feeder, to both roles. */
+const TASKS = FEEDERS.map((f, i) => ({
+  tid: 'T-' + (4120 + i * 7), fdr: f.code,
   km: (between(4, 240) / 10).toFixed(1) + ' km',
-  urgency: d.state !== 'pend' ? 'closed' : i < 2 ? 'late' : i < 4 ? 'due' : 'soon'
+  urgency: i === 0 ? 'late' : 'due'
 }));
-const taskOf = code => TASKS.find(t => t.dt === code);
+const taskOf = code => TASKS.find(t => t.fdr === code);
 
 /* Two roles share these screens. The JEN decides; the FI re-checks what
    came back. The same DT is a different job to each. */
 const isFI = () => state.role === 'fi';
 const ROLES = {jen:{short:'JEN', name:'Vikas Sharma'}, fi:{short:'FI', name:'Rajesh Kumar'}};
-const sentBack = d => d.cons.filter(c => d.verdict[c.id] === 'back');
-const fiLeft   = d => sentBack(d).filter(c => !d.fi[c.id]);
 
 /* The Asset tab is one queue for every asset workflow, not a theft screen.
    These DT Indexing rows are the neighbours the theft approvals sit beside;
@@ -773,16 +895,18 @@ const IDX = [
    km:'6.8 km Away', due:'20 Sep 2025', late:false, flags:[]}
 ];
 
-/* One row shape for both workflows, so the queue reads as one list. */
+/* One row shape for both workflows, so the queue reads as one list.
+   A theft row is a feeder; a DT Indexing row is still a single DT. */
 const assetRows = () => TASKS.map(t => {
-  const d = DTS.find(x => x.code === t.dt);
-  return {tid:t.tid, wf:'theft', state:d.state, dtName:d.name, dtCode:d.code,
-          cap:d.kva + ' kVA', feeder:d.feeder, by:d.submitter, km:t.km,
-          due:d.due, rwkDue:d.rwkDue, sentOn:d.sentOn,
-          late:t.urgency === 'late' && d.state === 'pend',
-          sus:d.cons.length, amt:d.amt, dt:d.code, fiSent:!!d.fiSent,
-          back:sentBack(d).length,
-          backAmt:sentBack(d).reduce((n, c) => n + c.amt, 0)};
+  const f = fdrOf(t.fdr);
+  const dts = fdrDTs(f), left = fdrLeft(f), back = fdrBack(f);
+  return {tid:t.tid, wf:'theft', state:f.state, fdr:f.code,
+          dtName:f.name + ' 11kV', dtCode:f.code, cap:dts.length + ' DT',
+          feeder:f.name + ' Substation', by:dts[0].submitter, km:t.km,
+          due:f.due, sentOn:f.sentOn, late:t.urgency === 'late' && f.state === 'pend',
+          dts:dts.length, done:dts.length - left.length, left:left.length,
+          back:back.length, backAmt:back.reduce((n, d) => n + d.amt, 0),
+          sus:fdrSus(f).length, amt:fdrAmt(f)};
 }).concat(IDX);
 
 const RAIL_JEN = [{id:'pend', label:'Pending Approval'},
@@ -791,9 +915,11 @@ const RAIL_JEN = [{id:'pend', label:'Pending Approval'},
 const RAIL_FI  = [{id:'rwk',  label:'Sent back to you'},
                   {id:'sent', label:'With the JEN'},
                   {id:'closed', label:'Closed'}];
-/* Theft only reaches the FI as rework, so their rail is the work and the
-   record of it — no middle state for a DT that is back with the JEN. */
-const RAIL_FI_THEFT = [{id:'rwk',    label:'Sent back to you'},
+/* The FI's theft rail follows a feeder all the way round: the one they are
+   working, the one sitting with the JEN, the one that came back, the record. */
+const RAIL_FI_THEFT = [{id:'open',   label:'To Check'},
+                       {id:'sent',   label:'With the JEN'},
+                       {id:'rwk',    label:'Sent back to you'},
                        {id:'closed', label:'Closed'}];
 const rail = () => !isFI() ? RAIL_JEN
                  : state.wf === 'theft' ? RAIL_FI_THEFT : RAIL_FI;
@@ -802,7 +928,7 @@ const railTab = () => rail().some(t => t.id === state.taskTab) ? state.taskTab :
 
 const inRail = id => assetRows().filter(r => {
   if(id === 'closed') return r.state === 'ok' || r.state === 'rej';
-  if(id === 'sent')   return r.state === 'pend' && r.fiSent;
+  if(id === 'sent')   return r.state === 'pend' && (r.wf === 'theft' || r.fiSent);
   if(id === 'pend')   return r.state === 'pend';
   return r.state === id;
 }).filter(r => !state.wf || r.wf === state.wf);
@@ -837,13 +963,13 @@ const LEVELS = {
    ============================================================ */
 const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
-  dt:null, consumer:null, sheet:null, modal:null, toast:null,
+  dt:null, fdr:null, consumer:null, sheet:null, modal:null, toast:null,
   sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen',
   picking:false, fiTab:'all'
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
-  level:state.level, dt:state.dt, consumer:state.consumer, from:state.from});
+  level:state.level, dt:state.dt, fdr:state.fdr, consumer:state.consumer, from:state.from});
 
 function nav(view, opts){
   HIST.push(SNAP());
@@ -866,7 +992,7 @@ const pickable = d => d.editing ? d.cons : undecided(d);
 const selOf  = d => pickable(d).filter(c => d.sel[c.id]).length;
 const okOf   = d => d.cons.filter(c => d.verdict[c.id] === 'ok').length;
 const backOf = d => d.cons.filter(c => d.verdict[c.id] === 'back').length;
-const money = l => '₹' + (l >= 100 ? (l/100).toFixed(2) + ' Cr' : l >= 1 ? l.toFixed(1) + 'L' : Math.round(l*100) + 'K');
+const money = l => !l ? '\u20B90' : '\u20B9' + (l >= 100 ? (l/100).toFixed(2) + ' Cr' : l >= 1 ? l.toFixed(1) + 'L' : Math.round(l*100) + 'K');
 
 const TASK_TABS = [{id:'open',label:'To do'},{id:'closed',label:'Closed'}];
 const URGENCY = {late:0, due:1, soon:2};
@@ -895,7 +1021,6 @@ function appbar(title, o){
                : `<p class="bar-t">${esc(title)}</p>`}
     <div class="bar-r">
       ${o.views ? `<span class="vtog"><b>${I.list()}</b><b class="on">${I.mapIc()}</b></span>` : ''}
-      ${o.edit ? `<button class="ico-btn" data-act="edit" aria-label="Edit verdicts">${I.pencil()}</button>` : ''}
       ${o.plain ? '' : `<button class="ico-btn" aria-label="Search">${I.search()}</button>
       <button class="ico-btn" aria-label="More">${I.dots()}</button>`}
     </div></div></div>`;
@@ -931,7 +1056,7 @@ const TOTAL_AMT = () => DTS.reduce((s,d) => s + d.amt, 0);
 /* The Figma's own dashboard figures. Only the theft slice is live: it moves as
    the JEN closes approvals, so the rest of the panel stays trustworthy. */
 const BASE = {total:88, late:17, due:29, soon:42, asset:47, consumer:31};
-const doneTasks = () => TASKS.filter(t => DTS.find(x => x.code === t.dt).state !== 'pend' && t.closedHere);
+const doneTasks = () => TASKS.filter(t => { const f = fdrOf(t.fdr); return f && f.state === 'ok'; });
 const live = k => {
   const done = doneTasks();
   if(k === 'total') return BASE.total - done.length;
@@ -1103,32 +1228,43 @@ function assetCard(r){
   const lateCls = closed ? (r.state === 'rej' ? 'is-late' : 'is-ok') : (r.late ? 'is-late' : '');
   const ic = closed ? I.check(r.state === 'rej' ? '#F04438' : '#067647')
                     : I.clock(r.late ? '#F04438' : '#98A2B3', 16);
-  /* Rework reads from both sides: the FI owes the re-check, the JEN is waiting on it. */
-  const rwk = r.wf === 'theft' && r.state === 'rwk';
+  /* Rework reads from both sides: the FI owes the re-check, the JEN waits on it. */
+  const theft = r.wf === 'theft';
+  const rwk = theft && r.state === 'rwk';
+  const open = theft && r.state === 'open';
   const mine = isFI() && rwk;
-  const rows = [['DT Code', r.dtCode], ['DT Capacity', r.cap], ['Feeder Name', r.feeder],
-                [isFI() ? 'Raised by' : 'Assignee',
-                 isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']];
+  const rows = theft
+    ? [['Feeder Code', r.dtCode], ['Distribution Transformers', r.cap],
+       ['Substation', r.feeder],
+       [isFI() ? 'Raised by' : 'Assignee',
+        isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']]
+    : [['DT Code', r.dtCode], ['DT Capacity', r.cap], ['Feeder Name', r.feeder],
+       [isFI() ? 'Raised by' : 'Assignee',
+        isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']];
   const band = rwk
     ? `<div class="vstrip rwk">${I.refresh('#B54708',16)}
-        <span class="sp">${r.back} consumer${r.back === 1 ? '' : 's'} ${
-          mine ? 'to re-check' : 'out with the FI'}</span>
+        <span class="sp">${r.back} DT${r.back === 1 ? '' : 's'} ${
+          mine ? 'to check again' : 'out with the FI'}</span>
         <span class="ids">${money(r.backAmt)}</span></div>`
-    : r.wf === 'theft'
+    : open
+    ? `<div class="vstrip review">${I.refresh('#B54708',16)}
+        <span class="sp">${r.done} of ${r.dts} DTs checked</span>
+        <span class="ids">${r.left} left</span></div>`
+    : theft
     ? `<div class="vstrip theft">${I.alert('#B42318',16)}
-        <span class="sp">${r.sus} suspected consumers</span>
+        <span class="sp">${r.sus} suspected DT${r.sus === 1 ? '' : 's'}</span>
         <span class="ids">${money(r.amt)}</span></div>`
     : (r.flags.length ? `<div class="vstrip review">${I.alert('#B54708',16)}
         <span class="sp">${esc(r.flags[0])}</span>
         ${r.flags.length > 1 ? `<span class="ids">+${r.flags.length - 1}</span>` : ''}</div>` : '');
-  return `<button class="acard" data-act="${r.wf === 'theft' ? 'task' : 'idx'}"
-      ${r.dt ? `data-dt="${r.dt}"` : ''}>
+  return `<button class="acard" data-act="${theft ? 'task' : 'idx'}"
+      ${r.fdr ? `data-fdr="${r.fdr}"` : ''}>
     <div class="acard-h">
       <img class="athumb" src="${DT_PHOTO}" alt="">
       <div class="acard-tt">
         <div class="acard-r1"><p class="acard-tid">${esc(r.tid)}</p>
           <span class="wtag ${mine ? 'rwk' : r.wf}">${
-            mine ? 'Rework' : r.wf === 'theft' ? 'Theft' : 'DT Indexing'}</span></div>
+            mine ? 'Rework' : theft ? 'Theft' : 'DT Indexing'}</span></div>
         <p class="acard-nm">${esc(r.dtName)}</p>
       </div>
     </div>
@@ -1138,7 +1274,7 @@ function assetCard(r){
     <div class="acard-f">
       <span class="acard-fl">${I.pin('#475467',16)}${esc(r.km)}</span>
       <span class="acard-fr ${lateCls}">${ic}${esc(
-        mine ? r.rwkDue : rwk ? 'Sent back ' + r.sentOn : r.due)}</span>
+        rwk && !mine ? 'Sent back ' + r.sentOn : r.due)}</span>
     </div>
   </button>`;
 }
@@ -1155,7 +1291,8 @@ function viewHub(){
         <span class="t2">${esc(t2)}</span>
       </span>
     </${go ? 'button' : 'span'}>`;
-  const theftOpen = DTS.filter(d => isFI() ? d.state === 'rwk' : d.state === 'pend').length;
+  const theftOpen = FEEDERS.filter(f =>
+    isFI() ? f.state === 'open' || f.state === 'rwk' : f.state === 'pend').length;
   return `<div class="head"><div class="sb">
       <p class="sb-t">9:41</p><div class="sb-r">${I.sig()}${I.wifi()}${I.batt()}</div></div>
     <div class="hub-bar">
@@ -1276,10 +1413,13 @@ function viewLevel(){
 /* DT list at the bottom of the browse path */
 function dtCard(d, o){
   o = o || {};
-  const pct = Math.round(((d.cons.length + d.clr) / d.total) * 100);
+  /* Nothing is checked until the FI has called the DT. */
+  const pct = d.dtv ? Math.round(((d.cons.length + d.clr) / d.total) * 100) : 0;
   const sPc = (d.cons.length / d.total) * 100, cPc = (d.clr / d.total) * 100;
-  const tone = d.state === 'ok' ? 'green' : d.state === 'rwk' ? '' : 'red';
-  const col  = d.state === 'ok' ? '#17B26A' : d.state === 'rwk' ? '#667085' : '#F97066';
+  const st = dtState(d);
+  const tone = st === 'ok' ? 'green' : st === 'open' ? 'grey' : st === 'rwk' ? '' : 'red';
+  const col  = st === 'ok' ? '#17B26A' : st === 'open' ? '#98A2B3'
+             : st === 'rwk' ? '#667085' : '#F97066';
   return `<div class="dtcard">
     <div class="dt-top">
       <span class="thumb ${tone}">${I.square(col)}</span>
@@ -1291,21 +1431,27 @@ function dtCard(d, o){
     </div>
     <div class="dt-bot">
       <div class="dt-st"><span class="grp">
-        <span class="u"><span class="n s">${d.cons.length}</span><span class="lab">Suspected</span></span>
-        <span class="u"><span class="n c">${d.clr}</span><span class="lab">Cleared</span></span>
+        <span class="u"><span class="n s">${d.dtv ? d.cons.length : '00'}</span><span class="lab">Suspected</span></span>
+        <span class="u"><span class="n c">${d.dtv ? d.clr : '00'}</span><span class="lab">Cleared</span></span>
       </span><span class="pc">${pct}% Checked</span></div>
-      <div class="bar3"><i class="s" style="width:${sPc.toFixed(1)}%"></i>
-        <i class="c" style="width:${cPc.toFixed(1)}%"></i><i class="r"></i></div>
+      <div class="bar3">${d.dtv ? `<i class="s" style="width:${sPc.toFixed(1)}%"></i>
+        <i class="c" style="width:${cPc.toFixed(1)}%"></i>` : ''}<i class="r"></i></div>
     </div>
     ${o.meta === false ? '' :
       `<div class="dt-meta">Surveyed by ${esc(d.submitter)} · ${esc(d.when)}</div>`}
   </div>`;
 }
 
-const DT_TABS = [{id:'pend',label:'Awaiting you'},{id:'ok',label:'Approved'},{id:'rwk',label:'Rework'}];
+/* The same list reads differently to each role: work to the FI, a verdict queue
+   to the JEN. */
+const DT_TABS = () => isFI()
+  ? [{id:'open',label:'To check'},{id:'pend',label:'Checked'},{id:'rwk',label:'Rework'}]
+  : [{id:'pend',label:'Awaiting you'},{id:'ok',label:'Approved'},{id:'rwk',label:'Rework'}];
+const dtTab = () => DT_TABS().some(t => t.id === state.dtTab) ? state.dtTab : DT_TABS()[0].id;
 
 function viewDTList(){
-  const rows = DTS.filter(d => d.state === state.dtTab);
+  const tabId = dtTab();
+  const rows = DTS.filter(d => dtState(d) === tabId);
   const body = rows.length ? rows.map(d =>
       `<button class="dtrow" data-act="open" data-dt="${d.code}">${dtCard(d)}</button>`).join('') :
     `<div class="empty">${I.alert('#98A2B3',28)}<h4>Nothing here yet</h4>
@@ -1316,9 +1462,9 @@ function viewDTList(){
       <button class="drop"><span>Adarsh Nagar 11kV</span>${I.chev()}</button>
       <button class="drop"><span>Last 12 months</span>${I.chev()}</button>
     </div>
-    <div class="tabwrap"><div class="tabs">${DT_TABS.map(t => {
-      const n = DTS.filter(d => d.state === t.id).length;
-      return `<button class="tab ${state.dtTab === t.id ? 'on' : ''}" data-act="dtTab" data-tab="${t.id}">
+    <div class="tabwrap"><div class="tabs">${DT_TABS().map(t => {
+      const n = DTS.filter(d => dtState(d) === t.id).length;
+      return `<button class="tab ${tabId === t.id ? 'on' : ''}" data-act="dtTab" data-tab="${t.id}">
         <span class="tab-l">${t.label}</span><span class="cnt">${n}</span></button>`;
     }).join('')}</div></div>
     <div class="sec"><div class="sec-l"><p class="sec-t">DT List</p>
@@ -1330,38 +1476,6 @@ function viewDTList(){
 /* ============================================================
    The review — both paths land here
    ============================================================ */
-function consumerRow(d, c, approving, onClr, fi){
-  const v = d.verdict[c.id], f = d.fi[c.id], on = d.sel[c.id];
-  const live = fi ? !f : approving && d.state === 'pend' && (d.editing || !v);
-  const tag = fi ? (f === 'clear' ? ['ok','Cleared'] : f === 'keep' ? ['sus','Still suspected']
-                                                     : ['rwk','Sent back'])
-            : onClr ? ['ok','Cleared']
-            : v && approving ? (v === 'ok' ? ['ok','Approved'] : ['rwk','Sent back'])
-            : c.reChecked ? ['sus','Re-checked'] : ['sus','Suspected'];
-  if(!live) return `<div class="crow${(approving && d.state === 'pend') || fi ? '' : ' flat'}">
-    ${(approving && d.state === 'pend') || fi ? '<span class="cgap"></span>' : ''}
-    <div class="cwrap"><button class="ccard${(v && approving) || f ? ' off' : ''}${onClr ? ' clr' : ''}"
-      data-act="consumer" data-id="${c.id}">
-      <span class="c-tx"><span class="c-nm">${esc(c.name)}</span>
-        <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span></span>
-      <span class="c-rt"><span class="c-amt">${money(c.amt)}</span>
-        <span class="tag ${tag[0]}">${tag[1]}</span></span>
-    </button></div></div>`;
-  return `<div class="crow">
-    <button data-act="toggle" data-id="${c.id}"
-      aria-label="${on ? 'Deselect' : 'Select'} ${esc(c.name)}">${cbx(on)}</button>
-    <div class="cwrap">
-      <button class="ccard ${on ? '' : 'off'}" data-act="consumer" data-id="${c.id}">
-        <span class="c-tx"><span class="c-nm">${esc(c.name)}</span>
-          <span class="c-kno"><span class="k">KNo.</span><span class="v">${esc(c.kno)}</span></span></span>
-        <span class="c-rt"><span class="c-amt">${money(c.amt)}</span>
-          <span class="tag ${tag[0]}">${tag[1]}</span></span>
-      </button>
-      ${c.added ? `<div class="cnote">Added from DT ${esc(c.added)}</div>` : ''}
-    </div>
-  </div>`;
-}
-
 /* The FI's consumer list, to node 3128:16747. One segmented control per row
    with three states; the task card and the hand-back are what we add to it. */
 function fiState(d, c){
@@ -1401,41 +1515,30 @@ function fiRow(d, c, live){
    The DT page is reached by browsing down to a DT. It is the whole
    consumer record: filters, every consumer, and the add-from-another-DT
    route for one the survey missed. */
-function fiHeader(d, countLabel, count, select){
-  return `<div class="filist">
-    <div class="fihead"><div class="l"><p class="t">${countLabel}</p>
-      <span class="pill">${count}</span></div>${select}</div>`;
-}
-
-function viewFITask(){
+/* One consumer screen for the FI, to nodes 3128:16747 and 3031:26875.
+   It is live when the DT is their own work and they came in from their
+   task; reached any other way it is the record, with nothing to decide. */
+function viewFI(){
   const d = dtOf();
-  const rows = sentBack(d), left = fiLeft(d);
-  return appbar('Check Consumers') +
-  `<div class="scroll" id="scroll"><div class="pad fipad">
-    ${fiHeader(d, 'Sent back to re-check', rows.length,
-      `<button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button>`)}
-      ${rows.map(c => fiRow(d, c, true)).join('')}
-    </div>
-  </div></div>` +
-  `<div class="foot">${
-    state.picking && selFI(d) ? `<div class="actbar">
-      <button class="btn ok" data-act="clear">Mark ${selFI(d)} Clear</button>
-      <button class="btn no" data-act="keep">Keep ${selFI(d)} Suspected</button></div>`
-    : !left.length ? `<div class="actbar">
-      <button class="btn dark" data-act="resend">Send back to the JEN</button></div>`
-    : navbar()}</div>`;
-}
-
-function viewFIDT(){
-  const d = dtOf();
+  if(!d) return viewHome();
+  const live = fiLive(d);
   const all = d.cons.concat(d.cleared);
   const sus = all.filter(c => fiState(d, c) !== 'c');
   const clr = all.filter(c => fiState(d, c) === 'c');
   const pool = state.fiTab === 'sus' ? sus : state.fiTab === 'clr' ? clr : all;
   const rows = pool.slice(0, 40);   // a long list stays a long list; 40 is plenty to read
+  const sel = all.filter(c => d.sel[c.id]).length;
   const tab = (id, label, n) => `<button class="fitab ${state.fiTab === id ? 'on' : ''}"
     data-act="fiTab" data-tab="${id}"><span class="lb">${label}</span>
     <span class="bd">${n}</span></button>`;
+
+  let foot;
+  if(live && state.picking && sel) foot = `<div class="actbar">
+      <button class="btn ok" data-act="clear">Mark ${sel} Clear</button>
+      <button class="btn no" data-act="keep">Keep ${sel} Suspected</button></div>`;
+  else if(live) foot = `<div class="actbar">
+      <button class="btn dark" data-act="csubmit">Submit</button></div>`;
+  else foot = navbar();
 
   return appbar('Check Consumers') +
   `<div class="scroll" id="scroll"><div class="pad fipad">
@@ -1448,8 +1551,11 @@ function viewFIDT(){
         ${tab('all','All', all.length)}${tab('sus','Suspected', sus.length)}${tab('clr','Clear', clr.length)}
       </div>
     </div>
-    ${fiHeader(d, 'Consumer List', pool.length, '')}
-      ${rows.map(c => fiRow(d, c, false)).join('')}
+    <div class="filist">
+      <div class="fihead"><div class="l"><p class="t">Consumer List</p>
+        <span class="pill">${pool.length}</span></div>${
+        live ? `<button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button>` : ''}</div>
+      ${rows.map(c => fiRow(d, c, live)).join('')}
       <div class="findc">
         <div class="r"><span class="ic">${I.usersPlus()}</span>
           <div style="flex:1;min-width:0;padding-right:32px">
@@ -1459,174 +1565,242 @@ function viewFIDT(){
         <button class="add">${I.plus()}Add Consumer From another DT</button>
       </div>
     </div>
-  </div></div>` + `<div class="foot">${navbar()}</div>`;
-}
-
-function viewFI(){
-  const d = dtOf();
-  if(!d) return viewHome();
-  return state.from === 'tasks' && d.state === 'rwk' ? viewFITask() : viewFIDT();
-}
-const selFI = d => sentBack(d).filter(c => d.sel[c.id]).length;
-
-/* Two ways in, two different jobs.
-   From a task, this is an approval: the suspected shortlist, and a verdict.
-   From the Theft browse path, it is a record: both lists, nothing to decide. */
-function viewDT(){
-  const d = dtOf();
-  if(!d) return viewHome();
-  const t = taskOf(d.code);
-  const fi = isFI() && state.from === 'tasks' && d.state === 'rwk';
-  const approving = !isFI() && state.from === 'tasks';
-  const onClr = !approving && !fi && state.clist === 'clr';
-  const all = d.cons.length, left = pickable(d), sel = selOf(d);
-  const ok = okOf(d), back = backOf(d);
-  const done = d.state !== 'pend';
-
-  let rows = (fi ? sentBack(d) : onClr ? d.cleared : d.cons).slice();
-  if(state.sort === 'amount') rows.sort((a,b) => b.amt - a.amt);
-  if(state.sort === 'az')     rows.sort((a,b) => a.name.localeCompare(b.name));
-  if(state.sort === 'za')     rows.sort((a,b) => b.name.localeCompare(a.name));
-  if(approving && state.filter === 'kept') rows = rows.filter(c => d.verdict[c.id] === 'ok');
-  if(approving && state.filter === 'drop') rows = rows.filter(c => d.verdict[c.id] === 'back');
-
-  const banner = done ? `<div class="ins">
-      <span style="flex:none;margin-top:1px">${d.state === 'ok' ? I.checkOk('#17B26A',16) : I.refresh('#F97066',16)}</span>
-      <div><p class="ins-t">${d.state === 'ok' ? 'Approved' : 'Sent for rework'}</p>
-        <p class="ins-b">${esc(d.note || '')}</p></div></div>` : '';
-
-  const fLeft = fi ? fiLeft(d) : [], fSel = fLeft.filter(c => d.sel[c.id]).length;
-  const nClr = fi ? sentBack(d).filter(c => d.fi[c.id] === 'clear').length : 0;
-  const nKeep = fi ? sentBack(d).filter(c => d.fi[c.id] === 'keep').length : 0;
-
-  let foot;
-  if(fi && !fLeft.length) foot = `
-    <div class="split"><span class="l">
-      <span class="u"><span class="n ok">${nClr}</span><span class="lab">cleared</span></span>
-      <span class="u"><span class="n no">${nKeep}</span><span class="lab">still suspected</span></span>
-    </span><span class="hint">All ${sentBack(d).length} re-checked</span></div>
-    <div class="actbar"><button class="btn dark" data-act="resend">Send back to the JEN</button></div>`;
-  else if(fi) foot = `
-    <div class="split"><span class="l">
-      <span class="u"><span class="n">${fSel}</span><span class="lab">selected of ${fLeft.length}</span></span>
-      ${nClr + nKeep ? `<span class="u"><span class="n ok">${nClr}</span><span class="lab">\u2713</span>
-        <span class="n no">${nKeep}</span><span class="lab">!</span></span>` : ''}
-    </span><span class="hint">${fSel ? 'Pick an action' : 'Select consumers to re-check'}</span></div>
-    <div class="actbar">
-      <button class="btn ok" data-act="clear" ${fSel ? '' : 'disabled'}>Mark${fSel ? ' ' + fSel : ''} Clear</button>
-      <button class="btn no" data-act="keep" ${fSel ? '' : 'disabled'}>Keep${fSel ? ' ' + fSel : ''} Suspected</button>
-    </div>`;
-  else if(!approving || done) foot = navbar();
-  else if(!left.length) foot = `
-    <div class="split"><span class="l">
-      <span class="u"><span class="n ok">${ok}</span><span class="lab">approved</span></span>
-      <span class="u"><span class="n no">${back}</span><span class="lab">going back</span></span>
-    </span><span class="hint">All ${all} decided</span></div>
-    <div class="actbar"><button class="btn dark" data-act="submit">Submit to ${esc(d.submitter.split(' ')[0])}</button></div>`;
-  else foot = `
-    <div class="split"><span class="l">
-      <span class="u"><span class="n">${sel}</span><span class="lab">selected of ${left.length}</span></span>
-      ${ok + back ? `<span class="u"><span class="n ok">${ok}</span><span class="lab">\u2713</span>
-        <span class="n no">${back}</span><span class="lab">\u21BA</span></span>` : ''}
-    </span><span class="hint">${d.editing ? 'Editing \u2014 change any row'
-      : sel ? 'Pick an action' : 'Select consumers to act on'}</span></div>
-    <div class="actbar">
-      <button class="btn ok" data-act="approve" ${sel ? '' : 'disabled'}>Approve${sel ? ' ' + sel : ''}</button>
-      <button class="btn no" data-act="rework" ${sel ? '' : 'disabled'}>Send${sel ? ' ' + sel : ''} Back</button>
-    </div>`;
-
-  const tab = (id, label, n) => `<button class="tab ${state.clist === id ? 'on' : ''}"
-    data-act="clist" data-list="${id}"><span class="tab-l">${label}</span><span class="cnt">${n}</span></button>`;
-
-  return appbar(approving || fi ? (t ? t.tid : 'Review DT') : esc(d.code),
-                {edit: approving && done}) +
-  `<div class="scroll" id="scroll"><div class="pad tight">
-    ${dtCard(d, {meta:true})}
-    ${fi ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
-      <div><p class="ins-t">Sent back by the JEN</p>
-        <p class="ins-b">${esc(d.note || 'Re-check each one, then send the DT back for approval.')}</p></div></div>`
-      : approving ? banner : ''}
-    ${approving || fi ? '' : `<div class="tabwrap"><div class="tabs">
-      ${tab('sus','Suspected', all)}${tab('clr','Cleared', d.cleared.length)}</div></div>`}
-    <div class="sec">
-      <div class="sec-l"><p class="sec-t">${fi ? 'To re-check' : onClr ? 'Cleared' : 'Suspected Consumers'}</p>
-        <span class="pill">${rows.length}</span></div>
-      <button class="sec-a" data-act="sheet" data-sheet="sort">Sort</button>
-    </div>
-    ${(approving && !done && left.length) || (fi && fLeft.length) ? `<button class="selall" data-act="selectAll">
-      ${fi ? cbx(fSel === fLeft.length, fSel > 0 && fSel < fLeft.length)
-           : cbx(sel === left.length, sel > 0 && sel < left.length)}<p>Select All</p></button>` : ''}
-    ${rows.length ? rows.map(c => consumerRow(d, c, approving, onClr, fi)).join('') :
-      `<div class="empty">${I.alert('#98A2B3',28)}<h4>No consumers match</h4>
-        <p>Clear the filter to see the full list.</p></div>`}
-    ${fi ? `<div class="info">
-      <div class="info-r"><span class="info-i">${I.usersPlus()}</span>
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-          <p class="info-t">Re-check each one</p>
-          <p class="info-b">Mark Clear drops a consumer from the suspect list. Keep Suspected
-            puts them back in front of the JEN. Open a card to see the billing first.</p></div></div>
-    </div>` : approving && !done ? `<div class="info">
-      <div class="info-r"><span class="info-i">${I.usersPlus()}</span>
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-          <p class="info-t">Tick who the action applies to</p>
-          <p class="info-b">Approve keeps them on the suspect shortlist. Send Back returns them
-            to ${esc(d.submitter)} for a re-check. You can do some of each.</p></div></div>
-    </div>` : ''}
   </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
 /* ============================================================
-   Consumer detail
+   Check DT  (node 210:21073)
+   Every figure here is a DT aggregate, which is the whole reason
+   the JEN can be shown it. No consumer appears on this page.
    ============================================================ */
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-function sparkline(vals, colour){
-  const W = 296, H = 150, p = 8, max = Math.max(...vals) * 1.12;
-  const x = i => p + (i * (W - p * 2)) / (vals.length - 1);
-  const y = v => H - p - (v / max) * (H - p * 2);
-  const pts = vals.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const grid = [0,.25,.5,.75,1].map(f => {
-    const gy = (p + f * (H - p * 2)).toFixed(1);
-    return `<line x1="${p}" y1="${gy}" x2="${W-p}" y2="${gy}" stroke="#EAECF0"/>`;
-  }).join('');
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;max-width:100%">
-    ${grid}<polygon points="${p},${H-p} ${pts} ${W-p},${H-p}" fill="${colour}" opacity=".07"/>
-    <polyline points="${pts}" fill="none" stroke="${colour}" stroke-width="2"
-      stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-}
-
-/* Consumer detail, to node 3128:12631. */
-const PAY = {ok:['#75E0A7','On time'], late:['#FDB022','Late'],
-             part:['#C7D7FE','Part paid'], unpaid:['#FDA29B','Unpaid']};
-
-function billingChart(vals){
-  const top = 2500, H = 278, PAD = 40, W = 264;
-  const lines = [2500, 2000, 1500, 1000, 500, 0];
-  const step = W / (vals.length - 1);
-  const pts = vals.map((v, i) =>
-    `${(PAD + i * step).toFixed(1)},${(H - 22 - (Math.min(v, top) / top) * (H - 40)).toFixed(1)}`).join(' ');
+function dtChart(d){
+  const inr = state.unit === 'INR';
+  const vC = inr ? d.mC.map(lakh) : d.mC.slice();
+  const vB = inr ? d.mB.map(lakh) : d.mB.slice();
+  const top = Math.max(...vC) * 1.12;
+  const H = 230, W = 300, step = W / 11;
+  const pts = v => v.map((n, i) =>
+    `${(i * step).toFixed(1)},${(H - (n / top) * H).toFixed(1)}`).join(' ');
   return `<div class="chart">
-    <div class="plot">
-      ${lines.map((n, i) => `<div class="gl" style="top:${(i * ((H - 40) / 5) + 11).toFixed(1)}px">
-        <span>${n.toLocaleString('en-IN')}</span><i></i></div>`).join('')}
-      <svg class="line" width="100%" height="${H}" viewBox="0 0 ${PAD + W} ${H}" preserveAspectRatio="none">
-        <polyline points="${pts}" fill="none" stroke="#7A5AF8" stroke-width="2"
+    <div class="dplot">
+      ${[0,1,2,3,4,5].map(i =>
+        `<i style="top:${(i * H / 5).toFixed(1)}px"></i>`).join('')}
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="${H}">
+        <polygon points="${pts(vC)} ${W},${H} 0,${H}" fill="#EE46BC" opacity=".08"/>
+        <polyline points="${pts(vB)}" fill="none" stroke="#7A5AF8" stroke-width="2"
+          stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <polyline points="${pts(vC)}" fill="none" stroke="#EE46BC" stroke-width="2"
           stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       </svg>
     </div>
-    <div class="xax">${MONTHS.map(m => `<span>${m}</span>`).join('')}</div>
+    <div class="dxax">${DT_MONTHS.map(m => `<span>${m}</span>`).join('')}</div>
+    <div class="dleg">
+      <span class="lg"><i style="background:#EE46BC"></i>Total Consumption</span>
+      <span class="lg"><i style="background:#7A5AF8"></i>Total Billed</span>
+    </div>
   </div>`;
+}
+
+function met(label, val, sub){
+  return `<div class="met"><span class="i">${I.info()}</span>
+    <p class="met-k">${esc(label)}</p><p class="met-v">${val}</p>
+    <p class="met-s">${esc(sub)}</p></div>`;
+}
+
+const units = n => n.toLocaleString('en-IN') + ' kWh Units';
+
+function viewCheckDT(){
+  const d = dtOf();
+  if(!d) return viewHome();
+  const st = dtState(d);
+  /* The FI calls the DT from their own task. Everywhere else this is a record. */
+  const live = fiLive(d);
+  const gap = d.sumC - d.sumB;
+  const peakGap = d.mC[d.peak] - d.mB[d.peak];
+
+  /* Why you are here comes first; once you have called it, what you called it. */
+  const band = st === 'rwk' && !d.dtv
+    ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
+        <div><p class="ins-t">Sent back by the JEN</p>
+          <p class="ins-b">${esc(d.note || 'Check this DT again and give it a status.')}</p></div></div>`
+    : d.dtv === 'sus'
+    ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.alert('#F04438',16)}</span>
+        <div><p class="ins-t">Marked Suspected</p>
+          <p class="ins-b">${d.cons.length} of ${d.total} consumers on this DT are suspected.</p></div></div>`
+    : d.dtv === 'clear'
+    ? `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
+        <div><p class="ins-t">Marked Clear</p>
+          <p class="ins-b">No theft was found on this DT${
+            st === 'rwk' ? ' on the re-check' : ''}.</p></div></div>`
+    : '';
+
+  let foot;
+  if(live && d.dtv === 'sus') foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n s">${d.cons.length}</span><span class="lab">suspected</span></span>
+      <span class="u"><span class="n c">${d.clr}</span><span class="lab">cleared</span></span>
+    </span><button class="lnk" data-act="undo">Change status</button></div>
+    <div class="actbar"><button class="btn dark" data-act="cons">Check Consumers</button></div>`;
+  else if(live && d.dtv === 'clear') foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="lab">No theft on this DT</span></span>
+    </span><button class="lnk" data-act="undo">Change status</button></div>
+    <div class="actbar"><button class="btn dark" data-act="backFdr">Next DT</button></div>`;
+  else if(live) foot = `<div class="actbar">
+      <button class="btn ok" data-act="dtclear">Mark as Clear</button>
+      <button class="btn no" data-act="dtsus">Mark as Suspected</button></div>`;
+  else foot = '';
+
+  return appbar('Check DT', {plain:true}) +
+  `<div class="scroll" id="scroll"><div class="pad tight">
+    <div class="dtwrap">
+      ${dtCard(d, {meta:false})}
+      <dl class="dspec">
+        <div class="srow"><dt>Phase</dt><dd>${esc(d.phase)}</dd></div>
+        <div class="srow"><dt>Power Rating</dt><dd>${d.kva} kVA</dd></div>
+        <div class="srow"><dt>Area</dt><dd>${esc(d.area)}</dd></div>
+      </dl>
+    </div>
+    ${band}
+    <div class="ovh"><p class="sec-t">Overview</p>
+      <span class="badge">Jan 2024 - Dec 2024</span></div>
+    <div class="mgrid">
+      ${met('Total Consumption', money(lakh(d.sumC)), units(d.sumC))}
+      ${met('Total Billed Amount', money(lakh(d.sumB)), units(d.sumB))}
+      ${met('Probable Theft', money(lakh(gap)), units(gap))}
+      ${met('Smart Meter Consumer', Math.round(d.smart / d.total * 100) + '%',
+            d.smart + '/' + d.total + ' Consumers')}
+    </div>
+    <div class="ovh"><p class="sec-t">Consumption vs Billing Trend</p>
+      <span class="bgrp">
+        <b class="${state.unit === 'kWh' ? 'on' : ''}" data-act="unit" data-unit="kWh">kWh</b>
+        <b class="${state.unit === 'INR' ? 'on' : ''}" data-act="unit" data-unit="INR">INR</b>
+      </span></div>
+    ${dtChart(d)}
+    <div class="insight"><span class="ib">${I.bulb16()}</span>
+      <div style="flex:1;min-width:0">
+        <p class="insight-t">Highest Potential Theft (${DT_MONTHS[d.peak]} 2024)</p>
+        <p class="insight-b">${money(lakh(peakGap))} estimated loss was identified in
+          ${DT_MONTHS[d.peak]}, the highest in the 12 months period.</p></div></div>
+    ${isFI() && d.dtv ? `<button class="jump" data-act="cons">
+      <span>Consumer List</span>${I.arrowUR()}</button>` : ''}
+    <button class="jump" data-act="noop"><span>Asset Details</span>${I.arrowUR()}</button>
+    <button class="jump" data-act="noop"><span>Activity Log</span>${I.arrowUR()}</button>
+  </div></div>` + `<div class="foot">${foot}</div>`;
+}
+
+/* ============================================================
+   The feeder review. The FI fills it DT by DT; the JEN answers
+   it DT by DT. Neither of them opens a consumer from here.
+   ============================================================ */
+function viewFeeder(){
+  const f = fdrOf(state.fdr);
+  if(!f) return viewHome();
+  const t = taskOf(f.code);
+  const dts = fdrDTs(f), left = fdrLeft(f), back = fdrBack(f);
+  const jen = !isFI();
+  const approving = jen && f.state === 'pend';
+  /* Rework is the only time the list is a subset: just the DTs that came back. */
+  const rows = isFI() && f.state === 'rwk' ? back : dts;
+  const sel = fdrSel(f);
+  const undecided = rows.filter(d => !f.verdict[d.code]);
+  const nOk = dts.filter(d => f.verdict[d.code] === 'ok').length;
+  const nBack = back.length;
+  const reLeft = back.filter(d => !d.dtv).length;
+
+  const banner = f.state === 'ok'
+    ? `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
+        <div><p class="ins-t">Approved</p><p class="ins-b">${esc(f.note || '')}</p></div></div>`
+    : f.state === 'rwk'
+    ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#F97066',16)}</span>
+        <div><p class="ins-t">${isFI() ? 'Sent back to you' : 'Out with the FI'}</p>
+          <p class="ins-b">${nBack} DT${nBack === 1 ? '' : 's'} went back on ${esc(f.sentOn || '')}${
+            isFI() ? '. Check each one again, then send the feeder back.' : '.'}</p></div></div>`
+    : '';
+
+  let foot;
+  if(approving && undecided.length) foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n">${sel}</span><span class="lab">selected of ${undecided.length}</span></span>
+      ${nOk + nBack ? `<span class="u"><span class="n ok">${nOk}</span><span class="lab">✓</span>
+        <span class="n no">${nBack}</span><span class="lab">↺</span></span>` : ''}
+    </span><span class="hint">${sel ? 'Pick an action' : 'Select DTs to act on'}</span></div>
+    <div class="actbar">
+      <button class="btn ok" data-act="dtok" ${sel ? '' : 'disabled'}>Approve${sel ? ' ' + sel : ''}</button>
+      <button class="btn no" data-act="dtback" ${sel ? '' : 'disabled'}>Send${sel ? ' ' + sel : ''} Back</button>
+    </div>`;
+  else if(approving) foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n ok">${nOk}</span><span class="lab">approved</span></span>
+      <span class="u"><span class="n no">${nBack}</span><span class="lab">going back</span></span>
+    </span><span class="hint">All ${dts.length} decided</span></div>
+    <div class="actbar"><button class="btn dark" data-act="fsubmit">Submit to ${
+      esc(dts[0].submitter.split(' ')[0])}</button></div>`;
+  else if(isFI() && f.state === 'open') foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n">${dts.length - left.length}</span><span class="lab">of ${dts.length} checked</span></span>
+    </span><span class="hint">${left.length ? left.length + ' left' : 'Ready to send'}</span></div>
+    <div class="actbar"><button class="btn dark" data-act="fsend" ${left.length ? 'disabled' : ''}>
+      Send to the JEN</button></div>`;
+  else if(isFI() && f.state === 'rwk') foot = `
+    <div class="split"><span class="l">
+      <span class="u"><span class="n">${nBack - reLeft}</span><span class="lab">of ${nBack} re-checked</span></span>
+    </span><span class="hint">${reLeft ? reLeft + ' left' : 'Ready to send'}</span></div>
+    <div class="actbar"><button class="btn dark" data-act="fsend" ${reLeft ? 'disabled' : ''}>
+      Send back to the JEN</button></div>`;
+  else foot = navbar();
+
+  const tag = d => {
+    const v = f.verdict[d.code];
+    if(v === 'ok')   return '<span class="tag ok">Approved</span>';
+    if(v === 'back') return '<span class="tag rwk">Sent back</span>';
+    if(d.dtv === 'sus')   return '<span class="tag sus">Suspected</span>';
+    if(d.dtv === 'clear') return '<span class="tag ok">Clear</span>';
+    return '<span class="tag">Not checked</span>';
+  };
+
+  return appbar(t ? t.tid : 'Feeder', {plain:true}) +
+  `<div class="scroll" id="scroll"><div class="pad tight">
+    <div class="fcard">
+      <div class="fc-r1"><p class="fc-nm">${esc(f.name)} 11kV</p>
+        <p class="fc-amt">${money(fdrAmt(f))}</p></div>
+      <p class="fc-sub">${esc(f.code)} · ${dts.length} DT · ${esc(f.name)} Substation</p>
+      <div class="fc-st">
+        <span class="u"><span class="n s">${fdrSus(f).length}</span><span class="lab">Suspected DT</span></span>
+        <span class="u"><span class="n c">${dts.length - left.length}</span><span class="lab">Checked</span></span>
+        <span class="u"><span class="n">${left.length}</span><span class="lab">To check</span></span>
+      </div>
+    </div>
+    ${banner}
+    <div class="sec"><div class="sec-l">
+      <p class="sec-t">${isFI() && f.state === 'rwk' ? 'To check again' : 'Distribution Transformers'}</p>
+      <span class="pill">${rows.length}</span></div></div>
+    ${rows.map(d => {
+      const pick = approving && !f.verdict[d.code];
+      return `<div class="crow">
+        ${approving ? (pick
+          ? `<button data-act="fsel" data-dt="${d.code}"
+              aria-label="Select ${esc(d.code)}">${cbx(!!f.sel[d.code])}</button>`
+          : '<span class="cgap"></span>') : ''}
+        <div class="cwrap">
+          <button class="dtrow${pick && !f.sel[d.code] ? ' off' : ''}"
+            data-act="opendt" data-dt="${d.code}">${dtCard(d, {meta:true})}</button>
+          <div class="dtag">${tag(d)}</div>
+        </div></div>`;
+    }).join('')}
+  </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
 function viewConsumer(){
   const d = dtOf();
   if(!d) return viewHome();
   const c = d.cons.concat(d.cleared).find(x => x.id === state.consumer);
-  if(!c) return viewDT();
-  const v = d.verdict[c.id];
-  const fi = isFI() && state.from === 'tasks' && d.state === 'rwk'
-           && sentBack(d).indexOf(c) !== -1;
-  const approving = !isFI() && state.from === 'tasks' && d.cons.indexOf(c) !== -1;
+  if(!c) return viewFI();
+  const v = null;
+  /* The JEN never reaches a consumer. The FI acts on one only while the DT
+     is their own open work. */
+  const fi = fiLive(d);
+  const approving = false;
   const tally = Object.keys(PAY).map(k => [k, c.pay.filter(x => x === k).length]);
   const vals = state.unit === 'kWh' ? c.trend : c.trend.map(n => Math.round(n * 1.6));
 
@@ -1692,9 +1866,6 @@ function viewConsumer(){
   `<div class="foot">${fi ? `<div class="actbar">
     <button class="btn ok" data-act="fione" data-v="clear" data-id="${c.id}">Mark as Clear</button>
     <button class="btn no" data-act="fione" data-v="keep" data-id="${c.id}">Mark as Suspected</button>
-    </div>` : approving && d.state === 'pend' && (!v || d.editing) ? `<div class="actbar">
-    <button class="btn ok" data-act="one" data-v="ok" data-id="${c.id}">Approve</button>
-    <button class="btn no" data-act="one" data-v="back" data-id="${c.id}">Send Back</button>
     </div>` : navbar()}</div>`;
 }
 
@@ -1741,17 +1912,18 @@ const toastMarkup = () => state.toast
    Render
    ============================================================ */
 const VIEWS = {fi: viewFI,home:() => state.tab === 'home' ? viewHome() : viewStub(), hub:viewHub, tasks:viewTasks, level:viewLevel,
-               dtlist:viewDTList, dt:viewDT, consumer:viewConsumer};
+               dtlist:viewDTList, feeder:viewFeeder, checkdt:viewCheckDT, consumer:viewConsumer};
 
 const CAPS = {
-  fi:'<b>The FI\u2019s screen,</b> node 3128:16747. A task lists only what the JEN sent back \u2014 no DT picker, no tabs, no add-a-consumer. Browse to the same DT and it is the whole record, with the tabs and the add route.',
+  fi:'<b>The FI\u2019s consumer list,</b> nodes 3128:16747 and 3031:26875. Only the FI reaches it, and only after calling the DT suspected. Browse to the same DT and the rows go read-only.',
   home:'<b>Home.</b> Rebuilt from node 3128:15679. Theft opens the browse path; Asset Tasks opens the approval queue.',
   hub:'<b>Asset tab.</b> Its own landing page: Actions, then one row per asset workflow. Theft joins DT Indexing and Network Changes.',
   tasks:'<b>Queue.</b> The DT Indexing task screen, filtered to the workflow you opened. '
-    + 'Theft only reaches the FI as rework, so their rail is that work and the record of it.',
+    + 'A theft task is a whole feeder: the FI works it, the JEN approves it.',
   level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
-  dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT to review its suspected consumers.',
-  dt:'<b>Two jobs, one screen.</b> From a task it is an approval: the suspected shortlist and a verdict. From Theft browse it is the record: both lists, nothing to decide.',
+  dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT for its Check DT page.',
+  feeder:'<b>The feeder is the unit of work.</b> The FI checks every DT in it; once the last one has a status the feeder goes to the JEN, who answers it DT by DT. Nobody opens a consumer from here.',
+  checkdt:'<b>Check DT,</b> node 210:21073. Every figure on it is a DT aggregate \u2014 which is why the JEN can be shown it. Suspected sends the FI into the consumer list; Clear closes the DT.',
   consumer:'<b>Evidence.</b> The same consumer screen the FI sees, with the two actions on it.'
 };
 
@@ -1768,7 +1940,7 @@ function render(reset){
 }
 
 const CRUMBS = [{id:'home',label:'Home'},{id:'hub',label:'Asset'},{id:'tasks',label:'Queue'},{id:'level',label:'Browse'},
-                {id:'dtlist',label:'DT list'},{id:'dt',label:'Review'}];
+                {id:'dtlist',label:'DT list'},{id:'checkdt',label:'Check DT'}];
 function renderCrumbs(){
   document.getElementById('crumbs').innerHTML =
     CRUMBS.map(c => `<button class="${state.view === c.id ? 'on' : ''}" data-jump="${c.id}">${c.label}</button>`)
@@ -1783,7 +1955,7 @@ document.addEventListener('click', e => {
     state.view = v; state.tab = (v === 'tasks' || v === 'hub') ? 'asset' : 'home';
     if(v === 'tasks'){ state.wf = 'theft'; state.taskTab = isFI() ? 'rwk' : 'pend'; }
     if(v === 'level') state.level = 'division';
-    if(v === 'dt' && !state.dt) state.dt = DTS[0].code;
+    if(v === 'checkdt' && !state.dt) state.dt = DTS[0].code;
     render(true); return;
   }
   if(e.target.closest('[data-reset]')){ location.reload(); return; }
@@ -1816,19 +1988,17 @@ document.addEventListener('click', e => {
     nav(next === 'dtlist' ? 'dtlist' : 'level', next === 'dtlist' ? {} : {level: next});
     return;
   }
-  if(a === 'task' || a === 'open'){
-    state.filter = 'all';
-    state.clist = 'sus';
-    const from = a === 'task' ? 'tasks' : 'dtlist';
-    if(isFI()){
-      state.picking = false; state.fiTab = 'all';
-      nav('fi', {dt: el.dataset.dt, from}); return;
-    }
-    nav('dt', {dt: el.dataset.dt, from});
-    return;
-  }
+  /* A theft task is a feeder. From the browse path you land on a DT instead. */
+  if(a === 'task'){ nav('feeder', {fdr: el.dataset.fdr, from:'tasks'}); return; }
+  if(a === 'open'){ nav('checkdt', {dt: el.dataset.dt, from:'dtlist'}); return; }
+  if(a === 'opendt'){ nav('checkdt', {dt: el.dataset.dt, from: state.from}); return; }
+  if(a === 'backFdr'){ back(); return; }
   if(a === 'consumer'){ nav('consumer', {consumer: el.dataset.id}); return; }
 
+  if(a === 'fsel'){
+    const f = fdrOf(state.fdr); if(!f) return;
+    f.sel[el.dataset.dt] = !f.sel[el.dataset.dt]; render(); return;
+  }
   if(a === 'toggle' && d){ d.sel[el.dataset.id] = !d.sel[el.dataset.id]; render(); return; }
   if(a === 'one' && d){
     const v = el.dataset.v;
@@ -1838,21 +2008,6 @@ document.addEventListener('click', e => {
     setTimeout(() => { state.toast = null; render(); }, 1800);
     return;
   }
-  if(a === 'selectAll' && d){
-    const left = (isFI() && d.state === 'rwk') ? fiLeft(d) : pickable(d);
-    const n = left.filter(c => d.sel[c.id]).length, all = n === left.length;
-    left.forEach(c => d.sel[c.id] = !all);
-    render(); return;
-  }
-
-  if(a === 'edit' && d){
-    const t = taskOf(d.code);
-    d.state = 'pend'; d.editing = true; d.due = 'Reopened 17 Dec'; d.note = null;
-    if(t) t.closedHere = false;
-    d.cons.forEach(c => d.sel[c.id] = false);
-    state.filter = 'all';
-    render(true); return;
-  }
   if(a === 'role'){
     state.role = isFI() ? 'jen' : 'fi';
     state.taskTab = isFI() ? 'rwk' : 'pend';
@@ -1860,87 +2015,79 @@ document.addEventListener('click', e => {
     render(true); return;
   }
   if(a === 'fione' && d){ d.fi[el.dataset.id] = el.dataset.v; back(); return; }
+  /* The FI calls the DT itself: clear closes it, suspected opens the consumers. */
+  if(a === 'dtclear' && d){
+    dtClear(d);
+    state.toast = esc(d.code) + ' marked clear';
+    setTimeout(() => { state.toast = null; render(); }, 1800);
+    render(); return;
+  }
+  if(a === 'dtsus' && d){
+    d.dtv = 'sus';
+    state.picking = false; state.fiTab = 'all';
+    nav('fi', {dt: d.code, from: state.from}); return;
+  }
+  if(a === 'undo' && d){ d.dtv = null; render(); return; }
+  if(a === 'cons' && d){
+    state.picking = false; state.fiTab = 'all';
+    nav('fi', {dt: d.code, from: state.from}); return;
+  }
+  if(a === 'csubmit' && d){ state.picking = false; back(); return; }
   if((a === 'clear' || a === 'keep') && d){
     const v = a === 'clear' ? 'clear' : 'keep';
-    sentBack(d).filter(c => d.sel[c.id]).forEach(c => { d.fi[c.id] = v; d.sel[c.id] = false; });
+    d.cons.concat(d.cleared).filter(c => d.sel[c.id])
+          .forEach(c => { d.fi[c.id] = v; d.sel[c.id] = false; });
     state.picking = false;
     render(); return;
   }
-  if(a === 'resend' && d){
-    const touched = d.cons.concat(d.cleared).filter(c => d.fi[c.id]);
-    const cleared = touched.filter(c => d.fi[c.id] === 'clear' && d.cons.indexOf(c) !== -1);
-    const kept    = touched.filter(c => d.fi[c.id] === 'keep');
-    cleared.forEach(c => {
-      d.cons.splice(d.cons.indexOf(c), 1);
-      d.cleared.unshift(c); d.clr++;
-      delete d.verdict[c.id];
-    });
-    kept.forEach(c => {
-      const i = d.cleared.indexOf(c);
-      if(i !== -1){ d.cleared.splice(i, 1); d.clr--; d.cons.push(c); }
-      d.verdict[c.id] = null; d.sel[c.id] = true;
-      c.reChecked = true;
-    });
-    const back_ = {length: cleared.length + kept.length};
-    d.amt = d.cons.reduce((n, c) => n + c.amt, 0);
-    d.state = 'pend'; d.fiSent = true; d.editing = false;
-    d.due = 'Re-checked 17 Dec';
-    d.note = null;
-    const t = taskOf(d.code); if(t) t.closedHere = false;
-    state.modal = {kind:'resend', n:cleared.length, k:back_.length - cleared.length,
-                   who:ROLES.jen.name};
-    state.picking = false;
-    if(state.view === 'fi'){ state.view = 'tasks'; state.taskTab = 'rwk'; }
-    render(); return;
-  }
-  if(a === 'fiTab'){ state.fiTab = el.dataset.tab; render(true); return; }
-  if(a === 'picking'){ state.picking = !state.picking; render(); return; }
-  if(a === 'fisel' && d){ const id = el.dataset.id; d.sel[id] = !d.sel[id]; render(); return; }
-  if(a === 'fiset' && d){
-    const id = el.dataset.id;
-    d.fi[id] = d.fi[id] === el.dataset.v ? null : el.dataset.v;
-    render(); return;
-  }
-  if(a === 'clist'){ state.clist = el.dataset.list; render(true); return; }
-  if(a === 'sheet'){ state.sheet = el.dataset.sheet; render(); return; }
-  if(a === 'closeSheet'){ state.sheet = null; render(); return; }
-  if(a === 'setSort'){ state.sort = el.dataset.id; state.sheet = null; render(); return; }
-  if(a === 'setFilter'){ state.filter = el.dataset.id; state.sheet = null; render(); return; }
   if(a === 'unit'){ state.unit = el.dataset.unit; render(); return; }
 
-  if((a === 'approve' || a === 'rework') && d){
-    const v = a === 'approve' ? 'ok' : 'back';
-    pickable(d).filter(c => d.sel[c.id]).forEach(c => d.verdict[c.id] = v);
-    state.toast = null;
+  /* The JEN answers a feeder DT by DT; the FI hands one back the same way. */
+  if((a === 'dtok' || a === 'dtback')){
+    const f = fdrOf(state.fdr); if(!f) return;
+    const v = a === 'dtok' ? 'ok' : 'back';
+    fdrDTs(f).filter(x => !f.verdict[x.code] && f.sel[x.code])
+             .forEach(x => { f.verdict[x.code] = v; f.sel[x.code] = false; });
     render(); return;
   }
-  if(a === 'submit' && d){
-    const ok = okOf(d), back = backOf(d), t = taskOf(d.code);
-    d.state = back ? 'rwk' : 'ok';
-    d.editing = false;
-    if(back){ d.rwkDue = 'Due in 3 days'; d.sentOn = '17 Dec'; }
-    else d.due = 'Closed 17 Dec';
-    if(t) t.closedHere = true;
-    d.note = back
-      ? back + ' consumer' + (back === 1 ? '' : 's') + ' sent back to ' + d.submitter +
-        '. ' + ok + ' approved as suspected.'
-      : 'All ' + ok + ' consumers were approved as suspected.';
-    state.modal = back
+  if(a === 'fsubmit'){
+    const f = fdrOf(state.fdr); if(!f) return;
+    const dts = fdrDTs(f), back = fdrBack(f), ok = dts.length - back.length;
+    back.forEach(x => x.dtv = null);          // the FI has to call them again
+    f.state = back.length ? 'rwk' : 'ok';
+    f.sentOn = '17 Dec';
+    f.due = back.length ? 'Due in 3 days' : 'Closed 17 Dec';
+    f.note = back.length ? '' : 'All ' + ok + ' DTs on this feeder were approved.';
+    state.modal = back.length
       ? {tone:'red', title:'Sent for Rework',
-         body: back + ' of ' + d.cons.length + ' went back to ' + d.submitter + ' for a re-check.'}
-      : {tone:'green', title:'DT Approved',
-         body:'The ' + ok + ' consumers stay on the suspect shortlist and move to the next step.'};
+         body: back.length + ' of ' + dts.length + ' DTs went back to ' +
+               dts[0].submitter + ' to be checked again.'}
+      : {tone:'green', title:'Feeder Approved',
+         body:'All ' + ok + ' DTs on ' + f.name + ' 11kV were approved and move to the next step.'};
+    render(); return;
+  }
+  if(a === 'fsend'){
+    const f = fdrOf(state.fdr); if(!f) return;
+    const dts = fdrDTs(f), again = f.state === 'rwk';
+    if(again) fdrBack(f).forEach(x => f.verdict[x.code] = null);
+    f.state = 'pend';
+    f.due = again ? 'Re-checked 17 Dec' : 'Due in 3 days';
+    f.sentOn = null;
+    state.modal = {tone:'green', title: again ? 'Sent back to the JEN' : 'Sent for Approval',
+      body: dts.length + ' DTs on ' + f.name + ' 11kV are with ' + ROLES.jen.name +
+            ' now. ' + fdrSus(f).length + ' of them ' +
+            (fdrSus(f).length === 1 ? 'is' : 'are') + ' suspected.'};
     render(); return;
   }
   if(a === 'closeModal'){
-    const cur = dtOf();
+    const f = fdrOf(state.fdr);
     const wasInfo = state.modal && state.modal.title === 'DT Indexing task';
     state.modal = null;
     if(wasInfo){ render(); return; }
-    // Land back where the task was picked up, with the lists already updated.
-    if(state.from === 'tasks'){ state.view = 'tasks'; state.tab = 'asset'; state.wf = 'theft';
-      state.taskTab = isFI() ? 'sent' : cur && cur.state === 'rwk' ? 'rwk' : 'closed'; }
-    else { state.view = 'dtlist'; state.dtTab = cur ? cur.state : 'pend'; }
+    // Land back in the queue the task came from, with the rails already updated.
+    state.view = 'tasks'; state.tab = 'asset'; state.wf = 'theft';
+    state.taskTab = !f ? 'pend'
+      : f.state === 'ok' ? 'closed' : f.state === 'rwk' ? 'rwk' : isFI() ? 'sent' : 'pend';
     HIST.length = 0;
     render(true); return;
   }
