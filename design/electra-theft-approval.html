@@ -633,6 +633,52 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .lnk{font-size:12px;line-height:18px;font-weight:600;color:var(--g700);
   text-decoration:underline;text-underline-offset:2px}
 
+/* ---- the scope card on every browse page, node 3028:8409 ---- */
+.scope{background:#fff;border:1px solid var(--g200);border-radius:4px;height:58px;
+  padding:12px 16px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 4px 6px rgba(112,121,143,.06)}
+.scope .emo{width:32px;height:32px;flex:none;background:var(--g50);border-radius:2px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.scope .crop{width:25px;height:26px;position:relative;overflow:hidden;display:block}
+.scope .crop img{position:absolute;left:-65.62%;top:-10%;
+  width:240.95%;height:127.78%;max-width:none;object-fit:fill}
+.scope .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.scope .tt{font-size:12px;line-height:16px;font-weight:600;color:#000}
+.scope .ss{font-size:12px;line-height:18px;color:var(--g600)}
+.scope .amt{font-size:14px;line-height:20px;font-weight:600;color:#000;flex:none}
+
+/* ---- the assessment form and its step list ---- */
+.asec{display:flex;flex-direction:column;gap:12px}
+.asec .sec-t{display:flex;align-items:center;gap:8px}
+.optchip{background:var(--g50);border:1px solid var(--g200);border-radius:4px;
+  padding:2px 8px;font-size:12px;line-height:18px;font-weight:500;color:var(--g400)}
+.aband{display:flex;gap:12px;padding:12px;border-radius:4px;border:1px solid}
+.aband.no{background:#FFFBFA;border-color:var(--err200)}
+.aband.ok{background:var(--suc50);border-color:var(--suc200)}
+.aband .ai{width:28px;height:28px;flex:none;border-radius:4px;background:#fff;
+  display:flex;align-items:center;justify-content:center}
+.aband .at{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ab-t{font-size:13px;line-height:20px;font-weight:600;color:var(--g900)}
+.ab-b{font-size:12px;line-height:18px;color:var(--g600)}
+.ta{width:100%;min-height:120px;background:#fff;border:1px solid var(--g200);border-radius:4px;
+  padding:12px;font:inherit;font-size:14px;line-height:20px;color:var(--g900);resize:vertical}
+.ta::placeholder{color:var(--g400)}
+.upl{width:100%;height:52px;padding:0 15px;background:#fff;border:1px solid var(--g200);
+  border-radius:4px;display:flex;align-items:center;justify-content:space-between}
+.upl span{font-size:14px;line-height:20px;color:var(--g400)}
+.doc{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;background:var(--g50);border:1px solid var(--g200);border-radius:4px}
+.doc span{font-size:12px;line-height:18px;color:var(--g700);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step{width:100%;height:56px;padding:0 16px;background:#fff;border:1px solid var(--g200);
+  border-radius:4px;box-shadow:0 4px 12px rgba(112,121,143,.12);
+  display:flex;align-items:center;justify-content:space-between}
+.st-l{display:flex;align-items:center;gap:8px}
+.st-t{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.stepbar{background:#fff;box-shadow:var(--sh-bar);padding:16px;
+  display:flex;flex-direction:column;gap:12px}
+.btn.ghost{background:#fff;border:1px solid var(--g200);color:var(--g900)}
+
 /* ---- the feeder review ---- */
 .fcard{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:16px;
   display:flex;flex-direction:column;gap:4px;box-shadow:0 4px 12px rgba(112,121,143,.12)}
@@ -680,6 +726,12 @@ const I = {
   checkOk:(c='#17B26A',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   refresh:(c='#F04438',s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M21 3v6h-6M3 21v-6h6M3.51 9a9 9 0 0114.85-3.36L21 9M21 15a9 9 0 01-14.85 3.36L3 15" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   plus:(c='#6172F3')=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.167v11.666M4.167 10h11.666" stroke="${c}" stroke-width="1.667" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  sq:(c) => `<svg width="12" height="12" viewBox="0 0 12 12"><rect width="12" height="12" rx="2" fill="${c}"/></svg>`,
+  tick:(c = '#17B26A') => `<svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+    <path d="M16.7 5.8 8.3 14.2 4.2 10" stroke="${c}" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  plus:(c = '#475467') => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+    <path d="M10 4.2v11.6M4.2 10h11.6" stroke="${c}" stroke-width="1.67" stroke-linecap="round"/></svg>`,
   arrowUR:(c = '#101828') => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none">
     <path d="M5.83 14.17 14.17 5.83m0 0H5.83m8.34 0v8.34" stroke="${c}" stroke-width="1.67"
       stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -840,7 +892,7 @@ function dtState(d){
    only the DTs that actually came back are theirs again. */
 const fiLive = d => {
   const f = fdrOfDT(d);
-  return isFI() && state.from === 'tasks' && !!f &&
+  return isFI() && !!f &&
     (f.state === 'open' || (f.state === 'rwk' && f.verdict[d.code] === 'back'));
 };
 
@@ -977,7 +1029,7 @@ const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, fdr:null, consumer:null, sheet:null, modal:null, toast:null,
   sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen',
-  picking:false, fiTab:'all'
+  picking:false, fiTab:'all', call:null, modalNext:null
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -1386,6 +1438,26 @@ function levelCard(r, next){
 }
 
 /* 92 cells, 23 to a row, on the node's own ramp: red, green, slate, grey. */
+/* The scope card, node 3028:8409. It tops every browse page and says what
+   you are looking at and what it is worth. The figure is the scope's own,
+   not the sum of the rows below it: those are a sample, which is why the
+   node shows Rs 2.84 Cr over three divisions worth Rs 111.6L. */
+const SCOPE_TOTAL = '\u20B92.84 Cr';
+function scopeAmt(drop){
+  for(const k in LEVELS){
+    const row = LEVELS[k].rows.find(r => r.name === drop);
+    if(row) return money(row.amt);
+  }
+  return SCOPE_TOTAL;
+}
+function scopeCard(sub, amt){
+  return `<div class="scope">
+    <span class="emo"><span class="crop"><img src="${FA.theft}" alt=""></span></span>
+    <span class="tx"><span class="tt">Theft</span><span class="ss">${esc(sub)}</span></span>
+    <span class="amt">${amt}</span>
+  </div>`;
+}
+
 function progress(sus, clr, seen, total){
   const N = 92, t = total || 1;
   const nS = Math.round(N * sus / t), nC = Math.round(N * clr / t), nV = Math.round(N * seen / t);
@@ -1410,6 +1482,7 @@ function viewLevel(){
       <button class="drop"><span>${esc(L.drop)}</span>${I.chev()}</button>
       <button class="drop mute"><span>Last 12 months</span>${I.chev()}</button>
     </div>
+    ${scopeCard(L.rows.length + ' ' + L.title + 's', scopeAmt(L.drop))}
     ${progress(190, 3500, 1700, 6115)}
     <div class="sec"><div class="sec-l"><p class="sec-t">${L.title}</p>
       <span class="pill">${L.rows.length}</span></div></div>
@@ -1481,6 +1554,7 @@ function viewDTList(){
       <button class="drop"><span>Adarsh Nagar 11kV</span>${I.chev()}</button>
       <button class="drop"><span>Last 12 months</span>${I.chev()}</button>
     </div>
+    ${scopeCard(DTS.length + ' DTs', money(DTS.reduce((n, d) => n + d.amt, 0)))}
     <div class="tabwrap"><div class="tabs">${DT_TABS().map(t => {
       const n = dtIn(t).length;
       return `<button class="tab ${tabId === t.id ? 'on' : ''}" data-act="dtTab" data-tab="${t.id}">
@@ -1620,8 +1694,8 @@ function dtChart(d){
   </div>`;
 }
 
-function met(label, val, sub){
-  return `<div class="met"><span class="i">${I.info()}</span>
+function met(label, val, sub, info){
+  return `<div class="met">${info ? `<span class="i">${I.info()}</span>` : ''}
     <p class="met-k">${esc(label)}</p><p class="met-v">${val}</p>
     <p class="met-s">${esc(sub)}</p></div>`;
 }
@@ -1659,12 +1733,12 @@ function viewCheckDT(){
       <span class="u"><span class="n s">${d.cons.length}</span><span class="lab">suspected</span></span>
       <span class="u"><span class="n c">${d.clr}</span><span class="lab">cleared</span></span>
     </span><button class="lnk" data-act="undo">Change status</button></div>
-    <div class="actbar"><button class="btn dark" data-act="cons">Check Consumers</button></div>`;
+    <div class="actbar"><button class="btn dark" data-act="steps">Continue</button></div>`;
   else if(live && d.dtv === 'clear') foot = `
     <div class="split"><span class="l">
       <span class="u"><span class="lab">No theft on this DT</span></span>
     </span><button class="lnk" data-act="undo">Change status</button></div>
-    <div class="actbar"><button class="btn dark" data-act="backFdr">Next DT</button></div>`;
+    <div class="actbar"><button class="btn dark" data-act="steps">Continue</button></div>`;
   else if(live) foot = `<div class="actbar">
       <button class="btn ok" data-act="dtclear">Mark as Clear</button>
       <button class="btn no" data-act="dtsus">Mark as Suspected</button></div>`;
@@ -1686,7 +1760,7 @@ function viewCheckDT(){
     <div class="mgrid">
       ${met('Total Consumption', money(lakh(d.sumC)), units(d.sumC))}
       ${met('Total Billed Amount', money(lakh(d.sumB)), units(d.sumB))}
-      ${met('Probable Theft', money(lakh(gap)), units(gap))}
+      ${met('Probable Theft', money(lakh(gap)), units(gap), true)}
       ${met('Smart Meter Consumer', Math.round(d.smart / d.total * 100) + '%',
             d.smart + '/' + d.total + ' Consumers')}
     </div>
@@ -1712,6 +1786,76 @@ function viewCheckDT(){
    The feeder review. The FI fills it DT by DT; the JEN answers
    it DT by DT. Neither of them opens a consumer from here.
    ============================================================ */
+/* ---- the assessment, between calling a DT and committing it ----
+   Tapping Clear or Suspected on Check DT does not mark the DT. It opens this
+   form: what the assessment found, the FI's own remarks, any documents. Only
+   Submit marks it. */
+function viewAssess(){
+  const d = dtOf();
+  if(!d) return viewHome();
+  const sus = state.call !== 'clear';
+  return appbar('Check DT', {plain:true}) +
+  `<div class="scroll" id="scroll"><div class="pad tight">
+    <div class="dtwrap">
+      ${dtCard(d, {meta:false})}
+      <dl class="dspec">
+        <div class="srow"><dt>Phase</dt><dd>${esc(d.phase)}</dd></div>
+        <div class="srow"><dt>Power Rating</dt><dd>${d.kva} kVA</dd></div>
+        <div class="srow"><dt>Area</dt><dd>${esc(d.area)}</dd></div>
+      </dl>
+    </div>
+    <div class="asec">
+      <p class="sec-t">Assessment Detail</p>
+      <div class="aband ${sus ? 'no' : 'ok'}">
+        <span class="ai">${I.sq(sus ? '#F04438' : '#17B26A')}</span>
+        <span class="at">
+          <span class="ab-t">${sus ? 'Potential Theft Detected' : 'No Theft Detected'}</span>
+          <span class="ab-b">${sus
+            ? 'Assessment found patterns consistent with potential theft.'
+            : 'Assessment found nothing on this DT consistent with theft.'}</span>
+        </span>
+      </div>
+    </div>
+    <div class="asec">
+      <p class="sec-t">Remarks <span class="optchip">Optional</span></p>
+      <textarea class="ta" data-remarks="1" rows="5"
+        placeholder="Provide additional details...">${esc(d.remarks || '')}</textarea>
+    </div>
+    <div class="asec">
+      <p class="sec-t">Upload Documents</p>
+      <button class="upl" data-act="upload">
+        <span>Upload Image/Document</span>${I.plus()}</button>
+      ${(d.docs || []).map((n, i) => `<div class="doc">
+        <span>${esc(n)}</span>
+        <button class="lnk" data-act="undoc" data-i="${i}">Remove</button></div>`).join('')}
+    </div>
+  </div></div>` +
+  `<div class="foot"><div class="actbar">
+    <button class="btn dark" data-act="asubmit">Submit</button></div></div>`;
+}
+
+/* The DT's two steps. Check Consumers exists only on a suspected DT: a clear
+   one has no consumers left to look at, so Confirm opens straight away. */
+function viewSteps(){
+  const d = dtOf();
+  if(!d) return viewHome();
+  const sus = d.dtv === 'sus';
+  const consDone = sus && d.cons.concat(d.cleared).some(c => d.fi[c.id]);
+  const row = (act, label, done) => `<button class="step" data-act="${act}">
+    <span class="st-l"><span class="st-t">${label}</span>
+      ${done ? I.tick() : ''}</span>${I.chevR('#667085', 20)}</button>`;
+  return appbar('Assessment', {plain:true}) +
+  `<div class="scroll" id="scroll"><div class="pad tight">
+    ${row('stepdt', 'Check DT', !!d.dtv)}
+    ${sus ? row('cons', 'Check Consumers', consDone) : ''}
+  </div></div>` +
+  `<div class="foot"><div class="stepbar">
+    <button class="btn dark" data-act="confirm"
+      ${sus && !consDone ? 'disabled' : ''}>Confirm</button>
+    <button class="btn ghost" data-act="saveexit">Save And Exit</button>
+  </div></div>`;
+}
+
 function viewFeeder(){
   const f = fdrOf(state.fdr);
   if(!f) return viewHome();
@@ -1979,7 +2123,8 @@ const toastMarkup = () => state.toast
    Render
    ============================================================ */
 const VIEWS = {fi: viewFI,home:() => state.tab === 'home' ? viewHome() : viewStub(), hub:viewHub, tasks:viewTasks, level:viewLevel,
-               dtlist:viewDTList, feeder:viewFeeder, checkdt:viewCheckDT, consumer:viewConsumer};
+               dtlist:viewDTList, feeder:viewFeeder, checkdt:viewCheckDT, consumer:viewConsumer,
+               assess:viewAssess, steps:viewSteps};
 
 const CAPS = {
   fi:'<b>The FI\u2019s consumer list,</b> nodes 3128:16747 and 3031:26875. Only the FI reaches it, and only after calling the DT suspected. Browse to the same DT and the rows go read-only.',
@@ -1990,6 +2135,8 @@ const CAPS = {
   level:'<b>Browse.</b> Division to subdivision to substation to feeder, the same card at every depth.',
   dtlist:'<b>DT list.</b> The bottom of the browse path. Tap a DT for its Check DT page.',
   feeder:'<b>The feeder is the unit of work.</b> The FI checks every DT in it; once the last one has a status the feeder goes to the JEN, who answers it DT by DT. Nobody opens a consumer from here.',
+  assess:'<b>The assessment,</b> between calling a DT and committing it. Clear or Suspected opens this form \u2014 what the assessment found, the FI\u2019s remarks, any documents. Only Submit marks the DT.',
+  steps:'<b>The DT\u2019s two steps.</b> Check Consumers appears only on a suspected DT; a clear one has nobody left to look at, so Confirm opens straight away.',
   checkdt:'<b>Check DT,</b> node 210:21073. Every figure on it is a DT aggregate \u2014 which is why the JEN can be shown it. Suspected sends the FI into the consumer list; Clear closes the DT.',
   consumer:'<b>Evidence.</b> The same consumer screen the FI sees, with the two actions on it.'
 };
@@ -2012,6 +2159,13 @@ function render(reset){
 
 const CRUMBS = [{id:'home',label:'Home'},{id:'hub',label:'Asset'},{id:'tasks',label:'Queue'},{id:'level',label:'Browse'},
                 {id:'dtlist',label:'DT list'},{id:'checkdt',label:'Check DT'}];
+document.addEventListener('input', e => {
+  const el = e.target.closest && e.target.closest('[data-remarks]');
+  if(!el) return;
+  const d = dtOf();
+  if(d) d.remarks = el.value;   /* no render: that would take the caret away */
+});
+
 function renderCrumbs(){
   document.getElementById('crumbs').innerHTML =
     CRUMBS.map(c => `<button class="${state.view === c.id ? 'on' : ''}" data-jump="${c.id}">${c.label}</button>`)
@@ -2062,7 +2216,11 @@ document.addEventListener('click', e => {
   /* A theft task is a feeder. From the browse path you land on a DT instead. */
   if(a === 'task'){ nav('feeder', {fdr: el.dataset.fdr, from:'tasks'}); return; }
   if(a === 'open'){ nav('checkdt', {dt: el.dataset.dt, from:'dtlist'}); return; }
-  if(a === 'opendt'){ nav('checkdt', {dt: el.dataset.dt, from: state.from}); return; }
+  if(a === 'opendt'){
+    const x = DTS.find(y => y.code === el.dataset.dt);
+    nav(x && x.dtv && fiLive(x) ? 'steps' : 'checkdt', {dt: el.dataset.dt, from: state.from});
+    return;
+  }
   if(a === 'backFdr'){ back(); return; }
   if(a === 'consumer'){ nav('consumer', {consumer: el.dataset.id}); return; }
 
@@ -2078,17 +2236,36 @@ document.addEventListener('click', e => {
   }
   if(a === 'fione' && d){ d.fi[el.dataset.id] = el.dataset.v; back(); return; }
   /* The FI calls the DT itself: clear closes it, suspected opens the consumers. */
-  if(a === 'dtclear' && d){
-    dtClear(d);
-    state.toast = esc(d.code) + ' marked clear';
-    setTimeout(() => { state.toast = null; render(); }, 1800);
+  /* Calling a DT opens the assessment; the DT is not marked until Submit. */
+  if((a === 'dtclear' || a === 'dtsus') && d){
+    state.call = a === 'dtclear' ? 'clear' : 'sus';
+    nav('assess', {dt: d.code, from: state.from}); return;
+  }
+  if(a === 'upload' && d){
+    d.docs = (d.docs || []).concat('Document ' + ((d.docs || []).length + 1));
     render(); return;
   }
-  if(a === 'dtsus' && d){
-    d.dtv = 'sus';
-    state.picking = false; state.fiTab = 'all';
-    nav('fi', {dt: d.code, from: state.from}); return;
+  if(a === 'undoc' && d){
+    d.docs.splice(+el.dataset.i, 1); render(); return;
   }
+  if(a === 'asubmit' && d){
+    if(state.call === 'clear') dtClear(d); else d.dtv = 'sus';
+    state.modal = state.call === 'clear'
+      ? {tone:'green', title:'DT Marked as Clear',
+         body:'This DT will be marked as Clear. Its consumers move to the cleared side and nothing further is owed on it.'}
+      : {tone:'red', title:'DT Marked as Suspected',
+         body:'This DT will be marked as Suspected. The theft amount will be moved to the suspected and unchecked DTs.'};
+    state.modalNext = 'steps';
+    render(); return;
+  }
+  /* The assessment replaces Check DT and the form in the stack: back from it
+     belongs to wherever you opened the DT. */
+  if(a === 'steps' && d){
+    while(HIST.length && ['checkdt','assess','fi'].indexOf(HIST[HIST.length - 1].view) !== -1) HIST.pop();
+    state.view = 'steps'; render(true); return;
+  }
+  if(a === 'stepdt' && d){ nav('checkdt', {dt: d.code, from: state.from}); return; }
+  if(a === 'confirm' || a === 'saveexit'){ back(); return; }
   if(a === 'undo' && d){ dtUndo(d); render(); return; }
   if(a === 'cons' && d){
     state.picking = false; state.fiTab = 'all';
@@ -2160,6 +2337,12 @@ document.addEventListener('click', e => {
     render(); return;
   }
   if(a === 'closeModal'){
+    if(state.modalNext){
+      const nx = state.modalNext;
+      state.modal = null; state.modalNext = null;
+      while(HIST.length && ['checkdt','assess','fi'].indexOf(HIST[HIST.length - 1].view) !== -1) HIST.pop();
+      state.view = nx; render(true); return;
+    }
     const f = fdrOf(state.fdr);
     const wasInfo = state.modal && state.modal.title === 'DT Indexing task';
     state.modal = null;
