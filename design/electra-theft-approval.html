@@ -1836,6 +1836,7 @@ function viewCheckDT(){
 function viewAssess(){
   const d = dtOf();
   if(!d) return viewHome();
+  if(!isFI()) return viewCheckDT();
   const sus = state.call !== 'clear';
   return appbar('Check DT', {plain:true}) +
   `<div class="scroll" id="scroll"><div class="pad tight">
@@ -1882,6 +1883,9 @@ function viewAssess(){
 function viewSteps(){
   const d = dtOf();
   if(!d) return viewHome();
+  /* The assessment belongs to the FI. No route brings anyone else here, but
+     if one ever did they would get the DT's record, not its consumer list. */
+  if(!isFI()) return viewCheckDT();
   const sus = d.dtv === 'sus';
   const consDone = sus && d.cons.concat(d.cleared).some(c => d.fi[c.id]);
   const row = (act, label, done, note) => `<button class="step" data-act="${act}">
@@ -2275,6 +2279,12 @@ document.addEventListener('click', e => {
     return;
   }
   if(a === 'backFdr'){ back(); return; }
+  /* The two doors to a consumer, and the JEN goes through neither. The
+     screens that draw them are the FI's, so this never fires today; it is
+     here so a later screen cannot open one by accident. A consumer is
+     ground-level fact, and the JEN has no way to judge it without a visit. */
+  if((a === 'cons' || a === 'consumer') && !isFI()) return;
+
   if(a === 'consumer'){ nav('consumer', {consumer: el.dataset.id}); return; }
 
   if(a === 'fsel'){
