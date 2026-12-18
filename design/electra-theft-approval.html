@@ -914,6 +914,7 @@ function untilText(ms){
 
 function sweepDue(){
   const went = FEEDERS.filter(f => f.doneAt && (f.state === 'open' || f.state === 'rwk')
+                                && !fdrLeft(f).length     /* never an unfinished feeder */
                                 && NOW() - f.doneAt >= DAY);
   if(!went.length) return false;
   went.forEach(fdrSend);
@@ -985,6 +986,10 @@ function dtUndo(d){
     d.moved = null;
   }
   d.dtv = null;
+  /* The feeder has stopped being complete, so its deadline stops with it. The
+     FI gets the clock back from zero when they finish it again. */
+  const f = fdrOfDT(d);
+  if(f) f.doneAt = null;
 }
 
 /* Seed the three feeders into the three states they move between. */
@@ -1699,6 +1704,9 @@ function fiRow(d, c, live){
 function viewFI(){
   const d = dtOf();
   if(!d) return viewHome();
+  /* The consumer list itself. The doors to it are shut on the JEN elsewhere,
+     but this is the screen that holds the data, so it refuses them too. */
+  if(!isFI()) return viewCheckDT();
   const live = consLive(d);
   const all = d.cons.concat(d.cleared);
   const sus = all.filter(c => fiState(d, c) !== 'c');
@@ -2081,6 +2089,7 @@ function billingChart(vals){
 function viewConsumer(){
   const d = dtOf();
   if(!d) return viewHome();
+  if(!isFI()) return viewCheckDT();   /* a single consumer is no different */
   const c = d.cons.concat(d.cleared).find(x => x.id === state.consumer);
   if(!c) return viewFI();
   const v = null;
@@ -2276,6 +2285,7 @@ function renderCrumbs(){
 }
 
 document.addEventListener('click', e => {
+  if(!e.target.closest) return;        /* same guard the input handler carries */
   const jump = e.target.closest('[data-jump]');
   if(jump){
     HIST.length = 0;
