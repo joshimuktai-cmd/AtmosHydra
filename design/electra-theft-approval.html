@@ -1568,16 +1568,22 @@ function dtCard(d, o){
 /* The same list reads differently to each role: work to the FI, a verdict
    queue to the JEN. Between them the tabs cover all five states, so no DT
    drops out of the record. */
+/* Node 901:25611. The FI's list cuts by what each DT was called \u2014 All, then
+   the three calls, which partition it. A DT the JEN sent back has lost its
+   status, so it reads as Unchecked, which is what the FI has to do with it.
+   The JEN's list cuts by the approval round instead, because that is the thing
+   they are working. */
 const DT_TABS = () => isFI()
-  ? [{id:'open', label:'To check',     has:['open']},
-     {id:'done', label:'Checked',      has:['done','pend']},
-     {id:'ok',   label:'Approved',     has:['ok']},
-     {id:'rwk',  label:'Rework',       has:['rwk']}]
+  ? [{id:'all', label:'All',           pick: () => true},
+     {id:'sus', label:'Suspected',     pick: d => d.dtv === 'sus'},
+     {id:'clr', label:'Clear',         pick: d => d.dtv === 'clear'},
+     {id:'un',  label:'Unchecked',     pick: d => !d.dtv}]
   : [{id:'fi',   label:'With the FI',  has:['open','done']},
      {id:'pend', label:'Awaiting you', has:['pend']},
      {id:'ok',   label:'Approved',     has:['ok']},
      {id:'rwk',  label:'Rework',       has:['rwk']}];
-const dtIn = t => DTS.filter(d => t.has.indexOf(dtState(d)) !== -1);
+const dtIn = t => !t ? []
+  : DTS.filter(t.pick || (d => t.has.indexOf(dtState(d)) !== -1));
 const dtTab = () => DT_TABS().some(t => t.id === state.dtTab) ? state.dtTab : DT_TABS()[0].id;
 
 function viewDTList(){
