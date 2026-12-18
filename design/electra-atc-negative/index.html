@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE Electra — AT&C loss breakdown with negative losses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens carried over verbatim from design/electra-atc-dashboard.html, which read
+   them off EDGE_ELECTRA_Dashboard (SDSvTLaPZCTVgHcb0r1RKi, node 6066:23679). */
+:root{
+  --gray-25:#FCFCFD; --gray-50:#F9FAFB; --gray-100:#F2F4F7; --gray-200:#EAECF0;
+  --gray-300:#D0D5DD; --gray-400:#98A2B3; --gray-500:#667085; --gray-600:#475467;
+  --gray-700:#344054; --gray-800:#182230; --gray-900:#101828;
+  --success-50:#ECFDF3; --success-200:#ABEFC6; --success-700:#067647;
+  --warning-50:#FFFAEB; --warning-200:#FEDF89; --warning-300:#FEC84B;
+  --warning-500:#F79009; --warning-700:#B54708;
+  --error-50:#FEF3F2; --error-100:#FEE4E2; --error-200:#FECDCA;
+  --error-300:#FDA29B; --error-400:#F97066; --error-500:#F04438; --error-700:#B42318;
+  /* the three loss series, as the dashboard Figma sets them */
+  --loss-td:#FF1493; --loss-billing:#32CD32; --loss-collection:#7B2CBF;
+  --shadow-md:0 8px 20px -2px rgba(112,121,143,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Figtree',system-ui,sans-serif;font-size:14px;line-height:20px;
+  color:var(--gray-900);background:var(--gray-50);-webkit-font-smoothing:antialiased}
+svg{display:block}
+.page{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+
+h1{font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--gray-600);margin-top:8px;max-width:76ch}
+.sec{margin-top:40px}
+.sec-label{font-size:18px;line-height:28px;font-weight:600;margin-bottom:4px}
+.sec-note{color:var(--gray-600);margin-bottom:16px;max-width:88ch}
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:4px;
+  box-shadow:var(--shadow-md);overflow:hidden}
+.card-pad{padding:24px}
+.rule{height:1px;background:var(--gray-200)}
+
+/* the status strip above the chart */
+.flag{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:4px;
+  border:1px solid;font-size:14px;line-height:20px}
+.flag-err{background:var(--error-50);border-color:var(--error-200);color:var(--error-700)}
+.flag-ok{background:var(--success-50);border-color:var(--success-200);color:var(--success-700)}
+.flag b{font-weight:700}
+.flag .ico{flex:none;margin-top:1px}
+
+/* chart */
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:4px}
+.chart-title{font-size:14px;font-weight:600;color:var(--gray-700)}
+.axis-note{font-size:12px;line-height:18px;color:var(--gray-600)}
+
+/* segmented view switch */
+.seg{display:inline-flex;background:var(--gray-100);border-radius:4px;padding:3px;gap:2px}
+.seg button{padding:5px 12px;border-radius:4px;font-size:13px;font-weight:600;color:var(--gray-600)}
+.seg button[aria-selected="true"]{background:#fff;color:var(--gray-900);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+
+/* the chip that marks a component bigger than the whole input */
+.chip-imp{font-size:11px;font-weight:700;letter-spacing:.2px;padding:1px 6px;border-radius:4px;
+  background:var(--error-50);color:var(--error-700);border:1px solid var(--error-200)}
+
+/* tooltip */
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--gray-900);color:#fff;
+  border-radius:4px;padding:8px 10px;font-size:12px;line-height:18px;max-width:280px;
+  box-shadow:0 8px 20px rgba(16,24,40,.24);opacity:0;transition:opacity 120ms ease}
+.tip b{font-weight:700}
+.tip .t-num{font-variant-numeric:tabular-nums}
+
+/* table */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:12px 16px;font-size:14px;line-height:20px;white-space:nowrap}
+th{background:var(--gray-50);color:var(--gray-600);font-size:12px;font-weight:600;
+  letter-spacing:.2px;border-bottom:1px solid var(--gray-200)}
+th.left,td.left{text-align:left}
+tbody tr+tr td{border-top:1px solid var(--gray-200)}
+tbody tr.sum td{border-top:1px solid var(--gray-300);background:var(--gray-25);font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.neg{color:var(--error-700)}
+.icell{display:inline-flex;align-items:center;gap:10px}
+.dot-cap{width:10px;height:10px;border-radius:999px;flex:none}
+.c-td{background:var(--loss-td)} .c-billing{background:var(--loss-billing)}
+.c-collection{background:var(--loss-collection)} .c-total{background:var(--gray-700)}
+.muted{color:var(--gray-500)}
+
+/* the "today" comparison */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.cmp{grid-template-columns:1fr}}
+.cmp h3{font-size:14px;font-weight:600;margin-bottom:2px}
+.cmp .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;
+  padding:2px 8px;border-radius:4px;margin-bottom:10px}
+.tag-bad{background:var(--error-50);color:var(--error-700)}
+.tag-good{background:var(--success-50);color:var(--success-700)}
+.donut-wrap{position:relative;width:200px;height:200px;margin:8px auto 0}
+.cmp ul{margin:12px 0 0 0;padding-left:18px;color:var(--gray-600);font-size:13px;line-height:20px}
+.cmp li{margin-bottom:4px}
+
+/* notes */
+.notes{background:#0F172B;color:#CBD5E1;border-radius:4px;padding:20px 24px;font-size:13px;line-height:20px}
+.notes h4{color:#fff;font-size:12px;font-weight:700;letter-spacing:.2px;margin:16px 0 6px}
+.notes h4:first-child{margin-top:0}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin-bottom:5px}
+.notes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#FDB022}
+.notes b{color:#fff}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>AT&amp;C loss breakdown that survives a negative loss</h1>
+  <p class="sub">A replacement for the donut in <b>AT&amp;C Losses by Type</b>. Shown on Ghiloth IV,
+  November 2026 — the feeder from ELE&#8209;2292 and ELE&#8209;2312, where one component is
+  &#8722;22.86&nbsp;LU and the donut drops it entirely.</p>
+
+  <!-- ============ 1. the proposal ============ -->
+  <section class="sec">
+    <h2 class="sec-label">AT&amp;C Losses by Type</h2>
+    <p class="sec-note">Each component as a share of the energy that entered the feeder, laid out so the
+    three add up to the AT&amp;C loss in front of you.</p>
+
+    <div class="card">
+      <div class="card-pad">
+        <div class="flag flag-err" style="margin-bottom:20px">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><path d="M12 16.2v.3"/></svg>
+          <div><b>Billed units are higher than the energy input.</b> 25.61&nbsp;LU billed against
+          3.05&nbsp;LU received. The loss figures below are arithmetically correct but cannot be
+          physically true — check the consumer&#8209;to&#8209;feeder mapping before using them.</div>
+        </div>
+
+        <div class="chart-head">
+          <div class="seg" role="tablist" aria-label="Chart view">
+            <button role="tab" aria-selected="true"  data-view="build" data-for="main">Loss build&#8209;up</button>
+            <button role="tab" aria-selected="false" data-view="chain" data-for="main">Energy chain</button>
+          </div>
+          <span class="axis-note" id="note-main">Right of the line adds loss &#183; left of the line removes it</span>
+        </div>
+        <div id="wf-main"></div>
+        <div id="chain-main" hidden></div>
+      </div>
+
+      <div class="rule"></div>
+      <table>
+        <thead><tr>
+          <th class="left">Loss Type</th>
+          <th style="width:150px">Energy Loss (LU)</th>
+          <th style="width:160px">% of Energy Input</th>
+          <th style="width:170px">Share of Total Loss</th>
+        </tr></thead>
+        <tbody id="tbl-main"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 2. why the donut cannot do this ============ -->
+  <section class="sec">
+    <h2 class="sec-label">Why the donut cannot carry this</h2>
+    <p class="sec-note">Both panels hold the same four figures.</p>
+    <div class="cmp">
+      <div class="card card-pad">
+        <span class="tag tag-bad">TODAY</span>
+        <h3>Donut, share of total loss</h3>
+        <div class="donut-wrap">
+          <svg width="200" height="200" viewBox="0 0 200 200" role="img"
+               aria-label="Donut showing only the collection loss slice">
+            <g transform="rotate(-90 100 100)" fill="none" stroke-width="22">
+              <circle cx="100" cy="100" r="78" stroke="var(--gray-100)" stroke-dasharray="490 0"/>
+              <circle cx="100" cy="100" r="78" stroke="var(--loss-collection)" stroke-dasharray="483 7"/>
+            </g>
+            <text x="100" y="96" text-anchor="middle" font-size="13" fill="var(--gray-500)">Total</text>
+            <text x="100" y="118" text-anchor="middle" font-size="20" font-weight="700" fill="var(--error-700)">&#8722;1.74 LU</text>
+          </svg>
+        </div>
+        <ul>
+          <li>The &#8722;22.86&nbsp;LU billing loss is <b>absent</b>. A slice cannot be negative, so the
+          single largest number on the page is not drawn.</li>
+          <li>Collection loss fills the ring and reads as the whole problem.</li>
+          <li>Every percentage is a share of a <b>negative total</b>, so all three print
+          <b>0.00%</b> and say nothing.</li>
+          <li>The ring claims to be a whole. These parts do not make one.</li>
+        </ul>
+      </div>
+      <div class="card card-pad">
+        <span class="tag tag-good">PROPOSED</span>
+        <h3>Same figures, as a running total</h3>
+        <div id="wf-mini" style="margin-top:8px"></div>
+        <ul>
+          <li>Both signs are present and read at a glance by which side of the line they sit on.</li>
+          <li>Denominator is <b>energy input</b>, which is positive whatever the components do, so the
+          percentages keep their meaning.</li>
+          <li>The bars are laid end to end, so the arithmetic is the picture:
+          9.84 &#8722; 749.51 + 682.62 = &#8722;57.05.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. it still has to work on ordinary data ============ -->
+  <section class="sec">
+    <h2 class="sec-label">On ordinary data</h2>
+    <p class="sec-note">The same component on the JVVNL discom roll&#8209;up, where all three components
+    are positive. Nothing about the layout is special&#8209;cased for the negative feeder.</p>
+    <div class="card">
+      <div class="card-pad">
+        <div class="flag flag-ok" style="margin-bottom:20px">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+          <div><b>Billed units are within the energy input.</b> No mapping problem indicated.</div>
+        </div>
+        <div class="chart-head">
+          <div class="seg" role="tablist" aria-label="Chart view">
+            <button role="tab" aria-selected="true"  data-view="build" data-for="ok">Loss build&#8209;up</button>
+            <button role="tab" aria-selected="false" data-view="chain" data-for="ok">Energy chain</button>
+          </div>
+          <span class="axis-note" id="note-ok">Right of the line adds loss &#183; left of the line removes it</span>
+        </div>
+        <div id="wf-ok"></div>
+        <div id="chain-ok" hidden></div>
+      </div>
+      <div class="rule"></div>
+      <table>
+        <thead><tr>
+          <th class="left">Loss Type</th>
+          <th style="width:150px">Energy Loss (MU)</th>
+          <th style="width:160px">% of Energy Input</th>
+          <th style="width:170px">Share of Total Loss</th>
+        </tr></thead>
+        <tbody id="tbl-ok"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 4. what is assumed ============ -->
+  <section class="sec">
+    <div class="notes">
+      <h4>Figures, and which of them I derived</h4>
+      <ul>
+        <li><b>Given in the brief:</b> energy input <code>3.05 LU</code>, reached consumers
+        <code>~2.75 LU</code>, billed <code>25.61 LU</code>, total AT&amp;C loss <code>&#8722;1.74 LU</code>.</li>
+        <li><b>Derived, not given:</b> T&amp;D loss <code>0.30 LU</code> (input &#8722; reached) and
+        <b>collection loss <code>20.82 LU</code></b> (total &#8722; T&amp;D &#8722; billing). The brief never
+        states the collection figure, and the donut it shows is almost entirely collection loss, which is
+        consistent with a large positive — but <b>check it against live before this goes to build.</b></li>
+        <li>They reconcile exactly: <code>0.30 &#8722; 22.86 + 20.82 = &#8722;1.74</code>, and the same in
+        percent, <code>9.84 &#8722; 749.51 + 682.62 = &#8722;57.05</code>.</li>
+        <li>The discom panel uses the roll&#8209;up already in the build, in MU: input <code>1,073.34</code>, T&amp;D <code>0.195</code>, Billing &amp; LT <code>894.69</code>, Collection <code>16.17</code>. Those sum to <code>911.06 MU</code>, <b>84.88%</b> of input, against the <code>84.79%</code> on the KPI tile &#8212; a 0.09pp gap already present in the build, not introduced here.</li>
+      </ul>
+      <h4>Design decisions worth arguing with</h4>
+      <ul>
+        <li><b>Waterfall rather than paired bars.</b> The brief suggested bars from a zero line. Those
+        show sign well but not addition. Laying each bar where the last one ended makes
+        "how the three add up" the thing you see, which was the third requirement.</li>
+        <li><b>A tiny bar is kept visible.</b> T&amp;D is 9.84% against a 759&#8209;point span — 1.3% of the
+        width. Bars below 3px are drawn at 3px, so a small component is never invisible, and every value is
+        printed beside its bar rather than inside it.</li>
+        <li><b>Share of total loss is kept as a column but printed <code>&#8212;</code></b> when the total is
+        negative, with the reason on hover, rather than <code>0.00%</code>. Removing the column entirely
+        would lose a figure that is meaningful on every healthy feeder.</li>
+        <li><b>The warning fires on billed &gt; input</b>, which is the condition that is physically
+        impossible, rather than on "a component is negative" — a small negative can be ordinary
+        meter&#8209;timing noise and does not deserve an alarm.</li>
+        <li><b>Series colours unchanged</b> from the dashboard Figma, so this section still matches the
+        trend chart beside it. Live uses a different set; that mismatch is pre&#8209;existing and recorded.</li>
+      </ul>
+      <h4>Not settled</h4>
+      <ul>
+        <li>Whether the axis should be % of input or energy units. Percent is shown; the LU figure sits in
+        the table. On a feeder at &#8722;749% the percentages are so large they may read as noise.</li>
+        <li>Whether the AT&amp;C total belongs in the same chart as a fourth bar, or above it as a KPI.</li>
+        <li>Nothing here is checked against the running product — I have no session on
+        <code>jvvnl-electra.edgehq.in</code>.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   A waterfall: each component starts where the previous one ended, so
+   the chart IS the sum. Positive steps run right, negative run left,
+   and the total is drawn from zero so it can be read on its own.
+   ------------------------------------------------------------------ */
+function waterfall(host, d) {
+  var W = host.clientWidth || 1080, rowH = 54, padT = 28, padB = 26, labelW = 212, valW = 150;
+  var rows = d.rows.concat([{ label: d.total.label, lu: d.total.lu, color: d.total.color, total: true }]);
+  var H = padT + rows.length * rowH + padB;
+  var plotL = labelW, plotR = W - valW, plotW = plotR - plotL;
+
+  /* the axis has to hold every running value, not just the components */
+  var run = 0, lo = 0, hi = 0, steps = [];
+  d.rows.forEach(function (r) {
+    var p = r.lu / d.input * 100, from = run, to = run + p;
+    steps.push({ r: r, from: from, to: to, pct: p });
+    run = to; lo = Math.min(lo, to); hi = Math.max(hi, to);
+  });
+  var tp = d.total.lu / d.input * 100;
+  lo = Math.min(lo, tp, 0); hi = Math.max(hi, tp, 0);
+  var pad = (hi - lo) * 0.08 || 1;
+  lo -= pad; hi += pad;
+  var x = function (v) { return plotL + (v - lo) / (hi - lo) * plotW; };
+  var zero = x(0);
+
+  var s = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+    d.alt + '" style="overflow:visible">';
+
+  /* gridlines on round numbers, and the zero line drawn solid over them */
+  /* a tick every ~130px, so a half-width chart gets fewer of them and the
+     labels cannot run into each other */
+  var want = Math.max(2, Math.round(plotW / 130));
+  var span = hi - lo, raw = span / want, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+  var stepV = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; })
+    .filter(function (v) { return v >= raw; })[0] || mag * 10;
+  for (var t = Math.ceil(lo / stepV) * stepV; t <= hi; t += stepV) {
+    var tx = x(t);
+    if (Math.abs(t) < 1e-9) continue;
+    s += '<line x1="' + tx + '" y1="' + (padT - 10) + '" x2="' + tx + '" y2="' + (H - padB) +
+      '" stroke="var(--gray-100)" stroke-width="1"/>' +
+      '<text x="' + tx + '" y="' + (padT - 16) + '" text-anchor="middle" font-size="11" ' +
+      'fill="var(--gray-400)">' + Math.round(t) + '%</text>';
+  }
+  s += '<line x1="' + zero + '" y1="' + (padT - 10) + '" x2="' + zero + '" y2="' + (H - padB) +
+    '" stroke="var(--gray-300)" stroke-width="1"/>' +
+    '<text x="' + zero + '" y="' + (padT - 16) + '" text-anchor="middle" font-size="11" ' +
+    'font-weight="600" fill="var(--gray-500)">0%</text>';
+
+  var all = steps.concat([{ r: rows[rows.length - 1], from: 0, to: tp, pct: tp, total: true }]);
+  all.forEach(function (st, i) {
+    var y = padT + i * rowH, bh = 22, by = y + (rowH - bh) / 2;
+    var a = x(Math.min(st.from, st.to)), b = x(Math.max(st.from, st.to));
+    var w = Math.max(b - a, 3);                     /* never thinner than 3px */
+    var isTotal = !!st.total, neg = st.pct < 0;
+
+    /* a connector from the previous bar's end, so the eye follows the running total */
+    if (i > 0 && !isTotal) {
+      var px = x(all[i - 1].to);
+      s += '<line x1="' + px + '" y1="' + (y - (rowH - bh) / 2) + '" x2="' + px + '" y2="' + by +
+        '" stroke="var(--gray-300)" stroke-width="1" stroke-dasharray="3 3"/>';
+    }
+    /* A bar floored at 3px would read as a rule rather than a bar, so a tiny
+       one keeps a hairline of its own colour around it. */
+    var tiny = (b - a) < 6;
+    s += '<rect x="' + a + '" y="' + by + '" width="' + w + '" height="' + bh + '" rx="2" ' +
+      'fill="' + st.r.color + '"' + (isTotal ? ' fill-opacity="0.92"' : '') +
+      (tiny ? ' stroke="' + st.r.color + '" stroke-width="2"' : '') +
+      ' data-tip="' + esc(tipFor(st, d, isTotal)) + '" style="cursor:default"/>';
+
+    s += '<text x="' + (plotL - 16) + '" y="' + (by + 15) + '" text-anchor="end" font-size="13" ' +
+      'font-weight="' + (isTotal ? 700 : 500) + '" fill="var(--gray-' + (isTotal ? '900' : '700') + ')">' +
+      st.r.label + '</text>';
+    /* A single component larger than everything that entered the feeder is not a
+       big loss, it is a broken figure. Marked on the row, separately from the
+       banner, so it survives being read one row at a time. */
+    if (!isTotal && Math.abs(st.pct) > 100) {
+      s += '<g transform="translate(' + (plotL - 16) + ',' + (by + 19) + ')">' +
+        '<rect x="-74" y="0" width="74" height="17" rx="3" fill="var(--error-50)" stroke="var(--error-200)"/>' +
+        '<text x="-37" y="12" text-anchor="middle" font-size="10" font-weight="700" ' +
+        'fill="var(--error-700)">&#62; WHOLE INPUT</text></g>';
+    }
+
+    /* The value sits just beyond the end of the bar FURTHEST from zero, so it
+       reads as that bar's figure and not the next one's. When that end is deep
+       enough to the left that a right-aligned label would run back into the
+       row labels, it goes to the near end instead. Width is estimated from the
+       character count -- the text is not in the DOM yet to be measured. */
+    var txt = fmtPct(st.pct) + '  ' + fmtU(st.r.lu, d.unit), tw = txt.length * 7.4;
+    var vx, anchor;
+    if (neg) { vx = a - 10; anchor = 'end'; if (vx - tw < plotL + 8) { vx = b + 10; anchor = 'start'; } }
+    else { vx = b + 10; anchor = 'start'; if (vx + tw > plotR + valW - 8) { vx = a - 10; anchor = 'end'; } }
+    s += '<text x="' + vx + '" y="' + (by + 15) + '" text-anchor="' + anchor + '" font-size="13" ' +
+      'font-weight="600" style="font-variant-numeric:tabular-nums" fill="' +
+      (neg ? 'var(--error-700)' : 'var(--gray-900)') + '">' +
+      fmtPct(st.pct) + '<tspan fill="var(--gray-500)" font-weight="400">  ' + fmtU(st.r.lu, d.unit) + '</tspan></text>';
+  });
+
+  s += '</svg>';
+  host.innerHTML = s;
+}
+function fmtPct(v) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%'; }
+function fmtU(v, u) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' ' + u; }
+
+/* ---- Ghiloth IV, November 2026 ---- */
+var GHILOTH = {
+  input: 3.05, unit: 'LU',
+  rows: [
+    { label: 'T&D Loss (11 kV)', lu: 0.30, color: 'var(--loss-td)' },
+    { label: 'Billing & LT (415 V)', lu: -22.86, color: 'var(--loss-billing)' },
+    { label: 'Collection Loss', lu: 20.82, color: 'var(--loss-collection)' }
+  ],
+  total: { label: 'AT&C Loss', lu: -1.74, color: 'var(--gray-700)' },
+  alt: 'Waterfall: T and D loss 9.84 percent of input, Billing and LT minus 749.51 percent, ' +
+       'Collection loss 682.62 percent, total AT and C loss minus 57.05 percent.',
+  chainAlt: 'Energy chain: input 100 percent, reached consumers 90.16, billed 839.67 which is ' +
+            'far above the input line, collected 157.05 percent.'
+};
+
+/* ---- JVVNL discom roll-up: every component positive ---- */
+var DISCOM = {
+  input: 1073.34, unit: 'MU',
+  rows: [
+    { label: 'T&D Loss (11 kV)', lu: 0.195, color: 'var(--loss-td)' },
+    { label: 'Billing & LT (415 V)', lu: 894.69, color: 'var(--loss-billing)' },
+    { label: 'Collection Loss', lu: 16.17, color: 'var(--loss-collection)' }
+  ],
+  total: { label: 'AT&C Loss', lu: 911.06, color: 'var(--gray-700)' },
+  alt: 'Waterfall with three positive components summing to 84.88 percent of input.',
+  chainAlt: 'Energy chain stepping down: input 100 percent, reached 99.98, billed 16.63, collected 15.12.'
+};
+
+function table(host, d) {
+  var totPos = d.total.lu > 0;
+  var body = d.rows.map(function (r) {
+    var pct = r.lu / d.input * 100, neg = r.lu < 0;
+    var share = totPos
+      ? (r.lu / d.total.lu * 100).toFixed(2) + '%'
+      : '<span class="muted" title="A share of a negative total has no meaning">—</span>';
+    return '<tr><td class="left"><span class="icell"><span class="dot-cap" style="background:' +
+      r.color + '"></span>' + r.label + '</span></td>' +
+      '<td class="num' + (neg ? ' neg' : '') + '">' + fmtU(r.lu, d.unit) + '</td>' +
+      '<td class="num' + (pct < 0 ? ' neg' : '') + '">' + fmtPct(pct) + '</td>' +
+      '<td class="num">' + share + '</td></tr>';
+  }).join('');
+  var tp = d.total.lu / d.input * 100;
+  body += '<tr class="sum"><td class="left"><span class="icell"><span class="dot-cap c-total"></span>' +
+    d.total.label + '</span></td>' +
+    '<td class="num' + (d.total.lu < 0 ? ' neg' : '') + '">' + fmtU(d.total.lu, d.unit) + '</td>' +
+    '<td class="num' + (tp < 0 ? ' neg' : '') + '">' + fmtPct(tp) + '</td>' +
+    '<td class="num muted">' + (totPos ? '100.00%' : '—') + '</td></tr>';
+  host.innerHTML = body;
+}
+
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+
+/* The arithmetic each bar stands for, said in words. The running total is the
+   part a waterfall is easy to misread, so it is stated rather than implied. */
+function tipFor(st, d, isTotal) {
+  if (isTotal) {
+    return d.total.label + '\n' + fmtU(d.total.lu, d.unit) + ' \u00b7 ' + fmtPct(st.pct) + ' of input' +
+      '\nThe three components, added up.';
+  }
+  var pre = st.from, post = st.to;
+  return st.r.label + '\n' + fmtU(st.r.lu, d.unit) + ' \u00b7 ' + fmtPct(st.pct) + ' of input' +
+    '\nRunning total: ' + fmtPct(pre) + ' \u2192 ' + fmtPct(post) +
+    (Math.abs(st.pct) > 100 ? '\nLarger than the whole energy input \u2014 check the data.' : '');
+}
+
+/* ------------------------------------------------------------------
+   The energy chain. Four levels as a share of what entered the feeder,
+   with the input drawn as a reference line. On a healthy feeder every
+   column steps down. Where billing exceeds input, the Billed column
+   goes straight through the line, which is the one picture that makes
+   the data error obvious without reading a number.
+   ------------------------------------------------------------------ */
+function chain(host, d) {
+  var W = host.clientWidth || 1080, H = 300, padT = 28, padB = 54, padL = 56, padR = 16;
+  var reached = d.input - d.rows[0].lu;
+  var billed = reached - d.rows[1].lu;
+  var collected = billed - d.rows[2].lu;
+  var cols = [
+    { k: 'Energy input', v: d.input, c: 'var(--gray-400)' },
+    { k: 'Reached consumers', v: reached, c: 'var(--loss-td)' },
+    { k: 'Billed', v: billed, c: 'var(--loss-billing)' },
+    { k: 'Collected', v: collected, c: 'var(--loss-collection)' }
+  ];
+  var pct = function (v) { return v / d.input * 100; };
+  var hi = Math.max.apply(null, cols.map(function (c) { return pct(c.v); }).concat([100]));
+  var lo = Math.min.apply(null, cols.map(function (c) { return pct(c.v); }).concat([0]));
+  hi += (hi - lo) * 0.12;
+  var plotH = H - padT - padB, plotW = W - padL - padR;
+  var y = function (p) { return padT + (hi - p) / (hi - lo) * plotH; };
+  var colW = plotW / cols.length, bw = Math.min(104, colW * 0.46);
+
+  var s = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+    esc(d.chainAlt) + '" style="overflow:visible">';
+
+  /* the input line: the thing every column is measured against */
+  var y100 = y(100);
+  s += '<line x1="' + padL + '" y1="' + y100 + '" x2="' + (W - padR) + '" y2="' + y100 +
+    '" stroke="var(--gray-400)" stroke-width="1" stroke-dasharray="4 4"/>' +
+    '<g transform="translate(' + (W - padR) + ',' + (y100 - 7) + ')">' +
+    '<rect x="-116" y="-12" width="116" height="16" rx="3" fill="#fff" fill-opacity="0.92"/>' +
+    '<text x="-2" y="0" text-anchor="end" font-size="11" fill="var(--gray-500)">' +
+    'Energy input (100%)</text></g>';
+  var yz = y(0);
+  s += '<line x1="' + padL + '" y1="' + yz + '" x2="' + (W - padR) + '" y2="' + yz +
+    '" stroke="var(--gray-300)" stroke-width="1"/>';
+
+  cols.forEach(function (c, i) {
+    var p = pct(c.v), cx = padL + colW * i + colW / 2, top = y(Math.max(p, 0)), bot = y(Math.min(p, 0));
+    var over = p > 100.5;
+    s += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' +
+      Math.max(bot - top, 2) + '" rx="3" fill="' + c.c + '" fill-opacity="' + (i === 0 ? '0.3' : '0.9') + '"' +
+      (i === 0 ? ' stroke="var(--gray-400)" stroke-dasharray="3 3"' : '') +
+      ' data-tip="' + esc(c.k + '\n' + fmtU(c.v, d.unit) + ' \u00b7 ' + fmtPct(p) + ' of input' +
+        (over ? '\nAbove the energy input. Not physically possible.' : '')) + '" style="cursor:default"/>';
+    s += '<text x="' + cx + '" y="' + (top - 8) + '" text-anchor="middle" font-size="13" font-weight="700" ' +
+      'style="font-variant-numeric:tabular-nums" fill="' + (over ? 'var(--error-700)' : 'var(--gray-900)') +
+      '">' + fmtPct(p) + '</text>';
+    s += '<text x="' + cx + '" y="' + (H - padB + 20) + '" text-anchor="middle" font-size="12" ' +
+      'fill="var(--gray-700)">' + esc(c.k) + '</text>';
+    s += '<text x="' + cx + '" y="' + (H - padB + 36) + '" text-anchor="middle" font-size="11" ' +
+      'style="font-variant-numeric:tabular-nums" fill="var(--gray-500)">' + fmtU(c.v, d.unit) + '</text>';
+    /* the loss that took you from the previous column to this one */
+    if (i > 0) {
+      var prev = pct(cols[i - 1].v), mid = cx - colW / 2, lossPct = prev - p;
+      var ly = Math.min(y(prev), top) - 22;
+      s += '<text x="' + mid + '" y="' + ly + '" text-anchor="middle" font-size="11" ' +
+        'style="font-variant-numeric:tabular-nums" fill="' +
+        (lossPct < 0 ? 'var(--error-700)' : 'var(--gray-600)') + '">' +
+        (lossPct < 0 ? '+' : '\u2212') + Math.abs(lossPct).toFixed(2) + '%</text>';
+    }
+  });
+  s += '</svg>';
+  host.innerHTML = s;
+}
+
+/* one tooltip for the page */
+var TIP = document.createElement('div');
+TIP.className = 'tip'; TIP.hidden = true; document.body.appendChild(TIP);
+document.addEventListener('mouseover', function (e) {
+  var t = e.target && e.target.getAttribute && e.target.getAttribute('data-tip');
+  if (!t) return;
+  TIP.hidden = false;
+  TIP.innerHTML = t.split('\n').map(function (l, i) {
+    return i === 0 ? '<b>' + esc(l) + '</b>' : '<div class="t-num">' + esc(l) + '</div>'; }).join('');
+  var r = e.target.getBoundingClientRect();
+  TIP.style.left = Math.min(innerWidth - 300, Math.max(8, r.left)) + 'px';
+  TIP.style.top = Math.max(8, r.top - TIP.offsetHeight - 10) + 'px';
+  TIP.style.opacity = '1';
+});
+document.addEventListener('mouseout', function (e) {
+  if (e.target && e.target.getAttribute && e.target.getAttribute('data-tip')) {
+    TIP.style.opacity = '0'; TIP.hidden = true;
+  }
+});
+
+var NOTE = {
+  build: 'Right of the line adds loss \u00b7 left of the line removes it',
+  chain: 'Each column as a share of what entered the feeder'
+};
+document.querySelectorAll('.seg button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var which = b.getAttribute('data-for'), view = b.getAttribute('data-view');
+    b.parentNode.querySelectorAll('button').forEach(function (o) {
+      o.setAttribute('aria-selected', String(o === b)); });
+    document.getElementById('wf-' + which).hidden = view !== 'build';
+    document.getElementById('chain-' + which).hidden = view !== 'chain';
+    document.getElementById('note-' + which).textContent = NOTE[view];
+    draw();
+  });
+});
+
+/* Both views stay (Muktai, 10 Dec). Which one OPENS is then a real decision, and
+   the data can make it: a feeder that billed more than it received is a data
+   problem before it is a loss figure, so that card opens on the chain, where the
+   problem is the picture. Everything else opens on the build-up, which is the
+   donut's actual replacement. One function to revert if the team wants a fixed
+   default. */
+function opensOnChain(d) { return (d.input - d.rows[0].lu - d.rows[1].lu) > d.input; }
+
+function applyDefaults() {
+  [['main', GHILOTH], ['ok', DISCOM]].forEach(function (p) {
+    var which = p[0], view = opensOnChain(p[1]) ? 'chain' : 'build';
+    var seg = document.querySelector('.seg button[data-for="' + which + '"]').parentNode;
+    seg.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.getAttribute('data-view') === view)); });
+    document.getElementById('wf-' + which).hidden = view !== 'build';
+    document.getElementById('chain-' + which).hidden = view !== 'chain';
+    document.getElementById('note-' + which).textContent = NOTE[view];
+  });
+}
+
+function draw() {
+  waterfall(document.getElementById('wf-main'), GHILOTH);
+  waterfall(document.getElementById('wf-mini'), GHILOTH);
+  waterfall(document.getElementById('wf-ok'), DISCOM);
+  chain(document.getElementById('chain-main'), GHILOTH);
+  chain(document.getElementById('chain-ok'), DISCOM);
+  table(document.getElementById('tbl-main'), GHILOTH);
+  table(document.getElementById('tbl-ok'), DISCOM);
+}
+applyDefaults();
+draw();
+addEventListener('resize', draw);
+</script>
+</body>
+</html>
