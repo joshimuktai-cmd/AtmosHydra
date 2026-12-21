@@ -496,6 +496,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 .crow{display:flex;gap:8px;align-items:center;width:100%}
 .cgap{width:16px;flex:none}
+.cundo{width:16px;flex:none;display:flex;align-items:center;justify-content:center}
 .crow.flat .cwrap{margin:0}
 .tag.ok{background:var(--suc50);border-color:var(--suc200);color:var(--suc700)}
 .split .n{font-weight:600;color:var(--g900)}
@@ -2203,7 +2204,11 @@ function viewFeeder(){
         ${approving ? (pick
           ? `<button data-act="fsel" data-dt="${d.code}"
               aria-label="Select ${esc(d.code)}">${cbx(!!f.sel[d.code])}</button>`
-          : '<span class="cgap"></span>') : ''}
+          /* Decided, not yet submitted. A mis-tapped Approve used to be final,
+             and approving the last DT closes the feeder, so it has to come
+             back before the whole lot goes. */
+          : `<button class="cundo" data-act="dtundecide" data-dt="${d.code}"
+              aria-label="Take back the decision on ${esc(d.code)}">${I.refresh('#667085',14)}</button>`) : ''}
         <div class="cwrap">
           <button class="dtrow${pick && !f.sel[d.code] ? ' off' : ''}"
             data-act="opendt" data-dt="${d.code}">${dtCard(d, {tag: tag(d)})}</button>
@@ -2594,6 +2599,12 @@ document.addEventListener('click', e => {
   if(a === 'unit'){ state.unit = el.dataset.unit; render(); return; }
 
   /* The JEN answers a feeder DT by DT; the FI hands one back the same way. */
+  if(a === 'dtundecide'){
+    const f = fdrOf(state.fdr); if(!f || isFI() || f.state !== 'pend') return;
+    f.verdict[el.dataset.dt] = null;
+    f.sel[el.dataset.dt] = false;   /* back in the pool, not pre-picked */
+    render(); return;
+  }
   if((a === 'dtok' || a === 'dtback')){
     const f = fdrOf(state.fdr); if(!f) return;
     const v = a === 'dtok' ? 'ok' : 'back';
