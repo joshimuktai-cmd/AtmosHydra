@@ -941,7 +941,7 @@ function untilText(ms){
   if(ms === null) return '';
   if(ms <= 0) return 'Sending now';
   const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
-  return 'Sends itself in ' + (h ? h + 'h ' + m + 'm' : m + 'm');
+  return 'Sends itself in ' + (!h ? m + 'm' : m ? h + 'h ' + m + 'm' : h + 'h');
 }
 
 function sweepDue(){
@@ -1398,7 +1398,9 @@ function tabbar(){
 }
 
 function viewStub(){
-  const name = {consumer:'Consumer', dash:'Dashboard'}[state.tab];
+  /* No tap produces a tab outside this map, but a stub that renders the word
+     "undefined" at the user is worse than one that says nothing clever. */
+  const name = {consumer:'Consumer', dash:'Dashboard'}[state.tab] || 'This section';
   return appbar(name, {menu:true, plain:true}) +
   `<div class="scroll" id="scroll"><div class="empty" style="padding-top:140px">
     ${I.lock('#98A2B3')}<h4>${name} is not in this prototype</h4>
