@@ -548,6 +548,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .navbar > button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0}
 .navbar > button + button{border-left:1px solid var(--g200)}
 .navbar p{font-size:16px;line-height:24px;font-weight:500;color:var(--g700)}
+.navbar > button.on p{color:var(--ind600);font-weight:600}
 .split{background:#fff;border-top:1px solid var(--g200);padding:10px 16px;display:flex;
   align-items:center;justify-content:space-between;font-size:12px;line-height:18px}
 .split .l{display:flex;align-items:center;gap:12px}
@@ -606,6 +607,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   border-radius:4px;padding:12px 14px;display:flex;align-items:center;gap:8px;
   box-shadow:0 8px 24px rgba(0,0,0,.28);animation:up .18s ease-out}
 .toast p{font-size:13px;line-height:18px;font-weight:500;color:#fff}
+.fiempty{padding:40px 16px 36px;border-bottom:1px solid var(--g200)}
 .empty{padding:48px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .empty h4{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 .empty p{font-size:12px;line-height:18px;color:var(--g600)}
@@ -1159,7 +1161,7 @@ const state = {
   view:'home', tab:'home', taskTab:'pend', wf:'', dtTab:'pend', level:'division',
   dt:null, fdr:null, consumer:null, sheet:null, modal:null, toast:null,
   sort:'amount', filter:'all', unit:'kWh', from:null, clist:'sus', role:'jen',
-  picking:false, fiTab:'all', call:null, modalNext:null
+  picking:false, fiTab:'all', call:null, modalNext:null, toastIcon:null
 };
 const HIST = [];
 const SNAP = () => ({view:state.view, tab:state.tab, taskTab:state.taskTab, dtTab:state.dtTab,
@@ -1210,17 +1212,26 @@ function appbar(title, o){
                : `<p class="bar-t">${esc(title)}</p>`}
     <div class="bar-r">
       ${o.views ? `<span class="vtog"><b>${I.list()}</b><b class="on">${I.mapIc()}</b></span>` : ''}
-      ${o.plain ? '' : `<button class="ico-btn" aria-label="Search">${I.search()}</button>
-      <button class="ico-btn" aria-label="More">${I.dots()}</button>`}
+      ${o.plain ? '' : `<button class="ico-btn" data-act="soon" data-what="Search"
+        aria-label="Search">${I.search()}</button>
+      <button class="ico-btn" data-act="soon" data-what="More actions"
+        aria-label="More">${I.dots()}</button>`}
     </div></div></div>`;
 }
 
 const cbx = (on, mixed) =>
   `<span class="cbx ${mixed ? 'mix' : on ? 'on' : ''}">${mixed ? I.dash() : on ? I.check() : ''}</span>`;
 
-const navbar = () => `<div class="navbar">
-  <button data-act="sheet" data-sheet="filter">${I.filter()}<p>Filter</p></button>
+/* A filter that hides rows has to say so once the sheet is shut. The bar read
+   "Filter" whether or not one was on, so a cut-down list looked like missing
+   data. Sort hides nothing, so it stays plain. */
+const navbar = () => {
+  const f = curFilter();
+  return `<div class="navbar">
+  <button class="${f !== 'all' ? 'on' : ''}" data-act="sheet" data-sheet="filter">${
+    I.filter()}<p>${f !== 'all' ? esc(f) : 'Filter'}</p></button>
   <button data-act="sheet" data-sheet="sort">${I.sort()}<p>Sort</p></button></div>`;
+};
 
 /* 72 cells, sorted worst-first, like the Figma's progress block */
 function heat(sus, clr, pending){
@@ -1798,7 +1809,26 @@ function viewFI(){
       <div class="fihead"><div class="l"><p class="t">Consumer List</p>
         <span class="pill">${shown.length}</span></div>${
         live ? `<button class="sel" data-act="picking">${state.picking ? 'Done' : 'Select'}</button>` : ''}</div>
-      ${rows.map(c => fiRow(d, c, live)).join('')}
+      ${rows.length ? rows.map(c => fiRow(d, c, live)).join('')
+        /* The list simply vanished when a tab emptied, leaving the helper card
+           floating above a blank screen with no word of why. Every other list
+           in the build says what an empty tab means; this was the last that
+           did not. An emptied Suspected tab is good news, so it reads as such. */
+        : (() => {
+            const filtered = curFilter() !== 'all';
+            const t = filtered ? 'f' : state.fiTab === 'sus' ? 's'
+                    : state.fiTab === 'clr' ? 'c' : 'n';
+            const head = {f:'No ' + esc(curFilter().toLowerCase()) + ' consumer here',
+                          s:'No consumer is suspected', c:'No consumer is cleared',
+                          n:'No consumer on this DT'}[t];
+            const body = {f:'Clear the filter to see the rest of this tab.',
+                          s:'You have called every consumer on this DT clear.',
+                          c:'Every consumer on this DT is still suspected.',
+                          n:'There is nothing to check here.'}[t];
+            return `<div class="empty fiempty">${
+              t === 's' ? I.checkOk('#47CD89', 28) : I.alert('#98A2B3', 28)}
+              <h4>${head}</h4><p>${body}</p></div>`;
+          })()}
       <div class="findc">
         <div class="r"><span class="ic">${I.usersPlus()}</span>
           <div style="flex:1;min-width:0;padding-right:32px">
@@ -1930,8 +1960,10 @@ function viewCheckDT(){
       'or more of what it drew went unbilled. It is not a record of past surveys.')}
     ${isFI() ? `<button class="jump" data-act="cons">
       <span>Consumer List</span>${I.arrowUR()}</button>` : ''}
-    <button class="jump" data-act="noop"><span>Asset Details</span>${I.arrowUR()}</button>
-    <button class="jump" data-act="noop"><span>Activity Log</span>${I.arrowUR()}</button>
+    <button class="jump" data-act="soon" data-what="Asset Details">
+      <span>Asset Details</span>${I.arrowUR()}</button>
+    <button class="jump" data-act="soon" data-what="Activity Log">
+      <span>Activity Log</span>${I.arrowUR()}</button>
   </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
@@ -2389,8 +2421,12 @@ function modalMarkup(){
   </div>`;
 }
 
+let SOON = null;
+/* A green tick on "not in this prototype" reads as a success. Toasts that
+   only tell you something now say so with a neutral mark. */
 const toastMarkup = () => state.toast
-  ? `<div class="toast">${I.checkOk('#47CD89',16)}<p>${esc(state.toast)}</p></div>` : '';
+  ? `<div class="toast">${state.toastIcon === 'info'
+      ? I.alert('#98A2B3', 16) : I.checkOk('#47CD89', 16)}<p>${esc(state.toast)}</p></div>` : '';
 
 /* ============================================================
    Render
@@ -2470,7 +2506,8 @@ document.addEventListener('click', e => {
       state.toast = waiting.length
         ? untilText(fdrWait(waiting[0])) .replace('Sends itself in', waiting[0].name + ' sends itself in')
         : 'Clock moved 12 hours. Nothing is waiting to be sent.';
-      setTimeout(() => { state.toast = null; render(); }, 2600);
+      state.toastIcon = 'info';
+      setTimeout(() => { state.toast = null; state.toastIcon = null; render(); }, 2600);
     }
     render(true); return;
   }
@@ -2482,6 +2519,16 @@ document.addEventListener('click', e => {
   const a = el.dataset.act, d = dtOf();
 
   if(a === 'noop') return;
+  /* Rows and icons the design carries that this build does not. They looked
+     tappable and swallowed the tap, which reads as broken rather than as out
+     of scope; now they say which it is. */
+  if(a === 'soon'){
+    state.toast = (el.dataset.what || 'That') + ' is not in this prototype.';
+    state.toastIcon = 'info';
+    clearTimeout(SOON);
+    SOON = setTimeout(() => { state.toast = null; state.toastIcon = null; render(); }, 2400);
+    render(); return;
+  }
   if(a === 'back'){ back(); return; }
   if(a === 'tab'){
     state.tab = el.dataset.tab; HIST.length = 0;
