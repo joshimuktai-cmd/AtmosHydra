@@ -929,9 +929,13 @@ function sweepDue(){
 
 /* Runs when the FI leaves a DT, and does nothing until that was the last one.
    It does not send: it starts the clock and tells the FI the feeder is ready. */
-function markReady(){
-  const f = fdrOf(state.fdr);
+function markReady(d){
+  /* The DT names its own feeder. Reading state.fdr instead meant the browse
+     path, where no task was opened, never started the clock at all: every DT
+     marked and nothing to show for it. */
+  const f = fdrOfDT(d) || fdrOf(state.fdr);
   if(!f || !isFI() || f.doneAt || fdrLeft(f).length) return false;
+  state.fdr = f.code;          /* so Done can land on the feeder */
   if(f.state !== 'open' && f.state !== 'rwk') return false;
   const again = f.state === 'rwk', n = again ? fdrBack(f).length : fdrDTs(f).length;
   f.doneAt = NOW();
@@ -1972,6 +1976,26 @@ function viewFeeder(){
   const banner = f.state === 'ok'
     ? `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
         <div><p class="ins-t">Approved</p><p class="ins-b">${esc(f.note || '')}</p></div></div>`
+    : isFI() && (f.state === 'open' || f.state === 'rwk')
+    ? (() => {
+        const again = f.state === 'rwk';
+        const tot = again ? nBack : dts.length, lft = again ? reLeft : left.length;
+        /* Two things the FI could not work out from the screen: that every DT
+           needs a call before anything reaches the JEN, and that a finished
+           feeder does not wait on them forever. */
+        return lft
+          ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#B54708',16)}</span>
+              <div><p class="ins-t">${lft} DT${lft === 1 ? '' : 's'} still to ${again ? 're-check' : 'call'}</p>
+                <p class="ins-b">${again ? 'Every DT sent back needs calling again'
+                    : 'Every DT needs Clear or Suspected against it'}. The feeder summary goes
+                  ${again ? 'back ' : ''}to ${esc(ROLES.jen.name)} once the last one is done.</p></div></div>`
+          : `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
+              <div><p class="ins-t">Ready for ${esc(ROLES.jen.name)}</p>
+                <p class="ins-b">${tot === 1 ? 'The DT has been' : 'All ' + tot + ' DTs are'} ${
+                  again ? 're-checked' : 'called'}. Send it below, or it goes ${again ? 'back ' : ''}over
+                  on its own ${untilText(fdrWait(f))
+                    .replace('Sends itself in ', 'in ').replace('Sending now', 'any moment now')}.</p></div></div>`;
+      })()
     : f.state === 'pend' && isFI()
     ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.clock('#667085',16)}</span>
         <div><p class="ins-t">With ${esc(ROLES.jen.name)}</p>
@@ -2398,7 +2422,12 @@ document.addEventListener('click', e => {
     state.view = 'steps'; render(true); return;
   }
   if(a === 'stepdt' && d){ nav('checkdt', {dt: d.code, from: state.from}); return; }
-  if(a === 'confirm' || a === 'saveexit'){ markReady(); back(); return; }
+  if(a === 'confirm' || a === 'saveexit'){
+    /* a feeder that just became ready takes the FI to it, so the button that
+       sends it is the next thing they see */
+    if(markReady(d)){ state.modalNext = 'feeder'; render(); return; }
+    back(); return;
+  }
   if(a === 'undo' && d){ dtUndo(d); render(); return; }
   if(a === 'cons' && d){
     state.picking = false; state.fiTab = 'all';
