@@ -1444,7 +1444,8 @@ function assetCard(r){
           : untilText(fdrWait(fdrOf(r.fdr))).replace('Sends itself in ', '') || 'Ready'}</span></div>`
     : theft
     ? `<div class="vstrip theft">${I.alert('#B42318',16)}
-        <span class="sp">${r.sus} suspected DT${r.sus === 1 ? '' : 's'}</span>
+        <span class="sp">${/* the whole feeder is what gets approved, not the suspected part */
+          r.dts} DT${r.dts === 1 ? '' : 's'} to approve \u00B7 ${r.sus} suspected</span>
         <span class="ids">${money(r.amt)}</span></div>`
     : (r.flags.length ? `<div class="vstrip review">${I.alert('#B54708',16)}
         <span class="sp">${esc(r.flags[0])}</span>
@@ -2105,10 +2106,13 @@ function viewFeeder(){
         return lft
           ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#B54708',16)}</span>
               <div><p class="ins-t">${lft} DT${lft === 1 ? '' : 's'} still to ${again ? 're-check' : 'call'}</p>
-                <p class="ins-b">${again
-                    ? 'The rest keep the call you gave them, and you can change those too \u2014 '
-                      + esc(ROLES.jen.name) + ' judges the whole feeder again'
-                    : 'Every DT needs Clear or Suspected against it'}. The feeder summary goes
+                <p class="ins-b">${!again
+                    ? 'Every DT needs Clear or Suspected against it'
+                    : nBack >= dts.length
+                    /* the whole feeder came back, so there is no rest to speak of */
+                    ? 'Every DT on it was questioned, so every one needs calling again'
+                    : 'The rest keep the call you gave them, and you can change those too \u2014 '
+                      + esc(ROLES.jen.name) + ' judges the whole feeder again'}. The feeder summary goes
                   ${again ? 'back ' : ''}to ${esc(ROLES.jen.name)} once every DT has a call.</p></div></div>`
           : `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
               <div><p class="ins-t">Ready for ${esc(ROLES.jen.name)}</p>
