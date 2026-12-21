@@ -890,7 +890,7 @@ const FEEDERS = [
    remember what was called last time or why it came back. Kept until the
    feeder is approved, and kept after, since it is the record of the decision. */
 FEEDERS.forEach(f => { f.hist = []; });
-const HTIME = ['09 Dec', '11 Dec', '14 Dec', '17 Dec', '19 Dec', '21 Dec'];
+const HTIME = ['05 Dec', '07 Dec', '09 Dec', '11 Dec', '14 Dec', '17 Dec', '19 Dec', '21 Dec'];
 /* Always the next date after the last one on the record, so a round can never
    be stamped earlier than the send-back that caused it. */
 const hwhen = f => {
@@ -969,12 +969,15 @@ function markReady(d){
   if(!f || !isFI() || f.doneAt || fdrLeft(f).length) return false;
   state.fdr = f.code;          /* so Done can land on the feeder */
   if(f.state !== 'open' && f.state !== 'rwk') return false;
-  const again = f.state === 'rwk', n = again ? fdrBack(f).length : fdrDTs(f).length;
+  /* Whole-feeder counts, the same ones the footer shows: rework returns the
+     whole feeder, so a round closes on all of it, not on the flagged part. */
+  const again = f.state === 'rwk', n = fdrDTs(f).length;
   f.doneAt = NOW();
   state.modal = {tone:'green',
-    title: (n === 1 ? 'Last DT ' : 'All ' + n + ' DTs ') + (again ? 'Re-checked' : 'Checked'),
-    body: f.name + ' 11kV is ready ' + (again ? 'to go back to ' : 'for ') + ROLES.jen.name +
-          '. Send it now, or it goes on its own in 24 hours.'};
+    title: again ? 'Feeder Ready Again'
+                 : (n === 1 ? 'Last DT Checked' : 'All ' + n + ' DTs Checked'),
+    body: 'Every one of the ' + n + ' DTs on ' + f.name + ' 11kV has a call. Send it ' +
+          (again ? 'back ' : '') + 'now, or it goes on its own in 24 hours.'};
   return true;
 }
 const fdrSus  = f => fdrDTs(f).filter(d => d.dtv === 'sus');
@@ -1046,8 +1049,9 @@ function dtUndo(d){
   r.dtv = null;
   r.note = 'Billing here has been steady for two cycles. Walk the LT line again before you call it suspected.';
   k.backNote = r.note;
-  k.hist = [{kind:'sent', when:'09 Dec',
+  k.hist = [{kind:'sent', when:'05 Dec',
              calls: Object.fromEntries(fdrDTs(k).map(d => [d.code, 'sus']))},
+            /* the date the FI's banner and the task card both already show */
             {kind:'back', when:'09 Dec', codes:[r.code], note:r.note}];
   /* Bhankrota is still the FI's own: one DT done, one left to check */
   dtClear(DTS.find(d => d.code === 'D-1008'));
@@ -1427,8 +1431,10 @@ function assetCard(r){
         isFI() ? ROLES.jen.name + ' \u2022 JEN' : r.by + ' \u2022 FI']];
   const band = rwk
     ? `<div class="vstrip rwk">${I.refresh('#B54708',16)}
-        <span class="sp">${r.back} DT${r.back === 1 ? '' : 's'} ${
-          mine ? 'to check again' : 'out with the FI'}</span>
+        <span class="sp">${mine
+          /* the JEN questioned some of it, but the whole feeder is open again */
+          ? r.back + ' of ' + r.dts + ' DTs questioned'
+          : r.back + ' DT' + (r.back === 1 ? '' : 's') + ' out with the FI'}</span>
         <span class="ids">${money(r.backAmt)}</span></div>`
     : open
     ? `<div class="vstrip review">${I.refresh('#B54708',16)}
