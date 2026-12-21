@@ -873,12 +873,12 @@ function makeDT(code, name, feeder, sus, clr, total, submitter, when, due){
 const DTS = [
   makeDT('D-1024','Ram Bahadur Ke Ghar Ke Saamne','Adarsh Nagar',24,124,180,'Rajesh Kumar','14 Dec','Overdue by 2 days'),
   makeDT('D-1031','Jaggender Harphul Ke Makan Ke Peeche','Adarsh Nagar',9,86,112,'Rajesh Kumar','14 Dec','Overdue by 1 day'),
-  makeDT('D-1047','Katputali Nagar Chauraha','Katputali Nagar',17,143,201,'Sunil Meena','15 Dec','Due today'),
-  makeDT('D-1052','Bus Stand Ke Paas','Katputali Nagar',6,54,74,'Sunil Meena','15 Dec','Due today'),
-  makeDT('D-1066','School Ke Samne Wala Pole','Bhankrota',31,96,160,'Mahesh Jat','16 Dec','Due in 2 days'),
+  makeDT('D-1047','Katputali Nagar Chauraha','Katputali Nagar',17,143,201,'Rajesh Kumar','15 Dec','Due today'),
+  makeDT('D-1052','Bus Stand Ke Paas','Katputali Nagar',6,54,74,'Rajesh Kumar','15 Dec','Due today'),
+  makeDT('D-1066','School Ke Samne Wala Pole','Bhankrota',31,96,160,'Rajesh Kumar','16 Dec','Due in 2 days'),
   makeDT('D-1019','Pani Ki Tanki Ke Niche','Adarsh Nagar',12,118,144,'Rajesh Kumar','11 Dec','Closed 11 Dec'),
-  makeDT('D-1008','Mandir Ke Peeche','Bhankrota',8,72,96,'Mahesh Jat','10 Dec','Closed 10 Dec'),
-  makeDT('D-1077','Naya Bazaar Transformer','Katputali Nagar',14,88,118,'Sunil Meena','09 Dec','Closed 09 Dec')
+  makeDT('D-1008','Mandir Ke Peeche','Bhankrota',8,72,96,'Rajesh Kumar','10 Dec','Closed 10 Dec'),
+  makeDT('D-1077','Naya Bazaar Transformer','Katputali Nagar',14,88,118,'Rajesh Kumar','09 Dec','Closed 09 Dec')
 ];
 /* The FI works a feeder, DT by DT. It is the feeder that reaches the JEN,
    once every DT in it has been called, and the JEN answers it DT by DT. */
@@ -2379,7 +2379,11 @@ function modalMarkup(){
           `${m.n === 1 ? 'was' : 'were'} cleared. ${esc(m.who)} picks it up again.`};
   return `<div class="scrim"></div>
   <div class="modal" role="dialog" aria-modal="true">
-    <span class="modal-i ${m.tone}">${m.tone === 'green' ? I.checkOk() : I.refresh()}</span>
+    <span class="modal-i ${m.tone}">${
+      /* Tone alone picked the glyph, so "DT Marked as Suspected" wore the
+         circular arrow that everywhere else means sent back for rework. */
+      m.icon === 'alert' ? I.alert('#F04438', 24)
+      : m.tone === 'green' ? I.checkOk() : I.refresh()}</span>
     <h3>${esc(m.title)}</h3><p>${esc(m.body)}</p>
     <button class="btn dark" data-act="closeModal">Done</button>
   </div>`;
@@ -2547,7 +2551,7 @@ document.addEventListener('click', e => {
     state.modal = state.call === 'clear'
       ? {tone:'green', title:'DT Marked as Clear',
          body:'This DT will be marked as Clear. Its consumers move to the cleared side and nothing further is owed on it.'}
-      : {tone:'red', title:'DT Marked as Suspected',
+      : {tone:'red', icon:'alert', title:'DT Marked as Suspected',
          body:'This DT will be marked as Suspected. The theft amount will be moved to the suspected and unchecked DTs.'};
     state.modalNext = 'steps';
     render(); return;
@@ -2625,8 +2629,10 @@ document.addEventListener('click', e => {
        FI found them, or the re-check starts from a false split. */
     back.forEach(x => { dtUndo(x); x.note = f.backNote || ''; });
     f.state = back.length ? 'rwk' : 'ok';
-    f.sentOn = '17 Dec';
-    f.due = back.length ? 'Due in 3 days' : 'Closed 17 Dec';
+    /* The same stamp the history entry just took. Hardcoding it meant round
+       three still said 17 Dec, contradicting the trail right below it. */
+    f.sentOn = when;
+    f.due = back.length ? 'Due in 3 days' : 'Closed ' + when;
     f.note = back.length ? '' : 'All ' + ok + ' DTs on this feeder were approved.';
     state.modal = back.length
       ? {tone:'red', title:'Sent for Rework',
