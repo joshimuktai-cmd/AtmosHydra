@@ -704,6 +704,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .cwrap .dtcard{border:0;border-radius:0;box-shadow:none}
 .dt-meta.tagged{padding:8px 12px;display:flex}
 .dtrow.off{opacity:.45}
+.mhist{list-style:none;display:flex;flex-direction:column;gap:8px;padding:4px 0 0}
+.mrow{display:flex;align-items:center;gap:10px}
+.mm{flex:none;width:30px;font-size:13px;line-height:19px;color:var(--g600)}
+.mbar{flex:1;height:6px;border-radius:3px;background:var(--g100);overflow:hidden}
+.mfill{display:block;height:100%;border-radius:3px}
+.mfill.sus{background:#F97066} .mfill.clr{background:#47CD89}
+.mtag{flex:none;width:72px;text-align:right;font-size:12px;line-height:18px;font-weight:500}
+.mtag.sus{color:#B42318} .mtag.clr{color:#067647}
+.mnote{margin-top:12px;font-size:12px;line-height:18px;color:var(--g500)}
+.hist{list-style:none;display:flex;flex-direction:column;gap:14px;padding:4px 0 0}
+.hrow{display:flex;gap:10px;align-items:flex-start}
+.hdot{flex:none;width:8px;height:8px;border-radius:4px;margin-top:7px}
+.hdot.s{background:var(--g400)} .hdot.b{background:#F79009} .hdot.o{background:#17B26A}
+.ht{font-size:14px;line-height:20px;font-weight:500;color:var(--g900)}
+.hb{font-size:13px;line-height:19px;color:var(--g600)}
+.hn{margin-top:4px;font-size:13px;line-height:19px;font-style:italic;color:var(--g700)}
 .jnote{display:block;margin-top:6px;font-style:italic;color:var(--g700)}
 </style>
 </head>
@@ -870,6 +886,18 @@ const FEEDERS = [
   {code:'F-1126', name:'Katputali Nagar', state:'rwk',  due:'Due in 2 days',     sentOn:'09 Dec'},
   {code:'F-1132', name:'Bhankrota',       state:'open', due:'Due in 3 days',     sentOn:null}
 ];
+/* Every feeder keeps the rounds it has been through, so neither role has to
+   remember what was called last time or why it came back. Kept until the
+   feeder is approved, and kept after, since it is the record of the decision. */
+FEEDERS.forEach(f => { f.hist = []; });
+const HTIME = ['09 Dec', '11 Dec', '14 Dec', '17 Dec', '19 Dec', '21 Dec'];
+/* Always the next date after the last one on the record, so a round can never
+   be stamped earlier than the send-back that caused it. */
+const hwhen = f => {
+  const last = f.hist.length ? f.hist[f.hist.length - 1].when : null;
+  const i = last ? HTIME.indexOf(last) + 1 : 0;
+  return HTIME[Math.min(Math.max(i, 0), HTIME.length - 1)];
+};
 FEEDERS.forEach(f => {
   f.dts = DTS.filter(d => d.feeder === f.name).map(d => d.code);
   f.verdict = Object.fromEntries(f.dts.map(c => [c, null]));
@@ -886,7 +914,11 @@ const fdrLeft = f => fdrDTs(f).filter(d => !d.dtv);
    complete one leaves the FI nothing more to decide. */
 function fdrSend(f){
   const again = f.state === 'rwk';
-  if(again) fdrBack(f).forEach(x => { f.verdict[x.code] = null; f.sel[x.code] = true; });
+  f.hist.push({kind:'sent', when: hwhen(f),
+               calls: Object.fromEntries(fdrDTs(f).map(d => [d.code, d.dtv]))});
+  /* The JEN judges the complete list every round, so last round's verdicts go.
+     Carrying them would quietly approve DTs the FI has since re-called. */
+  if(again) fdrDTs(f).forEach(x => { f.verdict[x.code] = null; f.sel[x.code] = true; });
   f.state = 'pend';
   f.due = again ? 'Re-checked 17 Dec' : 'Due in 3 days';
   f.sentOn = null;
@@ -970,8 +1002,10 @@ const consLive = d => fiLive(d) && d.dtv === 'sus';
 
 const fiLive = d => {
   const f = fdrOfDT(d);
-  return isFI() && !!f &&
-    (f.state === 'open' || (f.state === 'rwk' && f.verdict[d.code] === 'back'));
+  /* In rework the whole feeder is the FI's again. The JEN questioned some of
+     it, but a re-walk can change their mind about a DT nobody flagged, and
+     the JEN judges the complete list when it comes back. */
+  return isFI() && !!f && (f.state === 'open' || f.state === 'rwk');
 };
 
 /* Clearing a DT moves every consumer on it to the cleared side. The metering
@@ -998,8 +1032,13 @@ function dtUndo(d){
 
 /* Seed the three feeders into the three states they move between. */
 (() => {
-  /* Adarsh Nagar is with the JEN: every DT called, nothing answered yet */
-  DTS.filter(d => d.feeder === 'Adarsh Nagar').forEach(d => d.dtv = d.cons.length ? 'sus' : 'clear');
+  /* Adarsh Nagar is with the JEN: every DT called, nothing answered yet. The
+     calls are deliberately mixed \u2014 the JEN approves the whole list, not the
+     suspected part of it, so both kinds have to be on screen from the start. */
+  const a = fdrOf('F-1120');
+  fdrDTs(a).forEach((d, i) => { if(i === 1) dtClear(d); else d.dtv = 'sus'; });
+  a.hist = [{kind:'sent', when:'14 Dec', by:a.name,
+             calls: Object.fromEntries(fdrDTs(a).map(d => [d.code, d.dtv]))}];
   /* Katputali Nagar came back: two DTs approved, one sent back to be re-checked */
   const k = fdrOf('F-1126');
   fdrDTs(k).forEach((d, i) => { d.dtv = 'sus'; k.verdict[d.code] = i === 2 ? 'back' : 'ok'; });
@@ -1007,6 +1046,9 @@ function dtUndo(d){
   r.dtv = null;
   r.note = 'Billing here has been steady for two cycles. Walk the LT line again before you call it suspected.';
   k.backNote = r.note;
+  k.hist = [{kind:'sent', when:'09 Dec',
+             calls: Object.fromEntries(fdrDTs(k).map(d => [d.code, 'sus']))},
+            {kind:'back', when:'09 Dec', codes:[r.code], note:r.note}];
   /* Bhankrota is still the FI's own: one DT done, one left to check */
   dtClear(DTS.find(d => d.code === 'D-1008'));
 })();
@@ -1873,6 +1915,9 @@ function viewCheckDT(){
         <p class="insight-t">Highest Potential Theft (${DT_MONTHS[d.peak]} 2024)</p>
         <p class="insight-b">${money(lakh(peakGap))} estimated loss was identified in
           ${DT_MONTHS[d.peak]}, the highest in the 12 months period.</p></div></div>
+    ${monthHistory(dtMonths(d),
+      'Read from this DT\u2019s own twelve months above: a month reads Suspected when a quarter ' +
+      'or more of what it drew went unbilled. It is not a record of past surveys.')}
     ${isFI() ? `<button class="jump" data-act="cons">
       <span>Consumer List</span>${I.arrowUR()}</button>` : ''}
     <button class="jump" data-act="noop"><span>Asset Details</span>${I.arrowUR()}</button>
@@ -1958,6 +2003,74 @@ function viewSteps(){
   </div></div>`;
 }
 
+/* The rounds a feeder has been through. Both roles get the same list: the FI
+   needs to know what was questioned, the JEN what was changed since. */
+function histMarkup(f){
+  if(!f.hist.length) return '';
+  const rows = f.hist.map((h, i) => {
+    const n = Math.floor(i / 2) + 1;
+    if(h.kind === 'sent'){
+      const cs = Object.values(h.calls);
+      const sus = cs.filter(v => v === 'sus').length, clr = cs.filter(v => v === 'clear').length;
+      return `<li class="hrow"><span class="hdot s"></span>
+        <div><p class="ht">Round ${n} \u00B7 sent for approval</p>
+          <p class="hb">${sus} suspected, ${clr} clear \u00B7 ${esc(h.when)}</p></div></li>`;
+    }
+    if(h.kind === 'back') return `<li class="hrow"><span class="hdot b"></span>
+      <div><p class="ht">Sent back by ${esc(ROLES.jen.name)}</p>
+        <p class="hb">${h.codes.length} DT${h.codes.length === 1 ? '' : 's'} questioned \u00B7 ${
+          esc(h.codes.join(', '))} \u00B7 ${esc(h.when)}</p>
+        ${h.note ? `<p class="hn">\u201C${esc(h.note)}\u201D</p>` : ''}</div></li>`;
+    return `<li class="hrow"><span class="hdot o"></span>
+      <div><p class="ht">Approved by ${esc(ROLES.jen.name)}</p>
+        <p class="hb">All ${h.n} DTs \u00B7 ${esc(h.when)}</p></div></li>`;
+  }).reverse().join('');
+  return `<div class="asec"><div class="sec"><p class="sec-t">History</p>
+    <span class="pill">${f.hist.length}</span></div>
+    <ul class="hist">${rows}</ul></div>`;
+}
+
+/* ---- the month-by-month record ----
+   Neither a DT nor a consumer carries a stored call per month; these are read
+   off the same twelve months the charts already draw, by one stated rule each,
+   so the section can never disagree with the graph above it.
+     A DT month reads Suspected when a quarter or more of what it drew went
+   unbilled \u2014 at 15% almost every month of every DT qualified, which told the
+   FI nothing.
+     A consumer month reads Suspected when it used under 70% of its own median,
+   which is the drop the reasons on the record describe. */
+const DT_SUS_SHARE = 0.25, CONS_SUS_SHARE = 0.7;
+
+const dtMonths = d => d.mC.map((c, i) => {
+  const share = c > 0 ? (c - d.mB[i]) / c : 0;
+  /* the bar runs full at a 40% gap, so the months read against each other */
+  return {m: DT_MONTHS[i], sus: share >= DT_SUS_SHARE,
+          pct: Math.max(4, Math.min(100, share / 0.4 * 100))};
+});
+
+const consMonths = c => {
+  const sorted = c.trend.slice().sort((a, b) => a - b);
+  const mid = (sorted[5] + sorted[6]) / 2;
+  return c.trend.map((v, i) => {
+    const short = mid > 0 ? Math.max(0, (mid - v) / mid) : 0;
+    return {m: MONTHS[i], sus: v < mid * CONS_SUS_SHARE,
+            pct: Math.max(4, Math.min(100, short / 0.6 * 100))};
+  });
+};
+
+function monthHistory(list, note){
+  const n = list.filter(x => x.sus).length;
+  return `<div class="asec"><div class="sec"><p class="sec-t">Month by Month</p>
+      <span class="pill">${n} of ${list.length} suspected</span></div>
+    <ul class="mhist">${list.map(x => `<li class="mrow">
+      <span class="mm">${x.m}</span>
+      <span class="mbar"><span class="mfill ${x.sus ? 'sus' : 'clr'}"
+        style="width:${Math.round(x.pct)}%"></span></span>
+      <span class="mtag ${x.sus ? 'sus' : 'clr'}">${x.sus ? 'Suspected' : 'Clear'}</span>
+    </li>`).join('')}</ul>
+    <p class="mnote">${note}</p></div>`;
+}
+
 function viewFeeder(){
   const f = fdrOf(state.fdr);
   if(!f) return viewHome();
@@ -1965,8 +2078,8 @@ function viewFeeder(){
   const dts = fdrDTs(f), left = fdrLeft(f), back = fdrBack(f);
   const jen = !isFI();
   const approving = jen && f.state === 'pend';
-  /* Rework is the only time the list is a subset: just the DTs that came back. */
-  const rows = isFI() && f.state === 'rwk' ? back : dts;
+  /* Every role sees the whole feeder now, in every state. */
+  const rows = dts;
   const sel = fdrSel(f);
   const undecided = rows.filter(d => !f.verdict[d.code]);
   const nOk = dts.filter(d => f.verdict[d.code] === 'ok').length;
@@ -1979,16 +2092,18 @@ function viewFeeder(){
     : isFI() && (f.state === 'open' || f.state === 'rwk')
     ? (() => {
         const again = f.state === 'rwk';
-        const tot = again ? nBack : dts.length, lft = again ? reLeft : left.length;
+        const tot = dts.length, lft = left.length;
         /* Two things the FI could not work out from the screen: that every DT
            needs a call before anything reaches the JEN, and that a finished
            feeder does not wait on them forever. */
         return lft
           ? `<div class="ins"><span style="flex:none;margin-top:1px">${I.refresh('#B54708',16)}</span>
               <div><p class="ins-t">${lft} DT${lft === 1 ? '' : 's'} still to ${again ? 're-check' : 'call'}</p>
-                <p class="ins-b">${again ? 'Every DT sent back needs calling again'
+                <p class="ins-b">${again
+                    ? 'The rest keep the call you gave them, and you can change those too \u2014 '
+                      + esc(ROLES.jen.name) + ' judges the whole feeder again'
                     : 'Every DT needs Clear or Suspected against it'}. The feeder summary goes
-                  ${again ? 'back ' : ''}to ${esc(ROLES.jen.name)} once the last one is done.</p></div></div>`
+                  ${again ? 'back ' : ''}to ${esc(ROLES.jen.name)} once every DT has a call.</p></div></div>`
           : `<div class="ins grn"><span style="flex:none;margin-top:1px">${I.checkOk('#17B26A',16)}</span>
               <div><p class="ins-t">Ready for ${esc(ROLES.jen.name)}</p>
                 <p class="ins-b">${tot === 1 ? 'The DT has been' : 'All ' + tot + ' DTs are'} ${
@@ -2030,7 +2145,7 @@ function viewFeeder(){
       esc(dts[0].submitter.split(' ')[0])}</button></div>`;
   else if(isFI() && (f.state === 'open' || f.state === 'rwk')){
     const again = f.state === 'rwk';
-    const tot = again ? nBack : dts.length, lft = again ? reLeft : left.length;
+    const tot = dts.length, lft = left.length;
     foot = `<div class="split"><span class="l">
       <span class="u"><span class="n">${tot - lft}</span><span class="lab">of ${tot} ${
         again ? 're-checked' : 'checked'}</span></span>
@@ -2063,7 +2178,7 @@ function viewFeeder(){
     </div>
     ${banner}
     <div class="sec"><div class="sec-l">
-      <p class="sec-t">${isFI() && f.state === 'rwk' ? 'To check again' : 'Distribution Transformers'}</p>
+      <p class="sec-t">Distribution Transformers</p>
       <span class="pill">${rows.length}</span></div></div>
     ${approving && nBack ? `<div class="asec">
       <p class="sec-t">Note for the FI</p>
@@ -2082,6 +2197,7 @@ function viewFeeder(){
             data-act="opendt" data-dt="${d.code}">${dtCard(d, {tag: tag(d)})}</button>
         </div></div>`;
     }).join('')}
+    ${histMarkup(f)}
   </div></div>` + `<div class="foot">${foot}</div>`;
 }
 
@@ -2182,6 +2298,10 @@ function viewConsumer(){
             <span class="lab">${PAY[k][1]}</span><b>${n}</b></span>`).join('')}</div>
       </div>
     </div>
+
+    ${monthHistory(consMonths(c),
+      'Read from this consumer\u2019s own billing trend above: a month reads Suspected when ' +
+      'it used under 70% of their twelve-month median. It is not a record of past surveys.')}
   </div></div>` +
   `<div class="foot">${fi ? `<div class="actbar">
     <button class="btn ok" data-act="fione" data-v="clear" data-id="${c.id}">Mark as Clear</button>
@@ -2472,8 +2592,15 @@ document.addEventListener('click', e => {
   if(a === 'fsubmit'){
     const f = fdrOf(state.fdr); if(!f) return;
     const dts = fdrDTs(f), back = fdrBack(f), ok = dts.length - back.length;
-    /* the FI has to call them again, and carries the JEN's note with them */
-    back.forEach(x => { x.dtv = null; x.note = f.backNote || ''; });
+    const when = hwhen(f);
+    f.hist.push(back.length
+      ? {kind:'back', when, codes: back.map(x => x.code), note: f.backNote || ''}
+      : {kind:'ok', when, n: ok});
+    /* The FI has to call them again, and carries the JEN's note with them.
+       dtUndo, not dtv = null: a DT called clear swept its suspected consumers
+       to the cleared side, and re-opening it has to put them back where the
+       FI found them, or the re-check starts from a false split. */
+    back.forEach(x => { dtUndo(x); x.note = f.backNote || ''; });
     f.state = back.length ? 'rwk' : 'ok';
     f.sentOn = '17 Dec';
     f.due = back.length ? 'Due in 3 days' : 'Closed 17 Dec';
