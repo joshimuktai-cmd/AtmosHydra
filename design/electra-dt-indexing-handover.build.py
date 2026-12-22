@@ -167,9 +167,13 @@ SECTIONS = [
 
  ('departures', 'Departures from the Figma', None, [
    (None, [], 'Four places where the build does not follow the file.',
-    ["<strong>Codes are not shown.</strong> The Figma puts V4 and V7 on the screen. "
-     "Those are internal spec ids; the build shows a short phrase that names the issue "
-     "instead, and keeps the code for the rule sheet.",
+    ["<strong>Rule codes are deliberately off-screen.</strong> The Figma puts V4 and V7 "
+     "in front of the user. Those are internal spec ids, and a code tells a JEN or an FI "
+     "nothing they can act on, so the build names each check with a short phrase instead "
+     "\u2014 Phase missing, Unusual rating. This was a decision taken in December, not an "
+     "oversight. The code survives as a <code>data-rule</code> attribute on the check row, "
+     "so the trace back to the rule book is intact; spec ids and priorities came off the "
+     "screen at the same time.",
      "<strong>Fewer statuses on a card.</strong> The Figma card carries more badges than "
      "a queue can be read through. The band under the divider carries the findings, and "
      "the card keeps one status.",
