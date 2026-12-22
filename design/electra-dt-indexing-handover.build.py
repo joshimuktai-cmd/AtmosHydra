@@ -121,7 +121,11 @@ SECTIONS = [
 
    (11, ['Block'], 'A block greys out Approve and names what is holding it.',
     ["Reject stays live throughout. Sending the task back is how a block gets cleared, "
-     "so removing that route would strand the record."],
+     "so removing that route would strand the record.",
+     "<strong>This gate is defensive.</strong> Submission is already blocked on the FI's "
+     "side, so in practice a block should never reach the approver at all. The screen is "
+     "built and stays, on the principle that the person approving a record should not be "
+     "the first place a missed check surfaces."],
     [shot('50-jen-block', 'Top of the task'), shot('50-jen-block-more', 'At the gate')]),
 
    (12, ['Review'], 'A review passes through, and that is the point.',
@@ -177,13 +181,10 @@ SECTIONS = [
  ]),
 
  ('open', 'Open questions', None, [
-   (None, [], 'Six things this build assumed, which somebody should confirm.',
+   (None, [], 'Five things this build assumed, which somebody should confirm.',
     ["<strong>FI or Lineman.</strong> The filter says Lineman, the rest of the app says "
      "FI. One of them is wrong.",
      "<strong>The DT list dropdown</strong> names one feeder while holding three.",
-     "<strong>Should a block ever reach the approver?</strong> If submission is gated on "
-     "the FI's side, the approver should never see one — but the gate is built, because "
-     "they do.",
      "<strong>Closed or Completed.</strong> The two roles use different words for the "
      "end of the same task.",
      "<strong>JEN detail as a page or a sheet.</strong> Built as a page.",
@@ -260,18 +261,6 @@ h2{font-size:21px;font-weight:650;letter-spacing:-.2px;margin-bottom:4px;scroll-
 .item.noshot{grid-template-columns:1fr}
 .item.noshot .say p{max-width:88ch}
 
-.filt{display:flex;gap:8px;margin-bottom:22px}
-.filt button{font:inherit;font-size:13px;color:var(--mid);background:none;cursor:pointer;
-  border:1px solid var(--line2);border-radius:999px;padding:5px 15px}
-.filt button.on{background:var(--ink);color:#0f1115;border-color:var(--ink);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:22px}
-.g{min-width:0}
-.g .gt{font-size:12.5px;font-weight:600;margin:9px 0 3px}
-.g .gn{font-size:11.5px;color:var(--dim);line-height:1.5}
-.g .pair{display:flex;gap:7px}
-.g .pair img{flex:1 1 0;min-width:0}
-.g img{width:100%;display:block;border:1px solid var(--line2);border-radius:7px;
-  background:#fff;cursor:zoom-in}
 footer{padding:34px 0 70px;color:var(--dim);font-size:13px}
 footer a{color:var(--mid)}
 
@@ -323,33 +312,8 @@ def build():
     for s in sorted(used):
         shutil.copy(os.path.join(FRAMES, s + '.png'), os.path.join(OUT, 'screens', s + '.png'))
 
-    # the appendix carries every frame, so copy the lot
-    index = json.load(open(os.path.join(FRAMES, 'index.json')))
-    for e in index:
-        for suffix in ('', '-more'):
-            f = e['slug'] + suffix + '.png'
-            src = os.path.join(FRAMES, f)
-            if os.path.exists(src): shutil.copy(src, os.path.join(OUT, 'screens', f))
-
-    cards = ''
-    for e in index:
-        more = os.path.exists(os.path.join(FRAMES, e['slug'] + '-more.png'))
-        imgs = ('<div class="pair"><img src="screens/%s.png" alt="" loading="lazy">'
-                '<img src="screens/%s-more.png" alt="" loading="lazy"></div>'
-                % (e['slug'], e['slug'])) if more else (
-                '<img src="screens/%s.png" alt="" loading="lazy">' % e['slug'])
-        cards += ('<figure class="g" data-role="%s">%s<div class="gt">%s</div>'
-                  '<div class="gn">%s</div></figure>'
-                  % (e['role'].lower(), imgs, html.escape(e['title']), html.escape(e['note'])))
-    appendix = ('<section id="all"><div class="wrap"><h2>Every screen</h2>'
-                '<p class="h2sub">All %d states, including the ones not argued above. '
-                'A screen that runs past the fold shows its scrolled frame beside it.</p>'
-                '<div class="filt"><button class="on" data-f="all">All</button>'
-                '<button data-f="fi">FI</button><button data-f="jen">JEN</button></div>'
-                '<div class="grid">%s</div></div></section>' % (len(index), cards))
-
     nav = ''.join('<a href="#%s">%s</a>' % (sid, html.escape(title))
-                  for sid, title, _, _ in SECTIONS) + '<a href="#all">Every screen</a>'
+                  for sid, title, _, _ in SECTIONS)
 
     secs = ''
     for sid, title, role, items in SECTIONS:
@@ -358,7 +322,6 @@ def build():
                  % (sid, html.escape(title),
                     '<p class="h2sub">%s</p>' % html.escape(sub) if sub else '<div style="height:18px"></div>',
                     ''.join(item_html(*i) for i in items)))
-    secs += appendix
 
     legend = ''.join(
         '<span class="t">%s</span><p>%s</p>' % (tag_html(n), html.escape(TAGS[n][2]))
@@ -415,7 +378,7 @@ def build():
 <script>
 var lb = document.getElementById('lb'), lbi = lb.querySelector('img');
 document.addEventListener('click', function(e){
-  if(e.target.tagName === 'IMG' && e.target.closest('.shot, .g')){
+  if(e.target.tagName === 'IMG' && e.target.closest('.shot')){
     lbi.src = e.target.src; lb.classList.add('on');
   } else if(lb.classList.contains('on')) {
     lb.classList.remove('on'); lbi.removeAttribute('src');
@@ -424,23 +387,12 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){
   if(e.key === 'Escape'){ lb.classList.remove('on'); lbi.removeAttribute('src'); }
 });
-document.querySelectorAll('.filt button').forEach(function(b){
-  b.addEventListener('click', function(){
-    var want = b.dataset.f;
-    document.querySelectorAll('.filt button').forEach(function(x){ x.classList.toggle('on', x === b); });
-    document.querySelectorAll('.g').forEach(function(g){
-      var r = g.dataset.role;
-      g.style.display = (want === 'all' || r === want || r === 'both') ? '' : 'none';
-    });
-  });
-});
 </script>
 </body></html>""" % (CSS, PROTO, legend, nav, secs, PROTO)
 
     open(os.path.join(OUT, 'index.html'), 'w').write(page)
-    total = len(os.listdir(os.path.join(OUT, 'screens')))
-    print('wrote %s (%d KB), %d frames inline, %d in all'
-          % (os.path.join(OUT, 'index.html'), len(page) // 1024, len(used), total))
+    print('wrote %s (%d KB), %d frames'
+          % (os.path.join(OUT, 'index.html'), len(page) // 1024, len(used)))
 
 if __name__ == '__main__':
     build()
