@@ -225,15 +225,12 @@ button.card:active{transform:scale(.993);border-color:var(--g300);
   padding:0 16px;border-radius:var(--r);background:var(--g900);color:#fff;
   font-size:16px;line-height:24px;font-weight:600}
 .btn:active{background:#000}
-.btn[disabled]{background:var(--g200);color:var(--g400)}
 .btn.ghost{background:#fff;border:1px solid var(--g300);color:var(--g700);
   box-shadow:0 1px 2px 0 rgba(16,24,40,.05)}
 .btn.ghost:active{background:var(--g50)}
 .btn.sm{height:36px;width:auto;padding:0 14px;font-size:14px;line-height:20px}
-.btn.danger{background:var(--err700)}
-.btn.ok{background:var(--succ700)}
-/* must come after the colour variants, or a disabled Approve still reads as live */
-.btn[disabled],.btn.ok[disabled],.btn.danger[disabled],.btn.ghost[disabled]{
+/* must come after .ghost, or a disabled Reject still reads as live */
+.btn[disabled],.btn.ghost[disabled]{
   background:var(--g100);border-color:var(--g200);color:var(--g400);
   box-shadow:none;cursor:default;transform:none}
 .btnrow{display:flex;gap:12px}
@@ -779,7 +776,7 @@ function actionBar(t){
   }
   if(t.status === 'pend') return bar(why + `<div class="btnrow">
       <button class="btn ghost" data-sheet="reject">Reject</button>
-      <button class="btn ok" ${nb?'disabled':''} data-act="approve">Approve</button></div>` +
+      <button class="btn" ${nb?'disabled':''} data-act="approve">Approve</button></div>` +
       (nb ? `<p class="vwhy">Approval is held until the FI clears these. Reject sends it back as Rework.</p>` : ''));
   return '';
 }
