@@ -1076,6 +1076,9 @@ function mapSVG(){
 
 function viewMap(){
   const t = byId(state.picked) || TASKS.find(x => x.status === (roleIsFI() ? 'new' : 'pend'));
+  // This button used to read Start for both roles, so the approver's own map
+  // offered them the field action on work somebody else had already finished.
+  const act = roleIsFI() ? (t.status === 'new' ? 'Start' : 'Open') : 'Review';
   return `<div class="mapwrap">${mapSVG()}
     <div class="mdock">
       <button class="mtool" aria-label="Locate">${I.locate}</button>
@@ -1086,7 +1089,7 @@ function viewMap(){
       <div class="mapsheet-h"><p class="t">Task Details</p>
         <button data-go="tasks" aria-label="Close">${I.xlg}</button></div>
       ${taskCard(t)}
-      <button class="btn" data-go="task:${t.id}">Start</button>
+      <button class="btn" data-go="task:${t.id}">${act}</button>
     </div>
   </div>`;
 }
