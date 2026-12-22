@@ -427,6 +427,15 @@ button.mcard:active{transform:scale(.993)}
 .panel .sec-card>.fld:last-child,.panel .sec-card>.fld:nth-last-child(2):nth-child(odd){border-bottom:none}
 .panel .sec-card>.fld:has(textarea,.fld-hint,.mchips){grid-column:1/-1}
 .panel .fld-lbl{font-size:14px;line-height:20px;color:var(--g600);font-weight:400;margin-bottom:8px}
+/* Electra down page */
+.down-top{display:flex;align-items:center;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid var(--g200);font-weight:600;color:var(--g900)}
+.down-top .rail-mark{margin:0}
+.down-wrap{display:grid;place-items:center}
+.down .first-ico{background:var(--err50);border-color:var(--err200);color:var(--err700)}
+.down-code{font-size:12px;line-height:20px;color:var(--g600);margin-top:16px}
+.down-act{display:flex;gap:12px;margin-top:24px}
+.down-sent{display:flex;gap:12px;text-align:left;margin-top:24px;padding:12px 16px;border:1px solid var(--g200);border-radius:4px;background:#fff;color:var(--succ500)}
+.down-sent b{display:block;color:var(--g900)}.down-sent span{color:var(--g600)}
 </style>
 </head>
 <body>
@@ -466,6 +475,7 @@ button.mcard:active{transform:scale(.993)}
 <div class="proto">
   <b>Electra Help Centre</b><span>Prototype. Sample tickets and people.</span>
   <button class="ptog" id="p-empty" aria-pressed="false">No Issues Yet</button>
+  <button class="ptog" id="p-down" style="margin-left:0" aria-pressed="false">Electra Down</button>
   <div class="seg" role="group" aria-label="Surface" style="margin-left:0">
     <button data-v="mobile" aria-pressed="true">Mobile</button>
     <button data-v="web" aria-pressed="false">Web</button>
@@ -490,7 +500,7 @@ const CATS=[
      {x:1,k:'source',l:'How You Know',t:MANY,o:['Field visit','Meter reading','SCADA','Billing system','Another report']},
      {k:'range',l:'Time Period Affected',t:ONE,o:['Today','Last 7 days','This month','Earlier','Not sure']}]},
  {k:'bug',n:'Something Is Broken',d:'A screen, button or action does not work as it should',ico:'alert',
-  sub:['Error message','Button or action does nothing','Screen blank or crashes','Wrong calculation','Export or download fails','Filter or search not working','Slow or not loading','Cannot submit task','Photo will not upload','Offline data not syncing','GPS location wrong'],
+  sub:['Electra is down or not opening','Error message','Button or action does nothing','Screen blank or crashes','Wrong calculation','Export or download fails','Filter or search not working','Slow or not loading','Cannot submit task','Photo will not upload','Offline data not syncing','GPS location wrong'],
   q:[{k:'steps',l:'Steps to Reproduce',t:AREA,ph:'1. Open DT Health\n2. Filter Kota Circle\n3. Click Export',req:1},
      
      {k:'freq',l:'How Often',t:ONE,o:['Every time','Sometimes','Happened once']},
@@ -542,7 +552,9 @@ const TASKQ={k:'task',l:'Task ID',t:TXT,ph:'E.g. DTI-2291',req:1,chk:'task'};
 const ROLEQ={x:1,k:'role',l:'Role Needed',t:MANY,o:['Lineman','JEN','AEN','XEN','SE','Circle Admin']};
 const AREAQ={k:'area',l:'Circle, Division or Sub-division',t:TXT,ph:'E.g. Bundi sub-division'};
 const APPQ={k:'approver',l:'Approved By',t:TXT,ph:'Name of approving officer'};
+const DOWN='Electra is down or not opening';
 const SUBQ={
+ [DOWN]:[{k:'contact',l:'Mobile Number for Updates',t:TXT,ph:'10-digit mobile number',req:1,tel:1,hint:'Updates come by SMS and email while Electra is down.'}],
  'Wrong mapping (consumer, DT or feeder)':[{x:1,k:'maptype',l:'What Is Mapped Wrong',t:ONE,o:['Consumer to DT','DT to feeder','Feeder to substation'],req:1},{k:'rightparent',l:'Correct DT or Feeder',t:TXT,ph:'E.g. DT-KOT-0913',chk:'asset'}],
  'Slow or not loading':[{k:'wait',l:'How Long It Takes',t:ONE,o:['Under 10 s','10 to 30 s','30 s to 1 min','Over 1 min','Never loads'],req:1},{x:1,k:'when',l:'When It Happens',t:MANY,o:['Morning peak','Month end','Large date range','All the time']}],
  'Cannot submit task':[TASKQ],
@@ -565,9 +577,9 @@ const SUBQ={
  'Integration with another system':[{x:1,k:'sys',l:'Which System',t:MANY,o:['SCADA','Billing (RAPDRP)','GIS','SAP','MDM']}],
  'Photo will not upload':[TASKQ,{k:'size',l:'Photos per Task',t:ONE,o:['1 to 3','4 to 10','More than 10']}],
  'Request training':[{k:'people',l:'How Many People',t:ONE,o:['Just me','2 to 10','More than 10']},{x:1,k:'mode',l:'Preferred Format',t:MANY,o:['Video call','In person','Recorded video']}]};
-const SKIPQ={'Slow or not loading':['steps','since'],'Offline data not syncing':['steps']};
-const showMod=f=>!CFG[f.cat].modKinds||CFG[f.cat].modKinds.includes(f.sub);
-const fileList=f=>CFG[f.cat].files.filter(x=>!x.kinds||x.kinds.includes(f.sub));
+const SKIPQ={[DOWN]:['steps','freq'],'Slow or not loading':['steps','since'],'Offline data not syncing':['steps']};
+const showMod=f=>f.sub!==DOWN&&(!CFG[f.cat].modKinds||CFG[f.cat].modKinds.includes(f.sub));
+const fileList=f=>f.sub===DOWN?[{k:'shots',l:'Screenshot',acc:'image/*',h:'Optional. The error page is enough'}]:CFG[f.cat].files.filter(x=>!x.kinds||x.kinds.includes(f.sub));
 /* IDs are checked against Electra records; unknown ones warn but do not block */
 const ASSETS={'DT-KOT-0331':'DT Shivaji Nagar 03, Kota Circle','DT-KOT-0913':'DT Shivaji Nagar 09, Kota Circle','DT-KOT-0412':'DT Talwandi 12, Kota Circle','F-12':'Feeder F-12 Shivaji Nagar, Kota Circle','F-07':'Feeder F-07 Talwandi, Kota Circle'};
 const TASKS={'DTI-2291':'DT indexing, DT Shivaji Nagar 03','DTI-2304':'DT indexing, DT Talwandi 12','DTI-2310':'Consumer survey, Feeder F-07'};
@@ -580,26 +592,26 @@ function issueForm(f,mob){const c=cat(f.cat),g=CFG[f.cat];
  const lab=(t,r,fr)=>mob?`<${fr?'label for="'+fr+'"':'span'} class="lbl">${t}${r?'<span class="req">*</span>':''}</${fr?'label':'span'}>`:`<${fr?'label for="'+fr+'"':'span'} class="fld-lbl">${t}${r?'<span class="req">*</span>':''}</${fr?'label':'span'}>`;
  const wrap=h=>mob?`<div class="mfld">${h}</div>`:`<div class="fld">${h}</div>`;
  const step=(n,t)=>`<div class="step"><span class="step-n">${n}</span>${t}</div>`;
- const qh=q=>{const v=f.ans[q.k];if(q.t===TXT){const ck=q.chk&&idChk(q.chk,v);return wrap(`${lab(q.l,q.req)}<input class="ctl" data-q="${q.k}" ${q.chk?`data-chk="${q.chk}"`:''} placeholder="${esc(q.ph||'')}" value="${esc(v||'')}">${q.auto?`<p class="fld-hint">Filled from your login. Change it if the request is for someone else.</p>`:''}${q.chk?`<p class="idchk ${ck?ck.cls:''}" id="chk-${q.k}">${ck?esc(ck.t):''}</p>`:''}`)}
+ const qh=q=>{const v=f.ans[q.k];if(q.t===TXT){const ck=q.chk&&idChk(q.chk,v);return wrap(`${lab(q.l,q.req)}<input class="ctl" data-q="${q.k}" ${q.tel?'type="tel" inputmode="tel"':''} aria-label="${esc(q.l)}" ${q.chk?`data-chk="${q.chk}"`:''} placeholder="${esc(q.ph||'')}" value="${esc(v||'')}">${q.hint?`<p class="fld-hint">${q.hint}</p>`:''}${q.auto?`<p class="fld-hint">Filled from your login. Change it if the request is for someone else.</p>`:''}${q.chk?`<p class="idchk ${ck?ck.cls:''}" id="chk-${q.k}">${ck?esc(ck.t):''}</p>`:''}`)}
   if(q.t===AREA)return wrap(`${lab(q.l,q.req)}<textarea class="ctl" data-q="${q.k}" placeholder="${esc(q.ph||'')}">${esc(v||'')}</textarea>`);
   const oth=hasOther(f,q.k)?`<input class="ctl" style="margin-top:8px" data-q="${q.k}_other" placeholder="Please specify" value="${esc(f.ans[q.k+'_other']||'')}">`:'';
   return wrap(`${lab(q.l,q.req)}${qdd(f,'q-'+q.k,qOpts(q),v,q.t===MANY,q.t===MANY?'Select all that apply':'Select one')}${oth}`)};
  const fileF=x=>{const list=f.files[x.k]||[];return wrap(`${lab(x.l,x.req)}<label class="drop"><span class="up">${ic('upload')}</span><span><b>${mob?'Tap to add':'Click to upload'}</b>${mob?'':' or drag and drop'}</span><span class="fld-hint" style="margin:0">${esc(x.h)}</span><input type="file" data-file="${x.k}" accept="${x.acc}" multiple></label>
   ${list.length?`<div class="thumbs">${list.map((y,i)=>y.url?`<div class="thumb" style="background-image:url('${y.url}')"><button type="button" data-rmfile="${x.k}" data-i="${i}" aria-label="Remove">${ic('x',16)}</button></div>`:`<div class="fchip">${ic('report',16)}<span>${esc(y.name)}</span><button type="button" data-rmfile="${x.k}" data-i="${i}" aria-label="Remove">${ic('x',16)}</button></div>`).join('')}</div>`:''}`)};
  const catOpen=st.ms==='cat';
- let h=`<p class="whoami">${ic('users',16)}Raising as <b style="color:var(--g900)">${ME.name}</b>, ${ME.role}, ${ME.circle}. Taken from your login.</p>`+wrap(`${lab('Category',1)}<div class="msel"><button type="button" class="ctl msbtn ${catOpen?'is-open':''}" data-msopen="cat" aria-expanded="${catOpen}">${c?`<span class="sec-ico sm">${ic(c.ico,14)}</span><span class="cell-lead">${c.n}</span>`:'<span class="msph">Select a category</span>'}${ic('chev-d')}</button>
+ let h=`<p class="whoami">${ic('users',16)}<span>Raising as <b style="color:var(--g900)">${ME.name}</b>, ${ME.role}, ${ME.circle}. ${st.down?'Saved from your last login.':'Taken from your login.'}</span></p>`+wrap(`${lab('Category',1)}<div class="msel"><button type="button" class="ctl msbtn ${catOpen?'is-open':''}" data-msopen="cat" aria-expanded="${catOpen}">${c?`<span class="sec-ico sm">${ic(c.ico,14)}</span><span class="cell-lead">${c.n}</span>`:'<span class="msph">Select a category</span>'}${ic('chev-d')}</button>
   ${catOpen?`<div class="fdrop"><div class="fdrop-list" style="max-height:340px">${CATS.map(x=>`<button type="button" class="fopt catopt ${f.cat===x.k?'is-on':''}" data-catopt="${x.k}"><span class="sec-ico sm">${ic(x.ico,14)}</span><span class="lbl2"><b>${x.n}</b><small>${x.d}</small></span>${f.cat===x.k?`<span style="margin-left:auto;color:var(--ind700)">${ic('check',16)}</span>`:''}</button>`).join('')}</div></div>`:''}</div>`);
  if(!c)return h+`<p class="fld-hint" style="padding:0 0 16px">The questions, module list and attachments change with the category.</p>`;
  const p=mob?'m':'w';
- const linkF=req=>{const bad=f.link.trim()&&!linkOk(f.link);return wrap(`${lab('Page Link',req,p+'-link')}<div class="ctl-ico">${ic('link',20)}<input class="ctl ${bad?'is-bad':''}" id="${p}-link" inputmode="url" placeholder="https://..." value="${esc(f.link)}"></div><p class="fld-hint" id="${p}-linkhint" style="${bad?'color:var(--err700)':''}">${bad?'This does not look like a link. It should start with https://':mob?'Optional. Paste the link of the screen you were on':'Optional. Copy it from the browser address bar'}</p>`)};
- const auto=`<p class="autonote">${ic(mob?'phone':'info',16)}${mob?'Your app version, phone model and network are added automatically.':'Your browser and connection are added automatically.'}</p>`;
+ const linkF=req=>{const bad=f.link.trim()&&!linkOk(f.link);return wrap(`${lab('Page Link',req,p+'-link')}<div class="ctl-ico">${ic('link',20)}<input class="ctl ${bad?'is-bad':''}" id="${p}-link" inputmode="url" placeholder="https://..." value="${esc(f.link)}"></div><p class="fld-hint" id="${p}-linkhint" style="${bad?'color:var(--err700)':''}">${bad?'This does not look like a link. It should start with https://':mob?'Optional. Paste the link of the screen you were on':st.down?'Filled from the page that did not open':'Optional. Copy it from the browser address bar'}</p>`)};
+ const auto=`<p class="autonote">${ic(mob?'phone':'info',16)}${st.down?`The error code, time and ${mob?'phone':'browser'} details are added automatically.`:mob?'Your app version, phone model and network are added automatically.':'Your browser and connection are added automatically.'}</p>`;
  if(g.quick){return h+`<div class="guided">`+linkF(1).replace('Optional. ','')+g.files.map(fileF).join('')
   +wrap(`${lab('Note',1,p+'-desc')}<textarea class="ctl" id="${p}-desc" placeholder="What happened? A line or two is enough">${esc(f.desc)}</textarea>`)
   +wrap(`${lab(g.modL,0,p+'-module')}${ms(p+'-module','Optional')}`)+auto+`</div>`}
  h+=`<div class="guided">`+(REQ(c.k)?`<div class="reqnote">${ic('info',16)}<span>This is a feature request. The product team reviews it and gets back to you here with an expected timeline.</span></div>`:'')+wrap(`${lab('What Kind of '+(c.k==='new'||c.k==='enhance'?'Request':c.k==='howto'?'Question':'Problem'),1)}${qdd(f,'q-sub',[...c.sub,'Other'],f.sub,0,'Select one')}${f.sub==='Other'?`<input class="ctl" style="margin-top:8px" data-q="sub_other" placeholder="Describe it in a few words" value="${esc(f.ans.sub_other||'')}">`:''}`);
  if(!f.sub)return h+`<p class="fld-hint" style="padding:0 0 16px">Pick one to see the questions for it.</p></div>`;
  if(showMod(f))h+=wrap(`${lab(g.modL,g.modReq,(mob?'m':'w')+'-module')}${ms((mob?'m':'w')+'-module',g.modReq?'Select modules':'Optional')}`);
- h+=linkF(0);
+ if(!(mob&&f.sub===DOWN))h+=linkF(0);
  h+=qsFor(f).map(qh).join('');
  h+=fileList(f).map(fileF).join('');
  h+=wrap(`${lab('Note',0,(mob?'m':'w')+'-desc')}<textarea class="ctl" id="${mob?'m':'w'}-desc" placeholder="Optional. Anything the questions did not cover">${esc(f.desc)}</textarea>`);
@@ -635,7 +647,7 @@ const fmtT=d=>new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',ho
 const fmtD=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):null;
 const ymd=d=>{if(!d)return'';const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const now=Date.now(),H=36e5;
-const ME={name:'Amit Desai',ini:'AD',role:'AEN',circle:'Kota Circle',emp:'EMP 31588'};
+const ME={name:'Amit Desai',ini:'AD',role:'AEN',circle:'Kota Circle',emp:'EMP 31588',tel:'98765 43210'};
 const DEV_WEB='Chrome 131, Windows 11, Office LAN',DEV_MOB='Electra app 4.2.1, Android 14, Redmi Note 12, 4G';
 const CIRCLE={'Amit Desai':'Kota Circle','Priya Deshmukh':'Jaipur City Circle','Kiran Meena':'Bundi Circle'};
 /* every user-facing change raises an in-app notification, copied to email */
@@ -654,7 +666,7 @@ tickets.forEach(t=>{t.log=t.log.map(([t2,x])=>({t:t2,x}));t.module=[t.module];t.
 [['ELC-1040','Support needs more information','Which browser are you using, and does it happen for every circle?',now-3*H],['ELC-1042','Estimated fix set','Expected by '+fmtD(now+30*H),now-45*H],['ELC-1039','Resolved: Fixed','Check if it fixed the issue and tell us.',now-30*H]].forEach(([id,a,b,at])=>notify(tickets.find(x=>x.id===id),a,b,at));NOTIFS.sort((a,b)=>b.t-a.t);
 const J=a=>a.join(', ');
 const blank=()=>({link:'',cat:'',sub:'',ans:{},files:{},ptouch:0,module:[],type:'',priority:'Medium',title:'',desc:'',shots:[]});
-const st={surface:'mobile',ms:null,pop:null,email:true,doc:null,view:null,reopen:null,
+const st={down:0,downT:null,checked:0,surface:'mobile',ms:null,pop:null,email:true,doc:null,view:null,reopen:null,
  m:{fst:[],sort:'new',sheet:false,screen:'map',drawer:false,tab:'open',sel:null,form:blank(),toast:''},
  w:{fst:[],sort:'new',fopen:false,screen:'home',tab:'open',sel:null,form:blank(),modal:null,toast:null},
  s:{view:'tickets',allAg:false,sort:{k:'sla',d:1},sel:null,draft:null,toast:null,q:'',ptab:'handle',cmode:'reply',f:{status:[],cat:[],prio:[],team:[],agent:[],circle:[],mod:[],src:[]}}};
@@ -668,6 +680,19 @@ const agentOpts=()=>{const tm=st.s.draft.team;return !tm.length||st.s.allAg?AGEN
 function ms(id,ph){const sel=msGet(id),open=st.ms===id;return `<div class="msel"><button type="button" class="ctl msbtn ${open?'is-open':''}" id="${id}" data-msopen="${id}" aria-expanded="${open}">${sel.length?`<span class="mstags">${sel.slice(0,2).map(v=>`<span class="pill p-gray">${esc(v)}</span>`).join('')}${sel.length>2?`<span class="pill p-ind">+${sel.length-2}</span>`:''}</span>`:`<span class="msph">${ph}</span>`}${ic('chev-d')}</button>
  ${open?`<div class="fdrop"><div class="fdrop-list">${msOpts(id).map(o=>`<button type="button" class="fopt ${sel.includes(o)?'is-on':''}" data-msopt="${esc(o)}"><span class="cbx">${sel.includes(o)?ic('check',12):''}</span><span class="lbl">${esc(o)}</span></button>`).join('')}</div><div class="fdrop-foot"><button type="button" class="btn btn-sec" data-msclear>Clear</button><button type="button" class="btn btn-dark" data-msdone>Done</button></div></div>`:''}</div>`}
 const valid=f=>f.cat&&(!f.link.trim()||linkOk(f.link))&&(CFG[f.cat].quick?linkOk(f.link)&&f.desc.trim():f.sub&&(!CFG[f.cat].modReq||!showMod(f)||f.module.length)&&ansOk(f)&&filesOk(f));
+/* Electra is down: the app shell cannot load, so this page and its form stand alone */
+const ERR='503, service unavailable',DOWNURL='https://electra.example.com/dt-health';
+const downForm=()=>{const f=blank();f.cat='bug';f.sub=DOWN;f.link=st.surface==='web'?DOWNURL:'';f.ans={contact:ME.tel,since:'Today',block:'Fully blocked'};return f};
+function downPage(mob){const t=tickets.find(x=>x.id===st.downT);
+ return `<div class="first down ${mob?'m':''}"><div class="first-art" aria-hidden="true"><span class="ring r2"></span><span class="ring r1"></span><span class="first-ico">${ic('alert',mob?28:32)}</span></div>
+ <h1 class="first-t">Electra Is Not Responding</h1><p class="first-s">This is a problem on our side, not with your ${mob?'phone':'computer'}. Try again in a few minutes, or raise an issue so support knows.</p>
+ <p class="down-code">Error ${ERR} · ${fmtT(st.down)}</p>
+ ${t?`<div class="down-sent" role="status">${ic('check-c',20)}<div><b>${t.id} raised</b><span>Support has your report. Updates come by SMS and email.</span></div></div>`:''}
+ ${mob?'':`<div class="down-act"><button class="btn btn-sec" data-dretry>Try Again</button>${t?'':`<button class="btn btn-dark" data-draise>Raise an Issue</button>`}</div>`}
+ ${st.checked?`<p class="down-code" role="status">Still not responding. Checked at ${new Date(st.checked).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit'})}</p>`:''}</div>`}
+function renderWebDown(){const w=st.w,rz=w.screen==='raise';
+ return `<div class="web ${rz?'panel-open':''}"><div class="main"><div class="down-top"><span class="rail-mark">${ic('bolt')}</span><b>EDGE Electra</b></div><div class="main-scroll down-wrap">${downPage(0)}</div>${rz?webRaise(w.form):''}
+ ${w.modal?`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${w.modal}</b> is with the Electra support team. We will send updates by SMS and email. Once Electra is back, you can follow it in the Help Centre.</p></div><div class="modal-foot"><button class="btn btn-primary" data-wmodal="home">Done</button></div></div>`:''}</div></div>`}
 const mine=()=>tickets.filter(t=>t.by===ME.name&&(!st.fresh||t.at>=st.fresh));
 /* first-time view: nothing raised yet */
 const STARTS=[['data','Data looks wrong','A value, label or location in Electra is off'],['bug','Something is broken','A screen, button or export does not work'],['enhance','Idea to improve Electra','A change that would help your work'],['other','Something else','Paste the page link and a screenshot']];
@@ -678,7 +703,7 @@ function emptyHelp(mob){return `<div class="first ${mob?'m':''}"><div class="fir
 /* the list title the old Subject field used to hold, now built from what was picked */
 function autoTitle(f){if(CFG[f.cat].quick){const l=f.desc.trim().split('\n')[0];return l.length>70?l.slice(0,67)+'...':l}
  const k=f.sub==='Other'?(f.ans.sub_other||'').trim()||'Other':f.sub;return k+(f.module.length?' in '+J(f.module):'')}
-function raise(f,src){const t={id:'ELC-'+(seq++),module:f.module.slice(),type:cat(f.cat).n,priority:CFG[f.cat].prio?PRIO_HINT(f)||'Medium':'Low',device:src==='Web'?DEV_WEB:DEV_MOB,circle:ME.circle,sub:f.sub==='Other'?'Other: '+(f.ans.sub_other||'').trim():f.sub||'Quick report',ans:(f.link.trim()?[['Page Link',f.link.trim()]]:[]).concat(qsFor(f).map(q=>[q.l,ansVal(f,q)]).filter(a=>a[1])),title:autoTitle(f),desc:f.desc.trim(),shots:Object.values(f.files).flat().length,shotUrls:Object.values(f.files).flat().filter(x=>x.url).map(x=>x.url),fileNames:Object.values(f.files).flat().filter(x=>!x.url).map(x=>x.name),by:ME.name,role:ME.role,src,status:'Open',agent:[],team:[],msgs:[],ck:f.cat,decision:REQ(f.cat)?'Under review':undefined,eta:null,at:Date.now(),log:[{t:Date.now(),x:'Raised from '+src}]};tickets.unshift(t);notify(t,'Ticket raised','Support will reply on this ticket.');return t}
+function raise(f,src){const t={id:'ELC-'+(seq++),module:f.module.slice(),type:cat(f.cat).n,priority:CFG[f.cat].prio?PRIO_HINT(f)||'Medium':'Low',device:src==='Web'?DEV_WEB:DEV_MOB,circle:ME.circle,sub:f.sub==='Other'?'Other: '+(f.ans.sub_other||'').trim():f.sub||'Quick report',ans:(f.link.trim()?[['Page Link',f.link.trim()]]:[]).concat(st.down&&f.sub===DOWN?[['Error',ERR],['Error Seen At',fmtT(st.down)]]:[]).concat(qsFor(f).map(q=>[q.l,ansVal(f,q)]).filter(a=>a[1])),title:autoTitle(f),desc:f.desc.trim(),shots:Object.values(f.files).flat().length,shotUrls:Object.values(f.files).flat().filter(x=>x.url).map(x=>x.url),fileNames:Object.values(f.files).flat().filter(x=>!x.url).map(x=>x.name),by:ME.name,role:ME.role,src,status:'Open',agent:[],team:[],msgs:[],ck:f.cat,decision:REQ(f.cat)?'Under review':undefined,eta:null,at:Date.now(),log:[{t:Date.now(),x:'Raised from '+src}]};tickets.unshift(t);notify(t,'Ticket raised','Support will reply on this ticket.');return t}
 const atts=t=>t.shotUrls?[...t.shotUrls.map((u,i)=>({url:u,name:'Screenshot '+(i+1)+'.png'})),...(t.fileNames||[]).map(n=>({name:n,file:1}))]:Array.from({length:t.shots},(_,i)=>({name:'Screenshot '+(i+1)+'.png'}));
 const shotsHtml=t=>atts(t).map((a,i)=>a.file?`<button type="button" class="fchip" data-view="${t.id}" data-i="${i}">${ic('report',16)}<span>${esc(a.name)}</span></button>`:a.url?`<button type="button" class="thumb" data-view="${t.id}" data-i="${i}" style="background-image:url('${a.url}')" aria-label="View ${esc(a.name)}"></button>`:`<button type="button" class="thumb ph" data-view="${t.id}" data-i="${i}" aria-label="View ${esc(a.name)}">${ic('image')}</button>`).join('');
 function viewer(){const v=st.view;if(!v)return'';const t=tickets.find(x=>x.id===v.id),A=atts(t),a=A[v.i];
@@ -732,8 +757,8 @@ function rail(active){const b=(id,lbl,act)=>`<button class="rail-btn ${active===
  <div class="rail-foot">${b('life','Help','help')}${b('gear','Settings','x')}<span class="rail-av">${ME.ini}</span></div></aside>`}
 const crumbs=items=>`<nav class="crumbs">${ic('life')}${items.map((c,i)=>`<svg class="crumb-sep" width="20" height="20"><use href="#i-chev-r"/></svg>${i===items.length-1?`<span class="crumb is-current">${c[0]}</span>`:`<button class="crumb" data-wgo="${c[1]}">${c[0]}</button>`}`).join('')}</nav>`;
 const userChip=`<span class="user-chip"><span class="av">${ME.ini}</span>${ME.name}<span style="color:var(--g300)">•</span><span class="role">${ME.role}</span></span>`;
-function webRaise(f){return `<aside class="panel panel-form is-open" aria-label="Raise an Issue"><form id="wform" class="panel-formwrap"><div class="panel-head"><div class="panel-top"><div><h3 class="panel-title" style="margin-top:0">Raise an Issue</h3><p class="page-sub" style="margin-top:4px">The support team sees this as a ticket and updates you here</p></div><button type="button" class="icon-btn" data-wgo="home" aria-label="Close">${ic('x')}</button></div></div>
- <div class="panel-body" style="background:#fff;padding-top:4px">${issueForm(f,0)}</div>
+function webRaise(f){return `<aside class="panel panel-form is-open" aria-label="Raise an Issue"><form id="wform" class="panel-formwrap"><div class="panel-head"><div class="panel-top"><div><h3 class="panel-title" style="margin-top:0">Raise an Issue</h3><p class="page-sub" style="margin-top:4px">The support team sees this as a ticket and updates you ${st.down?'by SMS and email':'here'}</p></div><button type="button" class="icon-btn" data-wgo="home" aria-label="Close">${ic('x')}</button></div></div>
+ <div class="panel-body" style="background:#fff;padding-top:16px">${issueForm(f,0)}</div>
  <div class="panel-foot" style="display:flex;justify-content:flex-end;gap:12px"><button type="button" class="btn btn-sec" data-wgo="home">Cancel</button><button class="btn btn-dark" id="w-submit" ${valid(f)?'':'disabled'}>Submit</button></div></form></aside>`}
 const SORTS=[['new','Newest first'],['old','Oldest first'],['status','By status']];
 const fsort=(rows,fst,so)=>rows.filter(t=>!fst.length||fst.includes(t.status)).sort((a,b)=>so==='old'?a.at-b.at:so==='status'?STATUSES.indexOf(a.status)-STATUSES.indexOf(b.status)||b.at-a.at:b.at-a.at);
@@ -760,7 +785,7 @@ function userPanel(t){if(!t)return `<aside class="panel"></aside>`;return `<asid
   <div class="sec-head"><span class="sec-ico">${ic('pulse',16)}</span><span class="sec-name">Activity</span></div>
   <div class="sec-card">${timeline(t)}</div>
  </div></aside>`}
-function renderWeb(){const s=st.w,rz=s.screen==='raise',body=webList(s);
+function renderWeb(){if(st.down)return renderWebDown();const s=st.w,rz=s.screen==='raise',body=webList(s);
  const t=!rz&&tickets.find(x=>x.id===s.sel);
  return `<div class="web ${t||rz?'panel-open':''}">${rail('help')}<div class="main"><div class="main-scroll">${body}</div>${rz?webRaise(s.form):userPanel(t)}
  ${s.modal?`<div class="scrim"></div><div class="modal" role="dialog" aria-modal="true"><div class="modal-body"><button class="modal-x" data-wmodal="home" aria-label="Close">${ic('x')}</button><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">${REQ(tickets.find(x=>x.id===s.modal).ck)?'Request Sent':'Issue Raised'}</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${s.modal}</b> ${REQ(tickets.find(x=>x.id===s.modal).ck)?'is with the product team. They will get back to you with an expected timeline.':'is with the Electra support team. You can follow its status in the Help Centre.'} We will notify you in app${st.email?' and by email':''} when it changes.</p></div><div class="modal-foot"><button class="btn btn-primary" data-wmodal="track">Track Issue</button><button class="btn btn-sec" data-wmodal="home">Back to Help Centre</button></div></div>`:''}
@@ -770,14 +795,15 @@ ${docView(0)}${viewer()} </div></div>`}
 const mtitles={map:'Network Map',help:'Help',raise:'Raise an Issue',done:'Issue Raised',list:'My Issues',detail:'Issue Details',notifs:'Notifications'};
 const mback={raise:'help',detail:'help',done:'help',notifs:'help'};
 function mBody(s){const f=s.form;
+ if(st.down&&!['raise','done'].includes(s.screen))return `<div class="scroll down-wrap">${downPage(1)}</div><div class="botbar" style="flex-direction:column;gap:8px">${st.downT?'':`<button class="btn btn-primary" data-draise>Raise an Issue</button>`}<button class="btn btn-sec" style="height:48px" data-dretry>Try Again</button></div>`;
  if(s.screen==='map')return `<div class="mapbg"><svg viewBox="0 0 360 600" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#D0D5DD" stroke-width="10"><path d="M-20 140 Q120 120 200 220 T380 300"/><path d="M60 -20 L120 620"/><path d="M-20 430 L380 380"/></g><g fill="none" stroke="#6172F3" stroke-width="2.5"><path d="M180 300 L100 180 L60 120"/><path d="M180 300 L280 260 L330 200"/><path d="M180 300 L200 440 L260 520"/></g><g fill="#fff" stroke="#3538CD" stroke-width="2"><circle cx="100" cy="180" r="6"/><circle cx="60" cy="120" r="6"/><circle cx="280" cy="260" r="6"/><circle cx="330" cy="200" r="6"/><circle cx="200" cy="440" r="6"/><circle cx="260" cy="520" r="6"/></g><rect x="168" y="288" width="24" height="24" rx="4" fill="#101828"/></svg><div class="maphint">Open the menu to find <b style="color:var(--g900)">Help</b>.</div></div>`;
  if(s.screen==='notifs')return `<div class="scroll"><div class="mcard" style="margin:16px;width:auto">${nList()}${nToggle()}</div></div>`;
  if(s.screen==='raise')return `<div class="scroll"><form class="pad" id="mform" style="gap:20px">
   ${issueForm(f,1)}
  </form></div><div class="botbar"><button class="btn btn-primary" id="m-submit" ${valid(f)?'':'disabled'}>Submit</button></div>`;
- if(s.screen==='done'){const t=tickets.find(x=>x.id===s.sel);return `<div class="mdone"><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${t.id}</b> ${REQ(t.ck)?'is with the product team. They will get back to you with an expected timeline.':'is with the support team.'} You get a notification when it changes.</p>
+ if(s.screen==='done'){const t=tickets.find(x=>x.id===s.sel);return `<div class="mdone"><div class="modal-ico">${ic('check-c',32)}</div><h3 class="modal-title">Issue Raised</h3><p class="modal-sub">Ticket <b style="color:var(--g900)">${t.id}</b> ${REQ(t.ck)?'is with the product team. They will get back to you with an expected timeline.':'is with the support team.'} ${st.down?'We will send updates by SMS and email. Once Electra is back, you can follow it in Help.':'You get a notification when it changes.'}</p>
   <div class="mcard" style="margin:24px 0"><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Category</dt><dd>${esc(t.type)}</dd></dl><dl class="mrow"><dt>Kind</dt><dd>${esc(t.sub)}</dd></dl><dl class="mrow"><dt>Status</dt><dd>${badge(t.status)}</dd></dl></div></div></div>
-  <div class="botbar" style="flex-direction:column;gap:8px"><button class="btn btn-primary" data-mopen="${t.id}">Track Issue</button><button class="btn btn-sec" style="height:48px" data-mgo="help">Back to Help</button></div>`}
+  <div class="botbar" style="flex-direction:column;gap:8px">${st.down?`<button class="btn btn-primary" data-mgo="help">Done</button>`:`<button class="btn btn-primary" data-mopen="${t.id}">Track Issue</button><button class="btn btn-sec" style="height:48px" data-mgo="help">Back to Help</button>`}</div>`}
  if(s.screen==='help'){const all=mine(),rows=fsort(all,s.fst,s.sort);if(!all.length)return `<div class="scroll"><div class="pad">${emptyHelp(1)}</div></div><div class="botbar"><button class="btn btn-primary" data-mgo="raise">${ic('plus')}Raise an Issue</button></div>`;return `<div class="scroll"><div class="pad">${s.fst.length||s.sort!=='new'?`<div class="fsum m"><span>${rows.length} of ${all.length}${s.fst.length?' · '+esc(J(s.fst)):''}${s.sort!=='new'?' · '+SORTS.find(x=>x[0]===s.sort)[1]:''}</span><button data-mfclear>Clear</button></div>`:''}${rows.length?rows.map(t=>`<button class="mcard" data-mopen="${t.id}"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div><div class="mc-b"><dl class="mrow"><dt>Module</dt><dd>${esc(t.module.length?J(t.module):'General')}</dd></dl><dl class="mrow"><dt>Raised On</dt><dd>${fmtD(t.at)}</dd></dl><dl class="mrow"><dt>Assigned To</dt><dd>${!t.agent.length?'<span style="color:var(--g400)">Not assigned</span>':esc(J(t.agent))}</dd></dl><dl class="mrow"><dt>Est. Fix</dt><dd>${fmtD(t.eta)||'<span style="color:var(--g400)">Not set</span>'}</dd></dl></div></button>`).join(''):`<div class="empty"><div class="empty-ico">${ic('inbox',24)}</div><p class="empty-title">${all.length?'No issues match':'Nothing here'}</p><p class="empty-sub">${all.length?'Change or clear the filter.':'Issues you raise show up here.'}</p></div>`}</div></div><div class="botbar"><button class="btn btn-primary" data-mgo="raise">${ic('plus')}Raise an Issue</button></div>`}
  if(s.screen==='detail'){const t=tickets.find(x=>x.id===s.sel),ux=userExtras(t,1).split('<!--/b-->');return `<div class="scroll"><div class="pad">${ux[0]}
   <div class="mcard"><div class="mc-h"><div class="mc-r1"><span class="mc-id">${t.id}</span>${badge(t.status)}</div><div class="mc-nm">${esc(t.title)}</div></div>
@@ -788,10 +814,10 @@ function mBody(s){const f=s.form;
 }
 function renderMobile(){const s=st.m,back=mback[s.screen],m=mine();
  const tabs=false?`<div class="tabs"><button class="tab ${s.tab==='open'?'on':''}" data-mtab="open">Open<span class="tcount">${m.filter(t=>!DONE(t.status)).length}</span></button><button class="tab ${s.tab==='closed'?'on':''}" data-mtab="closed">Resolved<span class="tcount">${m.filter(t=>DONE(t.status)).length}</span></button></div>`:'';
- const lead=back?`<button class="iconbtn" data-mgo="${back}" aria-label="Back">${ic('chev-l',24)}</button>`:`<button class="iconbtn" data-mdrawer aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span></button>`;
+ const dn=st.down&&!['raise','done'].includes(s.screen),lead=dn?'':back?`<button class="iconbtn" data-mgo="${back}" aria-label="Back">${ic('chev-l',24)}</button>`:`<button class="iconbtn" data-mdrawer aria-label="Menu"><span class="burger"><i></i><i></i><i></i></span></button>`;
  const items=[['map','Network Map','map'],['layers','Network','x'],['chart','Reports','x'],['task','Tasks','x']];
  return `<div class="app"><div class="statusbar"><span class="t">9:41</span><span class="t">5G</span></div>
- <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${mtitles[s.screen]}</span>${s.screen==='help'&&mine().length?`<button class="iconbtn fbtn" data-msheet aria-label="Filter and sort" style="margin-left:auto">${ic('filter',24)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button>`:''}</div>${tabs}</div>
+ <div class="headblock"><div class="appbar">${lead}<span class="appbar-t">${dn?'EDGE Electra':mtitles[s.screen]}</span>${!dn&&s.screen==='help'&&mine().length?`<button class="iconbtn fbtn" data-msheet aria-label="Filter and sort" style="margin-left:auto">${ic('filter',24)}${s.fst.length?`<i>${s.fst.length}</i>`:''}</button>`:''}</div>${tabs}</div>
  ${mBody(s)}
  ${s.toast?`<div class="mtoast" role="status">${esc(s.toast)}</div>`:''}${docView(0)}${viewer()}
  ${s.sheet?(()=>{const all=mine(),n=fsort(all,s.fst,s.sort).length;return `<div class="sheet-wrap"><button class="drawer-scrim" data-msheet aria-label="Close"></button><div class="sheet"><div class="sheet-grip"></div><div class="sheet-h"><b>Filter and Sort</b><button class="iconbtn" data-msheet aria-label="Close">${ic('x',20)}</button></div>
@@ -902,6 +928,7 @@ function render(){const SC=['.main-scroll','.panel-body','.scroll'].map(q=>{cons
 const F=()=>st.surface==='web'?st.w.form:st.m.form;
 function setSubmit(){const b=document.getElementById(st.surface==='web'?'w-submit':'m-submit');if(b)b.disabled=!valid(F())}
 document.getElementById('p-empty').addEventListener('click',e=>{st.fresh=st.fresh?0:Date.now();e.currentTarget.setAttribute('aria-pressed',!!st.fresh);st.w.sel=null;st.w.fopen=false;st.w.fst.length=0;st.m.fst.length=0;st.m.sheet=false;if(st.m.screen==='detail')st.m.screen='help';render()});
+document.getElementById('p-down').addEventListener('click',e=>{st.down=st.down?0:Date.now();e.currentTarget.setAttribute('aria-pressed',!!st.down);st.downT=null;st.checked=0;st.ms=st.pop=st.view=null;Object.assign(st.w,{screen:'home',sel:null,modal:null,fopen:false});Object.assign(st.m,{screen:'help',sel:null,sheet:false,drawer:false});if(st.down&&st.surface==='support')st.surface='web';render()});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.surface=b.dataset.v;st.ms=null;render()}});
 stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
  if(st.ms&&!e.target.closest('.msel')){st.ms=null;if(!el){render();return}}
@@ -934,6 +961,8 @@ stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
  if('msclear' in d){msGet(st.ms).length=0;render();return}
  if('msdone' in d){st.ms=null;render();return}
  if(d.qraise){const f=blank();f.cat=d.qraise;if(cat(f.cat).q.some(q=>q.auto))f.ans.user=ME.name+', '+ME.emp;if(st.surface==='web'){w.form=f;w.screen='raise';w.sel=null}else{m.form=f;m.screen='raise'}render();return}
+ if('draise' in d){const x=st.surface==='web'?w:m;x.form=downForm();x.screen='raise';render();return}
+ if('dretry' in d){st.checked=Date.now();render();return}
  if('wfopen' in d){w.fopen=!w.fopen;w.sel=null;render();return}
  if(d.wsort){w.sort=d.wsort;render();return}
  if(d.wfst){const i=w.fst.indexOf(d.wfst);i<0?w.fst.push(d.wfst):w.fst.splice(i,1);render();return}
@@ -973,7 +1002,7 @@ stage.addEventListener('click',e=>{const el=e.target.closest('button,tr');
  if(d.ufix){const t=tickets.find(x=>x.id===d.id);if(d.ufix==='yes'){t.status='Closed';t.csat=1;st.reopen=null;t.log.push({t:Date.now(),x:'User confirmed the fix. Closed'})}else st.reopen=st.reopen===t.id?null:t.id;render();return}
  if('sclose' in d){s.sel=null;render();return}
  if(d.sstatus){s.draft.status=d.sstatus;if(d.sstatus==='Needs Info'&&!s.draft.ask)s.ptab='handle';render();return}
- if(el.id==='m-submit'){if(!valid(m.form))return;const t=raise(m.form,'Mobile');m.sel=t.id;m.screen='done';render();return}
+ if(el.id==='m-submit'){if(!valid(m.form))return;const t=raise(m.form,'Mobile');m.sel=t.id;m.screen='done';if(st.down)st.downT=t.id;render();return}
  if(el.id==='s-save'){const t=tickets.find(x=>x.id===s.sel),dr=s.draft,ch=[],N=Date.now();if(draftErr(t,dr))return;
   if(J(dr.team)!==J(t.team)){t.team=dr.team.slice();ch.push(dr.team.length?'Team set to '+J(dr.team):'Team removed')}
   if(J(dr.agent)!==J(t.agent)){t.agent=dr.agent.slice();ch.push(dr.agent.length?'Assigned to '+J(dr.agent):'Assignment removed')}
@@ -1003,7 +1032,7 @@ stage.addEventListener('change',e=>{const id=e.target.id;
  if(e.target.dataset.rt){const k=e.target.dataset.rt;ROUTE[k][+e.target.dataset.i]=e.target.value;if(e.target.dataset.i==='0'&&!AG_TEAM[ROUTE[k][1]].includes(e.target.value))ROUTE[k][1]=AGENTS.find(a=>AG_TEAM[a].includes(e.target.value))||ROUTE[k][1];st.s.toastT='Routing saved';flash('s',(k==='field'?'Field kinds':cat(k).n)+' now go to '+ROUTE[k][0]+', '+ROUTE[k][1]+'.');return}
  if(id==='s-eta'){st.s.draft.eta=e.target.value}
  else if(e.target.dataset.file){const f=F(),k=e.target.dataset.file,arr=f.files[k]||(f.files[k]=[]),fs=[...e.target.files].slice(0,5-arr.length);let n=fs.length;if(!n)return;fs.forEach(x=>{if(!x.type.startsWith('image/')){arr.push({name:x.name});if(--n===0)render();return}const r=new FileReader();r.onload=()=>{arr.push({name:x.name,url:r.result});if(--n===0)render()};r.readAsDataURL(x)})}});
-stage.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const w=st.w;if(!valid(w.form))return;const t=raise(w.form,'Web');w.modal=t.id;render()}});
+stage.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const w=st.w;if(!valid(w.form))return;const t=raise(w.form,'Web');w.modal=t.id;if(st.down){st.downT=t.id;w.screen='home'}render()}});
 render();
 }
 </script>
