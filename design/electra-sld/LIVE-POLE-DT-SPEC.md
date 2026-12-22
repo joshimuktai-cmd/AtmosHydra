@@ -1071,3 +1071,255 @@ dependable. `goto()` rests on `General`, which owns the Summary block.
 
 **How to apply:** on a white panel, a container that needs to be seen is wrong;
 mark the selected child instead.
+
+## The report's off-supply list — 7 Dec 2026
+
+Muktai: "below table should be end to end."
+
+`reportListCard` was the only thing in the Scenario report wrapped in
+`max-w-5xl mx-auto`. The Affected feeders table above it is full width, so the
+expanded list sat inset on both sides and read as a separate, lesser panel
+rather than as the same list, opened. The cap is removed.
+
+Measured after the change, at 1440 x 900:
+
+| Card | Left | Right | Width |
+|---|---|---|---|
+| Affected feeders | 145 | 1285 | 1140 |
+| Off supply · 33 kva Holawas | 145 | 1285 | 1140 |
+
+Flush on both edges. Nothing else in the report carried a width cap, so this
+was the only place it applied.
+
+## Load Flow reads 0.00% on 33 kV feeders — checked, not a fault
+
+Raised on 7 Dec because a Load Flow run badged every node on screen 0.00%.
+Both runs were dumped feeder by feeder and the engine is sound:
+
+| Run | Feeders | DTs | Peak drop | Median | Skipped |
+|---|---|---|---|---|---|
+| Voltage Regulation | 19 | 1,152 | 11.46 % | 1.91 % | — |
+| Load Flow, 2026-12-07 12:00 | 15 | 1,140 | 4.53 % | 1.35 % | 4 |
+
+The feeder on screen was **33 kva Holawas**, a 33 kV feeder. Every 33 kV feeder
+in the fixture lands between **0.003 % and 0.014 %**: 8–15 DTs totalling
+240–544 kVA, drawing 2–6 A at 33 kV. The 11 kV feeders, with 91–206 DTs, drop
+1.95–4.53 %. The physics is right; `toFixed(2)` simply cannot show a figure
+that small.
+
+**Known, not fixed:** on a 33 kV feeder every badge therefore reads `0.00%`,
+and a reader cannot tell "negligible" from "not computed". Left alone pending
+a decision — changing the precision would change every badge on the canvas.
+
+## Three marks corrected — 7 Dec 2026
+
+**The pole's drop badge.** It sat below the pole's name at `it.x + 24`, which
+is exactly the capsule's right edge — so it touched the pole, and the pole's
+first tap leaves the capsule at that same height, so the conductor ran through
+the badge. It is drawn **above** the name now, left edge aligned with it, 7px
+of air between. The only thing near that spot is the riser, drawn at the
+capsule's own x.
+
+**The cut chip.** The pill was a `<rect>` sized `30 + text.length * 7.6` — a
+guess at the rendered width, usually wrong, and on `Cut: Pole-3 → Pole-4 · 9
+DTs off supply` it over-ran the text and left a blank stretch at the pill's
+right end. It is a `foreignObject` holding an inline-flex pill, so it measures
+itself and is exactly as wide as what it says. The box is laid out from the
+right (`justify-content:flex-end`, 560 wide) so the pill's right edge still
+lands 12px short of the cut.
+
+**The moved card's note.** Measured, the card was already right: column inset
+13px top and 13px bottom, 74px of content in 96px of room. The complaint was
+optical — at `line-height:14px` the note's line box hugged its glyphs, so the
+gap below read tighter than the gap above, where the name's 28px line box adds
+leading. Note leading is **16px** now; the column grows 72 → 74 and still fits.
+
+## Screens are captured headlessly — 7 Dec 2026
+
+Every screen in the review doc is taken by `scratchpad/capture.mjs`, a
+Playwright script driving `localhost:4181` through Chrome at **1440 × 900,
+deviceScaleFactor 2**, written out as JPEG q92. The browser pane downscales a
+1440-wide viewport to its own 800px frame, which is why the earlier captures
+looked soft. Close-ups are `page.screenshot({ clip })` around a measured
+element rect, not crops of a downscaled frame.
+
+The script is reproducible: `node capture.mjs` re-shoots all 29, or
+`node capture.mjs 14-report-list` re-shoots one.
+
+## Voltage figures: one formatter, significant digits — 7 Dec 2026
+
+Muktai's call: add precision. `pctText(v, space)` now serves every drop figure
+— DT badge, pole badge, asset panel, report parameter table, report list.
+
+| Rule | Output |
+|---|---|
+| exactly 0 | `0%` |
+| v ≥ 0.1 | two decimals — `1.91 %`, `4.53 %`, `11.46 %` |
+| v < 0.1 | **two significant figures**, trailing zeros trimmed — `0.05%`, `0.012%`, `0.0032%`, `0.00047%` |
+
+Significant figures rather than more decimals everywhere, so a badge never
+grows wider than it has to: only the small values need the extra digits, and
+two of them is enough to rank one node against another.
+
+The report's epsilon for "Peak voltage drop" drops **0.005 → 0.0005** to match.
+At two decimals a 0.004 change was genuinely below the column's precision; now
+the column prints it, so the threshold has to follow or a visible change would
+be tagged as none.
+
+Verified on the running build, 33 kva Holawas after a Voltage Regulation run:
+pole badges read 0.0047 / 0.0078 / 0.0093 / 0.012 / 0.013 %, rising with
+distance from the source, and the DTs hanging off them 0.0051 to 0.013 %. At
+two decimals every one of those was `0.00%`.
+
+## Icon audit — 7 Dec 2026
+
+Muktai: "icons are hidden again, do a complete check." Done two ways.
+
+**By name.** `glyph()` ends in `return m[name] || ''`, so an unknown name
+renders nothing, silently. Instrumented in a scratchpad copy and driven through
+every screen — network view, line view, all four bar tools, the analytic card,
+the camera bar, three asset panels across all three tabs, edit mode, the pole
+picker, after a move, after a cut, the change log, affected feeders, the report,
+its list and its detail card. **38 distinct names requested, 0 unresolved.**
+The same pass looked for empty `<svg>` elements and for icon-shaped buttons
+carrying no svg at all: **none.**
+
+**By rendered size.** The real fault. Icons inside the canvas sit in
+`foreignObject`, so the pan-zoom transform shrinks them with the drawing. At the
+fitted zoom (scale **0.371**) the painted ink was:
+
+| Icon | Before | After |
+|---|---|---|
+| Toggle `plus` / `minus` (filled bars) | **0.69 CSS px** | **1.49** |
+| DT card kebab `dots` (1-unit stroked rings) | ~0.74, ring and gap both | **1.41** solid |
+| Substation card rows `git-commit` (stroked) | 0.66 | 0.66, checked legible |
+
+0.69px of black antialiases to pale grey, which is why the toggle read as an
+empty square. `plus`/`minus` go to a `w-5` box with 4.8-unit bars; `dots`
+become solid circles at r1.9 instead of 1-unit rings. The stroked line icons in
+the substation card were left alone — measured thinnest at 0.66 but verified by
+eye at that zoom, and a thin stroke is their design.
+
+**Measure painted geometry, not `strokeWidth`.** The first probe read
+`getComputedStyle(shape).strokeWidth` for every shape, which defaults to 1 even
+on fill-only shapes — so it reported the plus as 0.25px before and 0.31px after
+a change that actually tripled its ink. Decide by whether `fill` is `none`:
+filled rects measure by their own width/height, circles by diameter, and only
+stroked shapes by stroke width.
+
+### Every other icon in the app — checked 7 Dec 2026, clean
+
+Muktai: "check all other icons across the app too." A second harness,
+`iconaudit.mjs` / `icontriage.mjs`, walks **every `<svg>` in the document**, not
+only the canvas ones, across 25 screens, and classifies each as EMPTY, ZERO,
+INVISIBLE, NO-ICON, CLIPPED, CONTRAST or THIN. Ink floor 0.9 CSS px in the
+chrome, 0.6 in the canvas; contrast flagged below ratio 1.6 against the nearest
+opaque background.
+
+**Result: no chrome icon anywhere is empty, zero-sized, unpainted, horizontally
+clipped, or low-contrast.** The rail, the header, the six bar tools, the search
+and jurisdiction panels, all three asset panels across all three tabs, edit
+mode, the pole picker, the change log, affected feeders, the report and both its
+cards are clean.
+
+**The first run's 27 findings were all artefacts of my own rules.** Worth
+recording, because the same three traps will catch the next check:
+
+- **21 THIN.** Taking the smallest bounding-box dimension of a complex filled
+  `<path>` is not an ink measurement — a tick or a chevron has a legitimately
+  narrow bbox in one axis. Several flagged "icons" had boxes of 890, 1366, 2255
+  and 4005 px: whole canvas and mini-map SVGs, not icons. Rule: only consider
+  an svg under **64 CSS px**, and never min-bbox a `<path>`.
+- **A `<line>` reported 0 px of ink "(fill:line)".** A line has no fill; it
+  paints by stroke. Every horizontal rule in the app tripped this. Rule: lines,
+  polylines and paths are measured by stroke only.
+- **5 CLIPPED.** All vertical overflow of a vertically scrolling container, in
+  other words icons scrolled below the fold, plus canvas icons panned past the
+  viewport edge. Rule: check clipping only outside `.pz`, and only along the
+  axis the container does **not** scroll.
+
+With those three corrected, the sweep returns **10 findings, all the same two
+canvas glyphs, all on the whole-network fit**: boxes of 2.67–3.2 CSS px at
+scale 0.167 and below. Not a drawing fault — at that zoom the entire DT card is
+37 x 5 px, so no glyph and no label is legible. Measured across the range: at
+the fitted **line** view (scale 0.371) the toggle svg is 7.43 px with 1.49 px of
+ink and reads; zoomed out six steps (scale 0.097) it is 1.95 px, as is
+everything around it. **No change made** — the icons are not hidden, the view is
+small.
+
+## "I can't see the bottom bar" on the landing page — 7 Dec 2026
+
+Muktai, from a cropped screenshot of the jurisdiction landing page: "is there a
+glitch here, I am not able to see the bottom bar."
+
+**There is no bar missing. The dock is not drawn on that page, by design.**
+`toolbar()` returns an empty string unless the view is `sld` or `l2`
+(`app.js:3228`), with the reason recorded beside it: the jurisdiction grid is
+dense, a second floating bar covered a card's Show footer, and **live shows no
+bar there at all**. The landing page gets `cameraBar(true)` alone
+(`app.js:3582`).
+
+**Reproduced to the pixel.** The screenshot's chrome renders at exactly 2x this
+build's CSS sizes, so it is a 2x capture of a **708 x 457 CSS viewport**.
+Rendered at that size, the camera bar lands at **385-437** — the screenshot's
+own position, with its correct 20px gap — and the white rounded strip below it,
+which reads as the top of a second bar, is a **substation card** cut by the
+bottom edge. Same width, same centring, because the cards and the bar are both
+centred on the canvas.
+
+So the camera bar was never cut off, and the dock below it was never there.
+
+**Open question, not a defect.** Whether the landing page *should* carry the
+dock is a design decision. It currently follows live. Raised with Muktai.
+
+### The `100dvh` change, and what it was really for
+
+While chasing this I read the screenshot as a `100vh` overshoot and changed the
+shell to `100dvh`, gated on `@supports`, in `index.html`. **That diagnosis was
+wrong** — the arithmetic that seemed to support it assumed a 443px viewport, and
+the true height is 457.
+
+The change is **kept**, on its own merits rather than as a fix for this:
+`100vh` is the largest the viewport gets and ignores a browser's overlaying
+chrome, so a bottom-anchored bar can genuinely be lost on a mobile browser.
+Verified to cost nothing here — 1440x900, 1416x886, 1280x720, 800x500, 708x443
+and 652x821 all still report a 20px gap with every bar on screen. It is hygiene,
+not a repair, and nothing observed in this build needed it.
+
+**For next time:** before reasoning from a screenshot's geometry, find the
+viewport that reproduces it. Two sizes 14px apart told completely different
+stories, and only one of them was true.
+
+### The dock on the landing page — added 7 Dec 2026
+
+Muktai's call, after the finding above: **put the dock on the jurisdiction
+page.** A departure from live, which shows no bar there at all, and a reversal
+of this build's own earlier decision. Both recorded rather than quietly undone.
+
+**All seven slots, six disabled.** Every tool but Move Tools needs a line to act
+on — Share, Edit Mode, Change log, Analytic Tools and Layers all render behind
+`isSld`, and Line View is disabled everywhere already. A short three-slot bar
+would change width and position the moment you opened a substation; the full
+dock stays put and lights up as you go deeper, so it reads as one control rather
+than two. Move Tools is lit, which keeps the camera bar above it, exactly as on
+the line view.
+
+**The reason it was left off is handled.** The old comment said a second bar
+"covered a card's Show footer". `networkGrid()` now ends in `padding-bottom:
+152px` — the column is 56 (tools) + 8 + 52 (camera) = 116, sitting 20 off the
+bottom, plus 16 of air. The standalone `cameraBar(true)` is gone; the camera bar
+is a row of the dock's column on every view now, so the two can no longer drift
+apart or collide.
+
+**Verified** at 1440x900, 1416x886, 1280x720, 708x457, 708x443, 652x821 and
+1600x1000, on the landing page and after entering a substation: the column is
+116 tall with a **20px gap on every one**, one live tool on the landing page and
+six after. `node --check` clean.
+
+**One honest limit.** The dock floats over a canvas that pans, so a card can
+still end up beneath it — that is what a floating dock means, and the line view
+has always behaved this way. The 152px only guarantees the grid's **last** row
+is clear. Measured on first landing: the non-live cards' grey Show labels can
+sit under the dock at tall viewports; **the one live card's Show button does
+not**, at any size tested. It is off to the right of the fold on first landing
+and reached by panning, which was true before this change too.
