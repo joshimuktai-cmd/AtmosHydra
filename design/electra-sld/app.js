@@ -494,11 +494,20 @@
   /* Places a pole and everything under it, and returns the right edge of the
      whole subtree — which is what the next sibling's column is measured from. */
   function placeBranch(pole, x, y) {
-    var dts = dtsOf(pole);
-    var nxt = nextPole(pole);
+    /* M1: "Only the feeder itself has a + / -. Poles have none, so it is all
+       or nothing." Every pole that carries anything is a split point now and
+       can be shut. Collapse is opt-IN -- a pole is open unless the user has
+       closed it -- so a feeder still opens the way it always did, and the
+       control is there for the branch you do not want. */
+    var collapsed = !!COLLAPSED[pole.id];
+    var dts = collapsed ? [] : dtsOf(pole);
+    var nxt = collapsed ? null : nextPole(pole);
+    var carries = dtsOf(pole).length || !!nextPole(pole);
     var taps = dts.length + (nxt ? 1 : 0);
     var h = CHAIN.cap * 2 + CHAIN.tap * Math.max(0, taps - 1);
-    LAID.push({ node: pole, x: x - POLE.w / 2, y: y, w: POLE.w, h: h, cx: x, shape: 'pole' });
+    LAID.push({ node: pole, x: x - POLE.w / 2, y: y, w: POLE.w, h: h, cx: x, shape: 'pole',
+                carries: carries, collapsed: collapsed,
+                hidden: collapsed ? dtsLostIds(pole.id).length : 0 });
 
     function tapY(i) { return y + CHAIN.cap + CHAIN.tap * i; }
     var right = x + POLE.w / 2;
@@ -1115,7 +1124,27 @@
             '" text-anchor="middle" font-size="15" font-weight="700" fill="' + heatOf(pvr) +
             '">' + pt + '</text></g>';
         }
-        return '<g><text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
+        /* a 24px circle to the LEFT of the capsule, where the drawing is
+           empty whatever hangs off the pole. A collapsed pole says how many
+           DTs are folded away, so a shut branch is never silently missing. */
+        var ptog = it.carries && LAYERS.expand
+          ? '<g class="cursor-pointer" data-pcol="' + n.id + '">' +
+            '<circle cx="' + (it.x - 20) + '" cy="' + (it.y + it.h / 2) +
+            '" r="12" fill="#fff" stroke="#D0D5DD" stroke-width="2"/>' +
+            '<rect x="' + (it.x - 26) + '" y="' + (it.y + it.h / 2 - 1.6) +
+            '" width="12" height="3.2" rx="1.4" fill="#475467"/>' +
+            (it.collapsed
+              ? '<rect x="' + (it.x - 21.6) + '" y="' + (it.y + it.h / 2 - 6) +
+                '" width="3.2" height="12" rx="1.4" fill="#475467"/>'
+              : '') +
+            (it.collapsed && it.hidden
+              ? '<text x="' + (it.x - 20) + '" y="' + (it.y + it.h / 2 + 30) +
+                '" text-anchor="middle" font-size="13" font-weight="600" fill="#667085" ' +
+                'class="sld-label">' + num(it.hidden) + ' DTs</text>'
+              : '') +
+            '</g>'
+          : '';
+        return '<g>' + ptog + '<text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
           'fill="#101828" class="sld-label">' + esc(n.name) + '</text>' + pbadge +
           (psel ? '<rect x="' + (it.x - 5) + '" y="' + (it.y - 5) + '" width="' + (it.w + 10) +
             '" height="' + (it.h + 10) + '" rx="' + (POLE.rx + 5) +
@@ -2533,6 +2562,7 @@
   }
   var CHANGES = [];          // in order, newest last
   var CUT = {};              // poleId -> the pole it was cut from
+  var COLLAPSED = {};        // M1: poles the user has shut, by id
   var cutConfirm = null;     // the pole whose unlink is awaiting confirmation
   var reportList = null;     // {fid, kind} - which count the report has open
   var reportDetail = null;   // which feeder's parameter table is open
@@ -4115,6 +4145,39 @@
   }
 
   // the svg's own origin is the viewBox min, so screen = (world − vb) · k + cam
+  /* M1 again. Expanding deliberately does not refit the camera -- a refit on
+     every toggle used to shrink the cards to hairlines. That was safe while
+     only one feeder could be open, because the drawing stayed about the same
+     size. Now that two can be, opening the second grows the drawing downward
+     and lands it off the bottom of the screen.
+
+     Refitting is still wrong. What is right is to expand IN PLACE: hold the
+     node you clicked exactly where it was on screen and let the drawing grow
+     around it. The zoom never moves, and the thing you just opened is always
+     where you were already looking. */
+  function laidAt(id) {
+    for (var i = 0; i < LAID.length; i++) {
+      if (LAID[i].node && LAID[i].node.id === id) return LAID[i];
+    }
+    return null;
+  }
+  function screenOf(it) {
+    if (!it || !BOUNDS) return null;
+    return [cam.x + (it.x - (BOUNDS.x0 - 100)) * cam.k,
+            cam.y + (it.y - (BOUNDS.y0 - 50)) * cam.k];
+  }
+  /* run fn (which re-lays out), then shift the camera so `id` has not moved */
+  function holdInPlace(id, fn) {
+    var was = screenOf(laidAt(id));
+    fn();
+    if (!was) return;
+    var now = screenOf(laidAt(id));
+    if (!now) return;
+    cam.x += was[0] - now[0];
+    cam.y += was[1] - now[1];
+    applyCam();
+  }
+
   function recenter() {
     var c = document.getElementById('canvas');
     if (!c || !c.clientWidth) return;
@@ -4207,38 +4270,46 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('[data-open-sld]')) { goto('sld'); return; }
+    var pcol = t.closest('[data-pcol]');
+    if (pcol) {
+      var pid = pcol.getAttribute('data-pcol');
+      holdInPlace(pid, function () {
+        if (COLLAPSED[pid]) delete COLLAPSED[pid]; else COLLAPSED[pid] = 1;
+        render();
+      });
+      return;
+    }
     var tog = t.closest('[data-toggle]');
     if (tog) {
       var nid = tog.getAttribute('data-toggle');
+      var was0 = screenOf(laidAt(nid));
       var i = PROPS.shown_nodes.indexOf(nid);
-      if (i >= 0) PROPS.shown_nodes.splice(i, 1);
-      else {
-        /* One feeder open at a time: opening a feeder shuts the others and
-           everything hanging off them, so the drawing never fans out across
-           eleven lines at once. */
-        if (NODES[nid] && NODES[nid].type === 'feeder') {
-          /* Collapsing the OTHER feeders must not collapse the chain that
-             leads to this one. The first cut of this filter kept only nodes
-             whose feeder was nid, which threw away the 33 kV feeder and the
-             33 kV substation above it -- so opening an 11 kV feeder closed
-             its own parents and nothing appeared to happen. Keep ancestors. */
-          var up = {};
-          (function walk(id, trail) {
-            var n = NODES[id]; if (!n) return;
-            if (id === nid) { trail.forEach(function (t) { up[t] = 1; }); return; }
-            (n.children || []).forEach(function (k) { walk(k, trail.concat(id)); });
-          })(PROPS.substation_id, []);
-          PROPS.shown_nodes = PROPS.shown_nodes.filter(function (k) {
-            var n = NODES[k];
-            if (!n || k === PROPS.substation_id || up[k]) return true;
-            return feederOf(n) === nid;
-          });
-        }
-        PROPS.shown_nodes.push(nid);
+      /* M1: "Opening one feeder by hand closes the other." The build shut
+         every other feeder whenever one was opened, so the drawing could not
+         fan out across eleven lines -- but it also meant two feeders could
+         never be compared by hand, which is the thing the comment asks for.
+         A feeder opens without closing anything. What keeps the drawing
+         manageable is the other half of M1: every split point now has its own
+         toggle, so depth is opened a branch at a time rather than all or
+         nothing, and the fit stops at a legible zoom instead of shrinking to
+         hold whatever is open. */
+      if (i >= 0) {
+        PROPS.shown_nodes.splice(i, 1);
+        /* collapsing a node collapses what hung off it, or reopening it
+           would spring the whole branch back in one go */
+        PROPS.shown_nodes = PROPS.shown_nodes.filter(function (k) {
+          for (var n = NODES[k]; n && n.parent; n = NODES[n.parent]) {
+            if (n.parent === nid) return false;
+          }
+          return true;
+        });
+      } else PROPS.shown_nodes.push(nid);
+      render();
+      if (was0) {
+        var now0 = screenOf(laidAt(nid));
+        if (now0) { cam.x += was0[0] - now0[0]; cam.y += was0[1] - now0[1]; applyCam(); }
       }
-      /* no refit here: expanding must not move the camera, or the cards
-         shrink to hairlines as the view zooms out to hold the new branch */
-      render(); return;
+      return;
     }
     var jsv = t.closest('[data-jsval]');
     if (jsv) {
