@@ -1595,10 +1595,48 @@
   var findQ = '', findOpen = false, focusId = null;
   var findAll = null;   // the one group the user asked to see in full
 
+  /* M7: "The user can type the name of any transco substation, such as a 132
+     kV or 220 kV one, pick it and land on its drawing ... Search finds only
+     Bansur. The first page shows 174 substations, but '220 KV' gives Nothing
+     matches that." Search only ever walked the OPEN substation's own subtree,
+     so the other 173 in the jurisdiction tree were invisible to it. Every
+     substation in the tree is searchable now, by name or by voltage.
+
+     Only Bansur has a modelled network behind it, which is a property of this
+     fixture and not of live. The other 173 are listed and say so, rather than
+     being hidden or -- worse -- offered and then doing nothing when picked. */
+  function allSubstations() {
+    var out = [];
+    (function walk(nodes, path) {
+      nodes.forEach(function (n) {
+        var here = path.concat([n.name]);
+        (n.items || []).forEach(function (it) {
+          out.push({ type: 'substation', juris: true, name: it.name, kv: it.kv,
+                     mva: it.mva, live: it.live, path: here.join(' \u203a ') });
+        });
+        walk(n.children || [], here);
+      });
+    })(JURIS_ROOTS, []);
+    return out;
+  }
+
+  /* "220 KV", "220kv" and "220" should all find the same substations, so the
+     voltage joins the haystack and both sides lose their spacing. */
+  function findHay(n) {
+    return ((n.name || '') + ' ' + (n.asset_code || '') + ' ' +
+            (n.kv != null ? n.kv + ' kv' : '')).toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
   function findMatches() {
     var q = findQ.trim().toLowerCase();
     if (!q) return [];
+    var qn = q.replace(/[^a-z0-9]/g, '');
     var out = [];
+    if (qn) {
+      allSubstations().forEach(function (ss2) {
+        if (findHay(ss2).indexOf(qn) >= 0) out.push(ss2);
+      });
+    }
     (function walk(n) {
       if (!n) return;
       if (String(n.name || '').toLowerCase().indexOf(q) >= 0 ||
@@ -1683,6 +1721,18 @@
   var FIND_TOP = 5;
 
   function findRow(n) {
+    /* a substation from the jurisdiction tree, not from this drawing */
+    if (n.juris) {
+      var openable = !!n.live;
+      return '<' + (openable ? 'button type="button" data-act="open-juris-ss"' : 'div') +
+        ' class="w-full px-3 py-2 flex items-center gap-3 text-left' +
+        (openable ? ' hover:bg-gray-100' : ' opacity-60') + '">' +
+        '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
+        '<span class="block text-xs text-gray-500 truncate">' + esc(n.path) + '</span></span>' +
+        '<span class="shrink-0 text-xs tabular-nums ' + (openable ? 'text-gray-500' : 'text-gray-400') + '">' +
+        (openable ? n.kv + ' kV' : 'No network modelled') + '</span>' +
+        '</' + (openable ? 'button' : 'div') + '>';
+    }
     return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
       '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
       (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
@@ -1730,7 +1780,7 @@
     return '<div class="w-80 max-w-[42vw] shrink-0 bg-white rounded border border-gray-300 shadow-xs">' +
       '<div class="relative flex items-center">' +
       '<span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">' + glyph('search') + '</span>' +
-      '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a feeder, pole or DT" ' +
+      '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a substation, feeder, pole or DT" ' +
       'class="h-11 w-full pl-10 pr-10 bg-white rounded text-sm outline-none">' +
       '<button type="button" data-act="find-close" title="Close search" ' +
       'class="absolute right-2 w-7 h-7 grid place-items-center text-gray-500 hover:text-gray-900">\u2715</button></div>' +
@@ -1815,6 +1865,12 @@
   /* LAYERS state. Every row is a real switch: hiding a feeder or an asset
      type drops it and everything under it out of kidsOf, so it leaves the
      layout as well as the drawing. */
+  /* M6: "No separate colour for every 33 kV feeder. Keep lines grey." The
+     build had a Colour by feeder mode in Layers > Styling, giving each feeder
+     its own ink off FEEDER_INK. The control is gone and the flag is pinned
+     off: telling feeders apart is done by naming them on their trunk and on
+     pole hover, and by letting the feeders a scenario touches stand out while
+     the rest recede. */
   var LAYERS = { feeder: {}, type: {}, badge: true, expand: true, byFeeder: false, fnames: false, spans: false };
 
   /* review, design task (High): "All lines on the map are the same magenta with
@@ -1855,7 +1911,7 @@
     LAYERS.feeder = {};
     LAYERS.type = { pole: p.pole, dist_substation: p.dt };
     LAYERS.badge = p.badge; LAYERS.expand = p.expand;
-    LAYERS.byFeeder = !!p.bf; LAYERS.fnames = !!p.fn;
+    LAYERS.byFeeder = false; LAYERS.fnames = !!p.fn;   // M6: never on
   }
   function presetOn(p) {
     var allF = kidsAll(NODES[PROPS.substation_id])
@@ -1863,7 +1919,7 @@
       .every(function (n) { return fOn(n.id); });
     return allF && tOn('pole') === p.pole && tOn('dist_substation') === p.dt &&
       LAYERS.badge === p.badge && LAYERS.expand === p.expand &&
-      LAYERS.byFeeder === !!p.bf && LAYERS.fnames === !!p.fn;
+      LAYERS.fnames === !!p.fn;
   }
   function fOn(id) { return LAYERS.feeder[id] !== false; }
   function allFeeders() {
@@ -2261,7 +2317,10 @@
      coloured panel inside a white card -- the one grey box in a module that
      is otherwise white on white with shadows. It is white now, with a faint
      dot ground so it still reads as a map rather than as empty card. */
-  var MAPINK = { paper: '#fff', feeder: '#B3246B', work: '#2B57E8',
+  /* M5: "Old and new lines are the same blue, and here the old one is hidden
+     behind the markers." They are two different things and now read as two:
+     `was` is the connection the DT has left, `work` the one it has now. */
+  var MAPINK = { paper: '#fff', feeder: '#B3246B', work: '#2B57E8', was: '#98A2B3',
                  ink: '#1D2939', mute: '#667085' };
 
   function miniMap(c) {
@@ -2301,25 +2360,49 @@
       return acc;
     }, []).join('');
 
-    /* the feeder's name set along its longest visible run, as the reference does */
-    var label = '';
-    var best = null;
+    /* M5: "Both feeders are the same pink, and only Ramnagar is named." The
+       label was set along the single longest run on the map, whichever feeder
+       that happened to belong to -- so on a move BETWEEN feeders the one the
+       DT left went unnamed, which is the half of the picture the reader most
+       needs. Every feeder drawn gets its name, each along its own longest
+       visible run. */
+    var bestBy = {};
     near.forEach(function (sp) {
       var a = px(sp.a), b = px(sp.b);
       var d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (!best || d > best.d) best = { d: d, a: a, b: b };
+      var k = sp.feeder || '?';
+      if (!bestBy[k] || d > bestBy[k].d) bestBy[k] = { d: d, a: a, b: b };
     });
-    var fname = (NODES[feederOf(to)] || {}).name || '';
-    if (best && best.d > 60 && fname) {
-      var ang = Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]) * 180 / Math.PI;
+    var label = Object.keys(bestBy).map(function (k) {
+      var bst = bestBy[k], fn = (NODES[k] || {}).name || '';
+      if (!fn || bst.d <= 60) return '';
+      var ang = Math.atan2(bst.b[1] - bst.a[1], bst.b[0] - bst.a[0]) * 180 / Math.PI;
       if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-      var mx = (best.a[0] + best.b[0]) / 2, my = (best.a[1] + best.b[1]) / 2;
-      label = '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' +
+      var mx = (bst.a[0] + bst.b[0]) / 2, my = (bst.a[1] + bst.b[1]) / 2;
+      return '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' +
         '<text y="-8" text-anchor="middle" font-size="11" font-weight="600" letter-spacing=".04em" fill="' +
-        MAPINK.feeder + '">' + esc(fname) + '</text></g>';
-    }
+        MAPINK.feeder + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(fn) + '</text></g>';
+    }).join('');
 
     var pf = px(pts[0]), pt = px(pts[1]), pd = px(pts[2]);
+    /* the two feeders by name, for the Before and After chips */
+    var fromF = (NODES[feederOf(from)] || {}).name || '';
+    var toF = (NODES[feederOf(to)] || {}).name || '';
+    if (fromF && fromF === toF) { fromF = ''; toF = ''; }   // same feeder: the names add nothing
+
+    /* a small white pill a third of the way along a line, naming it */
+    function wordChip(a, b, word, ink) {
+      var x = a[0] + (b[0] - a[0]) * 0.34, y = a[1] + (b[1] - a[1]) * 0.34;
+      var w = word.length * 5.9 + 14;
+      /* clamped so a long feeder name cannot push the chip off the paper */
+      x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
+      y = Math.max(13, Math.min(H - 13, y));
+      return '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+        '<rect x="' + (-w / 2).toFixed(1) + '" y="-9" width="' + w.toFixed(1) +
+        '" height="18" rx="4" fill="#fff" stroke="' + ink + '" stroke-width="1.5"/>' +
+        '<text y="4" text-anchor="middle" font-size="10" font-weight="700" letter-spacing=".04em" fill="' +
+        ink + '">' + esc(word) + '</text></g>';
+    }
 
     /* a node on the worked line: white disc, blue ring */
     function node(p) {
@@ -2409,14 +2492,25 @@
       '<rect width="' + W + '" height="' + H + '" fill="' + MAPINK.paper + '"/>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#mmDots)"/>' +
       runs + label + nodes +
-      /* where it used to hang: dashed, as the reference dashes a proposed run */
+      /* where it used to hang: grey and dashed, at full strength. It was the
+         same blue as the new line at .45, which is why the two could not be
+         told apart and why it vanished wherever a marker crossed it. */
       '<line x1="' + pf[0].toFixed(1) + '" y1="' + pf[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
-      '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.work + '" stroke-width="3" ' +
-      'stroke-dasharray="9 7" stroke-linecap="round" opacity=".45"/>' +
+      '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.was + '" stroke-width="3" ' +
+      'stroke-dasharray="9 7" stroke-linecap="round"/>' +
       /* where it hangs now: solid */
       '<line x1="' + pt[0].toFixed(1) + '" y1="' + pt[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
       '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.work + '" stroke-width="3.5" stroke-linecap="round"/>' +
       node(pf) + node(pt) + pinAt(pd) + marks() +
+      /* M5: "Nothing says Before or After." Said on the lines themselves,
+         painted after the markers so neither word can be buried. */
+      /* The run-based names only land when a feeder has a long enough stretch
+         inside the map window, and on a cross-feeder move the feeder being
+         LEFT often does not -- which is exactly the "only Ramnagar is named"
+         complaint. The chips carry the names too, so each state is tied to
+         its feeder whatever the geometry does. */
+      wordChip(pf, pd, 'Before' + (fromF ? ' \u00b7 ' + fromF : ''), MAPINK.was) +
+      wordChip(pt, pd, 'After' + (toF ? ' \u00b7 ' + toF : ''), MAPINK.work) +
       (c.m != null
         ? '<g transform="translate(' + ((pt[0] + pd[0]) / 2).toFixed(1) + ',' + ((pt[1] + pd[1]) / 2).toFixed(1) + ')">' +
           '<rect x="-25" y="-10" width="50" height="20" rx="4" fill="#fff" stroke="' + MAPINK.work + '" stroke-width="1.5"/>' +
@@ -3309,8 +3403,7 @@
       .filter(function (r) { return keep(r[0]); })
       .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
-    var styleRows = [['Colour by feeder', LAYERS.byFeeder, 'lyr-bf', MARK.colour],
-                     ['Feeder names', LAYERS.fnames, 'lyr-fn', MARK.name],
+    var styleRows = [['Feeder names', LAYERS.fnames, 'lyr-fn', MARK.name],
                      ['Conductor and length', LAYERS.spans, 'lyr-spans', MARK.span]]
       .filter(function (r) { return keep(r[0]); })
       .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
@@ -3395,7 +3488,7 @@
 
       card('Feeders', feederRows, anyFeeder, 'lyr-m:feeders') +
       card('Assets', assetRows, tOn('pole') || tOn('dist_substation'), 'lyr-m:assets') +
-      card('Styling', styleRows, LAYERS.byFeeder || LAYERS.fnames || LAYERS.spans, 'lyr-m:styling') +
+      card('Styling', styleRows, LAYERS.fnames || LAYERS.spans, 'lyr-m:styling') +
       card('Labels', labelRows, LAYERS.badge || LAYERS.expand, 'lyr-m:labels') +
       (q ? '' : card('Changes', changeKeys)) +
       (q ? '' : card('Voltage drop · ' + runShort() + (runStale() ? ' · behind the scenario' : ''), bandKeys)) +
@@ -4182,6 +4275,10 @@
       else if (a === 'l2-back') { view = 'sld'; l2Id = null; render(); fitSoon(); }
       else if (a === 'find-open') { findOpen = true; render(); var fq = document.getElementById('find-q'); if (fq) fq.focus(); }
       else if (a === 'find-close') { findOpen = false; findQ = ''; findAll = null; render(); }
+      else if (a === 'open-juris-ss') {
+        findOpen = false; findQ = ''; findAll = null;
+        goto('sld');
+      }
       else if (a.indexOf('find-all:') === 0) { findAll = a.slice(9) || null; render(); }
       else if (a === 'recenter') recenter();
       else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
@@ -4197,7 +4294,7 @@
           var anyA = tOn('pole') || tOn('dist_substation');
           LAYERS.type.pole = !anyA; LAYERS.type.dist_substation = !anyA;
         } else if (grp === 'styling') {
-          var anyS = LAYERS.byFeeder || LAYERS.fnames || LAYERS.spans;
+          var anyS = LAYERS.fnames || LAYERS.spans;
           LAYERS.byFeeder = !anyS; LAYERS.fnames = !anyS; LAYERS.spans = !anyS;
         } else if (grp === 'labels') {
           var anyL = LAYERS.badge || LAYERS.expand;
@@ -4213,7 +4310,6 @@
       else if (a === 'lyr-collapse') { collapseAll(); render(); fitSoon(); }
       else if (a === 'lyr-expand-poles') { expandAll(true); render(); fitSoon(); }
       else if (a === 'lyr-expand-all') { expandAll(false); render(); fitSoon(); }
-      else if (a === 'lyr-bf') { LAYERS.byFeeder = !LAYERS.byFeeder; render(); }
       else if (a === 'lyr-fn') { LAYERS.fnames = !LAYERS.fnames; render(); }
       else if (a === 'lyr-spans') { LAYERS.spans = !LAYERS.spans; render(); }
       else if (a === 'lyr-all-s') {
@@ -4272,9 +4368,15 @@
         render();
       }
       else if (a.indexOf('cfg:') === 0) {
+        /* M10: "After each click the panel jumps to the change log, so the
+           user must go back to the DT to change a second value." Rating and
+           phase are two fields of one edit; throwing the user out of the
+           panel after the first makes the second a round trip. The panel
+           stays on the DT. The change is still recorded, and the change log
+           is one click away on the bar. */
         var bits = a.slice(4).split('|');
         doConfigure(selected, bits[0], bits[0] === 'power_rating' ? bits[1] : bits[1]);
-        barTab = 'changes'; render();
+        render();
       }
       else if (a === 'bar-changes') { barTab = barTab === 'changes' ? null : 'changes'; render(); }
       /* review, High: "offer an 'Affected feeders' view showing them side by
