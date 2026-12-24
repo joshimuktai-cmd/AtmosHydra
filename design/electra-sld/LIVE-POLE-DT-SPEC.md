@@ -1372,3 +1372,66 @@ does not have.
 
 Do not treat the 1 Dec sections as describing live until someone re-reads live
 with an account that can open Edit Mode.
+
+## The rework pass — 24 Dec 2026
+
+Acting on the SLD design comparison: nine "Still to do" items, six reported
+bugs and ten comments for the design team. What follows is only the record of
+where the build now **departs from live**, or shows a figure that is **not
+live's**. The rest of the pass matched live more closely and needs no entry.
+
+### "One feeder open at a time" is withdrawn
+
+The section of that name above recorded live as expanding without limit, and
+the build as collapsing the others anyway, to stop the drawing fanning out.
+That limit is gone. Any number of feeders may now be open, which is live's
+behaviour, so the build no longer departs from live here.
+
+What replaced it is **not** live's: every pole carries its own collapse
+toggle, and a collapsed pole reads "N DTs" so the hidden count stays visible.
+Live has no per-pole toggle. This was taken as the smaller departure — it
+answers the same crowding problem without overriding what the planner asked
+to see.
+
+### Figures that are not live's, and say so in the product
+
+Each of these is marked in the interface itself rather than left to look
+authoritative:
+
+- **Consumer class.** Live has the field. No capture records its values, so
+  the list is empty with a note. Filling it would put invented consumer
+  classes in front of a planner.
+- **Load level.** 10% and 110% are live's, recorded in the Edit Mode section
+  above. The middle three (35, 60, 85) are evenly spaced and flagged as
+  derived. The form also states that this build's analysis does not read load
+  level, so a run will not move because of it.
+- **Configure.** Drawn as the second of live's five icons and disabled, with
+  its reason given: nothing records what it opens.
+- **The pole picker's map.** It does not claim to be live's From/To picker.
+  It answers where the candidate poles are, using the same projection as the
+  mini map. Matching live's picker is still open.
+
+### Removed because it was never live's
+
+**Colour by feeder.** The build had a Layers → Styling toggle giving each
+33 kV feeder its own hue. Live colours lines by state, not by feeder, and the
+hues collided with the voltage bands. The toggle, its handler and its URL
+parameter are gone; lines stay grey.
+
+### Still unread, and why
+
+M4's date control, live's own Simulations Report layout, its From/To picker,
+what Configure opens, the consumer-class list and the three middle load
+levels are all screens on `jvvnl-electra.edgehq.in`, which needs a sign-in
+this machine does not have. They are open, not decided.
+
+### One threshold vocabulary, and a question left for both teams
+
+The build presents **6% and 8%** everywhere — legend bands, badges and
+report rows — as recorded in the information pass above.
+
+Live itself is **not** consistent: its report counts breaches at 6% and 8%,
+while its drawing bands at 5% and 10%. The same DT can be green on live's
+canvas and a breach in live's report. The build picked live's report figures
+for both, deliberately, but **which pair live should settle on is not ours to
+decide** and has not been raised with the Electra team.

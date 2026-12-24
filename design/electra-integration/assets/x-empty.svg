@@ -1,0 +1,67 @@
+<svg width="66" height="55" viewBox="0 0 66 55" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Section 2">
+<g id="Card empty State" filter="url(#filter0_d_15_1329)">
+<rect x="-623" y="-249" width="1312" height="534" rx="8" fill="white" shape-rendering="crispEdges"/>
+<g id="Content">
+<g id="Table">
+<g clip-path="url(#clip0_15_1329)">
+<mask id="path-4-inside-1_15_1329" fill="white">
+<path d="M-599 -126C-599 -128.209 -597.209 -130 -595 -130H661C663.209 -130 665 -128.209 665 -126V257C665 259.209 663.209 261 661 261H-595C-597.209 261 -599 259.209 -599 257V-126Z"/>
+</mask>
+<g id="Empty state">
+<g id="Content_2">
+<g id="Frame 1707480057">
+<circle id="Background circle" cx="30.5" cy="24.5" r="24.5" fill="#D0D5DD"/>
+<path id="Background" d="M31.4072 7C37.6247 7.00013 42.9624 10.8629 45.2734 16.3789C45.675 16.3313 46.0831 16.3047 46.4971 16.3047C52.331 16.3047 57.0605 21.1622 57.0605 27.1543C57.0605 33.1465 52.331 38.0039 46.4971 38.0039C46.4321 38.0039 46.3674 38.0002 46.3027 37.999H16.3164V37.9951L16.0049 37.9912C9.48151 37.8214 4.24414 32.3359 4.24414 25.5947C4.24431 18.7467 9.64917 13.1954 16.3164 13.1953C17.2746 13.1953 18.2069 13.3097 19.1006 13.5264C21.8356 9.57644 26.3288 7 31.4072 7Z" fill="#F9FAFB"/>
+<path id="Circle" d="M29 25.5C29 32.4036 23.4036 38 16.5 38C9.59644 38 4 32.4036 4 25.5C4 18.5964 9.59644 13 16.5 13C23.4036 13 29 18.5964 29 25.5Z" fill="url(#paint0_linear_15_1329)"/>
+<circle id="Circle_2" cx="31.5" cy="22.5" r="15.5" fill="url(#paint1_linear_15_1329)"/>
+<ellipse id="Circle_3" cx="46.5" cy="27" rx="10.5" ry="11" fill="url(#paint2_linear_15_1329)"/>
+<circle id="Circle_4" cx="4" cy="9" r="2" fill="#EAECF0"/>
+<circle id="Circle_5" cx="3.5" cy="51.5" r="3.5" fill="#EAECF0"/>
+<circle id="Circle_6" cx="62.5" cy="16.5" r="3.5" fill="#EAECF0"/>
+<circle id="Circle_7" cx="58" cy="4" r="2" fill="#EAECF0"/>
+<foreignObject x="12" y="24" width="38" height="38"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(4px);clip-path:url(#bgblur_1_15_1329_clip_path);height:100%;width:100%"></div></foreignObject><g id="Featured icon" data-figma-bg-blur-radius="8">
+<rect x="20" y="32" width="22" height="22" rx="11" fill="#98A2B3"/>
+<g id="Analytics Icon">
+<path id="Icon" d="M26.5 38.5V43.6001C26.5 44.4402 26.5 44.8602 26.6635 45.1811C26.8073 45.4633 27.0368 45.6928 27.319 45.8366C27.6399 46.0001 28.0599 46.0001 28.9 46.0001H32.5001M32.5001 46.0001C32.5001 46.8285 33.1717 47.5001 34.0001 47.5001C34.8285 47.5001 35.5001 46.8285 35.5001 46.0001C35.5001 45.1717 34.8285 44.5001 34.0001 44.5001C33.1717 44.5001 32.5001 45.1717 32.5001 46.0001ZM26.5 41L32.5001 41M32.5001 41C32.5001 41.8285 33.1717 42.5 34.0001 42.5C34.8285 42.5 35.5001 41.8285 35.5001 41C35.5001 40.1716 34.8285 39.5 34.0001 39.5C33.1717 39.5 32.5001 40.1716 32.5001 41Z" stroke-width="1.00001" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<path d="M-599 -130H665H-599M665 257C665 259.761 662.761 262 660 262H-594C-596.761 262 -599 259.761 -599 257C-599 258.657 -597.209 260 -595 260H661C663.209 260 665 258.657 665 257ZM665 257M-599 261V-130V261M-599 261M665 -130V261V-130" fill="#EAECF0" mask="url(#path-4-inside-1_15_1329)"/>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_15_1329" x="-641" y="-259" width="1348" height="570" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="2" operator="erode" in="SourceAlpha" result="effect1_dropShadow_15_1329"/>
+<feOffset dy="8"/>
+<feGaussianBlur stdDeviation="10"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.439216 0 0 0 0 0.47451 0 0 0 0 0.560784 0 0 0 0.12 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_15_1329"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_15_1329" result="shape"/>
+</filter>
+<clipPath id="bgblur_1_15_1329_clip_path" transform="translate(-12 -24)"><rect x="20" y="32" width="22" height="22" rx="11"/>
+</clipPath><linearGradient id="paint0_linear_15_1329" x1="6.90178" y1="17.2411" x2="29" y2="38" gradientUnits="userSpaceOnUse">
+<stop stop-color="#70788F" stop-opacity="0.25"/>
+<stop offset="0.350715" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint1_linear_15_1329" x1="19.5982" y1="12.2589" x2="47" y2="38" gradientUnits="userSpaceOnUse">
+<stop stop-color="#70788F" stop-opacity="0.25"/>
+<stop offset="0.350715" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint2_linear_15_1329" x1="38.4375" y1="19.7321" x2="57.8067" y2="37.1004" gradientUnits="userSpaceOnUse">
+<stop stop-color="#70788F" stop-opacity="0.25"/>
+<stop offset="0.350715" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<clipPath id="clip0_15_1329">
+<path d="M-599 -126C-599 -128.209 -597.209 -130 -595 -130H661C663.209 -130 665 -128.209 665 -126V257C665 259.209 663.209 261 661 261H-595C-597.209 261 -599 259.209 -599 257V-126Z" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products · EDGE Industries</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 184 184%27%3E%3Cpath d=%27M46 0H184V138L138 184H0V46Z%27/%3E%3Cpath d=%27M70 24H160V112H134V50H70Z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/node.css?v=14">
+<style>
+/* PRODUCTS: one sticky Node on the left reshapes into each product as you read about it */
+/* first fold: a short white band. The title and a plain index of the three products. No marks here: each mark appears once, in its own section. */
+.phero{min-height:0;justify-content:flex-start;gap:clamp(48px,6vw,88px);padding-top:168px;padding-bottom:0}
+.phero .top{display:flex;justify-content:space-between;align-items:flex-end;gap:48px}
+.phero .h1{font-size:clamp(44px,6.4vw,116px);margin:0;white-space:nowrap}
+.phero .lede{padding-bottom:12px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2)}
+.trio a{display:grid;grid-template-columns:1fr auto;align-items:end;padding:28px 32px 36px;border-right:1px solid var(--line);transition:background .6s var(--ease)}
+.trio a:first-child{padding-left:0}.trio a:last-child{border-right:0}
+.trio a:hover{background:color-mix(in srgb,var(--fg) 3%,var(--bg))}
+.trio b{display:block;font-weight:500;font-size:clamp(22px,2vw,30px);letter-spacing:-.02em;margin-top:14px}
+.trio small{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.trio .dir{width:18px;transform:rotate(90deg)}
+.split{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(40px,6vw,120px);padding:0 var(--pad)}
+.stick{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;gap:32px}
+#pmark{width:min(100%,400px);--mk-bg:var(--tone)}
+#pmark .pmk{transition:opacity .4s}
+#pname{font-size:clamp(48px,6vw,104px);font-weight:500;letter-spacing:-.045em;line-height:1}
+#pname small{display:block;font-size:12px;letter-spacing:.24em;color:var(--dim);margin-bottom:12px;font-weight:500}
+.prod{min-height:100vh;padding:clamp(120px,14vw,200px) 0;border-bottom:1px solid var(--line)}
+/* two sizes only: the name, and one body size. Emphasis comes from tone, not scale. */
+.prod .h2{font-size:clamp(44px,5vw,72px);margin-top:16px}.prod .h2 em{font-style:normal}
+.prod .kicker,.prod .lede{font-size:18px;line-height:1.6;letter-spacing:0;font-weight:400;max-width:52ch}
+.prod .kicker{color:var(--fg);margin:28px 0 8px}
+.prod .lede{color:var(--mute);margin:0}
+.feat{list-style:none;margin-top:48px;border-top:1px solid var(--line)}
+.feat li{display:grid;grid-template-columns:1fr;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.feat li .glyph{width:22px;margin-top:4px}
+.feat li:hover .glyph{transform:rotate(90deg)}
+.feat b{font-weight:500;font-size:18px;display:block;margin-bottom:4px;color:var(--fg)}
+.feat span{color:var(--mute);line-height:1.6;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}
+.chip{padding:8px 14px;border:1px solid var(--line2);border-radius:4px;font-size:13px;color:var(--mute)}
+.family{text-align:center}
+.family .row{display:flex;justify-content:center;gap:clamp(16px,3vw,48px);margin-top:64px;flex-wrap:wrap}
+.family .row div{display:flex;flex-direction:column;align-items:center;gap:16px;font-size:12px;letter-spacing:.2em;color:var(--dim)}
+.family .row .glyph{width:clamp(40px,4vw,64px);--fill:var(--tone-hi)}.family .row .hov:hover .glyph{--fill:var(--fg)}
+@media (max-width:960px){.split{grid-template-columns:1fr}.stick{position:relative;height:auto;padding-top:80px}.trio{grid-template-columns:1fr}.trio a,.trio a:first-child{padding:20px 0;border-right:0;border-bottom:1px solid var(--line)}.phero .top{flex-direction:column;align-items:flex-start;gap:16px}.phero .h1{white-space:normal}}
+#pname[hidden]{display:none}
+</style>
+</head>
+<body data-page="products.html">
+<main>
+<section class="phero light">
+  <div class="top">
+    <div><h1 class="display h1 lines"><span class="line"><span>Products</span></span></h1></div>
+    <p class="lede reveal">For power, water and defence.</p>
+  </div>
+  <div class="trio reveal d2">
+    <a href="#electra"><div><small>01 · Power</small><b>EDGE Electra</b></div><span class="glyph dir" data-glyph="point"></span></a>
+    <a href="#indus"><div><small>02 · Water</small><b>EDGE Indus</b></div><span class="glyph dir" data-glyph="point"></span></a>
+    <a href="#atmos"><div><small>03 · Army</small><b>EDGE Atmos</b></div><span class="glyph dir" data-glyph="point"></span></a>
+  </div>
+</section>
+
+<div class="split">
+  <div class="stick"><div id="pmark" class="logo-mark"></div><div id="pname" hidden><small>EDGE</small><span>Electra</span></div></div>
+  <div>
+    <article class="prod" id="electra" data-mark="electra" data-name="EDGE Electra">
+      <span class="label">01 · Power</span>
+      <h2 class="display h2"><em>EDGE</em> Electra</h2>
+      <p class="kicker">The distribution grid, in one view.</p>
+      <p class="lede">EDGE Electra gives distribution utilities one connected view of their network, from substation to transformer to consumer. Teams see where energy is lost, which assets are at risk and where the outages are.</p>
+      <ul class="feat">
+        <li><div><b>Network map and line diagrams</b><span>Feeders, substations, ring main units and transformers as a live single-line view of the network.</span></div></li>
+        <li><div><b>AT&amp;C loss intelligence</b><span>Loss tracked by circle, division and feeder, with the gaps that drive it.</span></div></li>
+        <li><div><b>Transformer health</b><span>Load, imbalance and trends that flag transformers heading toward failure, weeks ahead.</span></div></li>
+        <li><div><b>Outage management and reports</b><span>Outages and anomalies traced to the asset, with reports teams can act on.</span></div></li>
+        <li><div><b>Field indexing app</b><span>Mobile tools for field teams to map consumers to the transformer that feeds them.</span></div></li>
+      </ul>
+    </article>
+    <article class="prod" id="indus" data-mark="indus" data-name="EDGE Indus">
+      <span class="label">02 · Water</span>
+      <h2 class="display h2"><em>EDGE</em> Indus</h2>
+      <p class="kicker">A district's water, in one picture.</p>
+      <p class="lede">EDGE Indus brings sources, schemes, pipes and groundwater into one district-scale picture, so planners and operators work from the same facts.</p>
+      <ul class="feat">
+        <li><div><b>Water health dashboard</b><span>Supply, demand and scheme status for the district at a glance.</span></div></li>
+        <li><div><b>Assets and schemes</b><span>Sources, reservoirs, valves, pipes and meters, mapped and monitored.</span></div></li>
+        <li><div><b>Groundwater intelligence</b><span>Levels and trends that support planning before shortages arrive.</span></div></li>
+        <li><div><b>Field app</b><span>Tasks, readings and inspections captured where the work happens.</span></div></li>
+        <li><div><b>Indus AI</b><span>Ask about the network in plain language. Answers come from its data.</span></div></li>
+      </ul>
+    </article>
+    <article class="prod" id="atmos" data-mark="atmos" data-name="EDGE Atmos">
+      <span class="label">03 · Army</span>
+      <h2 class="display h2"><em>EDGE</em> Atmos</h2>
+      <p class="kicker">Command and control for the airspace.</p>
+      <p class="lede">EDGE Atmos puts sensors, aerial assets and response systems on one tactical map. Operators see what is in the air and how to respond, in real time.</p>
+      <ul class="feat">
+        <li><div><b>Tactical map</b><span>Drones, sensors, counter-drone systems and ground control on one shared picture.</span></div></li>
+        <li><div><b>Coverage and protection</b><span>Sensor coverage, vulnerable points and protected areas shown as layers.</span></div></li>
+        <li><div><b>Flight paths and tracks</b><span>Live tracks, planned routes and boundaries for every aerial asset.</span></div></li>
+        <li><div><b>Situation reports</b><span>Events compiled into reports commanders can act on.</span></div></li>
+      </ul>
+    </article>
+  </div>
+</div>
+
+</main>
+<script src="assets/node.js?v=14"></script>
+<script>
+// sticky mark follows the product in view
+const mark=document.getElementById('pmark'),nm=document.querySelector('#pname span');
+const po=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const p=e.target;if(mark.dataset.cur===p.dataset.mark)return;mark.dataset.cur=p.dataset.mark;
+  mark.innerHTML=markSVG(p.dataset.mark);requestAnimationFrame(()=>requestAnimationFrame(()=>mark.firstChild.classList.remove('pre')));
+  nm.style.opacity=0;setTimeout(()=>{nm.textContent=p.dataset.name;nm.style.opacity=1},250)}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('.prod').forEach(p=>po.observe(p));nm.style.transition='opacity .25s';
+</script>
+</body>
+</html>

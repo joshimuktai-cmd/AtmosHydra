@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industries · EDGE Industries</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 184 184%27%3E%3Cpath d=%27M46 0H184V138L138 184H0V46Z%27/%3E%3Cpath d=%27M70 24H160V112H134V50H70Z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/node.css?v=7">
+<style>
+/* INDUSTRIES: each system is a field of Nodes that behaves like the network it serves */
+.ihero{min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:160px}
+.ihero .h1{font-size:clamp(52px,9vw,168px)}
+.ind{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,6vw,96px);align-items:center}
+.ind .num{font-size:clamp(80px,12vw,200px);font-weight:200;letter-spacing:-.06em;line-height:.8;color:var(--dim)}
+.ind h2{font-size:clamp(56px,8vw,140px)}
+.ind .sub{font-size:clamp(22px,2.2vw,32px);font-weight:300;letter-spacing:-.02em;margin:24px 0 20px}
+.ind ul{list-style:none;margin-top:40px;border-top:1px solid var(--line)}
+.ind li{display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);font-size:17px}
+.ind li .glyph{width:12px}
+/* each industry shows its product mark once, large and flat. It assembles when the section arrives, then rests. */
+.mosaic{width:100%;max-width:520px;aspect-ratio:1;justify-self:end}
+
+/* side rail: a pointer Node marks where you are */
+.rail{position:fixed;right:var(--pad);top:50%;translate:0 -50%;z-index:40;display:flex;flex-direction:column;gap:18px;mix-blend-mode:difference;color:#fff}
+.rail a{display:flex;align-items:center;gap:12px;justify-content:flex-end;font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.45;transition:opacity .4s}
+.rail a .glyph{width:10px;--fill:#fff;transform:rotate(180deg)}
+.rail a.on{opacity:1}.rail a.on .glyph{transform:rotate(270deg)}
+@media (max-width:960px){.ind{grid-template-columns:1fr}.rail{display:none}.mosaic{justify-self:start}}
+</style>
+</head>
+<body data-page="industries.html">
+<main>
+<section class="ihero">
+  <span class="label"><span class="glyph" data-glyph="node"></span>Where We Operate</span>
+  <h1 class="display h1 lines" style="margin:32px 0 40px"><span class="line"><span>Critical industries.</span></span><span class="line"><span><em>Connected intelligence.</em></span></span></h1>
+  <p class="lede reveal">Our technology foundation can travel across industries. Today, we apply it in three essential systems.</p>
+</section>
+
+<div class="rail" id="rail"><a href="#power"><span>Power</span><span class="glyph" data-glyph="point"></span></a><a href="#water"><span>Water</span><span class="glyph" data-glyph="point"></span></a><a href="#army"><span>Army</span><span class="glyph" data-glyph="point"></span></a></div>
+
+<section class="ind" id="power">
+  <div>
+    <div class="num">01</div>
+    <span class="label" style="margin-top:32px">Energy Systems</span>
+    <h2 class="display reveal" style="margin-top:16px">Power</h2>
+    <p class="sub reveal d1">Intelligence for a more resilient grid.</p>
+    <p class="lede reveal d2">We help institutions understand complex power networks through connected data, applied intelligence and dependable digital infrastructure.</p>
+    <ul class="reveal d3"><li>Network intelligence</li><li>Asset visibility</li><li>Operational insight</li></ul>
+    <div style="margin-top:40px"><a class="arrowlink" href="products.html#electra"><span class="glyph" data-glyph="point"></span>See EDGE Electra</a></div>
+  </div>
+  <div class="mosaic flat logo-mark" data-logo="electra"></div>
+</section>
+
+<section class="ind light" id="water">
+  <div>
+    <div class="num">02</div>
+    <span class="label" style="margin-top:32px">Resource Systems</span>
+    <h2 class="display reveal" style="margin-top:16px">Water</h2>
+    <p class="sub reveal d1">Clarity for every part of the network.</p>
+    <p class="lede reveal d2">We create technology foundations that support visibility, planning and responsive operations across large water ecosystems.</p>
+    <ul class="reveal d3"><li>System visibility</li><li>Resource planning</li><li>Decision support</li></ul>
+    <div style="margin-top:40px"><a class="arrowlink" href="products.html#indus"><span class="glyph" data-glyph="point"></span>See EDGE Indus</a></div>
+  </div>
+  <div class="mosaic flat logo-mark" data-logo="indus"></div>
+</section>
+
+<section class="ind" id="army">
+  <div>
+    <div class="num">03</div>
+    <span class="label" style="margin-top:32px">Defence Systems</span>
+    <h2 class="display reveal" style="margin-top:16px">Army</h2>
+    <p class="sub reveal d1">Command and control for the airspace.</p>
+    <p class="lede reveal d2">We bring sensors, aerial assets and response systems onto one tactical picture, so forces see what is in the air and act in time.</p>
+    <ul class="reveal d3"><li>Airspace awareness</li><li>Counter-drone response</li><li>Command and control</li></ul>
+  </div>
+  <div class="mosaic flat logo-mark" data-logo="atmos"></div>
+</section>
+</main>
+<script src="assets/node.js?v=7"></script>
+<script>
+// rail: the pointer turns toward the section in view
+const links=[...document.querySelectorAll('#rail a')];
+const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{threshold:.5});
+document.querySelectorAll('.ind').forEach(s=>ro.observe(s));
+</script>
+</body>
+</html>

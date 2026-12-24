@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE · first fold options</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/node.css?v=13">
+<style>
+/* Three first folds to compare. Same statement, same type; only the graphic element changes. Flat, black and white. */
+.o{position:relative;isolation:isolate;background:#000;min-height:max(100vh,680px);display:flex;flex-direction:column;justify-content:space-between;gap:48px;padding:132px var(--pad) 64px;overflow:hidden;border-bottom:1px solid var(--line2)}
+.o h1{font-size:clamp(40px,7.6vw,148px);margin-top:28px}.o h1 .line{white-space:nowrap}
+.o .tagline{display:flex;flex-direction:column;align-items:flex-start;gap:28px}.o .lede{max-width:30ch}
+.o .opt{position:absolute;top:84px;right:var(--pad);z-index:2;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;background:#fff;color:#000;padding:6px 10px}
+@keyframes notch{from{clip-path:polygon(100% 0,100% 0,100% 0,100% 0,100% 0,100% 0)}}
+
+/* A · INSIDE THE MARK. The fold itself is the Node: two corners cut at 45 degrees, the notch top right. Black on black. */
+.oa{justify-content:space-between}
+.oa .blk{position:absolute;z-index:-1;inset:76px calc(var(--pad) - 32px) 24px;background:#101010;--c:14vh;
+  clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));animation:cutA 1.6s var(--ease) .3s backwards}
+.oa .blk::after{content:"";position:absolute;top:9.6vh;right:9.6vh;width:36vh;height:35.2vh;background:#000;
+  clip-path:polygon(0 0,100% 0,100% 100%,71.1% 100%,71.1% 29.5%,0 29.5%);animation:notch 1s var(--ease) 1.4s backwards}
+@keyframes cutA{from{clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%,0 0)}}
+.oa .side{padding-left:8vh}
+.oa h1{font-size:clamp(40px,7vw,136px)}
+.oa .bottom{display:flex;flex-direction:column;gap:36px}
+.oa .tagline{flex-direction:row;align-items:center;gap:40px}
+
+/* B · A WORLD OF BLOCKS. A sphere drawn only with the Node, in one flat white: where light falls the blocks are large, in shadow they vanish. */
+.ob .globe{position:absolute;z-index:-1;width:66vh;aspect-ratio:1;left:calc(80vw - 33vh);top:calc(47vh - 33vh);animation:gridin 2s ease .4s backwards}
+.ob .globe svg{display:block;width:100%;height:100%;fill:#fff}
+.ob{justify-content:flex-end;gap:40px}
+.ob h1{font-size:clamp(40px,6.4vw,124px)}
+
+/* C · THE BLOCK IS SHAPED. One white tile, as on the brand board. In it a black block has its corners cut and its notch made, once. */
+.oc .tile{position:absolute;z-index:-1;right:var(--pad);bottom:64px;width:min(30vw,52vh);aspect-ratio:1;background:#fff}
+.oc .tile i{position:absolute;inset:20%;background:#000;clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%);animation:cutC 1.6s var(--ease) .6s backwards}
+.oc .tile i::after{content:"";position:absolute;left:38.04%;top:13.04%;width:48.92%;height:47.83%;background:#fff;
+  clip-path:polygon(0 0,100% 0,100% 100%,71.1% 100%,71.1% 29.5%,0 29.5%);animation:notch 1s var(--ease) 1.8s backwards}
+@keyframes cutC{from{clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%,0 0)}}
+@media (max-width:960px){.o h1 .line{white-space:normal}.ob .globe{width:110vw;left:20vw;top:auto;bottom:-30vw}.oc .tile{position:relative;right:auto;bottom:auto;width:60vw}.oa .side{padding-left:0}.oa .tagline{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body data-page="index.html">
+<main>
+
+<header class="o oa">
+  <span class="opt">Option A · Inside the mark</span>
+  <i class="blk"></i>
+  <div class="side"><span class="label"><i class="notch" data-notch></i>Deep Technology · Built in India</span></div>
+  <div class="bottom">
+    <h1 class="display lines"><span class="line"><span>We build technology</span></span><span class="line"><span>for systems that</span></span><span class="line"><span><em>shape the world.</em></span></span></h1>
+    <div class="tagline"><a class="btn solid" href="#"><span class="glyph" data-glyph="point" style="transform:rotate(90deg)"></span>What we do</a><p class="lede">Software for power, water and defence. Built for population scale.</p></div>
+  </div>
+</header>
+
+<header class="o ob">
+  <span class="opt">Option B · A world of blocks</span>
+  <div class="globe" id="globe"></div>
+  <div><span class="label"><i class="notch" data-notch></i>Deep Technology · Built in India</span>
+    <h1 class="display lines"><span class="line"><span>We build technology</span></span><span class="line"><span>for systems that</span></span><span class="line"><span><em>shape the world.</em></span></span></h1></div>
+  <div class="tagline"><p class="lede">Software for power, water and defence. Built for population scale.</p><a class="btn solid" href="#"><span class="glyph" data-glyph="point" style="transform:rotate(90deg)"></span>What we do</a></div>
+</header>
+
+<header class="o oc">
+  <span class="opt">Option C · The block is shaped</span>
+  <div class="tile"><i></i></div>
+  <div><span class="label"><i class="notch" data-notch></i>Deep Technology · Built in India</span>
+    <h1 class="display lines"><span class="line"><span>We build technology</span></span><span class="line"><span>for systems that</span></span><span class="line"><span><em>shape the world.</em></span></span></h1></div>
+  <div class="tagline"><p class="lede">Software for power, water and defence. Built for population scale.</p><a class="btn solid" href="#"><span class="glyph" data-glyph="point" style="transform:rotate(90deg)"></span>What we do</a></div>
+</header>
+
+</main>
+<script src="assets/node.js?v=13"></script>
+<script>
+document.querySelectorAll('.next,footer').forEach(e=>e.remove());
+// B: a sphere as a halftone of Nodes. One flat white; only the size of each block changes with the light.
+(()=>{const N=30,S=100/N,L=[-.52,-.6,.61];let h='';
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*S,y=(j+.5)*S,dx=(x-50)/48,dy=(y-50)/48,d=dx*dx+dy*dy;if(d>1)continue;
+  const z=Math.sqrt(1-d),k=Math.max(0,dx*L[0]+dy*L[1]+z*L[2]);if(k<.04)continue;
+  const s=S*(.1+.84*k),a=x-s/2,b=y-s/2,c=s/4,f=n=>n.toFixed(2);
+  h+=`<path d="M${f(a+c)} ${f(b)}H${f(a+s)}V${f(b+s-c)}L${f(a+s-c)} ${f(b+s)}H${f(a)}V${f(b+c)}Z"/>`}
+document.getElementById('globe').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${h}</svg>`})();
+</script>
+</body>
+</html>
