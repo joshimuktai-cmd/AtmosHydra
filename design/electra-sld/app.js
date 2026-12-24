@@ -414,7 +414,7 @@
     return Math.max(b.w, total);
   }
 
-  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], SPANLBL = [], BOUNDS;
+  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], CUTWIRE = [], SPANLBL = [], BOUNDS;
   function place(n, cx, top) {
     var b = nodeBox(n);
     var item = { node: n, x: cx - b.w / 2, y: top, w: b.w, h: b.h, cx: cx };
@@ -525,8 +525,14 @@
 
       if (c.pole) {
         var ny = ty + CHAIN.poleDrop;
-        WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty +
-                   ' L' + col + ',' + (ny + CHAIN.cap));
+        /* feedback 6, High: "The red dashes are thin and short, on top of a
+           line that is still solid grey. It still looks connected." The
+           marker was painted OVER an untouched conductor. The conductor
+           itself is now the cut: this span leaves the grey wire set and is
+           drawn dashed red, so nothing solid crosses the break. */
+        var span = 'M' + x + ',' + ty + ' L' + col + ',' + ty +
+                   ' L' + col + ',' + (ny + CHAIN.cap);
+        if (CUT[c.pole.id] === pole.id) CUTWIRE.push(span); else WIRES.push(span);
         /* review, High: "Lines on the SLD carry no conductor or length labels,
            so the user cannot judge a voltage-drop result." Now a layer. */
         /* The label keeps the node's id rather than a finished string, so the
@@ -574,7 +580,7 @@
   }
 
   function layout() {
-    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; SPANLBL = [];
+    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; CUTWIRE = []; SPANLBL = [];
     place(NODES[PROPS.substation_id], 0, G.cardTop);
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
     LAID.forEach(function (it) {
@@ -671,7 +677,18 @@
     var volts = (n.incoming_voltage ? kv(n.incoming_voltage).replace(' ', '') : '') +
       (n.outgoing_voltage ? '/' + n.outgoing_voltage + 'V' : '');
     var was = movedFrom(n.id);
-    var edge = selected ? '#6172F3' : was ? CHANGE_INK.moved : '#98A2B3';
+    var eds = editsOf(n.id);
+    /* moved outranks edited on the border: a DT that moved AND was
+       reconfigured keeps the amber the Changes legend names, and says
+       "edited" in its note line instead. */
+    var edge = selected ? '#6172F3'
+      : was ? CHANGE_INK.moved
+      : eds.length ? CHANGE_INK.edited : '#98A2B3';
+    /* ONE note line, whatever happened, so the box stays the height the
+       padding below was measured against. */
+    var note = was
+      ? 'moved from ' + was.name + (eds.length ? ' \u00b7 edited' : '')
+      : editNote(eds);
     var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
     /* ALIGNMENT, worked out rather than eyeballed (7 Dec 2026).
        The foreignObject is 276 x 116 and the visible card is that box inset by
@@ -684,7 +701,7 @@
        244 wide, and drops to py-2 so it stands 100 tall: 80px of text room for
        26 + 8 + (24 + 2 + 14) = 74, leaving the SAME 6px of slack. The name
        therefore starts 3px below the padding box on both kinds of card. */
-    var outerPad = was ? 'px-4 py-2' : 'p-4';
+    var outerPad = note ? 'px-4 py-2' : 'p-4';
     return '<div class="' + outerPad + ' w-full h-full cursor-pointer">' +
       /* py-3, so the card's padding is 12px on ALL FOUR sides and matches the
          px-3 already on the sides. At py-2 the text sat 11px off the top and
@@ -715,8 +732,8 @@
            as sitting closer to the bottom edge than the name does to the top
            even though both are 14px from it. The 2px of leading evens the two
            out optically; the column grows 72 -> 74 against 76 of room. */
-        (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">moved from ' +
-        esc(was.name) + '</div>' : '') +
+        (note ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">' +
+        esc(note) + '</div>' : '') +
       '</div></div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
          the DT cards." A full-size badge inside the card, heat-coloured. */
@@ -884,6 +901,12 @@
         '<circle cx="' + j.x + '" cy="' + j.y + '" r="3.2" fill="var(--sld-conductor)"></circle></g>';
     }).join('');
     paths += wires;
+    /* same 6px gauge as the conductor it replaces, at full strength: a cut
+       span should read as broken from across the drawing, not as a hint. */
+    paths += CUTWIRE.map(function (d) {
+      return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.cut +
+        '" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round"></path>';
+    }).join('');
 
     /* the change layer: one style per kind, which is the review's first
        High finding, and the legend for it is in Layers > Changes */
@@ -899,10 +922,12 @@
       var bits = [];
       if (c.m != null) bits.push(metres(c.m));
       if (a && b && c.fromFeeder !== c.toFeeder) bits.push('Moved: ' + a + ' \u2192 ' + b);
-      var lbl = bits.length
-        ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 - 10) + '" text-anchor="middle" ' +
-          'font-size="17" font-weight="600" fill="#475467" class="sld-label">' + esc(bits.join(' \u00b7 ')) + '</text>'
-        : '';
+      /* feedback 2, High: "The label runs under Pole-4, which hides the end
+         of the feeder name." Bare text on a drawing that paints cards after
+         conductors will always lose. The label is a white chip now -- the
+         same device the cut mark already uses -- and it measures itself, so
+         a long "Moved: A \u2192 B" stays whole whatever it crosses. */
+      var lbl = bits.length ? moveChip((x1 + g.x) / 2, (y1 + g.y) / 2 - 24, bits.join(' \u00b7 ')) : '';
       var warn = [];
       if (c.m != null && c.m > LONG_SPAN) warn.push('Span over ' + LONG_SPAN + ' m');
       if (c.crossing) warn.push('Crosses ' + c.crossing);
@@ -910,8 +935,12 @@
         ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 + 14) + '" text-anchor="middle" ' +
           'font-size="16" font-weight="600" fill="#B54708" class="sld-label">' + esc(warn.join(' \u00b7 ')) + '</text>'
         : '';
+      /* feedback 2, High: "The line has no arrow, so its direction is not
+         clear." An arrowhead at the NEW end, in the moved colour rather than
+         the ghost grey, so the line reads old pole \u2192 new pole. */
       return '<path d="M' + x1 + ',' + y1 + ' L' + g.x + ',' + g.y + '" fill="none" stroke="' +
-        CHANGE_INK.ghost + '" stroke-width="4" stroke-dasharray="10 8"></path>' + lbl + wl;
+        CHANGE_INK.ghost + '" stroke-width="4" stroke-dasharray="10 8"></path>' +
+        arrowHead(x1, y1, g.x, g.y, CHANGE_INK.moved) + lbl + wl;
     }).join('');
     var fresh = NEWLINK.map(function (d) {
       return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.relink +
@@ -921,6 +950,36 @@
        whatever card happened to sit to its right. It is now a chip -- white,
        4px, a 1px edge in the cut colour -- sized to its own text and hung
        BELOW the marker, where the drawing has air. */
+    /* A filled triangle at (x2,y2) pointing along (x1,y1)->(x2,y2). Drawn as
+       geometry, not a <marker>: markers scale with stroke-width and this
+       canvas is already under a CSS transform, which is how earlier marks on
+       it vanished at the fitted zoom. */
+    function arrowHead(x1, y1, x2, y2, fill) {
+      var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
+      if (!len) return '';
+      var ux = dx / len, uy = dy / len, L = 22, W = 9;
+      /* pulled back off the card edge so the point is not buried under it */
+      var tx = x2 - ux * 10, ty = y2 - uy * 10;
+      var bx = tx - ux * L, by = ty - uy * L;
+      return '<path d="M' + tx + ',' + ty +
+        ' L' + (bx - uy * W) + ',' + (by + ux * W) +
+        ' L' + (bx + uy * W) + ',' + (by - ux * W) + ' Z" fill="' + fill + '"></path>';
+    }
+
+    /* a white pill centred on (x,y), sized to its own text */
+    function moveChip(x, y, text) {
+      var BOX = 560;
+      return '<foreignObject x="' + (x - BOX / 2) + '" y="' + (y - 14) + '" width="' + BOX +
+        '" height="28" style="overflow:visible">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" ' +
+        'style="display:flex;justify-content:center;align-items:center;height:28px">' +
+        '<div style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;' +
+        'background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
+        'font-size:13px;font-weight:500;color:#344054;white-space:nowrap;line-height:1">' +
+        '<span style="width:6px;height:6px;border-radius:999px;flex:none;background:' +
+        CHANGE_INK.moved + '"></span>' + esc(text) + '</div></div></foreignObject>';
+    }
+
     function cutChip(c) {
       var t = 'Cut: ' + c.from + ' \u2192 ' + c.to + ' \u00b7 ' + num(c.lost) + ' DTs off supply';
       /* Cards always hang to the RIGHT of a column, and they paint after the
@@ -952,8 +1011,8 @@
 
     var cuts = CUTMARK.map(function (c) {
       return '<g><path d="M' + c.x + ',' + (c.y - 24) + ' L' + c.x + ',' + (c.y + 30) +
-        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="3" stroke-dasharray="7 6" ' +
-        'stroke-linecap="round" opacity=".55"></path>' +
+        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="4" stroke-dasharray="9 7" ' +
+        'stroke-linecap="round"></path>' +
         '<g transform="translate(' + c.x + ',' + c.y + ')">' +
         '<circle r="11" fill="#fff" stroke="' + CHANGE_INK.cut + '" stroke-width="1.5"/>' +
         '<path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="' + CHANGE_INK.cut + '" stroke-width="1.75" stroke-linecap="round"/></g>' +
@@ -2374,7 +2433,27 @@
   }
   var affectedOnly = false;  // the canvas is filtered to the feeders touched
 
-  var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009' };
+  /* feedback 1, High: "An edited DT has no mark. Here the rating went from
+     10 to 63 kVA and the card looks unchanged." An edit now has a style of
+     its own, like every other kind of change. Violet, because amber is
+     already the moved card and indigo is the selection ring. */
+  var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009',
+                     edited: '#7839EE' };
+
+  /* every configuration edit recorded against one DT, oldest first */
+  function editsOf(id) {
+    return CHANGES.filter(function (c) { return c.kind === 'edit' && c.dt === id; });
+  }
+
+  /* "Rating 10 kVA \u2192 63 kVA" for a single edit; a count for several, so
+     the card keeps the three-line box its padding was measured for. */
+  function editNote(eds) {
+    if (!eds.length) return '';
+    if (eds.length > 1) return num(eds.length) + ' edits';
+    var c = eds[0];
+    return fieldLabel(c.field) + ' ' + fieldValue(c.field, c.from) +
+           ' \u2192 ' + fieldValue(c.field, c.to);
+  }
 
   /* review, Low: "DT count -4 with no link to which DTs" -> the counts in the
      report are clickable, so a cut records WHICH DTs it strands, not just how
@@ -2972,7 +3051,8 @@
     var changeKeys = [['New connection', dash(CHANGE_INK.relink, '5 4')],
                       ['Was here — old connection', dash(CHANGE_INK.ghost, '4 4')],
                       ['Cut — off supply', dash(CHANGE_INK.cut, '5 4')],
-                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>']]
+                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>'],
+                      ['Edited asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.edited + '"></span>']]
       .filter(function (k) { return keep(k[0]); })
       .map(function (k) { return key(k[1], k[0]); }).join('');
     var bandKeys = [['Under ' + VR_WARN + '%', '#17B26A'], [VR_WARN + '–' + VR_BAD + '%', '#F79009'],
