@@ -2824,6 +2824,207 @@
      alone would strand a 1-phase DT at 415 V. */
   var PHASE_VOLTS = { '1': 230, '3': 415 };
 
+  /* ===================================================================
+     M10: "Live Electra already has a DT edit flow. Keep it as it is, and
+     make it more intuitive." Live's panel carries five icons -- Edit,
+     Configure, Add, Detach, Network -- over the General / Tech / Connections
+     tabs, and Edit opens a form saved with Submit, in two steps: phase,
+     phase connection, power rating and consumer class, then load level.
+
+     This build had none of that. It drew two rows of chips that saved on
+     click, with no form, no Submit and no second step, and it was missing
+     three fields entirely. The form below is built to the shape recorded in
+     LIVE-POLE-DT-SPEC.md from screenshots of live.
+
+     WHAT IS LIVE'S AND WHAT IS NOT. The field list, the two steps and the
+     Submit are live's. The option VALUES are not all recorded:
+
+       phase connection  R-N / Y-N / B-N come from the design comment itself.
+       load level        the spec records "five load levels, 10% to 110%" and
+                         no more, so the middle three are DERIVED as equal
+                         steps. Marked in the form as needing confirmation.
+       consumer class    no values are recorded anywhere. The field is here
+                         because live has it, with an empty list and a note.
+                         Inventing a set of consumer classes would put made-up
+                         data in front of a planner.
+     =================================================================== */
+  var PHASE_CONN = ['R-N', 'Y-N', 'B-N'];
+  var LOAD_LEVELS = [10, 35, 60, 85, 110];     // 10 and 110 are live's; the rest derived
+  var CONSUMER_CLASS = [];                      // not recorded from live
+  var DTFORM = null;      // {id, step, v:{}, err:{}}
+
+
+  /* ---- M10: live's DT edit form -------------------------------------- */
+
+  function dtFormOpen(n) {
+    return { id: n.id, step: 1, err: {}, v: {
+      phase: n.phase == null ? '' : String(n.phase),
+      phase_connection: n.phase_connection || '',
+      power_rating: n.power_rating == null ? '' : String(n.power_rating),
+      consumer_class: n.consumer_class || '',
+      load_level: n.load_level == null ? '' : String(n.load_level)
+    } };
+  }
+
+  /* one field, laid out as live lays the form out: label over control */
+  function fRow(label, req, control, err, note) {
+    return '<div class="mb-4">' +
+      '<label class="block text-sm font-medium text-gray-700 mb-1.5">' + esc(label) +
+      (req ? ' <span style="color:#F04438">*</span>' : '') + '</label>' +
+      control +
+      (err ? '<div class="mt-1 text-sm" style="color:#F04438">' + esc(err) + '</div>' : '') +
+      (note ? '<div class="mt-1 text-xs text-gray-500">' + note + '</div>' : '') +
+      '</div>';
+  }
+
+  function fSelect(field, value, options, placeholder) {
+    var opts = '<option value="">' + esc(placeholder) + '</option>' +
+      options.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (String(value) === String(o[0]) ? ' selected' : '') +
+          '>' + esc(o[1]) + '</option>';
+      }).join('');
+    return '<select data-dtf="' + field + '" class="w-full h-11 px-3 rounded border border-gray-300 ' +
+      'bg-white text-sm text-gray-900">' + opts + '</select>';
+  }
+
+  /* a value the form shows but does not take: live displays both voltages */
+  function fRead(value) {
+    return '<div class="w-full h-11 px-3 rounded border border-gray-200 bg-gray-50 ' +
+      'flex items-center text-sm text-gray-600">' + esc(value) + '</div>';
+  }
+
+  function dtForm(n) {
+    var f = DTFORM, v = f.v, e = f.err;
+    var body = '';
+
+    if (f.step === 1) {
+      /* Phase, as live has it: a radio group, not a chip that saves itself */
+      var radios = ['1', '3'].map(function (ph) {
+        var on = v.phase === ph;
+        return '<label class="flex items-center gap-2 cursor-pointer">' +
+          '<span class="grid place-items-center size-5 rounded-full border-2 ' +
+          (on ? 'border-indigo-500' : 'border-gray-300') + '">' +
+          (on ? '<span class="size-2.5 rounded-full" style="background:#6938EF"></span>' : '') + '</span>' +
+          '<input type="radio" name="dtf-phase" data-dtf="phase" value="' + ph + '" class="sr-only"' +
+          (on ? ' checked' : '') + '>' +
+          '<span class="text-sm text-gray-900">' + ph + ' Phase</span></label>';
+      }).join('');
+      body += fRow('Phase', true, '<div class="flex gap-6 h-11 items-center">' + radios + '</div>', e.phase);
+
+      /* A 3-phase DT is connected to all three, so the choice is a 1-phase
+         question. Live's capture calls it "Select Phase" and marks it
+         required; it is the phase connection the comment names. */
+      if (v.phase === '1') {
+        body += fRow('Phase connection', true,
+          fSelect('phase_connection', v.phase_connection,
+                  PHASE_CONN.map(function (c) { return [c, c]; }), 'Select phase'),
+          e.phase_connection);
+      } else if (v.phase === '3') {
+        body += fRow('Phase connection', false, fRead('All three (R, Y, B)'), '',
+          'A 3-phase DT takes all three phases, so there is nothing to pick.');
+      }
+
+      body += fRow('Power rating', true,
+        fSelect('power_rating', v.power_rating,
+                RATINGS.map(function (r) { return [String(r), kva(r)]; }), 'Select rating'),
+        e.power_rating);
+
+      body += fRow('Consumer class', false,
+        fSelect('consumer_class', v.consumer_class,
+                CONSUMER_CLASS.map(function (c) { return [c, c]; }), 'Not confirmed'),
+        '',
+        '<span style="color:#B54708">Live has this field. Its list of classes has not been ' +
+        'read off live, and inventing one would put made-up data in front of a planner.</span>');
+
+      /* live's capture shows both voltages on the form */
+      var fd = NODES[feederOf(n)];
+      body += fRow('Incoming voltage', false,
+        fRead(fd && fd.voltage ? kv(fd.voltage) : (n.incoming_voltage ? kv(n.incoming_voltage) : '\u2014')),
+        '', 'Taken from the feeder this DT hangs off.');
+      body += fRow('Outgoing voltage', false,
+        fRead(v.phase ? PHASE_VOLTS[v.phase] + ' V' : '\u2014'),
+        '', 'Follows the phase: 230 V on 1 phase, 415 V on 3.');
+
+    } else {
+      body += fRow('Load level', true,
+        fSelect('load_level', v.load_level,
+                LOAD_LEVELS.map(function (l) { return [String(l), l + '%']; }), 'Select load level'),
+        e.load_level,
+        '<span style="color:#B54708">10% and 110% are live\u2019s. The three between them are ' +
+        'spaced evenly and need confirming. This build\u2019s analysis does not read load level: ' +
+        'the edit is recorded and undoable, but a run will not change because of it.</span>');
+    }
+
+    var stepDot = function (i) {
+      var on = f.step === i;
+      return '<span class="size-2 rounded-full" style="background:' + (on ? '#6938EF' : '#D0D5DD') + '"></span>';
+    };
+
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-4">' +
+      '<div class="text-gray-600 text-xs font-semibold">Edit DT \u00b7 step ' + f.step + ' of 2</div>' +
+      '<div class="flex items-center gap-1.5">' + stepDot(1) + stepDot(2) + '</div></div>' +
+      body +
+      '<div class="flex gap-2 pt-1">' +
+      (f.step === 2
+        ? '<button type="button" data-act="dtf-back" class="h-10 px-4 rounded border border-gray-300 ' +
+          'text-sm font-semibold text-gray-700 hover:bg-gray-100">Back</button>'
+        : '') +
+      '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
+      'style="background:#7839EE">Submit</button>' +
+      '<button type="button" data-act="dtf-cancel" class="h-10 px-4 rounded border border-gray-300 ' +
+      'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div>' +
+      '</div>';
+  }
+
+  /* step 1 writes its fields; step 2 writes load level. Every field goes
+     through doConfigure, so the change log, its per-row Undo, withBaseline
+     and the report all keep working exactly as they did for rating. */
+  function dtFormSubmit() {
+    var f = DTFORM; if (!f) return;
+    var n = NODES[f.id]; if (!n) { DTFORM = null; return; }
+    f.err = {};
+    if (f.step === 1) {
+      if (!f.v.phase) f.err.phase = 'Pick a phase.';
+      if (f.v.phase === '1' && !f.v.phase_connection) f.err.phase_connection = 'Pick a phase connection.';
+      if (!f.v.power_rating) f.err.power_rating = 'Pick a rating.';
+      if (Object.keys(f.err).length) return;
+      doConfigure(f.id, 'power_rating', f.v.power_rating);
+      doConfigure(f.id, 'phase', f.v.phase);
+      /* a 3-phase DT has no single connection to hold */
+      doConfigure(f.id, 'phase_connection', f.v.phase === '3' ? '' : f.v.phase_connection);
+      if (CONSUMER_CLASS.length) doConfigure(f.id, 'consumer_class', f.v.consumer_class);
+      f.step = 2;
+      return;
+    }
+    if (!f.v.load_level) { f.err.load_level = 'Pick a load level.'; return; }
+    doConfigure(f.id, 'load_level', f.v.load_level);
+    DTFORM = null;
+  }
+
+  /* live's five icons, over the tab strip */
+  function dtActions(n) {
+    var btn = function (g, label, act, why) {
+      var off = !act;
+      return '<button type="button"' + (act ? ' data-act="' + act + '"' : ' disabled') +
+        ' title="' + esc(label + (why ? ' \u2014 ' + why : '')) + '"' +
+        ' class="h-10 w-10 rounded border grid place-items-center ' +
+        (off ? 'border-gray-200 text-gray-300' : 'border-gray-300 text-gray-900 hover:bg-gray-100') +
+        '">' + glyph(g) + '</button>';
+    };
+    var nxt = NODES[n.parent] ? nextPole(NODES[n.parent]) : null;
+    return '<div class="flex gap-2">' +
+      btn('edit', 'Edit', 'dtf-open') +
+      /* Configure is on live's panel and nothing records what it opens there.
+         Drawn, so the row is live's row, and disabled with the reason rather
+         than wired to a guess. */
+      btn('configure', 'Configure', null, 'what this opens on live is not recorded') +
+      btn('add', 'Add', null, 'adding an asset is not built yet') +
+      btn('detach', 'Detach', nxt ? 'edit-cut' : null, nxt ? '' : 'nothing downstream to detach') +
+      btn('network', 'Network', 'go-network') +
+      '</div>';
+  }
+
   function doConfigure(id, fieldKey, to) {
     var n = NODES[id];
     if (!n) return;
@@ -2839,10 +3040,17 @@
     CHANGES.push(ch);
   }
 
-  function fieldLabel(k) { return k === 'power_rating' ? 'Rating' : k === 'phase' ? 'Phase' : k; }
+  var FIELD_LABEL = { power_rating: 'Rating', phase: 'Phase',
+                      phase_connection: 'Phase connection', consumer_class: 'Consumer class',
+                      load_level: 'Load level', outgoing_voltage: 'Outgoing voltage' };
+  function fieldLabel(k) { return FIELD_LABEL[k] || k; }
   function fieldValue(k, v) {
     if (v == null || v === '') return 'NA';
-    return k === 'power_rating' ? kva(v) : k === 'phase' ? v + ' Phase' : String(v);
+    return k === 'power_rating' ? kva(v)
+      : k === 'phase' ? v + ' Phase'
+      : k === 'load_level' ? v + '%'
+      : k === 'outgoing_voltage' ? v + ' V'
+      : String(v);
   }
 
   function undoChange(i) {
@@ -4041,22 +4249,10 @@
           'text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
       }
 
-      /* a configuration edit, so the log has a before -> after to show */
-      if (n.type === 'dist_substation') {
-        var chip = function (label, act, on) {
-          return '<button type="button" data-act="' + act + '" class="h-8 px-2.5 rounded border text-sm font-medium ' +
-            (on ? 'border-indigo-500 bg-indigo-25 text-indigo-500' : 'border-gray-300 text-gray-700 hover:bg-gray-100') +
-            '">' + label + '</button>';
-        };
-        editBody += '<div class="mt-3"><div class="text-xs font-semibold text-gray-500 mb-1.5">Rating</div>' +
-          '<div class="flex flex-wrap gap-1.5">' +
-          RATINGS.map(function (r) { return chip(kva(r), 'cfg:power_rating|' + r, String(n.power_rating) === String(r)); }).join('') +
-          '</div><div class="text-xs font-semibold text-gray-500 mt-3 mb-1.5">Phase</div>' +
-          '<div class="flex gap-1.5">' +
-          chip('1 Phase', 'cfg:phase|1', String(n.phase) === '1') +
-          chip('3 Phase', 'cfg:phase|3', String(n.phase) === '3') +
-          '</div></div>';
-      }
+      /* M10: the two rows of chips that saved on click are gone. Rating and
+         phase are set in live's form, opened from the Edit icon above the
+         tabs, and saved with Submit. The Unlink control stays here because
+         it is not part of live's form -- live detaches from the line. */
 
       /* a pole at the end of its chain has nothing to unlink, so the card
          would otherwise render as a bare "Edit" heading over nothing */
@@ -4065,6 +4261,7 @@
           '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit</div>' +
           editBody + '</div>';
       }
+      if (DTFORM && DTFORM.id === n.id) editRow += dtForm(n);
     }
 
     /* live gives a Substation one action here: View in SLD */
@@ -4072,6 +4269,8 @@
       ? '<button type="button" data-act="l2-open" title="View in SLD" ' +
         'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
         glyph('panel') + '</button>'
+      /* M10: live's five icons sit on the DT panel in Edit Mode */
+      : (EDIT && n.type === 'dist_substation') ? dtActions(n)
       : '';
 
     /* Live's panel carries NO left border: it is lifted off the canvas with
@@ -4474,6 +4673,11 @@
         affectedOnly = false; render(); fitSoon();
       }
       else if (a.indexOf('undo:') === 0) { undoChange(Number(a.slice(5))); render(); }
+      else if (a === 'dtf-open') { DTFORM = dtFormOpen(NODES[selected]); render(); }
+      else if (a === 'dtf-cancel') { DTFORM = null; render(); }
+      else if (a === 'dtf-back') { if (DTFORM) { DTFORM.step = 1; DTFORM.err = {}; } render(); }
+      else if (a === 'dtf-submit') { dtFormSubmit(); render(); }
+      else if (a === 'go-network') { view = 'network'; render(); }
       else if (a === 'edit-move') { pickFor = selected; render(); }
       else if (a.indexOf('pick-pole:') === 0) {
         var np = a.slice(10);
@@ -4539,6 +4743,21 @@
       barTab = null;
       render(); return;
     }
+  });
+
+  /* M10: the form's fields write into DTFORM and nowhere else -- nothing is
+     saved until Submit, which is the whole point of having a form. A select
+     fires change; the phase radios are sr-only inside their label, so a click
+     on the label fires change on them too. */
+  document.addEventListener('change', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-dtf]') : null;
+    if (!t || !DTFORM) return;
+    var field = t.getAttribute('data-dtf');
+    DTFORM.v[field] = t.value;
+    if (DTFORM.err[field]) delete DTFORM.err[field];
+    /* changing the phase changes which connection question applies */
+    if (field === 'phase') delete DTFORM.err.phase_connection;
+    render();
   });
 
   document.addEventListener('input', function (e) {
