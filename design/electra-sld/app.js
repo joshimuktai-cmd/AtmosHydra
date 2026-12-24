@@ -414,7 +414,7 @@
     return Math.max(b.w, total);
   }
 
-  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], CUTWIRE = [], SPANLBL = [], BOUNDS;
+  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], CUTWIRE = [], DEADWIRE = [], SPANLBL = [], BOUNDS;
   function place(n, cx, top) {
     var b = nodeBox(n);
     var item = { node: n, x: cx - b.w / 2, y: top, w: b.w, h: b.h, cx: cx };
@@ -532,7 +532,9 @@
            drawn dashed red, so nothing solid crosses the break. */
         var span = 'M' + x + ',' + ty + ' L' + col + ',' + ty +
                    ' L' + col + ',' + (ny + CHAIN.cap);
-        if (CUT[c.pole.id] === pole.id) CUTWIRE.push(span); else WIRES.push(span);
+        if (CUT[c.pole.id] === pole.id) CUTWIRE.push(span);
+        else if (isDead(c.pole.id)) DEADWIRE.push(span);
+        else WIRES.push(span);
         /* review, High: "Lines on the SLD carry no conductor or length labels,
            so the user cannot judge a voltage-drop result." Now a layer. */
         /* The label keeps the node's id rather than a finished string, so the
@@ -551,7 +553,8 @@
       if (LAYERS.spans) SPANLBL.push({ x: col + 14, y: (ty + cy) / 2, id: c.dt.id });
       LAID.push({ node: c.dt, x: cardX, y: cy - DTB.h / 2, w: DTB.w, h: DTB.h,
                   cx: cardX + DTB.w / 2 });
-      WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy);
+      var drop = 'M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy;
+      if (isDead(c.dt.id)) DEADWIRE.push(drop); else WIRES.push(drop);
       var seg = 'M' + col + ',' + cy + ' L' + (cardX + CHAIN.stub) + ',' + cy;
       var was = movedFrom(c.dt.id);
       if (was) {
@@ -580,7 +583,8 @@
   }
 
   function layout() {
-    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; CUTWIRE = []; SPANLBL = [];
+    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; CUTWIRE = []; DEADWIRE = []; SPANLBL = [];
+    DEAD = deadSet();
     place(NODES[PROPS.substation_id], 0, G.cardTop);
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
     LAID.forEach(function (it) {
@@ -678,16 +682,19 @@
       (n.outgoing_voltage ? '/' + n.outgoing_voltage + 'V' : '');
     var was = movedFrom(n.id);
     var eds = editsOf(n.id);
+    var dead = isDead(n.id);
     /* moved outranks edited on the border: a DT that moved AND was
        reconfigured keeps the amber the Changes legend names, and says
        "edited" in its note line instead. */
     var edge = selected ? '#6172F3'
+      : dead ? '#D0D5DD'
       : was ? CHANGE_INK.moved
       : eds.length ? CHANGE_INK.edited : '#98A2B3';
     /* ONE note line, whatever happened, so the box stays the height the
        padding below was measured against. */
-    var note = was
-      ? 'moved from ' + was.name + (eds.length ? ' \u00b7 edited' : '')
+    /* losing supply outranks everything else this line could say */
+    var note = dead ? 'off supply'
+      : was ? 'moved from ' + was.name + (eds.length ? ' \u00b7 edited' : '')
       : editNote(eds);
     var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
     /* ALIGNMENT, worked out rather than eyeballed (7 Dec 2026).
@@ -702,7 +709,8 @@
        26 + 8 + (24 + 2 + 14) = 74, leaving the SAME 6px of slack. The name
        therefore starts 3px below the padding box on both kinds of card. */
     var outerPad = note ? 'px-4 py-2' : 'p-4';
-    return '<div class="' + outerPad + ' w-full h-full cursor-pointer">' +
+    return '<div class="' + outerPad + ' w-full h-full cursor-pointer"' +
+      (dead ? ' style="opacity:.6"' : '') + '>' +
       /* py-3, so the card's padding is 12px on ALL FOUR sides and matches the
          px-3 already on the sides. At py-2 the text sat 11px off the top and
          bottom against 12 at the sides, which is what read as crammed. */
@@ -903,6 +911,11 @@
     paths += wires;
     /* same 6px gauge as the conductor it replaces, at full strength: a cut
        span should read as broken from across the drawing, not as a hint. */
+    /* B1: still drawn, plainly without supply -- a thin pale conductor, so
+       the stranded tail reads as present but dead rather than as missing. */
+    paths += DEADWIRE.map(function (d) {
+      return '<path d="' + d + '" fill="none" stroke="#D0D5DD" stroke-width="3"></path>';
+    }).join('');
     paths += CUTWIRE.map(function (d) {
       return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.cut +
         '" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round"></path>';
@@ -1568,6 +1581,31 @@
     return out;
   }
 
+  /* bug B5: "Search goes to Bas Dayal but leaves it closed. No poles or DTs
+     show, so it looks as if it has none. Its DTs appear only after clicking
+     the small + under the feeder." Revealing the ANCESTORS puts the asset on
+     the drawing but leaves the asset itself shut -- and for a feeder, a shut
+     box is an empty box. A result the user picked is opened: the node, and
+     for a feeder every pole under it, so the DTs hanging off those poles are
+     on the drawing too. A DT has nothing to open and is left alone. */
+  function openTarget(id) {
+    var t = NODES[id];
+    if (!t || !(t.children || []).length) return;
+    function push(nid) {
+      if (PROPS.shown_nodes.indexOf(nid) < 0) PROPS.shown_nodes.push(nid);
+    }
+    push(id);
+    if (t.type !== 'feeder') return;
+    (function walk(nid) {
+      var n = NODES[nid];
+      if (!n) return;
+      (n.children || []).forEach(function (k) {
+        var c = NODES[k];
+        if (c && c.type !== 'dist_substation') { push(k); walk(k); }
+      });
+    })(id);
+  }
+
   /* expand every ancestor so the asset is actually on the drawing, then ask
      the next render to centre it */
   function revealAncestors(id) {
@@ -1578,6 +1616,7 @@
     }
     var t = NODES[id];
     if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
+    openTarget(id);
   }
 
   function revealNode(id) {
@@ -1589,6 +1628,7 @@
     // a hidden layer would keep it off the canvas
     var t = NODES[id];
     if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
+    openTarget(id);
     selected = id; focusId = id; findOpen = false; findQ = ''; barTab = null;
   }
 
@@ -1827,7 +1867,7 @@
     (function acc(id) {
       var n = NODES[id], sum = 0;
       if (n.type === 'dist_substation') sum += (Number(n.power_rating) || 0) * ((n.load_pct || 60) / 100) * (factor || 1);
-      (n.children || []).forEach(function (c) { sum += acc(c); });
+      liveKids(n).forEach(function (c) { sum += acc(c); });
       load[id] = sum;
       return sum;
     })(fid);
@@ -1856,7 +1896,8 @@
         if (vr > VR_WARN) res.over6++;
         if (vr > VR_BAD) res.over8++;
       }
-      (n.children || []).forEach(function (c) {
+      // B1: the sweep stops at a cut; past it there is no current to model
+      liveKids(n).forEach(function (c) {
         var k = NODES[c];
         var z = COND_Z[k.conductor] || COND_Z.Rabbit;
         var km = (k.span_length || 50) / 1000;
@@ -2367,15 +2408,27 @@
           var n = NODES[c.dt]; if (!n) return;
           var was = n[c.field];
           n[c.field] = c.from;
-          redo.push(function () { n[c.field] = was; });
+          // B6: the voltage an edit dragged with it winds back too
+          var sideWas = c.side ? n[c.side.field] : null;
+          if (c.side) n[c.side.field] = c.side.from;
+          redo.push(function () {
+            n[c.field] = was;
+            if (c.side) n[c.side.field] = sideWas;
+          });
         })(c);
       } else if (c.kind === 'cut') {
         (function (c) {
-          var at = NODES[c.at]; var had = CUT[c.next];
-          if (at && (at.children || []).indexOf(c.next) < 0) at.children.push(c.next);
+          /* B1: a cut is a FLAG now, not a deletion, so winding back to the
+             baseline is just dropping the flag. The old code also pushed the
+             child back into at.children on the way in and stripped it out
+             again on the way out -- which, with doCut no longer detaching
+             anything, meant every report render quietly deleted the stranded
+             subtree from the tree for good. The DTs stayed on screen (the
+             chain is walked by nextPole) while every count that follows
+             `children` lost them. */
+          var had = CUT[c.next];
           delete CUT[c.next];
           redo.push(function () {
-            if (at) at.children = (at.children || []).filter(function (k) { return k !== c.next; });
             if (had !== undefined) CUT[c.next] = had;
           });
         })(c);
@@ -2387,6 +2440,29 @@
   }
 
   /* every DT under a feeder, following the tree as it stands right now */
+  /* The stranded subtree now stays in the tree so the drawing can show it
+     without supply (B1). Everything that models or counts ENERGISED network
+     must therefore stop at the break, or a cut would change nothing but the
+     picture. This is that stop. */
+  function liveKids(n) {
+    if (!n || !n.children) return [];
+    return n.children.filter(function (k) { return CUT[k] !== n.id; });
+  }
+
+  /* B3: how many DTs under this feeder a cut has left without supply.
+     Walks the WHOLE subtree, cut branches included -- those are exactly the
+     ones being counted. */
+  function offSupplyUnder(fid) {
+    var dead = deadSet(), k = 0;
+    (function walk(id) {
+      var n = NODES[id];
+      if (!n) return;
+      if (n.type === 'dist_substation' && dead[id]) k++;
+      (n.children || []).forEach(walk);
+    })(fid);
+    return k;
+  }
+
   function dtsUnder(fid) {
     var out = [], seen = {};
     (function walk(id) {
@@ -2394,7 +2470,7 @@
       if (!n || seen[id]) return;
       seen[id] = 1;
       if (n.type === 'dist_substation') out.push(n);
-      (n.children || []).forEach(walk);
+      liveKids(n).forEach(walk);
     })(fid);
     return out;
   }
@@ -2474,12 +2550,39 @@
 
   function dtsLost(poleId) { return dtsLostIds(poleId).length; }
 
+  /* every node a cut strands: the pole cut off, and everything below it.
+     They are still on the drawing and still in the tree -- they simply have
+     no supply -- so this is what both the drawing and the report read to
+     tell a de-energised asset from a live one. */
+  function deadSet() {
+    var out = {};
+    Object.keys(CUT).forEach(function (lost) {
+      (function walk(id) {
+        var n = NODES[id];
+        if (!n || out[id]) return;
+        out[id] = 1;
+        (n.children || []).forEach(walk);
+      })(lost);
+    });
+    return out;
+  }
+  var DEAD = {};
+  function isDead(id) { return !!DEAD[id]; }
+
   function doRelink(dtId, poleId) {
     var dt = NODES[dtId], from = dt.parent, old = NODES[from];
     if (!dt || !NODES[poleId] || from === poleId) return;
     if (old) old.children = (old.children || []).filter(function (k) { return k !== dtId; });
     NODES[poleId].children.push(dtId);
     dt.parent = poleId;
+    /* bug B2: "The panel still says 33 kva Holawas, although the parent pole
+       is now Pole-4 on Ramnagar. The report counts this DT's rating change
+       under Holawas too." The move re-parented the DT and left `feeder`
+       pointing at the feeder it came from, and feederOf() reads that field --
+       so the panel, the Layers list and every per-feeder rollup in the report
+       kept filing the DT under its old feeder. */
+    var newFeeder = feederOf(NODES[poleId]);
+    if (newFeeder) dt.feeder = newFeeder;
     var cr = crossingFor(dt, NODES[poleId]);
     CHANGES.push({ kind: 'relink', dt: dtId, from: from, to: poleId,
       m: metresBetween(dt, NODES[poleId]),
@@ -2494,7 +2597,14 @@
   function doCut(poleId) {
     var p = NODES[poleId], nxt = nextPole(p);
     if (!p || !nxt) return;
-    p.children = (p.children || []).filter(function (k) { return k !== nxt.id; });
+    /* bug B1: "After the unlink, Pole-6 onwards and its five DTs are gone
+       from the drawing. The cut mark then sits on the line to SUNDA, a DT
+       that still has supply." Detaching the subtree from the tree was how it
+       vanished -- and with it gone, the next tap moved up into its place, so
+       the marker landed on a healthy DT. The subtree STAYS in the tree. CUT
+       already records what was cut from what; that flag, not deletion, is now
+       what the drawing and the report read. */
+    if (CUT[nxt.id]) return;            // already cut; the span is still drawn
     CUT[nxt.id] = poleId;
     var lostIds = dtsLostIds(nxt.id);
     CHANGES.push({ kind: 'cut', at: poleId, next: nxt.id, lost: lostIds.length, lostIds: lostIds });
@@ -2505,13 +2615,29 @@
      changed." A configuration edit therefore records both sides. */
   var RATINGS = [5000, 10000, 16000, 25000, 63000, 100000, 250000];
 
+  /* bug B6: "The change log says '1 Phase -> 3 Phase', but the DT card still
+     reads 11kV/230V." On live, choosing 3 Phase changes the outgoing voltage
+     to 415 V; the build changed the phase and left the voltage behind, so the
+     card contradicted its own change log.
+
+     The voltage rides on the SAME change entry rather than becoming a second
+     one. Two entries would each carry their own Undo, and undoing the phase
+     alone would strand a 1-phase DT at 415 V. */
+  var PHASE_VOLTS = { '1': 230, '3': 415 };
+
   function doConfigure(id, fieldKey, to) {
     var n = NODES[id];
     if (!n) return;
     var from = n[fieldKey];
     if (String(from) === String(to)) return;
     n[fieldKey] = to;
-    CHANGES.push({ kind: 'edit', dt: id, field: fieldKey, from: from, to: to });
+    var ch = { kind: 'edit', dt: id, field: fieldKey, from: from, to: to };
+    var volts = fieldKey === 'phase' ? PHASE_VOLTS[String(to)] : null;
+    if (volts != null && n.outgoing_voltage !== volts) {
+      ch.side = { field: 'outgoing_voltage', from: n.outgoing_voltage, to: volts };
+      n.outgoing_voltage = volts;
+    }
+    CHANGES.push(ch);
   }
 
   function fieldLabel(k) { return k === 'power_rating' ? 'Rating' : k === 'phase' ? 'Phase' : k; }
@@ -2527,9 +2653,17 @@
       var dt = NODES[c.dt], to = NODES[c.to], from = NODES[c.from];
       if (to) to.children = (to.children || []).filter(function (k) { return k !== c.dt; });
       if (from) from.children.push(c.dt);
-      if (dt) dt.parent = c.from;
+      if (dt) {
+        dt.parent = c.from;
+        // B2: the feeder goes back with the parent
+        if (c.fromFeeder) dt.feeder = c.fromFeeder;
+      }
     } else if (c.kind === 'edit') {
-      if (NODES[c.dt]) NODES[c.dt][c.field] = c.from;
+      if (NODES[c.dt]) {
+        NODES[c.dt][c.field] = c.from;
+        // B6: whatever the edit dragged with it goes back too
+        if (c.side) NODES[c.dt][c.side.field] = c.side.from;
+      }
     } else if (c.kind === 'cut') {
       var at = NODES[c.at];
       if (at && (at.children || []).indexOf(c.next) < 0) at.children.push(c.next);
@@ -2750,7 +2884,15 @@
          own precision is no change. Without it a delta of 0.0004 % printed
          as "+0.00 %" and was still tagged Worse, which is a figure arguing
          with its own label. */
-      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad', 0.5],
+      /* bug B3: "Losing supply is labelled Better." The row was 'up-bad', so
+         an unlink that stranded five DTs dropped the count and the Impact
+         column congratulated the user in green. Losing DTs is a loss; gaining
+         them is neither good nor bad, just a bigger feeder. Hence 'loss'. */
+      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'loss', 0.5],
+      /* and the reason for the drop, said outright rather than left to be
+         inferred from a smaller number */
+      ['DTs off supply', 0, offSupplyUnder(reportDetail),
+        function (d) { return num(d); }, 'up-bad', 0.5],
       ['Total DTs capacity', p.was.kva, p.now.kva,
         function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral', 0.05],
       /* epsilon down from 0.005 to match the finer print: at two decimals
@@ -2793,6 +2935,9 @@
       var tone = d == null ? ['bg-gray-100', 'text-gray-500', 'No data']
         : same ? ['bg-gray-100', 'text-gray-600', 'No change']
         : sense === 'neutral' ? ['bg-gray-100', 'text-gray-700', d > 0 ? 'Increased' : 'Decreased']
+        : sense === 'loss' ? (d < 0
+            ? ['bg-error-50', 'text-error-700', 'Worse']
+            : ['bg-gray-100', 'text-gray-700', 'Increased'])
         : d > 0 ? ['bg-error-50', 'text-error-700', 'Worse']
                 : ['bg-success-50', 'text-success-700', 'Better'];
       return '<tr class="border-t border-gray-200 transition-colors hover:bg-gray-25">' +
