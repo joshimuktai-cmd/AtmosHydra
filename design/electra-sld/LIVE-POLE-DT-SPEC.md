@@ -1323,3 +1323,52 @@ is clear. Measured on first landing: the non-live cards' grey Show labels can
 sit under the dock at tall viewports; **the one live card's Show button does
 not**, at any size tested. It is off to the right of the fold on first landing
 and reached by panning, which was true before this change too.
+
+---
+
+## CORRECTION: live's Edit Mode is not read-only — 24 Dec 2026
+
+**The "Edit Mode on live — read 1 Dec 2026" section above is wrong, and the
+"Edit Mode is still read-only" section with it.** Both say live's simulation
+mode has no relink, no unlink, no reconfigure, no change log and no report, and
+that this build's edit mode is therefore *ahead* of live. It is not. It is
+behind live, and differently shaped.
+
+The evidence is a comparison page, "SLD design comparison"
+(`claude.ai/artifact/LNyWuesVh82N3EBboHEDwb`), which carries screenshots of the
+live product. Read from those screenshots directly:
+
+- **The DT panel in Edit Mode carries five action icons** — Edit (pencil),
+  Configure, Add (+), Detach, Network — above the General / Tech / Connections
+  tab strip. This build draws no such row.
+- **Edit opens a form, and the form has a Submit button.** The captured form
+  (DT "RAMSWAROOP DEALER KE GHAR KE SAMNE BASDAYAL") shows a required **Phase**
+  radio group (1 Phase / 3 Phase), **Incoming Voltage** 11 kV, **Outgoing
+  Voltage** 230 V, a required **Select Phase**, and **Submit**.
+- The page describes the form as **two steps**: step 1 phase, phase connection,
+  power rating and consumer class; step 2 **load level**. Each step is saved
+  with its own Submit.
+
+### What this build does instead
+
+`app.js` draws two rows of chips in the edit card — **Rating** (the `RATINGS`
+list) and **Phase** (1 / 3) — and each chip **saves on click**. There is no
+form, no Submit, no step 2. The strings `consumer class`, `phase connection`
+and `load level` do not occur anywhere in `app.js`; `load level` is absent from
+all 243 KB of it. Live's five load levels, 10% to 110%, have no counterpart here.
+
+### Provenance, stated plainly
+
+The comparison page attributes its editing, link, unlink, add, undo and report
+captures to **"our simulation test in November"**, and only its search, analysis
+and DT-panel captures to a live viewing on **24 December**. So the two-step form
+is evidenced by screenshots of live, but the *date* at which live looked that way
+is November by the page's own account — which is **before** the 1 Dec reading
+that recorded the opposite. One of the two observations is mistaken about what it
+was looking at. The screenshots are the harder evidence, so the correction stands;
+the date is the part still to settle, and **it has not been checked against live
+from this machine** — `jvvnl-electra.edgehq.in` requires a sign-in this machine
+does not have.
+
+Do not treat the 1 Dec sections as describing live until someone re-reads live
+with an account that can open Edit Mode.
