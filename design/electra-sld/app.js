@@ -1305,7 +1305,7 @@
     if (!EDIT) return '';
     return '<div class="absolute top-4 right-4 z-40 bg-white rounded text-right ' +
       'shadow-[0px_12px_28px_0px_rgba(108,116,137,0.12)]" style="padding:8px 12px">' +
-      '<div class="text-sm font-semibold leading-5 text-gray-900 line-clamp-1" title="' +
+      '<div id="sim-title" class="text-sm font-semibold leading-5 text-gray-900 line-clamp-1" title="' +
       esc(SCENARIO_NAME) + '">' + esc(SCENARIO_NAME) + '</div>' +
       '<div class="text-gray-400 font-medium leading-4" style="font-size:11px">Simulation Mode</div></div>';
   }
@@ -2877,7 +2877,6 @@
   var LOAD_LEVELS = [10, 35, 60, 85, 110];     // 10 and 110 are live's; the rest derived
   var CONSUMER_CLASS = [];                      // not recorded from live
   var DTFORM = null;      // {id, step, v:{}, err:{}}
-  var SIM_NAME = '';      // M9: live names a simulation; this one is the user's words
 
 
   /* ---- M10: live's DT edit form -------------------------------------- */
@@ -3289,9 +3288,7 @@
          is not done; but it should at least be called what the product calls
          it, and carry the name the simulation was given. */
       '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Simulations Report</h1>' +
-      (SIM_NAME.trim()
-        ? '<div class="mt-0.5 text-base font-medium text-gray-700">' + esc(SIM_NAME.trim()) + '</div>'
-        : '') +
+      '<div class="mt-0.5 text-base font-medium text-gray-700">' + esc(SCENARIO_NAME) + '</div>' +
       '<div class="mt-0.5 text-sm text-gray-500">Every feeder this scenario touches, worst first. ' +
       'Click any count to see the assets behind it. Voltage drop comes from the analysis run in ' +
       'Analytic Tools, not from this page.</div>' +
@@ -3669,15 +3666,15 @@
         (CHANGES.length ? num(CHANGES.length) + (CHANGES.length === 1 ? ' change on ' : ' changes on ') + num(order.length) +
           (order.length === 1 ? ' asset' : ' assets') : 'Nothing changed yet'), acts) +
       '<div class="flex-1 min-h-0 overflow-auto p-4">' +
-      /* M9: "Missing: ... naming the simulation." Live names one; this build
-         had no name anywhere, so a report carried no way to say which run it
-         was. Left blank on purpose rather than auto-named: the product's
-         naming convention is not recorded, and a generated name would be a
-         convention invented here and then copied. */
+      /* M9: "Missing: ... naming the simulation." The NAME was already here
+         -- SCENARIO_NAME, live's own default "Untitled Simulation", shown on
+         the title card over the canvas. What was missing is any way to CHANGE
+         it. This box edits that same name; it does not introduce a second
+         one, and the title card and the report both follow it. */
       (CHANGES.length
         ? '<div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-1.5">Simulation name</label>' +
-          '<input id="sim-name" autocomplete="off" value="' + esc(SIM_NAME) + '" ' +
-          'placeholder="Name this simulation" ' +
+          '<input id="sim-name" autocomplete="off" value="' + esc(SCENARIO_NAME) + '" ' +
+          'placeholder="Untitled Simulation" ' +
           'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>'
         : '') +
       (groups || '<div class="text-sm text-gray-400">Turn on Edit Mode, pick a DT, then move, unlink or reconfigure it.</div>') +
@@ -4923,7 +4920,14 @@
       DTFORM.v[dtf.getAttribute('data-dtf')] = dtf.value;
       return;        // no render: re-rendering would take the caret with it
     }
-    if (e.target && e.target.id === 'sim-name') { SIM_NAME = e.target.value; return; }
+    if (e.target && e.target.id === 'sim-name') {
+      /* blanking the box falls back to live's default rather than leaving the
+         title card empty */
+      SCENARIO_NAME = e.target.value.trim() ? e.target.value : 'Untitled Simulation';
+      var card = document.getElementById('sim-title');
+      if (card) { card.textContent = SCENARIO_NAME; card.title = SCENARIO_NAME; }
+      return;        // no render: it would take the caret with it
+    }
     if (e.target && e.target.id === 'find-q') {
       findQ = e.target.value; findOpen = true; findAll = null;
       render();
