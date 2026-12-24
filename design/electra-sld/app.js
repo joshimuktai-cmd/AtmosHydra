@@ -414,7 +414,7 @@
     return Math.max(b.w, total);
   }
 
-  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], CUTWIRE = [], DEADWIRE = [], SPANLBL = [], BOUNDS;
+  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], CUTWIRE = [], DEADWIRE = [], SPANLBL = [], FEEDLBL = [], BOUNDS;
   function place(n, cx, top) {
     var b = nodeBox(n);
     var item = { node: n, x: cx - b.w / 2, y: top, w: b.w, h: b.h, cx: cx };
@@ -534,7 +534,7 @@
                    ' L' + col + ',' + (ny + CHAIN.cap);
         if (CUT[c.pole.id] === pole.id) CUTWIRE.push(span);
         else if (isDead(c.pole.id)) DEADWIRE.push(span);
-        else WIRES.push(span);
+        else WIRES.push({ d: span, f: feederOf(pole) });
         /* review, High: "Lines on the SLD carry no conductor or length labels,
            so the user cannot judge a voltage-drop result." Now a layer. */
         /* The label keeps the node's id rather than a finished string, so the
@@ -554,14 +554,14 @@
       LAID.push({ node: c.dt, x: cardX, y: cy - DTB.h / 2, w: DTB.w, h: DTB.h,
                   cx: cardX + DTB.w / 2 });
       var drop = 'M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy;
-      if (isDead(c.dt.id)) DEADWIRE.push(drop); else WIRES.push(drop);
+      if (isDead(c.dt.id)) DEADWIRE.push(drop); else WIRES.push({ d: drop, f: feederOf(pole) });
       var seg = 'M' + col + ',' + cy + ' L' + (cardX + CHAIN.stub) + ',' + cy;
       var was = movedFrom(c.dt.id);
       if (was) {
         NEWLINK.push(seg);
         // the old connection, as a dashed ghost back to the pole it left
         GHOSTS.push({ from: was.id, x: cardX, y: cy, change: moveChange(c.dt.id) });
-      } else WIRES.push(seg);
+      } else WIRES.push({ d: seg, f: feederOf(pole) });
       JOINTS.push({ x: col, y: cy });
       right = Math.max(right, cardX + DTB.w);
     });
@@ -570,8 +570,14 @@
   }
 
   function placeChain(parent, pole, top) {
-    WIRES.push('M' + parent.cx + ',' + (parent.y + parent.h) +
-               ' L' + parent.cx + ',' + (top + CHAIN.cap));
+    WIRES.push({ d: 'M' + parent.cx + ',' + (parent.y + parent.h) +
+                 ' L' + parent.cx + ',' + (top + CHAIN.cap), f: feederOf(pole) });
+    /* feedback 4, High: "Below the first pole every line is the same grey, so
+       two open feeders look alike ... the feeder name on the line." The
+       feeder's trunk carries its name, so a second feeder opening beside the
+       first is told apart by reading it rather than by colour -- the comment
+       is explicit that a separate colour per 33 kV feeder is not wanted. */
+    FEEDLBL.push({ x: parent.cx + 14, y: parent.y + parent.h + 22, f: feederOf(pole) });
     /* The feeder's own first span. SPANLBL was pushed from placeBranch, which
        only labels a pole's CHILDREN, so the section between the feeder and
        its first pole -- the one carrying the whole feeder's load, and so the
@@ -583,7 +589,7 @@
   }
 
   function layout() {
-    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; CUTWIRE = []; DEADWIRE = []; SPANLBL = [];
+    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; CUTWIRE = []; DEADWIRE = []; SPANLBL = []; FEEDLBL = [];
     DEAD = deadSet();
     place(NODES[PROPS.substation_id], 0, G.cardTop);
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
@@ -895,8 +901,22 @@
       return p;
     }).join('');
     // the chain's own wiring and its joints
-    var wires = WIRES.map(function (d) {
-      return '<path d="' + d + '" class="sld-edge"></path>';
+    /* Lines stay grey. When a scenario is in play the feeders it does NOT
+       touch simply recede, so the ones being compared are the ones the eye
+       lands on -- no palette, no key to learn. */
+    var play = feedersInPlay(), anyPlay = Object.keys(play).length > 0;
+    var wires = WIRES.map(function (w) {
+      var d = w && w.d ? w.d : w, fid = w && w.f;
+      var fade = anyPlay && fid && !play[fid] ? ' opacity=".35"' : '';
+      return '<path d="' + d + '" class="sld-edge"' + fade + '></path>';
+    }).join('');
+    /* the feeder's name, on its own trunk */
+    var feedLbls = FEEDLBL.map(function (l) {
+      var f = NODES[l.f];
+      if (!f) return '';
+      var dim = anyPlay && !play[l.f];
+      return '<text x="' + l.x + '" y="' + l.y + '" font-size="17" font-weight="700" fill="' +
+        (dim ? '#98A2B3' : '#475467') + '" class="sld-label">' + esc(f.name) + '</text>';
     }).join('');
     /* A joint was two flat discs, which read as a blob at any zoom. It is
        drawn as a terminal instead: a conductor-coloured ring, a white gap,
@@ -909,6 +929,7 @@
         '<circle cx="' + j.x + '" cy="' + j.y + '" r="3.2" fill="var(--sld-conductor)"></circle></g>';
     }).join('');
     paths += wires;
+    paths += feedLbls;
     /* same 6px gauge as the conductor it replaces, at full strength: a cut
        span should read as broken from across the drawing, not as a hint. */
     /* B1: still drawn, plainly without supply -- a thin pale conductor, so
@@ -1102,7 +1123,12 @@
           '<rect data-id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h +
           '" rx="' + POLE.rx + '" fill="' + (psel ? '#F5F8FF' : '#FDFDFE') + '" stroke="' +
           (psel ? '#6172F3' : POLE.stroke) + '" stroke-width="3.25" filter="url(#sldLift)" ' +
-          'class="cursor-pointer sld-pole"></rect></g>';
+          /* feedback 4, High: "Hovering over a pole does not show its
+             feeder." A <title> is the drawing's own tooltip and needs no
+             hover plumbing of ours. */
+          'class="cursor-pointer sld-pole"><title>' + esc(n.name) +
+          (feederOf(n) && NODES[feederOf(n)] ? ' \u00b7 ' + esc(NODES[feederOf(n)].name) : '') +
+          '</title></rect></g>';
       }
       var inner = n.type === 'substation' ? substationCard(n, selected === n.id)
         : n.type === 'dist_substation' ? dtCard(n, selected === n.id)
@@ -1567,6 +1593,7 @@
   /* The SLD's own title, as live draws it: a 384px card pinned to the canvas,
      name over the view's name in gray. */
   var findQ = '', findOpen = false, focusId = null;
+  var findAll = null;   // the one group the user asked to see in full
 
   function findMatches() {
     var q = findQ.trim().toLowerCase();
@@ -1629,7 +1656,7 @@
     var t = NODES[id];
     if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
     openTarget(id);
-    selected = id; focusId = id; findOpen = false; findQ = ''; barTab = null;
+    selected = id; focusId = id; findOpen = false; findQ = ''; findAll = null; barTab = null;
   }
 
   function centreOn(id) {
@@ -1645,22 +1672,54 @@
     applyCam();
   }
 
+  /* feedback 9, Low: "Results are one mixed list, with no groups and no
+     'see all'. Live Electra's own search already groups results by type."
+     Each type gets its own heading and its best few matches; a group with
+     more behind it offers to open in full, one group at a time, so the
+     popover never turns back into one long mixed scroll. */
+  var FIND_ORDER = ['substation', 'feeder', 'pole', 'dist_substation'];
+  var FIND_PLURAL = { substation: 'substations', feeder: 'feeders', pole: 'poles',
+                      dist_substation: 'DTs' };
+  var FIND_TOP = 5;
+
+  function findRow(n) {
+    return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
+      '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
+      (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
+        ? '<span class="block text-xs text-gray-500 truncate">on ' + esc(NODES[feederOf(n)].name) + '</span>' : '') +
+      '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-500 tabular-nums">' + n.asset_code + '</span>' : '') +
+      '</button>';
+  }
+
+  function groupedResults(m) {
+    var by = {};
+    m.forEach(function (n) { (by[n.type] = by[n.type] || []).push(n); });
+    var types = FIND_ORDER.filter(function (t) { return by[t]; })
+      .concat(Object.keys(by).filter(function (t) { return FIND_ORDER.indexOf(t) < 0; }));
+    return types.map(function (t) {
+      var list = by[t], open = findAll === t;
+      var shown = open ? list : list.slice(0, FIND_TOP);
+      return '<div class="border-b border-gray-200 last:border-b-0">' +
+        '<div class="px-3 pt-2 pb-1 flex items-center justify-between gap-2">' +
+        '<span class="text-xs font-semibold uppercase tracking-wide text-gray-500">' +
+        esc(KIND[t] || 'Asset') + '</span>' +
+        '<span class="text-xs tabular-nums text-gray-400">' + num(list.length) + '</span></div>' +
+        shown.map(findRow).join('') +
+        (list.length > FIND_TOP
+          ? '<button type="button" data-act="find-all:' + (open ? '' : t) + '" ' +
+            'class="w-full px-3 py-2 text-left text-xs font-medium text-brand-700 hover:bg-gray-100">' +
+            (open ? 'Show fewer ' + FIND_PLURAL[t] : 'See all ' + num(list.length) + ' ' +
+              (FIND_PLURAL[t] || 'results')) + '</button>'
+          : '') + '</div>';
+    }).join('');
+  }
+
   function findCard() {
     var list = '';
     if (findOpen && findQ.trim()) {
       var m = findMatches();
       list = '<div class="absolute left-0 top-12 z-50 w-full max-h-72 overflow-auto bg-white border border-gray-200 rounded shadow-lg">' +
-        (m.length ? m.slice(0, 20).map(function (n) {
-          return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
-            '<span class="shrink-0 px-2 py-0.5 rounded border border-gray-300 text-xs font-semibold text-gray-600">' +
-            (KIND[n.type] || 'Asset') + '</span>' +
-            '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
-            (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
-              ? '<span class="block text-xs text-gray-500 truncate">on ' + esc(NODES[feederOf(n)].name) + '</span>' : '') +
-            '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-500 tabular-nums">' + n.asset_code + '</span>' : '') +
-            '</button>';
-        }).join('') +
-        (m.length > 20 ? '<div class="px-3 py-2 border-t border-gray-200 text-xs text-gray-500">Showing 20 of ' + num(m.length) + ' matches</div>' : '')
+        (m.length ? groupedResults(m)
         : '<div class="px-3 py-3 text-sm text-gray-500">Nothing matches that.</div>') + '</div>';
     }
     if (!findOpen) {
@@ -2380,6 +2439,7 @@
   }
   var CHANGES = [];          // in order, newest last
   var CUT = {};              // poleId -> the pole it was cut from
+  var cutConfirm = null;     // the pole whose unlink is awaiting confirmation
   var reportList = null;     // {fid, kind} - which count the report has open
   var reportDetail = null;   // which feeder's parameter table is open
 
@@ -2554,6 +2614,21 @@
      They are still on the drawing and still in the tree -- they simply have
      no supply -- so this is what both the drawing and the report read to
      tell a de-energised asset from a live one. */
+  /* feedback 4, High: "only the feeders in play stand out". The feeders a
+     scenario touches -- moved from, moved to, cut, or edited. With no
+     changes this is empty and every conductor is drawn exactly as before,
+     so a resting canvas is untouched. */
+  function feedersInPlay() {
+    var out = {};
+    CHANGES.forEach(function (c) {
+      if (c.fromFeeder) out[c.fromFeeder] = 1;
+      if (c.toFeeder) out[c.toFeeder] = 1;
+      var n = NODES[c.dt || c.at];
+      if (n && feederOf(n)) out[feederOf(n)] = 1;
+    });
+    return out;
+  }
+
   function deadSet() {
     var out = {};
     Object.keys(CUT).forEach(function (lost) {
@@ -2966,6 +3041,26 @@
       '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }
 
+  /* feedback 7, Medium: "Each DT shows only its new voltage drop, with no
+     old value and no change." The real-grid side of a run is already how the
+     parameter table builds its Was column; the DT list simply never asked
+     for it. Same withBaseline, same run kind, so the two halves of the report
+     cannot disagree. */
+  function baselineByDT() {
+    if (!RUN) return null;
+    return withBaseline(function () {
+      var base = RUN.kind === 'lf'
+        ? computeAll(function (f) { return lfFactor(f, RUN.day, RUN.slot); })
+        : computeAll(null);
+      return base ? base.byDT : null;
+    });
+  }
+
+  /* A change of a full percentage point is the one worth looking at first.
+     Stated here rather than buried in the render, because it is a judgement
+     and not a measurement. */
+  var BIG_DROP_CHANGE = 1.0;
+
   function reportListCard(rows) {
     if (!reportList) return '';
     var r = null;
@@ -2977,7 +3072,35 @@
       edited: ['Reconfigured', r.editIds, 'DTs whose rating or phase was changed']
     }[reportList.kind];
     if (!meta) return '';
-    var ids = meta[1] || [];
+    var ids = (meta[1] || []).slice();
+    /* feedback 7: "The list is not sorted by change and nothing is
+       highlighted." Biggest mover first. An off-supply list has no drop to
+       compare, so it sorts by the load that went dark instead. */
+    /* The baseline is recomputed against the real grid every time, while the
+       "now" side is read off the STORED run -- which is right (the canvas
+       badges read the same run), but it means that after an edit the two
+       sides describe different networks. The build already has a word for
+       that state, runStale(), so the comparison is withheld rather than
+       printed as a change of zero. */
+    var stale = runStale();
+    var wasBy = (reportList.kind === 'lost' || stale) ? null : baselineByDT();
+    var deltaOf = function (id) {
+      if (!wasBy || !RUN || !RUN.out.byDT[id] || !wasBy[id]) return null;
+      return RUN.out.byDT[id].vr - wasBy[id].vr;
+    };
+    if (reportList.kind === 'lost' || stale) {
+      ids.sort(function (a, b) {
+        return (Number((NODES[b] || {}).power_rating) || 0) - (Number((NODES[a] || {}).power_rating) || 0);
+      });
+    } else {
+      ids.sort(function (a, b) {
+        var da = deltaOf(a), db = deltaOf(b);
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return Math.abs(db) - Math.abs(da);
+      });
+    }
     var items = ids.map(function (id) {
       var n = NODES[id];
       if (!n) return '';
@@ -2987,7 +3110,11 @@
          DTs only. */
       var vr = reportList.kind === 'lost' || !RUN || !RUN.out.byDT[id]
         ? null : RUN.out.byDT[id].vr;
-      return '<li class="flex items-center gap-4 px-6 py-3 border-t border-gray-200">' +
+      var wasVr = wasBy && wasBy[id] ? wasBy[id].vr : null;
+      var dVr = (vr == null || wasVr == null) ? null : vr - wasVr;
+      var bigChange = dVr != null && Math.abs(dVr) >= BIG_DROP_CHANGE;
+      return '<li class="flex items-center gap-4 px-6 py-3 border-t border-gray-200"' +
+        (bigChange ? ' style="background:#FFFBFA"' : '') + '>' +
         '<div class="min-w-0 grow">' +
         '<div class="text-md font-medium text-gray-900 truncate">' + esc(n.name || id) + '</div>' +
         '<div class="text-xs text-gray-500">' +
@@ -2996,16 +3123,25 @@
         '</div></div>' +
         (reportList.kind === 'lost'
           ? '<div class="text-sm font-medium shrink-0" style="color:' + CHANGE_INK.cut + '">Off supply</div>'
-          : vr == null ? '' : '<div class="text-sm tabular-nums text-gray-500 shrink-0">' +
-            pctText(vr) + ' drop</div>') +
-        /* a cut detaches the whole chain beyond it, so an off-supply DT is not
-           on the diagram to jump to. The cut point is, and it is the place the
-           planner actually needs to look. */
-        '<button type="button" data-act="report-goto:' +
-        (reportList.kind === 'lost' ? (r.lostAt[id] || id) : id) + '" ' +
+          : vr == null ? ''
+          /* was -> now, and the change, so the row says what the scenario DID
+             rather than only where it ended up */
+          : '<div class="text-sm tabular-nums shrink-0 text-right">' +
+            '<div class="text-gray-900">' +
+            (wasVr == null ? '' : '<span class="text-gray-500">' + pctText(wasVr) + '</span> \u2192 ') +
+            pctText(vr) + ' drop</div>' +
+            (stale ? '<div class="text-xs text-warn-700">re-run to compare</div>' : '') +
+            (dVr == null ? '' : '<div class="text-xs font-medium" style="color:' +
+              (Math.abs(dVr) < 0.005 ? '#667085' : dVr > 0 ? CHANGE_INK.cut : '#17B26A') + '">' +
+              (dVr > 0 ? '+' : '') + pctText(dVr, true) + '</div>') +
+            '</div>') +
+        /* This used to read "View cut point", because a cut detached the whole
+           chain beyond it and an off-supply DT was not on the diagram to jump
+           to. Since B1 it is -- drawn pale and marked off supply -- so the row
+           goes to the DT itself, like every other row. */
+        '<button type="button" data-act="report-goto:' + id + '" ' +
         'class="shrink-0 h-8 px-3 rounded border border-gray-300 text-sm font-medium ' +
-        'text-gray-700 hover:bg-gray-100 whitespace-nowrap">' +
-        (reportList.kind === 'lost' ? 'View cut point' : 'View on diagram') + '</button></li>';
+        'text-gray-700 hover:bg-gray-100 whitespace-nowrap">View on diagram</button></li>';
     }).join('');
 
     /* This card was the only thing in the report capped at max-w-5xl, so it
@@ -3457,15 +3593,24 @@
        solved where it belongs -- networkGrid() now reserves the stack's own
        height at the bottom of the grid, so no card can end underneath it.
        A DEPARTURE FROM LIVE, which shows no bar on that page at all. */
-    var tool = function (label, act, icon, state, menu) {
+    /* feedback 3, Medium: "The greyed-out Line View icon gives no reason,
+       even on hover." The bar always had a hover tooltip -- but a disabled
+       tool carried `pointer-events-none`, so hovering one fired nothing and
+       the user was left with a grey icon and no explanation. The class is
+       gone (a disabled tool has no data-act, so it was never clickable
+       anyway) and the tooltip takes a REASON, shown under the label. */
+    var tool = function (label, act, icon, state, menu, why) {
       // state: 'on' | 'off' | 'disabled'
       var cls = state === 'on' ? 'bg-indigo-500 text-white'
-        : state === 'disabled' ? 'pointer-events-none opacity-50 text-gray-700'
+        : state === 'disabled' ? 'opacity-50 text-gray-700 cursor-default'
         : 'hover:bg-gray-100 text-gray-700';
+      var tip = state === 'disabled' && why
+        ? esc(label) + '<span class="block font-normal text-gray-300">' + esc(why) + '</span>'
+        : esc(label);
       var btn = '<div ' + (state === 'disabled' ? '' : 'data-act="' + act + '" ') +
         'class="cursor-pointer rounded size-10 grid place-items-center relative group ' + cls + '">' +
-        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
-        label + '</span>' + glyph(icon) + '</div>';
+        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 text-center opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
+        tip + '</span>' + glyph(icon) + '</div>';
       return menu ? '<div class="relative inline-block">' + btn + menu + '</div>' : btn;
     };
     var rule = '<div class="shrink-0" style="width:1px;height:28px;background:#EAECF0;margin:0 2px"></div>';
@@ -3483,14 +3628,16 @@
        so the pattern is the build's own. */
     var deep = view === 'sld' || view === 'l2';
     var dim = function (state) { return deep ? state : 'disabled'; };
+    /* the one reason all six share on the jurisdiction page */
+    var shallow = deep ? '' : 'Open a substation first';
     var tools =
       tool('Move Tools', 'bar-move', 'navigate', on('move')) +
-      tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '') +
-      tool('Line View', '', 'dataflow', 'disabled') + rule +
-      tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit'))) +
-      tool('Change log', 'bar-changes', 'clipboard', dim(on('changes'))) +
-      tool('Analytic Tools', 'bar-analytic', 'indent', dim(on('analytic')), deep && barTab === 'analytic' ? analyticMenu() : '') +
-      tool('Layers', 'bar-layers', 'layers', dim(on('layers')));
+      tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '', shallow) +
+      tool('Line View', '', 'dataflow', 'disabled', '', 'You are already on it') + rule +
+      tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit')), '', shallow) +
+      tool('Change log', 'bar-changes', 'clipboard', dim(on('changes')), '', shallow) +
+      tool('Analytic Tools', 'bar-analytic', 'indent', dim(on('analytic')), deep && barTab === 'analytic' ? analyticMenu() : '', shallow) +
+      tool('Layers', 'bar-layers', 'layers', dim(on('layers')), '', shallow);
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
     /* 8px between the two bars, the same gap both bars use between their own
@@ -3739,6 +3886,38 @@
             esc(cutAt.name) + ' \u00b7 ' + num(lose) + ' DTs lose supply</button>'
           : '') + '</div>';
 
+      /* feedback 5, Medium: "The kVA is not shown. There is no list of the
+         DTs. There is no confirm step. One click unlinks at once." Unlinking
+         strands real customers, so it is the one edit in the panel that now
+         asks first -- and the question is answered with the figures, not with
+         a count alone. */
+      if (nxt && cutConfirm === cutAt.id) {
+        var lostIds = dtsLostIds(nxt.id);
+        var lostKva = lostIds.reduce(function (a, id) {
+          return a + (Number((NODES[id] || {}).power_rating) || 0);
+        }, 0);
+        var SHOW = 6;
+        var names = lostIds.slice(0, SHOW).map(function (id) {
+          var d = NODES[id] || {};
+          return '<li class="flex items-center justify-between gap-3 py-1">' +
+            '<span class="truncate text-gray-700">' + esc(d.name || '\u2014') + '</span>' +
+            '<span class="shrink-0 tabular-nums text-gray-500">' + esc(kva(d.power_rating)) + '</span></li>';
+        }).join('');
+        var more = lostIds.length > SHOW
+          ? '<li class="py-1 text-gray-500">and ' + num(lostIds.length - SHOW) + ' more</li>' : '';
+        editBody += '<div class="mt-3 rounded border p-3" style="border-color:' + CHANGE_INK.cut + '22;' +
+          'background:#FFFBFA">' +
+          '<div class="text-sm font-semibold text-gray-900">Unlink after ' + esc(cutAt.name) + '?</div>' +
+          '<div class="mt-1 text-sm text-gray-700">' + num(lostIds.length) + ' DTs lose supply \u00b7 ' +
+          esc(kva(lostKva)) + ' in all.</div>' +
+          '<ul class="mt-2 text-sm" style="max-height:132px;overflow:auto">' + names + more + '</ul>' +
+          '<div class="mt-3 flex gap-2">' +
+          '<button type="button" data-act="edit-cut-go" class="h-9 px-3 rounded text-sm font-medium text-white" ' +
+          'style="background:' + CHANGE_INK.cut + '">Unlink</button>' +
+          '<button type="button" data-act="edit-cut-cancel" class="h-9 px-3 rounded border border-gray-300 ' +
+          'text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
+      }
+
       /* a configuration edit, so the log has a before -> after to show */
       if (n.type === 'dist_substation') {
         var chip = function (label, act, on) {
@@ -3870,8 +4049,26 @@
     if (!BOUNDS) return;
     var padX = 120, padY = 80;
     var w = (BOUNDS.x1 - BOUNDS.x0) + padX * 2, h = (BOUNDS.y1 - BOUNDS.y0) + padY * 2;
-    cam.k = Math.max(0.04, Math.min(1, Math.min(c.clientWidth / w, c.clientHeight / h)));
+    /* feedback 2, High: "With both feeders open, the cards become too small to
+       read." The fit had the same 0.04 floor as manual zoom, so opening a
+       second feeder simply shrank everything until it fitted -- at 0.04 a DT
+       card is 11px wide and its 20px name is under one pixel. A single feeder
+       fits at about 0.37, so the automatic fit stops at 0.3: below that the
+       name is under 6px and the card has stopped being a card. Past that the
+       drawing overflows and is PANNED to rather than crushed. Manual zoom is
+       untouched -- the user can still pull back to 0.04 to see the shape. */
+    var FIT_MIN_K = 0.3;
+    var fit = Math.min(c.clientWidth / w, c.clientHeight / h);
+    cam.k = Math.max(FIT_MIN_K, Math.min(1, fit));
     var vbx = BOUNDS.x0 - 100, vby = BOUNDS.y0 - 50;
+    /* When it no longer fits, start at the feeder head rather than the middle
+       of a drawing whose edges are both off screen. */
+    if (fit < FIT_MIN_K) {
+      cam.x = padX - (BOUNDS.x0 - vbx) * cam.k;
+      cam.y = padY - (BOUNDS.y0 - vby) * cam.k;
+      applyCam();
+      return;
+    }
     cam.x = c.clientWidth / 2 - (((BOUNDS.x0 + BOUNDS.x1) / 2) - vbx) * cam.k;
     var drawn = (BOUNDS.y1 - BOUNDS.y0) * cam.k;
     var topGap = drawn + padY * 2 < c.clientHeight ? (c.clientHeight - drawn) / 2 : padY;
@@ -3984,7 +4181,8 @@
       if (a === 'l2-open') { l2Id = selected; view = 'l2'; barTab = null; cam.x = 0; cam.y = 0; cam.k = 1; render(); fitSoon(); }
       else if (a === 'l2-back') { view = 'sld'; l2Id = null; render(); fitSoon(); }
       else if (a === 'find-open') { findOpen = true; render(); var fq = document.getElementById('find-q'); if (fq) fq.focus(); }
-      else if (a === 'find-close') { findOpen = false; findQ = ''; render(); }
+      else if (a === 'find-close') { findOpen = false; findQ = ''; findAll = null; render(); }
+      else if (a.indexOf('find-all:') === 0) { findAll = a.slice(9) || null; render(); }
       else if (a === 'recenter') recenter();
       else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
       else if (a === 'bar-share') { barTab = barTab === 'share' ? null : 'share'; render(); }
@@ -4112,9 +4310,17 @@
       }
       else if (a === 'edit-move-cancel') { pickFor = null; render(); }
       else if (a === 'edit-cut') {
-        var pc = NODES[selected];
-        if (pc && pc.type === 'dist_substation') pc = NODES[pc.parent];
+        // ask first (feedback 5); the cut itself is edit-cut-go
+        var pa = NODES[selected];
+        if (pa && pa.type === 'dist_substation') pa = NODES[pa.parent];
+        if (pa) { cutConfirm = pa.id; selected = pa.id; }
+        render();
+      }
+      else if (a === 'edit-cut-cancel') { cutConfirm = null; render(); }
+      else if (a === 'edit-cut-go') {
+        var pc = NODES[cutConfirm];
         if (pc) { doCut(pc.id); selected = pc.id; barTab = 'changes'; }
+        cutConfirm = null;
         render(); fitSoon();
       }
       else if (a === 'bar-close') { barTab = null; render(); }
@@ -4164,7 +4370,7 @@
 
   document.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'find-q') {
-      findQ = e.target.value; findOpen = true;
+      findQ = e.target.value; findOpen = true; findAll = null;
       render();
       var g = document.getElementById('find-q');
       if (g) { g.focus(); g.setSelectionRange(g.value.length, g.value.length); }
