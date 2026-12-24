@@ -414,7 +414,7 @@
     return Math.max(b.w, total);
   }
 
-  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], SPANLBL = [], BOUNDS;
+  var LAID = [], EDGES = [], WIRES = [], JOINTS = [], GHOSTS = [], NEWLINK = [], CUTMARK = [], CUTWIRE = [], DEADWIRE = [], SPANLBL = [], FEEDLBL = [], BOUNDS;
   function place(n, cx, top) {
     var b = nodeBox(n);
     var item = { node: n, x: cx - b.w / 2, y: top, w: b.w, h: b.h, cx: cx };
@@ -494,11 +494,20 @@
   /* Places a pole and everything under it, and returns the right edge of the
      whole subtree — which is what the next sibling's column is measured from. */
   function placeBranch(pole, x, y) {
-    var dts = dtsOf(pole);
-    var nxt = nextPole(pole);
+    /* M1: "Only the feeder itself has a + / -. Poles have none, so it is all
+       or nothing." Every pole that carries anything is a split point now and
+       can be shut. Collapse is opt-IN -- a pole is open unless the user has
+       closed it -- so a feeder still opens the way it always did, and the
+       control is there for the branch you do not want. */
+    var collapsed = !!COLLAPSED[pole.id];
+    var dts = collapsed ? [] : dtsOf(pole);
+    var nxt = collapsed ? null : nextPole(pole);
+    var carries = dtsOf(pole).length || !!nextPole(pole);
     var taps = dts.length + (nxt ? 1 : 0);
     var h = CHAIN.cap * 2 + CHAIN.tap * Math.max(0, taps - 1);
-    LAID.push({ node: pole, x: x - POLE.w / 2, y: y, w: POLE.w, h: h, cx: x, shape: 'pole' });
+    LAID.push({ node: pole, x: x - POLE.w / 2, y: y, w: POLE.w, h: h, cx: x, shape: 'pole',
+                carries: carries, collapsed: collapsed,
+                hidden: collapsed ? dtsLostIds(pole.id).length : 0 });
 
     function tapY(i) { return y + CHAIN.cap + CHAIN.tap * i; }
     var right = x + POLE.w / 2;
@@ -525,8 +534,16 @@
 
       if (c.pole) {
         var ny = ty + CHAIN.poleDrop;
-        WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty +
-                   ' L' + col + ',' + (ny + CHAIN.cap));
+        /* feedback 6, High: "The red dashes are thin and short, on top of a
+           line that is still solid grey. It still looks connected." The
+           marker was painted OVER an untouched conductor. The conductor
+           itself is now the cut: this span leaves the grey wire set and is
+           drawn dashed red, so nothing solid crosses the break. */
+        var span = 'M' + x + ',' + ty + ' L' + col + ',' + ty +
+                   ' L' + col + ',' + (ny + CHAIN.cap);
+        if (CUT[c.pole.id] === pole.id) CUTWIRE.push(span);
+        else if (isDead(c.pole.id)) DEADWIRE.push(span);
+        else WIRES.push({ d: span, f: feederOf(pole) });
         /* review, High: "Lines on the SLD carry no conductor or length labels,
            so the user cannot judge a voltage-drop result." Now a layer. */
         /* The label keeps the node's id rather than a finished string, so the
@@ -545,14 +562,15 @@
       if (LAYERS.spans) SPANLBL.push({ x: col + 14, y: (ty + cy) / 2, id: c.dt.id });
       LAID.push({ node: c.dt, x: cardX, y: cy - DTB.h / 2, w: DTB.w, h: DTB.h,
                   cx: cardX + DTB.w / 2 });
-      WIRES.push('M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy);
+      var drop = 'M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy;
+      if (isDead(c.dt.id)) DEADWIRE.push(drop); else WIRES.push({ d: drop, f: feederOf(pole) });
       var seg = 'M' + col + ',' + cy + ' L' + (cardX + CHAIN.stub) + ',' + cy;
       var was = movedFrom(c.dt.id);
       if (was) {
         NEWLINK.push(seg);
         // the old connection, as a dashed ghost back to the pole it left
         GHOSTS.push({ from: was.id, x: cardX, y: cy, change: moveChange(c.dt.id) });
-      } else WIRES.push(seg);
+      } else WIRES.push({ d: seg, f: feederOf(pole) });
       JOINTS.push({ x: col, y: cy });
       right = Math.max(right, cardX + DTB.w);
     });
@@ -561,8 +579,14 @@
   }
 
   function placeChain(parent, pole, top) {
-    WIRES.push('M' + parent.cx + ',' + (parent.y + parent.h) +
-               ' L' + parent.cx + ',' + (top + CHAIN.cap));
+    WIRES.push({ d: 'M' + parent.cx + ',' + (parent.y + parent.h) +
+                 ' L' + parent.cx + ',' + (top + CHAIN.cap), f: feederOf(pole) });
+    /* feedback 4, High: "Below the first pole every line is the same grey, so
+       two open feeders look alike ... the feeder name on the line." The
+       feeder's trunk carries its name, so a second feeder opening beside the
+       first is told apart by reading it rather than by colour -- the comment
+       is explicit that a separate colour per 33 kV feeder is not wanted. */
+    FEEDLBL.push({ x: parent.cx + 14, y: parent.y + parent.h + 22, f: feederOf(pole) });
     /* The feeder's own first span. SPANLBL was pushed from placeBranch, which
        only labels a pole's CHILDREN, so the section between the feeder and
        its first pole -- the one carrying the whole feeder's load, and so the
@@ -574,7 +598,8 @@
   }
 
   function layout() {
-    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; SPANLBL = [];
+    LAID = []; EDGES = []; WIRES = []; JOINTS = []; GHOSTS = []; NEWLINK = []; CUTMARK = []; CUTWIRE = []; DEADWIRE = []; SPANLBL = []; FEEDLBL = [];
+    DEAD = deadSet();
     place(NODES[PROPS.substation_id], 0, G.cardTop);
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
     LAID.forEach(function (it) {
@@ -671,7 +696,21 @@
     var volts = (n.incoming_voltage ? kv(n.incoming_voltage).replace(' ', '') : '') +
       (n.outgoing_voltage ? '/' + n.outgoing_voltage + 'V' : '');
     var was = movedFrom(n.id);
-    var edge = selected ? '#6172F3' : was ? CHANGE_INK.moved : '#98A2B3';
+    var eds = editsOf(n.id);
+    var dead = isDead(n.id);
+    /* moved outranks edited on the border: a DT that moved AND was
+       reconfigured keeps the amber the Changes legend names, and says
+       "edited" in its note line instead. */
+    var edge = selected ? '#6172F3'
+      : dead ? '#D0D5DD'
+      : was ? CHANGE_INK.moved
+      : eds.length ? CHANGE_INK.edited : '#98A2B3';
+    /* ONE note line, whatever happened, so the box stays the height the
+       padding below was measured against. */
+    /* losing supply outranks everything else this line could say */
+    var note = dead ? 'off supply'
+      : was ? 'moved from ' + was.name + (eds.length ? ' \u00b7 edited' : '')
+      : editNote(eds);
     var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
     /* ALIGNMENT, worked out rather than eyeballed (7 Dec 2026).
        The foreignObject is 276 x 116 and the visible card is that box inset by
@@ -684,8 +723,9 @@
        244 wide, and drops to py-2 so it stands 100 tall: 80px of text room for
        26 + 8 + (24 + 2 + 14) = 74, leaving the SAME 6px of slack. The name
        therefore starts 3px below the padding box on both kinds of card. */
-    var outerPad = was ? 'px-4 py-2' : 'p-4';
-    return '<div class="' + outerPad + ' w-full h-full cursor-pointer">' +
+    var outerPad = note ? 'px-4 py-2' : 'p-4';
+    return '<div class="' + outerPad + ' w-full h-full cursor-pointer"' +
+      (dead ? ' style="opacity:.6"' : '') + '>' +
       /* py-3, so the card's padding is 12px on ALL FOUR sides and matches the
          px-3 already on the sides. At py-2 the text sat 11px off the top and
          bottom against 12 at the sides, which is what read as crammed. */
@@ -711,14 +751,18 @@
       '<div class="text-lg font-normal leading-6">' + esc(volts || 'NA') + '</div>' +
       /* The card's amber border is the legend's "Moved asset" key, so this
          line does not need to shout it a second time in amber semibold. */
-      (was ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:14px">moved from ' +
-        esc(was.name) + '</div>' : '') +
+      /* 16px, not 14: at 14 the line box hugged the glyphs, so the note read
+           as sitting closer to the bottom edge than the name does to the top
+           even though both are 14px from it. The 2px of leading evens the two
+           out optically; the column grows 72 -> 74 against 76 of room. */
+        (note ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">' +
+        esc(note) + '</div>' : '') +
       '</div></div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
          the DT cards." A full-size badge inside the card, heat-coloured. */
       (run
         ? '<span class="shrink-0 px-2.5 py-1 rounded text-md font-bold tabular-nums" style="background:' +
-          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + run.vr.toFixed(2) + '%</span>'
+          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + pctText(run.vr) + '</span>'
         : '<div class="text-gray-900 shrink-0">' + glyph('dots') + '</div>') +
       '</div></div>';
   }
@@ -780,12 +824,23 @@
       /* These two sit ON the canvas, which is scaled by a CSS transform, so a
          2px stroke drops below half a pixel when the drawing is zoomed out and
          the mark disappears. Drawn as FILLED bars, they survive any zoom. */
-      plus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
-        '<rect x="10.6" y="4" width="2.8" height="16" rx="1"/>' +
-        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
-      minus: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">' +
-        '<rect x="4" y="10.6" width="16" height="2.8" rx="1"/></svg>',
-      dots: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+      /* These two live INSIDE the canvas, so the pan-zoom transform shrinks
+         them with everything else. At the fitted zoom the scale is about
+         0.37, and a 2.8-unit bar in a 16px box came out 0.25 CSS px of ink --
+         antialiased to nothing, so the toggle read as an empty square. The
+         box and the bars are both bigger: ink is ~0.7 CSS px at that zoom,
+         which is what the stroked glyphs beside them already manage. At full
+         zoom it is simply a bolder plus, which is right for a 32px control. */
+      plus: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor">' +
+        '<rect x="9.6" y="4" width="4.8" height="16" rx="1.2"/>' +
+        '<rect x="4" y="9.6" width="16" height="4.8" rx="1.2"/></svg>',
+      minus: '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor">' +
+        '<rect x="4" y="9.6" width="16" height="4.8" rx="1.2"/></svg>',
+      /* Solid dots, not 1-unit rings. The kebab sits on the DT card, inside
+         the same scaled canvas: as a stroked ring each dot rendered 0.37 CSS
+         px of ink at the fitted zoom and turned to grey mush. Filled at r1.9
+         it is 1.4 CSS px across and still reads as three dots up close. */
+      dots: '<svg viewBox="0 0 24 24" class="size-6" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
       /* live's own git-commit.svg: a HORIZONTAL run through the circle, on a
          27 x 12 viewBox -- the build had drawn it vertical */
       'git-commit': '<svg viewBox="0 0 27 12" class="w-6 h-6" ' + s + '><path d="M18.4998 6C18.4998 8.76142 16.2612 11 13.4998 11C10.7383 11 8.49976 8.76142 8.49976 6M18.4998 6C18.4998 3.23858 16.2612 1 13.4998 1C10.7383 1 8.49976 3.23858 8.49976 6M18.4998 6H25.9998M8.49976 6H1"/></svg>',
@@ -855,8 +910,22 @@
       return p;
     }).join('');
     // the chain's own wiring and its joints
-    var wires = WIRES.map(function (d) {
-      return '<path d="' + d + '" class="sld-edge"></path>';
+    /* Lines stay grey. When a scenario is in play the feeders it does NOT
+       touch simply recede, so the ones being compared are the ones the eye
+       lands on -- no palette, no key to learn. */
+    var play = feedersInPlay(), anyPlay = Object.keys(play).length > 0;
+    var wires = WIRES.map(function (w) {
+      var d = w && w.d ? w.d : w, fid = w && w.f;
+      var fade = anyPlay && fid && !play[fid] ? ' opacity=".35"' : '';
+      return '<path d="' + d + '" class="sld-edge"' + fade + '></path>';
+    }).join('');
+    /* the feeder's name, on its own trunk */
+    var feedLbls = FEEDLBL.map(function (l) {
+      var f = NODES[l.f];
+      if (!f) return '';
+      var dim = anyPlay && !play[l.f];
+      return '<text x="' + l.x + '" y="' + l.y + '" font-size="17" font-weight="700" fill="' +
+        (dim ? '#98A2B3' : '#475467') + '" class="sld-label">' + esc(f.name) + '</text>';
     }).join('');
     /* A joint was two flat discs, which read as a blob at any zoom. It is
        drawn as a terminal instead: a conductor-coloured ring, a white gap,
@@ -869,6 +938,18 @@
         '<circle cx="' + j.x + '" cy="' + j.y + '" r="3.2" fill="var(--sld-conductor)"></circle></g>';
     }).join('');
     paths += wires;
+    paths += feedLbls;
+    /* same 6px gauge as the conductor it replaces, at full strength: a cut
+       span should read as broken from across the drawing, not as a hint. */
+    /* B1: still drawn, plainly without supply -- a thin pale conductor, so
+       the stranded tail reads as present but dead rather than as missing. */
+    paths += DEADWIRE.map(function (d) {
+      return '<path d="' + d + '" fill="none" stroke="#D0D5DD" stroke-width="3"></path>';
+    }).join('');
+    paths += CUTWIRE.map(function (d) {
+      return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.cut +
+        '" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round"></path>';
+    }).join('');
 
     /* the change layer: one style per kind, which is the review's first
        High finding, and the legend for it is in Layers > Changes */
@@ -884,10 +965,12 @@
       var bits = [];
       if (c.m != null) bits.push(metres(c.m));
       if (a && b && c.fromFeeder !== c.toFeeder) bits.push('Moved: ' + a + ' \u2192 ' + b);
-      var lbl = bits.length
-        ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 - 10) + '" text-anchor="middle" ' +
-          'font-size="17" font-weight="600" fill="#475467" class="sld-label">' + esc(bits.join(' \u00b7 ')) + '</text>'
-        : '';
+      /* feedback 2, High: "The label runs under Pole-4, which hides the end
+         of the feeder name." Bare text on a drawing that paints cards after
+         conductors will always lose. The label is a white chip now -- the
+         same device the cut mark already uses -- and it measures itself, so
+         a long "Moved: A \u2192 B" stays whole whatever it crosses. */
+      var lbl = bits.length ? moveChip((x1 + g.x) / 2, (y1 + g.y) / 2 - 24, bits.join(' \u00b7 ')) : '';
       var warn = [];
       if (c.m != null && c.m > LONG_SPAN) warn.push('Span over ' + LONG_SPAN + ' m');
       if (c.crossing) warn.push('Crosses ' + c.crossing);
@@ -895,8 +978,12 @@
         ? '<text x="' + ((x1 + g.x) / 2) + '" y="' + ((y1 + g.y) / 2 + 14) + '" text-anchor="middle" ' +
           'font-size="16" font-weight="600" fill="#B54708" class="sld-label">' + esc(warn.join(' \u00b7 ')) + '</text>'
         : '';
+      /* feedback 2, High: "The line has no arrow, so its direction is not
+         clear." An arrowhead at the NEW end, in the moved colour rather than
+         the ghost grey, so the line reads old pole \u2192 new pole. */
       return '<path d="M' + x1 + ',' + y1 + ' L' + g.x + ',' + g.y + '" fill="none" stroke="' +
-        CHANGE_INK.ghost + '" stroke-width="4" stroke-dasharray="10 8"></path>' + lbl + wl;
+        CHANGE_INK.ghost + '" stroke-width="4" stroke-dasharray="10 8"></path>' +
+        arrowHead(x1, y1, g.x, g.y, CHANGE_INK.moved) + lbl + wl;
     }).join('');
     var fresh = NEWLINK.map(function (d) {
       return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.relink +
@@ -906,28 +993,69 @@
        whatever card happened to sit to its right. It is now a chip -- white,
        4px, a 1px edge in the cut colour -- sized to its own text and hung
        BELOW the marker, where the drawing has air. */
+    /* A filled triangle at (x2,y2) pointing along (x1,y1)->(x2,y2). Drawn as
+       geometry, not a <marker>: markers scale with stroke-width and this
+       canvas is already under a CSS transform, which is how earlier marks on
+       it vanished at the fitted zoom. */
+    function arrowHead(x1, y1, x2, y2, fill) {
+      var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
+      if (!len) return '';
+      var ux = dx / len, uy = dy / len, L = 22, W = 9;
+      /* pulled back off the card edge so the point is not buried under it */
+      var tx = x2 - ux * 10, ty = y2 - uy * 10;
+      var bx = tx - ux * L, by = ty - uy * L;
+      return '<path d="M' + tx + ',' + ty +
+        ' L' + (bx - uy * W) + ',' + (by + ux * W) +
+        ' L' + (bx + uy * W) + ',' + (by - ux * W) + ' Z" fill="' + fill + '"></path>';
+    }
+
+    /* a white pill centred on (x,y), sized to its own text */
+    function moveChip(x, y, text) {
+      var BOX = 560;
+      return '<foreignObject x="' + (x - BOX / 2) + '" y="' + (y - 14) + '" width="' + BOX +
+        '" height="28" style="overflow:visible">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" ' +
+        'style="display:flex;justify-content:center;align-items:center;height:28px">' +
+        '<div style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;' +
+        'background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
+        'font-size:13px;font-weight:500;color:#344054;white-space:nowrap;line-height:1">' +
+        '<span style="width:6px;height:6px;border-radius:999px;flex:none;background:' +
+        CHANGE_INK.moved + '"></span>' + esc(text) + '</div></div></foreignObject>';
+    }
+
     function cutChip(c) {
       var t = 'Cut: ' + c.from + ' \u2192 ' + c.to + ' \u00b7 ' + num(c.lost) + ' DTs off supply';
       /* Cards always hang to the RIGHT of a column, and they paint after the
          conductors, so a chip centred on the marker ends up underneath one.
          It is anchored to the LEFT of the marker instead, where the drawing
          is empty, and vertically centred on it. */
-      var w = 30 + t.length * 7.6, x = c.x - w - 12, y = c.y - 14;
       /* Subtle, not loud. A red pill with red text beside the card's amber
          border read as three alarms in one corner. The pill is white on a
          gray hairline like every other floating surface in the module; the
-         red is spent on one 3px dot, and the label is gray-700. */
-      return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="28" rx="4" ' +
-        'fill="#fff" stroke="#EAECF0" stroke-width="1"/>' +
-        '<circle cx="' + (x + 14) + '" cy="' + (y + 14) + '" r="3" fill="' + CHANGE_INK.cut + '"/>' +
-        '<text x="' + (x + 24) + '" y="' + (y + 19) + '" font-size="13" font-weight="500" fill="#344054">' +
-        esc(t) + '</text></g>';
+         red is spent on one 3px dot, and the label is gray-700.
+         It is a foreignObject, not a <rect> sized by `30 + text.length * 7.6`.
+         That estimate was a guess at the rendered width and was usually wrong
+         -- on this label it over-ran the text and left a blank stretch inside
+         the pill's right end. An inline-flex box measures itself, so the pill
+         is exactly as wide as what it says, whatever it says. The box is laid
+         out from the right so the pill's right edge still lands 12px short of
+         the cut; BOX is simply enough room for the longest label. */
+      var BOX = 560, y = c.y - 20;
+      return '<foreignObject x="' + (c.x - 12 - BOX) + '" y="' + y + '" width="' + BOX + '" height="40" ' +
+        'style="overflow:visible">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" ' +
+        'style="display:flex;justify-content:flex-end;align-items:center;height:40px">' +
+        '<div style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;' +
+        'background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
+        'font-size:13px;font-weight:500;color:#344054;white-space:nowrap;line-height:1">' +
+        '<span style="width:6px;height:6px;border-radius:999px;flex:none;background:' +
+        CHANGE_INK.cut + '"></span>' + esc(t) + '</div></div></foreignObject>';
     }
 
     var cuts = CUTMARK.map(function (c) {
       return '<g><path d="M' + c.x + ',' + (c.y - 24) + ' L' + c.x + ',' + (c.y + 30) +
-        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="3" stroke-dasharray="7 6" ' +
-        'stroke-linecap="round" opacity=".55"></path>' +
+        '" fill="none" stroke="' + CHANGE_INK.cut + '" stroke-width="4" stroke-dasharray="9 7" ' +
+        'stroke-linecap="round"></path>' +
         '<g transform="translate(' + c.x + ',' + c.y + ')">' +
         '<circle r="11" fill="#fff" stroke="' + CHANGE_INK.cut + '" stroke-width="1.5"/>' +
         '<path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="' + CHANGE_INK.cut + '" stroke-width="1.75" stroke-linecap="round"/></g>' +
@@ -981,13 +1109,42 @@
           ? RUN.out.byNode[n.id] : null;
         var pbadge = '';
         if (pvr != null) {
-          var pt = pvr.toFixed(2) + '%', pw = 16 + pt.length * 9.5, px = it.x + 24, py = it.y + 10;
+          /* The badge sat BELOW the name, at the capsule's right edge. Both
+             were wrong: it touched the pole, and the pole's first tap leaves
+             the capsule at exactly that height, so the conductor ran straight
+             through the badge. It goes ABOVE the name instead, where the only
+             thing nearby is the riser -- and that is drawn at the capsule's
+             own x, well left of this. Left edge aligned with the name, 7px of
+             air between the two. The NAME keeps live's x; only the badge
+             moved. */
+          var pt = pctText(pvr), pw = 16 + pt.length * 9.5,
+              px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
             'fill="' + heatOf(pvr) + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
             '" text-anchor="middle" font-size="15" font-weight="700" fill="' + heatOf(pvr) +
             '">' + pt + '</text></g>';
         }
-        return '<g><text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
+        /* a 24px circle to the LEFT of the capsule, where the drawing is
+           empty whatever hangs off the pole. A collapsed pole says how many
+           DTs are folded away, so a shut branch is never silently missing. */
+        var ptog = it.carries && LAYERS.expand
+          ? '<g class="cursor-pointer" data-pcol="' + n.id + '">' +
+            '<circle cx="' + (it.x - 20) + '" cy="' + (it.y + it.h / 2) +
+            '" r="12" fill="#fff" stroke="#D0D5DD" stroke-width="2"/>' +
+            '<rect x="' + (it.x - 26) + '" y="' + (it.y + it.h / 2 - 1.6) +
+            '" width="12" height="3.2" rx="1.4" fill="#475467"/>' +
+            (it.collapsed
+              ? '<rect x="' + (it.x - 21.6) + '" y="' + (it.y + it.h / 2 - 6) +
+                '" width="3.2" height="12" rx="1.4" fill="#475467"/>'
+              : '') +
+            (it.collapsed && it.hidden
+              ? '<text x="' + (it.x - 20) + '" y="' + (it.y + it.h / 2 + 30) +
+                '" text-anchor="middle" font-size="13" font-weight="600" fill="#667085" ' +
+                'class="sld-label">' + num(it.hidden) + ' DTs</text>'
+              : '') +
+            '</g>'
+          : '';
+        return '<g>' + ptog + '<text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
           'fill="#101828" class="sld-label">' + esc(n.name) + '</text>' + pbadge +
           (psel ? '<rect x="' + (it.x - 5) + '" y="' + (it.y - 5) + '" width="' + (it.w + 10) +
             '" height="' + (it.h + 10) + '" rx="' + (POLE.rx + 5) +
@@ -995,7 +1152,12 @@
           '<rect data-id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h +
           '" rx="' + POLE.rx + '" fill="' + (psel ? '#F5F8FF' : '#FDFDFE') + '" stroke="' +
           (psel ? '#6172F3' : POLE.stroke) + '" stroke-width="3.25" filter="url(#sldLift)" ' +
-          'class="cursor-pointer sld-pole"></rect></g>';
+          /* feedback 4, High: "Hovering over a pole does not show its
+             feeder." A <title> is the drawing's own tooltip and needs no
+             hover plumbing of ours. */
+          'class="cursor-pointer sld-pole"><title>' + esc(n.name) +
+          (feederOf(n) && NODES[feederOf(n)] ? ' \u00b7 ' + esc(NODES[feederOf(n)].name) : '') +
+          '</title></rect></g>';
       }
       var inner = n.type === 'substation' ? substationCard(n, selected === n.id)
         : n.type === 'dist_substation' ? dtCard(n, selected === n.id)
@@ -1143,7 +1305,7 @@
     if (!EDIT) return '';
     return '<div class="absolute top-4 right-4 z-40 bg-white rounded text-right ' +
       'shadow-[0px_12px_28px_0px_rgba(108,116,137,0.12)]" style="padding:8px 12px">' +
-      '<div class="text-sm font-semibold leading-5 text-gray-900 line-clamp-1" title="' +
+      '<div id="sim-title" class="text-sm font-semibold leading-5 text-gray-900 line-clamp-1" title="' +
       esc(SCENARIO_NAME) + '">' + esc(SCENARIO_NAME) + '</div>' +
       '<div class="text-gray-400 font-medium leading-4" style="font-size:11px">Simulation Mode</div></div>';
   }
@@ -1229,9 +1391,15 @@
      (src/app/components/pages/MapViewPage.tsx), so the canvas carries only
      the cards. This is the one place the base leaves Electra on purpose.
      =================================================================== */
-  var jsel = { zone: '', circle: '', division: '', subdivision: '' };
+  /* M3: "The live Network Directory ... has the same four boxes, plus a
+     TRANSCO Substation dropdown, which the prototype lacks." The transco
+     substations are the 132 kV and 220 kV GSS the jurisdiction tree already
+     carries -- the same 174 M7 made searchable -- so the box lists the ones
+     inside the chosen scope and narrows the view to one when picked. */
+  var jsel = { zone: '', circle: '', division: '', subdivision: '', transco: '' };
   var jurOpen = false, jsOpen = null, jsQuery = '';
-  var JS_FIELDS = [['zone', 'Zone'], ['circle', 'Circle'], ['division', 'Division'], ['subdivision', 'Subdivision']];
+  var JS_FIELDS = [['zone', 'Zone'], ['circle', 'Circle'], ['division', 'Division'],
+                   ['subdivision', 'Subdivision'], ['transco', 'TRANSCO Substation']];
 
   function zoneNodes() { return JURIS_ROOTS; }
   function circleNodes() {
@@ -1247,18 +1415,24 @@
       .reduce(function (a, n) { return a.concat(n.children || []); }, []);
   }
   function optionsFor(key) {
+    /* the substation box lists what the four above it have narrowed to */
+    if (key === 'transco') {
+      return scopeSubstations(true).map(function (ss2) { return ss2.name; });
+    }
     var list = key === 'zone' ? zoneNodes() : key === 'circle' ? circleNodes()
       : key === 'division' ? divisionNodes() : subdivisionNodes();
     return list.map(function (n) { return n.name; });
   }
   // every substation inside the current scope
-  function scopeSubstations() {
-    return subdivisionNodes()
+  function scopeSubstations(ignoreTransco) {
+    var all = subdivisionNodes()
       .filter(function (n) { return !jsel.subdivision || n.name === jsel.subdivision; })
       .reduce(function (a, n) { return a.concat(n.items || []); }, []);
+    if (ignoreTransco || !jsel.transco) return all;
+    return all.filter(function (ss2) { return ss2.name === jsel.transco; });
   }
   function scopeLabel() {
-    return jsel.subdivision || jsel.division || jsel.circle || jsel.zone || 'All jurisdictions';
+    return jsel.transco || jsel.subdivision || jsel.division || jsel.circle || jsel.zone || 'All jurisdictions';
   }
 
   /* --- the widget itself: Atmos's pill, and its attached popover --- */
@@ -1331,13 +1505,18 @@
         '<label class="text-xs font-semibold text-gray-700">' + f[1] + '</label>' +
         searchSelect(f[0], f[1], jsel[f[0]]) + '</div>';
     }).join('');
-    return '<div class="absolute left-0 top-[3.25rem] z-40 w-[460px] bg-white border border-gray-200 rounded shadow-lg overflow-visible">' +
-      '<div class="px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-3">' +
-      '<div class="flex flex-col gap-0.5"><span class="text-sm font-bold text-gray-900">Jurisdiction</span>' +
+    /* M3: "a new panel at the top left ... The live Network Directory opens
+       from the right." It is a right-hand drawer now, and it is called what
+       live calls it. One column: at 420px a two-up grid cut the substation
+       names in half, and these names run long. */
+    return '<div class="fixed right-0 top-0 bottom-0 z-40 w-[420px] bg-white border-l border-gray-200 ' +
+      'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)] flex flex-col">' +
+      '<div class="px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-3 shrink-0">' +
+      '<div class="flex flex-col gap-0.5"><span class="text-sm font-bold text-gray-900">Network Directory</span>' +
       '<span class="text-xs text-gray-500">Set the area this network view covers</span></div>' +
       '<button type="button" data-act="juris-close" class="w-6 h-6 rounded border border-gray-300 bg-white text-gray-500 grid place-items-center">✕</button></div>' +
-      '<div class="px-4 py-3 grid grid-cols-2 gap-3">' + fields + '</div>' +
-      '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2">' +
+      '<div class="px-4 py-3 flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto">' + fields + '</div>' +
+      '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 shrink-0">' +
       '<button type="button" data-act="juris-clear" class="h-9 px-3.5 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100">Clear</button>' +
       '<button type="button" data-act="juris-close" class="h-9 px-3.5 rounded bg-gray-900 text-white text-sm font-semibold">Apply</button>' +
       '</div></div>';
@@ -1396,7 +1575,15 @@
     function prune(n, depth) {
       var want = pick[depth];
       if (want && n.name !== want) return null;
-      if ((n.items || []).length) return n;
+      if ((n.items || []).length) {
+        /* M3: the TRANSCO box narrows the drawing too, not only its own list.
+           prune() returned the subdivision whole as soon as it held any
+           substation, so picking one still drew all 174. */
+        if (!jsel.transco) return n;
+        var only = n.items.filter(function (it) { return it.name === jsel.transco; });
+        if (!only.length) return null;
+        return { name: n.name, kind: n.kind, children: n.children, items: only };
+      }
       var kids = (n.children || []).map(function (k) { return prune(k, depth + 1); })
         .filter(Boolean);
       if (!kids.length) return null;
@@ -1410,7 +1597,11 @@
     if (!roots.length) {
       return '<div class="px-6 pb-6 pt-24"><div class="text-md text-gray-500">No substation in this jurisdiction.</div></div>';
     }
-    return '<div class="flex flex-wrap gap-6 px-6 pb-6 pt-24">' +
+    /* 152px, not pb-6: the dock's column is 56 (tools) + 8 + 52 (camera) and
+       sits 20 off the bottom, so 136 of the canvas is spoken for. The extra 16
+       is the gap a card keeps from it. This is the reason the Network View had
+       no dock before -- a card's Show footer ended underneath it. */
+    return '<div class="flex flex-wrap gap-6 px-6 pt-24" style="padding-bottom:152px">' +
       roots.map(function (z) { return jurisFrame(z, 0); }).join('') + '</div>';
   }
 
@@ -1456,11 +1647,50 @@
   /* The SLD's own title, as live draws it: a 384px card pinned to the canvas,
      name over the view's name in gray. */
   var findQ = '', findOpen = false, focusId = null;
+  var findAll = null;   // the one group the user asked to see in full
+
+  /* M7: "The user can type the name of any transco substation, such as a 132
+     kV or 220 kV one, pick it and land on its drawing ... Search finds only
+     Bansur. The first page shows 174 substations, but '220 KV' gives Nothing
+     matches that." Search only ever walked the OPEN substation's own subtree,
+     so the other 173 in the jurisdiction tree were invisible to it. Every
+     substation in the tree is searchable now, by name or by voltage.
+
+     Only Bansur has a modelled network behind it, which is a property of this
+     fixture and not of live. The other 173 are listed and say so, rather than
+     being hidden or -- worse -- offered and then doing nothing when picked. */
+  function allSubstations() {
+    var out = [];
+    (function walk(nodes, path) {
+      nodes.forEach(function (n) {
+        var here = path.concat([n.name]);
+        (n.items || []).forEach(function (it) {
+          out.push({ type: 'substation', juris: true, name: it.name, kv: it.kv,
+                     mva: it.mva, live: it.live, path: here.join(' \u203a ') });
+        });
+        walk(n.children || [], here);
+      });
+    })(JURIS_ROOTS, []);
+    return out;
+  }
+
+  /* "220 KV", "220kv" and "220" should all find the same substations, so the
+     voltage joins the haystack and both sides lose their spacing. */
+  function findHay(n) {
+    return ((n.name || '') + ' ' + (n.asset_code || '') + ' ' +
+            (n.kv != null ? n.kv + ' kv' : '')).toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
 
   function findMatches() {
     var q = findQ.trim().toLowerCase();
     if (!q) return [];
+    var qn = q.replace(/[^a-z0-9]/g, '');
     var out = [];
+    if (qn) {
+      allSubstations().forEach(function (ss2) {
+        if (findHay(ss2).indexOf(qn) >= 0) out.push(ss2);
+      });
+    }
     (function walk(n) {
       if (!n) return;
       if (String(n.name || '').toLowerCase().indexOf(q) >= 0 ||
@@ -1468,6 +1698,31 @@
       (n.children || []).forEach(function (k) { walk(NODES[k]); });
     })(NODES[PROPS.substation_id]);
     return out;
+  }
+
+  /* bug B5: "Search goes to Bas Dayal but leaves it closed. No poles or DTs
+     show, so it looks as if it has none. Its DTs appear only after clicking
+     the small + under the feeder." Revealing the ANCESTORS puts the asset on
+     the drawing but leaves the asset itself shut -- and for a feeder, a shut
+     box is an empty box. A result the user picked is opened: the node, and
+     for a feeder every pole under it, so the DTs hanging off those poles are
+     on the drawing too. A DT has nothing to open and is left alone. */
+  function openTarget(id) {
+    var t = NODES[id];
+    if (!t || !(t.children || []).length) return;
+    function push(nid) {
+      if (PROPS.shown_nodes.indexOf(nid) < 0) PROPS.shown_nodes.push(nid);
+    }
+    push(id);
+    if (t.type !== 'feeder') return;
+    (function walk(nid) {
+      var n = NODES[nid];
+      if (!n) return;
+      (n.children || []).forEach(function (k) {
+        var c = NODES[k];
+        if (c && c.type !== 'dist_substation') { push(k); walk(k); }
+      });
+    })(id);
   }
 
   /* expand every ancestor so the asset is actually on the drawing, then ask
@@ -1480,6 +1735,7 @@
     }
     var t = NODES[id];
     if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
+    openTarget(id);
   }
 
   function revealNode(id) {
@@ -1491,7 +1747,8 @@
     // a hidden layer would keep it off the canvas
     var t = NODES[id];
     if (t) { LAYERS.type[t.type] = true; if (feederOf(t)) LAYERS.feeder[feederOf(t)] = true; }
-    selected = id; focusId = id; findOpen = false; findQ = ''; barTab = null;
+    openTarget(id);
+    selected = id; focusId = id; findOpen = false; findQ = ''; findAll = null; barTab = null;
   }
 
   function centreOn(id) {
@@ -1507,22 +1764,66 @@
     applyCam();
   }
 
+  /* feedback 9, Low: "Results are one mixed list, with no groups and no
+     'see all'. Live Electra's own search already groups results by type."
+     Each type gets its own heading and its best few matches; a group with
+     more behind it offers to open in full, one group at a time, so the
+     popover never turns back into one long mixed scroll. */
+  var FIND_ORDER = ['substation', 'feeder', 'pole', 'dist_substation'];
+  var FIND_PLURAL = { substation: 'substations', feeder: 'feeders', pole: 'poles',
+                      dist_substation: 'DTs' };
+  var FIND_TOP = 5;
+
+  function findRow(n) {
+    /* a substation from the jurisdiction tree, not from this drawing */
+    if (n.juris) {
+      var openable = !!n.live;
+      return '<' + (openable ? 'button type="button" data-act="open-juris-ss"' : 'div') +
+        ' class="w-full px-3 py-2 flex items-center gap-3 text-left' +
+        (openable ? ' hover:bg-gray-100' : ' opacity-60') + '">' +
+        '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
+        '<span class="block text-xs text-gray-500 truncate">' + esc(n.path) + '</span></span>' +
+        '<span class="shrink-0 text-xs tabular-nums ' + (openable ? 'text-gray-500' : 'text-gray-400') + '">' +
+        (openable ? n.kv + ' kV' : 'No network modelled') + '</span>' +
+        '</' + (openable ? 'button' : 'div') + '>';
+    }
+    return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
+      '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
+      (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
+        ? '<span class="block text-xs text-gray-500 truncate">on ' + esc(NODES[feederOf(n)].name) + '</span>' : '') +
+      '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-500 tabular-nums">' + n.asset_code + '</span>' : '') +
+      '</button>';
+  }
+
+  function groupedResults(m) {
+    var by = {};
+    m.forEach(function (n) { (by[n.type] = by[n.type] || []).push(n); });
+    var types = FIND_ORDER.filter(function (t) { return by[t]; })
+      .concat(Object.keys(by).filter(function (t) { return FIND_ORDER.indexOf(t) < 0; }));
+    return types.map(function (t) {
+      var list = by[t], open = findAll === t;
+      var shown = open ? list : list.slice(0, FIND_TOP);
+      return '<div class="border-b border-gray-200 last:border-b-0">' +
+        '<div class="px-3 pt-2 pb-1 flex items-center justify-between gap-2">' +
+        '<span class="text-xs font-semibold uppercase tracking-wide text-gray-500">' +
+        esc(KIND[t] || 'Asset') + '</span>' +
+        '<span class="text-xs tabular-nums text-gray-400">' + num(list.length) + '</span></div>' +
+        shown.map(findRow).join('') +
+        (list.length > FIND_TOP
+          ? '<button type="button" data-act="find-all:' + (open ? '' : t) + '" ' +
+            'class="w-full px-3 py-2 text-left text-xs font-medium text-brand-700 hover:bg-gray-100">' +
+            (open ? 'Show fewer ' + FIND_PLURAL[t] : 'See all ' + num(list.length) + ' ' +
+              (FIND_PLURAL[t] || 'results')) + '</button>'
+          : '') + '</div>';
+    }).join('');
+  }
+
   function findCard() {
     var list = '';
     if (findOpen && findQ.trim()) {
       var m = findMatches();
       list = '<div class="absolute left-0 top-12 z-50 w-full max-h-72 overflow-auto bg-white border border-gray-200 rounded shadow-lg">' +
-        (m.length ? m.slice(0, 20).map(function (n) {
-          return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
-            '<span class="shrink-0 px-2 py-0.5 rounded border border-gray-300 text-xs font-semibold text-gray-600">' +
-            (KIND[n.type] || 'Asset') + '</span>' +
-            '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
-            (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
-              ? '<span class="block text-xs text-gray-500 truncate">on ' + esc(NODES[feederOf(n)].name) + '</span>' : '') +
-            '</span>' + (n.asset_code ? '<span class="shrink-0 text-xs text-gray-500 tabular-nums">' + n.asset_code + '</span>' : '') +
-            '</button>';
-        }).join('') +
-        (m.length > 20 ? '<div class="px-3 py-2 border-t border-gray-200 text-xs text-gray-500">Showing 20 of ' + num(m.length) + ' matches</div>' : '')
+        (m.length ? groupedResults(m)
         : '<div class="px-3 py-3 text-sm text-gray-500">Nothing matches that.</div>') + '</div>';
     }
     if (!findOpen) {
@@ -1533,7 +1834,7 @@
     return '<div class="w-80 max-w-[42vw] shrink-0 bg-white rounded border border-gray-300 shadow-xs">' +
       '<div class="relative flex items-center">' +
       '<span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">' + glyph('search') + '</span>' +
-      '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a feeder, pole or DT" ' +
+      '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a substation, feeder, pole or DT" ' +
       'class="h-11 w-full pl-10 pr-10 bg-white rounded text-sm outline-none">' +
       '<button type="button" data-act="find-close" title="Close search" ' +
       'class="absolute right-2 w-7 h-7 grid place-items-center text-gray-500 hover:text-gray-900">\u2715</button></div>' +
@@ -1618,6 +1919,12 @@
   /* LAYERS state. Every row is a real switch: hiding a feeder or an asset
      type drops it and everything under it out of kidsOf, so it leaves the
      layout as well as the drawing. */
+  /* M6: "No separate colour for every 33 kV feeder. Keep lines grey." The
+     build had a Colour by feeder mode in Layers > Styling, giving each feeder
+     its own ink off FEEDER_INK. The control is gone and the flag is pinned
+     off: telling feeders apart is done by naming them on their trunk and on
+     pole hover, and by letting the feeders a scenario touches stand out while
+     the rest recede. */
   var LAYERS = { feeder: {}, type: {}, badge: true, expand: true, byFeeder: false, fnames: false, spans: false };
 
   /* review, design task (High): "All lines on the map are the same magenta with
@@ -1658,7 +1965,7 @@
     LAYERS.feeder = {};
     LAYERS.type = { pole: p.pole, dist_substation: p.dt };
     LAYERS.badge = p.badge; LAYERS.expand = p.expand;
-    LAYERS.byFeeder = !!p.bf; LAYERS.fnames = !!p.fn;
+    LAYERS.byFeeder = false; LAYERS.fnames = !!p.fn;   // M6: never on
   }
   function presetOn(p) {
     var allF = kidsAll(NODES[PROPS.substation_id])
@@ -1666,7 +1973,7 @@
       .every(function (n) { return fOn(n.id); });
     return allF && tOn('pole') === p.pole && tOn('dist_substation') === p.dt &&
       LAYERS.badge === p.badge && LAYERS.expand === p.expand &&
-      LAYERS.byFeeder === !!p.bf && LAYERS.fnames === !!p.fn;
+      LAYERS.fnames === !!p.fn;
   }
   function fOn(id) { return LAYERS.feeder[id] !== false; }
   function allFeeders() {
@@ -1729,7 +2036,7 @@
     (function acc(id) {
       var n = NODES[id], sum = 0;
       if (n.type === 'dist_substation') sum += (Number(n.power_rating) || 0) * ((n.load_pct || 60) / 100) * (factor || 1);
-      (n.children || []).forEach(function (c) { sum += acc(c); });
+      liveKids(n).forEach(function (c) { sum += acc(c); });
       load[id] = sum;
       return sum;
     })(fid);
@@ -1758,7 +2065,8 @@
         if (vr > VR_WARN) res.over6++;
         if (vr > VR_BAD) res.over8++;
       }
-      (n.children || []).forEach(function (c) {
+      // B1: the sweep stops at a cut; past it there is no current to model
+      liveKids(n).forEach(function (c) {
         var k = NODES[c];
         var z = COND_Z[k.conductor] || COND_Z.Rabbit;
         var km = (k.span_length || 50) / 1000;
@@ -1832,6 +2140,31 @@
   var lfDay = null, lfSlot = SLOTS[2];
 
   function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
+
+  /* Every voltage-drop figure went through toFixed(2), which on a 33 kV
+     feeder is not enough to say anything: 8-15 DTs totalling a few hundred
+     kVA drop between 0.003 % and 0.014 %, so every badge on the drawing read
+     "0.00%" and a reader could not tell a negligible drop from one the run
+     never computed (that shows no badge at all).
+     Two decimals down to 0.1 %, then TWO SIGNIFICANT FIGURES below it, with
+     trailing zeros trimmed -- 1.91 %, 0.05 %, 0.012 %, 0.0032 %, 0.00047 %.
+     Significant figures rather than more decimals everywhere, so a badge
+     never grows wider than it has to: the small values are the only ones
+     that need the extra digits, and two of them is enough to rank one
+     feeder against another. An exact zero prints "0", not "0.00". */
+  function pctText(v, space) {
+    if (v == null) return null;
+    var gap = space ? ' %' : '%';
+    if (!(v > 0)) return (v < 0 ? '-' : '') + '0' + gap;
+    var out;
+    if (v < 0.1) {
+      var dp = Math.min(8, Math.max(2, 1 - Math.floor(Math.log(v) / Math.LN10)));
+      out = v.toFixed(dp).replace(/0+$/, '').replace(/\.$/, '');
+    } else {
+      out = v.toFixed(2);
+    }
+    return out + gap;
+  }
 
   /* A figure on screen never said which run produced it: `at`, `day` and
      `slot` were recorded on every run and printed nowhere. These two say so.
@@ -1972,19 +2305,117 @@
      code and voltage muted beside it, and the parent on a second muted line.
      The distance and the guide warning the review asked for ride on the same
      rows rather than adding furniture. */
+  /* M9: "Link: live picks From and To on a map. The prototype uses a new
+     list of poles." I cannot match live's picker, because no capture of it
+     is recorded -- so this does not claim to BE live's. What it does is
+     answer the question the list could not: where these poles actually are.
+     The five candidates the list offers are drawn in place, on the same
+     projection the before-and-after map uses, and clicking one on the map
+     runs the same pick-pole action the list row runs. The list stays, because
+     it carries the headroom, the crossing warning and the span guide, which
+     a map cannot say in words.
+
+     Adopting live's own From/To picker is still open, and still needs
+     somebody to read live. */
+  function pickMap(dt, cands) {
+    var here = NODES[dt.parent];
+    var marks = [{ p: localXY(dt), kind: 'dt' }];
+    if (here) marks.push({ p: localXY(here), kind: 'here', node: here });
+    cands.forEach(function (c, i) { marks.push({ p: localXY(c.pole), kind: 'cand', c: c, i: i }); });
+
+    var W = 440, H = 260, PAD = 56;
+    var xs = marks.map(function (m) { return m.p[0]; }), ys = marks.map(function (m) { return m.p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var spanM = Math.max(x1 - x0, y1 - y0, 40) * 1.25;
+    var cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;
+    var k = (Math.min(W, H) - PAD * 2) / spanM;
+    function px(p) { return [W / 2 + (p[0] - cxm) * k, H / 2 - (p[1] - cym) * k]; }
+
+    var near = spanList().filter(function (sp) {
+      return [sp.a, sp.b].some(function (q) {
+        return Math.abs(q[0] - cxm) < spanM && Math.abs(q[1] - cym) < spanM;
+      });
+    }).slice(0, 240);
+    var runs = near.map(function (sp) {
+      var a = px(sp.a), b = px(sp.b);
+      return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) +
+        '" y2="' + b[1].toFixed(1) + '" stroke="' + MAPINK.feeder +
+        '" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>';
+    }).join('');
+
+    var pdt = px(localXY(dt));
+    /* a dashed reach to each candidate, so the distances are visible as
+       distances rather than only as numbers in a list */
+    var reaches = cands.map(function (c) {
+      var q = px(localXY(c.pole));
+      return '<line x1="' + pdt[0].toFixed(1) + '" y1="' + pdt[1].toFixed(1) + '" x2="' + q[0].toFixed(1) +
+        '" y2="' + q[1].toFixed(1) + '" stroke="' + (c.m > LONG_SPAN ? '#F79009' : MAPINK.work) +
+        '" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity=".75"/>';
+    }).join('');
+
+    var hereMark = here
+      ? (function () {
+          var q = px(localXY(here));
+          return '<g><circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) +
+            '" r="8" fill="#fff" stroke="' + MAPINK.was + '" stroke-width="2.5"/>' +
+            '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] - 14).toFixed(1) +
+            '" text-anchor="middle" font-size="10" font-weight="700" fill="' + MAPINK.was +
+            '" paint-order="stroke" stroke="#fff" stroke-width="3">NOW</text></g>';
+        })()
+      : '';
+
+    /* each candidate is the button, numbered to match its row in the list */
+    var pins = cands.map(function (c, i) {
+      var q = px(localXY(c.pole));
+      var far = c.m > LONG_SPAN;
+      return '<g class="cursor-pointer" data-act="pick-pole:' + c.pole.id + '">' +
+        '<title>' + esc(c.pole.name) + ' \u00b7 ' + esc(metres(c.m)) + '</title>' +
+        '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="13" fill="#fff" stroke="' +
+        (far ? '#F79009' : MAPINK.work) + '" stroke-width="2.5"/>' +
+        '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) +
+        '" text-anchor="middle" font-size="12" font-weight="700" fill="' +
+        (far ? '#B54708' : MAPINK.work) + '">' + (i + 1) + '</text>' +
+        '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 26).toFixed(1) +
+        '" text-anchor="middle" font-size="10" font-weight="600" fill="#667085" ' +
+        'paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(metres(c.m)) + '</text></g>';
+    }).join('');
+
+    var dtPin = '<g transform="translate(' + pdt[0].toFixed(1) + ',' + pdt[1].toFixed(1) + ')">' +
+      '<circle r="7" fill="#fff" stroke="' + MAPINK.ink + '" stroke-width="2.5"/>' +
+      '<g transform="translate(0,-10)">' +
+      '<path d="M0,-20 C5.5,-20 10,-15.5 10,-10 C10,-3.8 0,5 0,5 C0,5 -10,-3.8 -10,-10 C-10,-15.5 -5.5,-20 0,-20 Z" fill="' +
+      MAPINK.ink + '"/><rect x="-4.5" y="-12.5" width="9" height="5.5" rx="1" fill="#fff"/></g></g>';
+
+    return '<div class="rounded bg-white overflow-hidden mb-3 ' +
+      'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' +
+      '<div class="px-4 pt-3 pb-2 text-gray-400 font-bold uppercase" ' +
+      'style="font-size:11px;letter-spacing:.04em">Where these poles are</div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" class="block w-full" style="height:' + H + 'px">' +
+      '<defs><pattern id="pkDots" width="22" height="22" patternUnits="userSpaceOnUse">' +
+      '<circle cx="1" cy="1" r="1" fill="#EAECF0"/></pattern></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#pkDots)"/>' +
+      runs + reaches + hereMark + pins + dtPin + '</svg>' +
+      '<div class="px-4 pb-3 text-xs text-gray-500">Numbered to match the list below. ' +
+      'Click a number to pick that pole.</div></div>';
+  }
+
   function pickCard() {
     var dt = NODES[pickFor];
     if (!dt) return '';
     var from = NODES[dt.parent];
     var cands = nearestPoles(pickFor, 5);
 
-    function radio(on) {
+    /* the radio became the map's number, so a row and a pin are the same
+       candidate at a glance; it still reads as the thing you choose */
+    function radio(i, far) {
       return '<span class="shrink-0 mt-0.5 w-[18px] h-[18px] rounded-full border-2 grid place-items-center ' +
-        (on ? 'border-indigo-500' : 'border-gray-300') + '">' +
-        (on ? '<span class="w-2 h-2 rounded-full bg-indigo-500"></span>' : '') + '</span>';
+        'text-[10px] font-bold" style="border-color:' + (far ? '#F79009' : '#2B57E8') +
+        ';color:' + (far ? '#B54708' : '#2B57E8') + '">' + (i + 1) + '</span>';
     }
 
-    var rows = cands.map(function (c) {
+    var rows = cands.map(function (c, ci) {
       var hr = headroomAt(c.pole.id);
       var far = c.m > LONG_SPAN;
       var warn = [];
@@ -1998,7 +2429,7 @@
       return '<button type="button" data-act="pick-pole:' + c.pole.id + '" ' +
         'class="w-full text-left bg-white rounded border border-gray-100 shadow-sm px-4 py-3.5 ' +
         'hover:border-indigo-300 hover:shadow transition-all">' +
-        '<div class="flex items-start gap-3">' + radio(false) +
+        '<div class="flex items-start gap-3">' + radio(ci, far) +
         '<div class="min-w-0 flex-1">' +
         '<div class="flex flex-wrap items-baseline gap-x-2">' +
         '<span class="text-sm font-semibold text-gray-900">' + esc(c.pole.name) + '</span>' +
@@ -2020,7 +2451,7 @@
       '<div class="px-4 pt-4 pb-3 border-b border-gray-100">' +
       '<div class="text-base font-semibold text-gray-900">Link Asset</div>' +
       '<div class="text-sm text-gray-500 mt-0.5">Select a pole to link ' + esc(dt.name) + ' to</div></div>' +
-      '<div class="px-4 py-4 bg-white flex flex-col gap-3">' + rows +
+      '<div class="px-4 py-4 bg-white flex flex-col gap-3">' + pickMap(dt, cands) + rows +
       '<div class="text-xs text-gray-500 pt-1">Or pick any pole on the drawing.</div>' +
       '<button type="button" data-act="edit-move-cancel" class="h-9 w-full rounded border ' +
       'border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>' +
@@ -2038,7 +2469,10 @@
      coloured panel inside a white card -- the one grey box in a module that
      is otherwise white on white with shadows. It is white now, with a faint
      dot ground so it still reads as a map rather than as empty card. */
-  var MAPINK = { paper: '#fff', feeder: '#B3246B', work: '#2B57E8',
+  /* M5: "Old and new lines are the same blue, and here the old one is hidden
+     behind the markers." They are two different things and now read as two:
+     `was` is the connection the DT has left, `work` the one it has now. */
+  var MAPINK = { paper: '#fff', feeder: '#B3246B', work: '#2B57E8', was: '#98A2B3',
                  ink: '#1D2939', mute: '#667085' };
 
   function miniMap(c) {
@@ -2078,25 +2512,49 @@
       return acc;
     }, []).join('');
 
-    /* the feeder's name set along its longest visible run, as the reference does */
-    var label = '';
-    var best = null;
+    /* M5: "Both feeders are the same pink, and only Ramnagar is named." The
+       label was set along the single longest run on the map, whichever feeder
+       that happened to belong to -- so on a move BETWEEN feeders the one the
+       DT left went unnamed, which is the half of the picture the reader most
+       needs. Every feeder drawn gets its name, each along its own longest
+       visible run. */
+    var bestBy = {};
     near.forEach(function (sp) {
       var a = px(sp.a), b = px(sp.b);
       var d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (!best || d > best.d) best = { d: d, a: a, b: b };
+      var k = sp.feeder || '?';
+      if (!bestBy[k] || d > bestBy[k].d) bestBy[k] = { d: d, a: a, b: b };
     });
-    var fname = (NODES[feederOf(to)] || {}).name || '';
-    if (best && best.d > 60 && fname) {
-      var ang = Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]) * 180 / Math.PI;
+    var label = Object.keys(bestBy).map(function (k) {
+      var bst = bestBy[k], fn = (NODES[k] || {}).name || '';
+      if (!fn || bst.d <= 60) return '';
+      var ang = Math.atan2(bst.b[1] - bst.a[1], bst.b[0] - bst.a[0]) * 180 / Math.PI;
       if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-      var mx = (best.a[0] + best.b[0]) / 2, my = (best.a[1] + best.b[1]) / 2;
-      label = '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' +
+      var mx = (bst.a[0] + bst.b[0]) / 2, my = (bst.a[1] + bst.b[1]) / 2;
+      return '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' +
         '<text y="-8" text-anchor="middle" font-size="11" font-weight="600" letter-spacing=".04em" fill="' +
-        MAPINK.feeder + '">' + esc(fname) + '</text></g>';
-    }
+        MAPINK.feeder + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(fn) + '</text></g>';
+    }).join('');
 
     var pf = px(pts[0]), pt = px(pts[1]), pd = px(pts[2]);
+    /* the two feeders by name, for the Before and After chips */
+    var fromF = (NODES[feederOf(from)] || {}).name || '';
+    var toF = (NODES[feederOf(to)] || {}).name || '';
+    if (fromF && fromF === toF) { fromF = ''; toF = ''; }   // same feeder: the names add nothing
+
+    /* a small white pill a third of the way along a line, naming it */
+    function wordChip(a, b, word, ink) {
+      var x = a[0] + (b[0] - a[0]) * 0.34, y = a[1] + (b[1] - a[1]) * 0.34;
+      var w = word.length * 5.9 + 14;
+      /* clamped so a long feeder name cannot push the chip off the paper */
+      x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
+      y = Math.max(13, Math.min(H - 13, y));
+      return '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+        '<rect x="' + (-w / 2).toFixed(1) + '" y="-9" width="' + w.toFixed(1) +
+        '" height="18" rx="4" fill="#fff" stroke="' + ink + '" stroke-width="1.5"/>' +
+        '<text y="4" text-anchor="middle" font-size="10" font-weight="700" letter-spacing=".04em" fill="' +
+        ink + '">' + esc(word) + '</text></g>';
+    }
 
     /* a node on the worked line: white disc, blue ring */
     function node(p) {
@@ -2186,14 +2644,25 @@
       '<rect width="' + W + '" height="' + H + '" fill="' + MAPINK.paper + '"/>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#mmDots)"/>' +
       runs + label + nodes +
-      /* where it used to hang: dashed, as the reference dashes a proposed run */
+      /* where it used to hang: grey and dashed, at full strength. It was the
+         same blue as the new line at .45, which is why the two could not be
+         told apart and why it vanished wherever a marker crossed it. */
       '<line x1="' + pf[0].toFixed(1) + '" y1="' + pf[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
-      '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.work + '" stroke-width="3" ' +
-      'stroke-dasharray="9 7" stroke-linecap="round" opacity=".45"/>' +
+      '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.was + '" stroke-width="3" ' +
+      'stroke-dasharray="9 7" stroke-linecap="round"/>' +
       /* where it hangs now: solid */
       '<line x1="' + pt[0].toFixed(1) + '" y1="' + pt[1].toFixed(1) + '" x2="' + pd[0].toFixed(1) +
       '" y2="' + pd[1].toFixed(1) + '" stroke="' + MAPINK.work + '" stroke-width="3.5" stroke-linecap="round"/>' +
       node(pf) + node(pt) + pinAt(pd) + marks() +
+      /* M5: "Nothing says Before or After." Said on the lines themselves,
+         painted after the markers so neither word can be buried. */
+      /* The run-based names only land when a feeder has a long enough stretch
+         inside the map window, and on a cross-feeder move the feeder being
+         LEFT often does not -- which is exactly the "only Ramnagar is named"
+         complaint. The chips carry the names too, so each state is tied to
+         its feeder whatever the geometry does. */
+      wordChip(pf, pd, 'Before' + (fromF ? ' \u00b7 ' + fromF : ''), MAPINK.was) +
+      wordChip(pt, pd, 'After' + (toF ? ' \u00b7 ' + toF : ''), MAPINK.work) +
       (c.m != null
         ? '<g transform="translate(' + ((pt[0] + pd[0]) / 2).toFixed(1) + ',' + ((pt[1] + pd[1]) / 2).toFixed(1) + ')">' +
           '<rect x="-25" y="-10" width="50" height="20" rx="4" fill="#fff" stroke="' + MAPINK.work + '" stroke-width="1.5"/>' +
@@ -2216,6 +2685,8 @@
   }
   var CHANGES = [];          // in order, newest last
   var CUT = {};              // poleId -> the pole it was cut from
+  var COLLAPSED = {};        // M1: poles the user has shut, by id
+  var cutConfirm = null;     // the pole whose unlink is awaiting confirmation
   var reportList = null;     // {fid, kind} - which count the report has open
   var reportDetail = null;   // which feeder's parameter table is open
 
@@ -2239,20 +2710,41 @@
             if (dt) dt.parent = c.to;
           });
         })(c);
+      } else if (c.kind === 'add') {
+        /* the real grid does not have it: detach it for the baseline and hang
+           it back on the way out. The node itself stays in NODES, so
+           everything that walks `children` simply stops finding it. */
+        (function (c) {
+          var ap = NODES[c.at]; if (!ap) return;
+          ap.children = (ap.children || []).filter(function (k) { return k !== c.dt; });
+          redo.push(function () { (ap.children = ap.children || []).push(c.dt); });
+        })(c);
       } else if (c.kind === 'edit') {
         (function (c) {
           var n = NODES[c.dt]; if (!n) return;
           var was = n[c.field];
           n[c.field] = c.from;
-          redo.push(function () { n[c.field] = was; });
+          // B6: the voltage an edit dragged with it winds back too
+          var sideWas = c.side ? n[c.side.field] : null;
+          if (c.side) n[c.side.field] = c.side.from;
+          redo.push(function () {
+            n[c.field] = was;
+            if (c.side) n[c.side.field] = sideWas;
+          });
         })(c);
       } else if (c.kind === 'cut') {
         (function (c) {
-          var at = NODES[c.at]; var had = CUT[c.next];
-          if (at && (at.children || []).indexOf(c.next) < 0) at.children.push(c.next);
+          /* B1: a cut is a FLAG now, not a deletion, so winding back to the
+             baseline is just dropping the flag. The old code also pushed the
+             child back into at.children on the way in and stripped it out
+             again on the way out -- which, with doCut no longer detaching
+             anything, meant every report render quietly deleted the stranded
+             subtree from the tree for good. The DTs stayed on screen (the
+             chain is walked by nextPole) while every count that follows
+             `children` lost them. */
+          var had = CUT[c.next];
           delete CUT[c.next];
           redo.push(function () {
-            if (at) at.children = (at.children || []).filter(function (k) { return k !== c.next; });
             if (had !== undefined) CUT[c.next] = had;
           });
         })(c);
@@ -2264,6 +2756,29 @@
   }
 
   /* every DT under a feeder, following the tree as it stands right now */
+  /* The stranded subtree now stays in the tree so the drawing can show it
+     without supply (B1). Everything that models or counts ENERGISED network
+     must therefore stop at the break, or a cut would change nothing but the
+     picture. This is that stop. */
+  function liveKids(n) {
+    if (!n || !n.children) return [];
+    return n.children.filter(function (k) { return CUT[k] !== n.id; });
+  }
+
+  /* B3: how many DTs under this feeder a cut has left without supply.
+     Walks the WHOLE subtree, cut branches included -- those are exactly the
+     ones being counted. */
+  function offSupplyUnder(fid) {
+    var dead = deadSet(), k = 0;
+    (function walk(id) {
+      var n = NODES[id];
+      if (!n) return;
+      if (n.type === 'dist_substation' && dead[id]) k++;
+      (n.children || []).forEach(walk);
+    })(fid);
+    return k;
+  }
+
   function dtsUnder(fid) {
     var out = [], seen = {};
     (function walk(id) {
@@ -2271,7 +2786,7 @@
       if (!n || seen[id]) return;
       seen[id] = 1;
       if (n.type === 'dist_substation') out.push(n);
-      (n.children || []).forEach(walk);
+      liveKids(n).forEach(walk);
     })(fid);
     return out;
   }
@@ -2310,7 +2825,27 @@
   }
   var affectedOnly = false;  // the canvas is filtered to the feeders touched
 
-  var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009' };
+  /* feedback 1, High: "An edited DT has no mark. Here the rating went from
+     10 to 63 kVA and the card looks unchanged." An edit now has a style of
+     its own, like every other kind of change. Violet, because amber is
+     already the moved card and indigo is the selection ring. */
+  var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009',
+                     edited: '#7839EE' };
+
+  /* every configuration edit recorded against one DT, oldest first */
+  function editsOf(id) {
+    return CHANGES.filter(function (c) { return c.kind === 'edit' && c.dt === id; });
+  }
+
+  /* "Rating 10 kVA \u2192 63 kVA" for a single edit; a count for several, so
+     the card keeps the three-line box its padding was measured for. */
+  function editNote(eds) {
+    if (!eds.length) return '';
+    if (eds.length > 1) return num(eds.length) + ' edits';
+    var c = eds[0];
+    return fieldLabel(c.field) + ' ' + fieldValue(c.field, c.from) +
+           ' \u2192 ' + fieldValue(c.field, c.to);
+  }
 
   /* review, Low: "DT count -4 with no link to which DTs" -> the counts in the
      report are clickable, so a cut records WHICH DTs it strands, not just how
@@ -2331,12 +2866,54 @@
 
   function dtsLost(poleId) { return dtsLostIds(poleId).length; }
 
+  /* every node a cut strands: the pole cut off, and everything below it.
+     They are still on the drawing and still in the tree -- they simply have
+     no supply -- so this is what both the drawing and the report read to
+     tell a de-energised asset from a live one. */
+  /* feedback 4, High: "only the feeders in play stand out". The feeders a
+     scenario touches -- moved from, moved to, cut, or edited. With no
+     changes this is empty and every conductor is drawn exactly as before,
+     so a resting canvas is untouched. */
+  function feedersInPlay() {
+    var out = {};
+    CHANGES.forEach(function (c) {
+      if (c.fromFeeder) out[c.fromFeeder] = 1;
+      if (c.toFeeder) out[c.toFeeder] = 1;
+      var n = NODES[c.dt || c.at];
+      if (n && feederOf(n)) out[feederOf(n)] = 1;
+    });
+    return out;
+  }
+
+  function deadSet() {
+    var out = {};
+    Object.keys(CUT).forEach(function (lost) {
+      (function walk(id) {
+        var n = NODES[id];
+        if (!n || out[id]) return;
+        out[id] = 1;
+        (n.children || []).forEach(walk);
+      })(lost);
+    });
+    return out;
+  }
+  var DEAD = {};
+  function isDead(id) { return !!DEAD[id]; }
+
   function doRelink(dtId, poleId) {
     var dt = NODES[dtId], from = dt.parent, old = NODES[from];
     if (!dt || !NODES[poleId] || from === poleId) return;
     if (old) old.children = (old.children || []).filter(function (k) { return k !== dtId; });
     NODES[poleId].children.push(dtId);
     dt.parent = poleId;
+    /* bug B2: "The panel still says 33 kva Holawas, although the parent pole
+       is now Pole-4 on Ramnagar. The report counts this DT's rating change
+       under Holawas too." The move re-parented the DT and left `feeder`
+       pointing at the feeder it came from, and feederOf() reads that field --
+       so the panel, the Layers list and every per-feeder rollup in the report
+       kept filing the DT under its old feeder. */
+    var newFeeder = feederOf(NODES[poleId]);
+    if (newFeeder) dt.feeder = newFeeder;
     var cr = crossingFor(dt, NODES[poleId]);
     CHANGES.push({ kind: 'relink', dt: dtId, from: from, to: poleId,
       m: metresBetween(dt, NODES[poleId]),
@@ -2351,7 +2928,14 @@
   function doCut(poleId) {
     var p = NODES[poleId], nxt = nextPole(p);
     if (!p || !nxt) return;
-    p.children = (p.children || []).filter(function (k) { return k !== nxt.id; });
+    /* bug B1: "After the unlink, Pole-6 onwards and its five DTs are gone
+       from the drawing. The cut mark then sits on the line to SUNDA, a DT
+       that still has supply." Detaching the subtree from the tree was how it
+       vanished -- and with it gone, the next tap moved up into its place, so
+       the marker landed on a healthy DT. The subtree STAYS in the tree. CUT
+       already records what was cut from what; that flag, not deletion, is now
+       what the drawing and the report read. */
+    if (CUT[nxt.id]) return;            // already cut; the span is still drawn
     CUT[nxt.id] = poleId;
     var lostIds = dtsLostIds(nxt.id);
     CHANGES.push({ kind: 'cut', at: poleId, next: nxt.id, lost: lostIds.length, lostIds: lostIds });
@@ -2362,19 +2946,401 @@
      changed." A configuration edit therefore records both sides. */
   var RATINGS = [5000, 10000, 16000, 25000, 63000, 100000, 250000];
 
+  /* bug B6: "The change log says '1 Phase -> 3 Phase', but the DT card still
+     reads 11kV/230V." On live, choosing 3 Phase changes the outgoing voltage
+     to 415 V; the build changed the phase and left the voltage behind, so the
+     card contradicted its own change log.
+
+     The voltage rides on the SAME change entry rather than becoming a second
+     one. Two entries would each carry their own Undo, and undoing the phase
+     alone would strand a 1-phase DT at 415 V. */
+  var PHASE_VOLTS = { '1': 230, '3': 415 };
+
+  /* ===================================================================
+     M10: "Live Electra already has a DT edit flow. Keep it as it is, and
+     make it more intuitive." Live's panel carries five icons -- Edit,
+     Configure, Add, Detach, Network -- over the General / Tech / Connections
+     tabs, and Edit opens a form saved with Submit, in two steps: phase,
+     phase connection, power rating and consumer class, then load level.
+
+     This build had none of that. It drew two rows of chips that saved on
+     click, with no form, no Submit and no second step, and it was missing
+     three fields entirely. The form below is built to the shape recorded in
+     LIVE-POLE-DT-SPEC.md from screenshots of live.
+
+     WHAT IS LIVE'S AND WHAT IS NOT. The field list, the two steps and the
+     Submit are live's. The option VALUES are not all recorded:
+
+       phase connection  R-N / Y-N / B-N come from the design comment itself.
+       load level        the spec records "five load levels, 10% to 110%" and
+                         no more, so the middle three are DERIVED as equal
+                         steps. Marked in the form as needing confirmation.
+       consumer class    no values are recorded anywhere. The field is here
+                         because live has it, with an empty list and a note.
+                         Inventing a set of consumer classes would put made-up
+                         data in front of a planner.
+     =================================================================== */
+  var PHASE_CONN = ['R-N', 'Y-N', 'B-N'];
+  var LOAD_LEVELS = [10, 35, 60, 85, 110];     // 10 and 110 are live's; the rest derived
+  var CONSUMER_CLASS = [];                      // not recorded from live
+  var DTFORM = null;      // {id, step, v:{}, err:{}}
+
+
+  /* ---- M10: live's DT edit form -------------------------------------- */
+
+  /* Add is the DT form with a Name on top and nothing filled in. Same two
+     steps, same Submit, same validation -- it is live's form, used to make a
+     DT instead of to change one. */
+  function addFormOpen(pole) {
+    return { id: pole.id, add: true, step: 1, err: {}, v: {
+      name: '', phase: '', phase_connection: '', power_rating: '',
+      consumer_class: '', load_level: ''
+    } };
+  }
+
+  function dtFormOpen(n) {
+    return { id: n.id, step: 1, err: {}, v: {
+      phase: n.phase == null ? '' : String(n.phase),
+      phase_connection: n.phase_connection || '',
+      power_rating: n.power_rating == null ? '' : String(n.power_rating),
+      consumer_class: n.consumer_class || '',
+      load_level: n.load_level == null ? '' : String(n.load_level)
+    } };
+  }
+
+  /* one field, laid out as live lays the form out: label over control */
+  function fRow(label, req, control, err, note) {
+    return '<div class="mb-4">' +
+      '<label class="block text-sm font-medium text-gray-700 mb-1.5">' + esc(label) +
+      (req ? ' <span style="color:#F04438">*</span>' : '') + '</label>' +
+      control +
+      (err ? '<div class="mt-1 text-sm" style="color:#F04438">' + esc(err) + '</div>' : '') +
+      (note ? '<div class="mt-1 text-xs text-gray-500">' + note + '</div>' : '') +
+      '</div>';
+  }
+
+  function fSelect(field, value, options, placeholder) {
+    var opts = '<option value="">' + esc(placeholder) + '</option>' +
+      options.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' + (String(value) === String(o[0]) ? ' selected' : '') +
+          '>' + esc(o[1]) + '</option>';
+      }).join('');
+    return '<select data-dtf="' + field + '" class="w-full h-11 px-3 rounded border border-gray-300 ' +
+      'bg-white text-sm text-gray-900">' + opts + '</select>';
+  }
+
+  /* a value the form shows but does not take: live displays both voltages */
+  function fRead(value) {
+    return '<div class="w-full h-11 px-3 rounded border border-gray-200 bg-gray-50 ' +
+      'flex items-center text-sm text-gray-600">' + esc(value) + '</div>';
+  }
+
+  function dtForm(n) {
+    var f = DTFORM, v = f.v, e = f.err;
+    var body = '';
+
+    if (f.step === 1) {
+      if (f.add) {
+        body += fRow('Name', true,
+          '<input data-dtf="name" autocomplete="off" value="' + esc(v.name) + '" ' +
+          'placeholder="What this DT is called" ' +
+          'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">',
+          e.name);
+      }
+      /* Phase, as live has it: a radio group, not a chip that saves itself */
+      var radios = ['1', '3'].map(function (ph) {
+        var on = v.phase === ph;
+        return '<label class="flex items-center gap-2 cursor-pointer">' +
+          '<span class="grid place-items-center size-5 rounded-full border-2 ' +
+          (on ? 'border-indigo-500' : 'border-gray-300') + '">' +
+          (on ? '<span class="size-2.5 rounded-full" style="background:#6938EF"></span>' : '') + '</span>' +
+          '<input type="radio" name="dtf-phase" data-dtf="phase" value="' + ph + '" class="sr-only"' +
+          (on ? ' checked' : '') + '>' +
+          '<span class="text-sm text-gray-900">' + ph + ' Phase</span></label>';
+      }).join('');
+      body += fRow('Phase', true, '<div class="flex gap-6 h-11 items-center">' + radios + '</div>', e.phase);
+
+      /* A 3-phase DT is connected to all three, so the choice is a 1-phase
+         question. Live's capture calls it "Select Phase" and marks it
+         required; it is the phase connection the comment names. */
+      if (v.phase === '1') {
+        body += fRow('Phase connection', true,
+          fSelect('phase_connection', v.phase_connection,
+                  PHASE_CONN.map(function (c) { return [c, c]; }), 'Select phase'),
+          e.phase_connection);
+      } else if (v.phase === '3') {
+        body += fRow('Phase connection', false, fRead('All three (R, Y, B)'), '',
+          'A 3-phase DT takes all three phases, so there is nothing to pick.');
+      }
+
+      body += fRow('Power rating', true,
+        fSelect('power_rating', v.power_rating,
+                RATINGS.map(function (r) { return [String(r), kva(r)]; }), 'Select rating'),
+        e.power_rating);
+
+      body += fRow('Consumer class', false,
+        fSelect('consumer_class', v.consumer_class,
+                CONSUMER_CLASS.map(function (c) { return [c, c]; }), 'Not confirmed'),
+        '',
+        '<span style="color:#B54708">Live has this field. Its list of classes has not been ' +
+        'read off live, and inventing one would put made-up data in front of a planner.</span>');
+
+      /* live's capture shows both voltages on the form */
+      var fd = NODES[feederOf(n)];
+      if (f.add) {
+        body += fRow('Load', false, fRead('60% of rating'), '',
+          'What a DT draws is metered, not chosen, so the form does not ask. ' +
+          'The engine already falls back to 60% for a DT without a figure, and ' +
+          'a new one starts there until it has been read.');
+      }
+      body += fRow('Incoming voltage', false,
+        fRead(fd && fd.voltage ? kv(fd.voltage) : (n.incoming_voltage ? kv(n.incoming_voltage) : '\u2014')),
+        '', 'Taken from the feeder this DT hangs off.');
+      body += fRow('Outgoing voltage', false,
+        fRead(v.phase ? PHASE_VOLTS[v.phase] + ' V' : '\u2014'),
+        '', 'Follows the phase: 230 V on 1 phase, 415 V on 3.');
+
+    } else {
+      body += fRow('Load level', true,
+        fSelect('load_level', v.load_level,
+                LOAD_LEVELS.map(function (l) { return [String(l), l + '%']; }), 'Select load level'),
+        e.load_level,
+        '<span style="color:#B54708">10% and 110% are live\u2019s. The three between them are ' +
+        'spaced evenly and need confirming. This build\u2019s analysis does not read load level: ' +
+        'the edit is recorded and undoable, but a run will not change because of it.</span>');
+    }
+
+    var stepDot = function (i) {
+      var on = f.step === i;
+      return '<span class="size-2 rounded-full" style="background:' + (on ? '#6938EF' : '#D0D5DD') + '"></span>';
+    };
+
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-4">' +
+      '<div class="text-gray-600 text-xs font-semibold">' +
+      (f.add ? 'Add DT on ' + esc(n.name) : 'Edit DT') + ' \u00b7 step ' + f.step + ' of 2</div>' +
+      '<div class="flex items-center gap-1.5">' + stepDot(1) + stepDot(2) + '</div></div>' +
+      body +
+      '<div class="flex gap-2 pt-1">' +
+      (f.step === 2
+        ? '<button type="button" data-act="dtf-back" class="h-10 px-4 rounded border border-gray-300 ' +
+          'text-sm font-semibold text-gray-700 hover:bg-gray-100">Back</button>'
+        : '') +
+      '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
+      'style="background:#7839EE">Submit</button>' +
+      '<button type="button" data-act="dtf-cancel" class="h-10 px-4 rounded border border-gray-300 ' +
+      'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div>' +
+      '</div>';
+  }
+
+  /* step 1 writes its fields; step 2 writes load level. Every field goes
+     through doConfigure, so the change log, its per-row Undo, withBaseline
+     and the report all keep working exactly as they did for rating. */
+  function dtFormSubmit() {
+    var f = DTFORM; if (!f) return;
+    var n = NODES[f.id]; if (!n) { DTFORM = null; return; }
+    f.err = {};
+    if (f.step === 1) {
+      if (f.add && !f.v.name.trim()) f.err.name = 'Give the DT a name.';
+      if (!f.v.phase) f.err.phase = 'Pick a phase.';
+      if (f.v.phase === '1' && !f.v.phase_connection) f.err.phase_connection = 'Pick a phase connection.';
+      if (!f.v.power_rating) f.err.power_rating = 'Pick a rating.';
+      if (Object.keys(f.err).length) return;
+      /* Add makes the DT at the end of step 2, not here: a half-made DT must
+         never reach the tree, or an abandoned form would leave one behind. */
+      if (f.add) { f.step = 2; return; }
+      doConfigure(f.id, 'power_rating', f.v.power_rating);
+      doConfigure(f.id, 'phase', f.v.phase);
+      /* a 3-phase DT has no single connection to hold */
+      doConfigure(f.id, 'phase_connection', f.v.phase === '3' ? '' : f.v.phase_connection);
+      if (CONSUMER_CLASS.length) doConfigure(f.id, 'consumer_class', f.v.consumer_class);
+      f.step = 2;
+      return;
+    }
+    if (!f.v.load_level) { f.err.load_level = 'Pick a load level.'; return; }
+    if (f.add) {
+      var made = doAdd(f.id, { name: f.v.name.trim(), phase: f.v.phase,
+                               phase_connection: f.v.phase_connection,
+                               power_rating: f.v.power_rating,
+                               consumer_class: f.v.consumer_class,
+                               load_level: f.v.load_level });
+      DTFORM = null;
+      if (made) { selected = made; revealNode(made); }
+      return;
+    }
+    doConfigure(f.id, 'load_level', f.v.load_level);
+    DTFORM = null;
+  }
+
+  /* M9: "Missing: editing a pole." A pole carries the two things that
+     decide what its section can do -- the conductor and the span length --
+     and both are read by computeFeeder. So unlike load level, this is an
+     edit the analysis actually answers: reconductor a section and the run
+     moves. Same form, same Submit, same change log. */
+  function poleFormOpen(n) {
+    return { id: n.id, pole: true, step: 1, err: {}, v: {
+      conductor: n.conductor || '',
+      span_length: n.span_length == null ? '' : String(n.span_length)
+    } };
+  }
+
+  function poleForm(n) {
+    var f = DTFORM, v = f.v, e = f.err;
+    var body = fRow('Conductor', true,
+      fSelect('conductor', v.conductor,
+              CONDUCTORS.map(function (c) { return [c[0], c[0] + ' \u00b7 ' + c[1] + ' A']; }),
+              'Select conductor'),
+      e.conductor,
+      /* A span is identified by its FAR end -- computeFeeder keys perSpan by
+         the node a span feeds, and SPANLBL labels it the same way. So these
+         two fields describe the section that feeds this pole, not the one
+         leaving it. Saying "from here onward" would point the planner at the
+         wrong span. */
+      'The rating follows the conductor. These describe the span that feeds ' +
+      esc(n.name) + (NODES[n.parent] ? ', from ' + esc(NODES[n.parent].name) : '') + '.');
+    body += fRow('Span length', true,
+      '<div class="flex items-center gap-2">' +
+      '<input data-dtf="span_length" type="number" min="1" max="2000" value="' + esc(v.span_length) + '" ' +
+      'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
+      '<span class="text-sm text-gray-500 shrink-0">m</span></div>',
+      e.span_length);
+
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit pole</div>' +
+      body +
+      '<div class="flex gap-2 pt-1">' +
+      '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
+      'style="background:#7839EE">Submit</button>' +
+      '<button type="button" data-act="dtf-cancel" class="h-10 px-4 rounded border border-gray-300 ' +
+      'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
+  }
+
+  function poleFormSubmit() {
+    var f = DTFORM; if (!f) return;
+    f.err = {};
+    if (!f.v.conductor) f.err.conductor = 'Pick a conductor.';
+    var len = Number(f.v.span_length);
+    if (!f.v.span_length || !isFinite(len) || len < 1) f.err.span_length = 'Give a span length in metres.';
+    if (Object.keys(f.err).length) return;
+    var rating = (CONDUCTORS.filter(function (c) { return c[0] === f.v.conductor; })[0] || [])[1];
+    doConfigure(f.id, 'conductor', f.v.conductor);
+    if (rating != null) doConfigure(f.id, 'conductor_rating', rating);
+    doConfigure(f.id, 'span_length', len);
+    DTFORM = null;
+  }
+
+  /* a pole's own action row: Edit, and Detach where there is something to
+     detach. Configure, Add and Network are live's DT icons; nothing records
+     a pole carrying them, so they are not drawn here. */
+  function poleActions(n) {
+    var nxt = nextPole(n);
+    return '<div class="flex gap-2">' +
+      '<button type="button" data-act="pf-open" title="Edit" ' +
+      'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+      glyph('edit') + '</button>' +
+      /* a DT hangs off a pole, so Add on a POLE is where it belongs; the DT's
+         own Add adds to the pole it hangs off */
+      '<button type="button" data-act="add-open" title="Add a DT here" ' +
+      'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+      glyph('add') + '</button>' +
+      (nxt
+        ? '<button type="button" data-act="edit-cut" title="Detach" ' +
+          'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+          glyph('detach') + '</button>'
+        : '') +
+      '</div>';
+  }
+
+  /* live's five icons, over the tab strip */
+  function dtActions(n) {
+    var btn = function (g, label, act, why) {
+      var off = !act;
+      return '<button type="button"' + (act ? ' data-act="' + act + '"' : ' disabled') +
+        ' title="' + esc(label + (why ? ' \u2014 ' + why : '')) + '"' +
+        ' class="h-10 w-10 rounded border grid place-items-center ' +
+        (off ? 'border-gray-200 text-gray-300' : 'border-gray-300 text-gray-900 hover:bg-gray-100') +
+        '">' + glyph(g) + '</button>';
+    };
+    var nxt = NODES[n.parent] ? nextPole(NODES[n.parent]) : null;
+    return '<div class="flex gap-2">' +
+      btn('edit', 'Edit', 'dtf-open') +
+      /* Configure is on live's panel and nothing records what it opens there.
+         Drawn, so the row is live's row, and disabled with the reason rather
+         than wired to a guess. */
+      btn('configure', 'Configure', null, 'what this opens on live is not recorded') +
+      btn('add', 'Add', 'add-open', '') +
+      btn('detach', 'Detach', nxt ? 'edit-cut' : null, nxt ? '' : 'nothing downstream to detach') +
+      btn('network', 'Network', 'go-network') +
+      '</div>';
+  }
+
+  /* M9: "Missing: ... adding an asset." Live's panel has an Add icon and
+     this build had nothing behind it. A DT added on a pole is a real DT to
+     the engine: computeFeeder rolls up power_rating x load_pct, so a run
+     answers it the way it answers a rating change.
+
+     The field set is live's own recorded Edit set, because that is what the
+     spec records live asking for a DT, and inventing a different one for Add
+     would be a second convention. Name is the one addition -- an asset has
+     to be called something.
+
+     load_pct is the one figure the form does not ask for. It is what a DT
+     actually draws, which is metered rather than chosen; the engine already
+     falls back to 60 for a DT without one, so a new DT starts there and the
+     form says so. */
+  var ADD_SEQ = 0;
+  function doAdd(poleId, v) {
+    var pole = NODES[poleId];
+    if (!pole) return null;
+    var nid = 'added:' + (++ADD_SEQ);
+    var volts = PHASE_VOLTS[String(v.phase)] || null;
+    NODES[nid] = {
+      id: nid, name: v.name, parent: poleId, type: 'dist_substation', path: [], children: [],
+      phase: String(v.phase), phase_connection: v.phase === '3' ? '' : v.phase_connection,
+      consumer_class: v.consumer_class || '', load_level: v.load_level || '',
+      asset_code: null, power_rating: String(v.power_rating),
+      conductor: 'Squirrel', conductor_rating: 20, span_length: 15,
+      load_pct: 60, consumers: null, feeder: feederOf(pole),
+      internal_id: null, incoming_voltage: String(pole.incoming_voltage || '11000'),
+      outgoing_voltage: volts == null ? null : String(volts),
+      photos: [], commission_year: null, fencing: 'false',
+      lat: pole.lat, lng: pole.lng, added: true
+    };
+    (pole.children = pole.children || []).push(nid);
+    CHANGES.push({ kind: 'add', dt: nid, at: poleId });
+    return nid;
+  }
+
   function doConfigure(id, fieldKey, to) {
     var n = NODES[id];
     if (!n) return;
     var from = n[fieldKey];
     if (String(from) === String(to)) return;
     n[fieldKey] = to;
-    CHANGES.push({ kind: 'edit', dt: id, field: fieldKey, from: from, to: to });
+    var ch = { kind: 'edit', dt: id, field: fieldKey, from: from, to: to };
+    var volts = fieldKey === 'phase' ? PHASE_VOLTS[String(to)] : null;
+    if (volts != null && n.outgoing_voltage !== volts) {
+      ch.side = { field: 'outgoing_voltage', from: n.outgoing_voltage, to: volts };
+      n.outgoing_voltage = volts;
+    }
+    CHANGES.push(ch);
   }
 
-  function fieldLabel(k) { return k === 'power_rating' ? 'Rating' : k === 'phase' ? 'Phase' : k; }
+  var FIELD_LABEL = { power_rating: 'Rating', phase: 'Phase',
+                      phase_connection: 'Phase connection', consumer_class: 'Consumer class',
+                      load_level: 'Load level', outgoing_voltage: 'Outgoing voltage',
+                      conductor: 'Conductor', conductor_rating: 'Conductor rating',
+                      span_length: 'Span length' };
+  function fieldLabel(k) { return FIELD_LABEL[k] || k; }
   function fieldValue(k, v) {
     if (v == null || v === '') return 'NA';
-    return k === 'power_rating' ? kva(v) : k === 'phase' ? v + ' Phase' : String(v);
+    return k === 'power_rating' ? kva(v)
+      : k === 'phase' ? v + ' Phase'
+      : k === 'load_level' ? v + '%'
+      : k === 'outgoing_voltage' ? v + ' V'
+      : k === 'span_length' ? metres(v)
+      : k === 'conductor_rating' ? v + ' A'
+      : String(v);
   }
 
   function undoChange(i) {
@@ -2384,9 +3350,22 @@
       var dt = NODES[c.dt], to = NODES[c.to], from = NODES[c.from];
       if (to) to.children = (to.children || []).filter(function (k) { return k !== c.dt; });
       if (from) from.children.push(c.dt);
-      if (dt) dt.parent = c.from;
+      if (dt) {
+        dt.parent = c.from;
+        // B2: the feeder goes back with the parent
+        if (c.fromFeeder) dt.feeder = c.fromFeeder;
+      }
+    } else if (c.kind === 'add') {
+      var ap = NODES[c.at];
+      if (ap) ap.children = (ap.children || []).filter(function (k) { return k !== c.dt; });
+      if (selected === c.dt) selected = null;
+      delete NODES[c.dt];
     } else if (c.kind === 'edit') {
-      if (NODES[c.dt]) NODES[c.dt][c.field] = c.from;
+      if (NODES[c.dt]) {
+        NODES[c.dt][c.field] = c.from;
+        // B6: whatever the edit dragged with it goes back too
+        if (c.side) NODES[c.dt][c.side.field] = c.side.from;
+      }
     } else if (c.kind === 'cut') {
       var at = NODES[c.at];
       if (at && (at.children || []).indexOf(c.next) < 0) at.children.push(c.next);
@@ -2446,6 +3425,11 @@
       return ['Unlinked', (NODES[c.at] || {}).name + ' \u2192 ' + (NODES[c.next] || {}).name +
         ' \u00b7 ' + num(c.lost) + ' DTs off supply'];
     }
+    if (c.kind === 'add') {
+      var an = NODES[c.dt] || {};
+      return ['Added', (an.name || 'DT') + ' \u00b7 ' + kva(an.power_rating) +
+        ' on ' + ((NODES[c.at] || {}).name || '\u2014')];
+    }
     return [fieldLabel(c.field), fieldValue(c.field, c.from) + ' \u2192 ' + fieldValue(c.field, c.to)];
   }
 
@@ -2459,6 +3443,7 @@
     function touch(fid) {
       if (!fid || !NODES[fid]) return null;
       if (!by[fid]) by[fid] = { feeder: NODES[fid], moves: 0, cuts: 0, lost: 0, edits: 0,
+                                adds: 0, addedIds: [],
                                 movedIds: [], editIds: [], lostIds: [], lostAt: {} };
       return by[fid];
     }
@@ -2467,6 +3452,9 @@
         var a = touch(feederOf(NODES[c.from])), b = touch(feederOf(NODES[c.to]));
         if (a) { a.moves++; a.movedIds.push(c.dt); }
         if (b && b !== a) { b.moves++; b.movedIds.push(c.dt); }
+      } else if (c.kind === 'add') {
+        var ad = touch(feederOf(NODES[c.at]));
+        if (ad) { ad.adds++; ad.addedIds.push(c.dt); }
       } else if (c.kind === 'cut') {
         var k = touch(feederOf(NODES[c.at]));
         if (k) {
@@ -2491,12 +3479,17 @@
   var reportFrom = null;
 
   function reportModal() {
-    return '<div class="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label="Scenario report">' +
+    return '<div class="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label="Simulations Report">' +
       '<div data-act="report-back" class="absolute inset-0 bg-gray-900/40"></div>' +
       '<div class="relative w-full h-full max-w-[1200px] bg-white rounded border border-gray-200 ' +
       'shadow-[0_24px_48px_-12px_rgba(112,121,143,0.36)] flex flex-col overflow-hidden">' +
       '<div class="shrink-0 px-6 py-4 border-b border-gray-200 flex items-start justify-between gap-4">' +
-      '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Scenario report</h1>' +
+      /* M2: "Keep Electra's existing Simulations Report." The window is still
+         this build's, and the rest of M2 -- taking live's own report over --
+         is not done; but it should at least be called what the product calls
+         it, and carry the name the simulation was given. */
+      '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Simulations Report</h1>' +
+      '<div class="mt-0.5 text-base font-medium text-gray-700">' + esc(SCENARIO_NAME) + '</div>' +
       '<div class="mt-0.5 text-sm text-gray-500">Every feeder this scenario touches, worst first. ' +
       'Click any count to see the assets behind it. Voltage drop comes from the analysis run in ' +
       'Analytic Tools, not from this page.</div>' +
@@ -2546,6 +3539,10 @@
         '<td class="px-4 py-3"><button type="button" data-id="' + r.feeder.id + '" class="text-left">' +
         '<div class="text-md font-semibold text-gray-900">' + esc(r.feeder.name) + '</div>' +
         '<div class="text-xs text-gray-500">' + kv(r.feeder.voltage) + ' Feeder</div></button></td>' +
+        /* M9: an add was being counted into the aggregation and then never
+           printed, so a feeder whose only change was a new DT drew a row of
+           zeros -- which says the opposite of what happened. */
+        countCell(r, 'added', r.adds) +
         countCell(r, 'moved', r.moves) +
         countCell(r, 'edited', r.edits) +
         '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-900">' + num(r.cuts) + '</td>' +
@@ -2578,8 +3575,8 @@
       (rows.length === 1 ? ' feeder' : ' feeders') + '</div></div></div>' +
       (rows.length
         ? '<table class="w-full border-collapse text-left text-sm"><thead class="border-y border-gray-200 bg-white"><tr>' +
-          th('Feeder') + th('DTs moved', true) + th('Reconfigured', true) + th('Unlinks', true) +
-          th('', true) + th('Off supply', true) +
+          th('Feeder') + th('DTs added', true) + th('DTs moved', true) + th('Reconfigured', true) +
+          th('Unlinks', true) + th('', true) + th('Off supply', true) +
           '</tr></thead><tbody>' + body + '</tbody></table>'
         : '<div class="px-6 py-16 text-center text-sm text-gray-500">No changes yet, so there is nothing to report.</div>') +
       '</div>' +
@@ -2600,18 +3597,30 @@
     var f = NODES[reportDetail];
     if (!f) return '';
     var p = feederParams(reportDetail);
-    var pct = function (v) { return v == null ? null : v.toFixed(2) + ' %'; };
+    var pct = function (v) { return pctText(v, true); };
 
     var rows = [
       /* The sixth value is the epsilon: a change smaller than the column's
          own precision is no change. Without it a delta of 0.0004 % printed
          as "+0.00 %" and was still tagged Worse, which is a figure arguing
          with its own label. */
-      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'up-bad', 0.5],
+      /* bug B3: "Losing supply is labelled Better." The row was 'up-bad', so
+         an unlink that stranded five DTs dropped the count and the Impact
+         column congratulated the user in green. Losing DTs is a loss; gaining
+         them is neither good nor bad, just a bigger feeder. Hence 'loss'. */
+      ['Total DT count', p.was.count, p.now.count, function (d) { return num(d); }, 'loss', 0.5],
+      /* and the reason for the drop, said outright rather than left to be
+         inferred from a smaller number */
+      ['DTs off supply', 0, offSupplyUnder(reportDetail),
+        function (d) { return num(d); }, 'up-bad', 0.5],
       ['Total DTs capacity', p.was.kva, p.now.kva,
         function (d) { return d.toFixed(1) + ' kVA'; }, 'neutral', 0.05],
+      /* epsilon down from 0.005 to match the finer print: at two decimals
+         a 0.004 change was below the column's own precision and rightly read
+         as no change, but the column now shows 0.0032, so the threshold has
+         to follow it or a visible change would be tagged as none. */
       ['Peak voltage drop', p.was.peak, p.now.peak,
-        function (d) { return d.toFixed(2) + ' %'; }, 'up-bad', 0.005],
+        function (d) { return pctText(d, true); }, 'up-bad', 0.0005],
       ['Peak voltage rise', null, null, null, 'na'],
       ['Count of DTs with VR > 8%', p.was.over8, p.now.over8, function (d) { return num(d); }, 'up-bad', 0.5],
       ['Count of DTs with VR > 6%', p.was.over6, p.now.over6, function (d) { return num(d); }, 'up-bad', 0.5],
@@ -2629,7 +3638,7 @@
       if (v == null) return '\u2014';
       if (/capacity/.test(label)) return v.toFixed(1) + ' kVA';
       if (/current/.test(label)) return amps(v);
-      if (/voltage/.test(label)) return v.toFixed(2) + ' %';
+      if (/voltage/.test(label)) return pctText(v, true);
       return num(v);
     };
 
@@ -2646,6 +3655,9 @@
       var tone = d == null ? ['bg-gray-100', 'text-gray-500', 'No data']
         : same ? ['bg-gray-100', 'text-gray-600', 'No change']
         : sense === 'neutral' ? ['bg-gray-100', 'text-gray-700', d > 0 ? 'Increased' : 'Decreased']
+        : sense === 'loss' ? (d < 0
+            ? ['bg-error-50', 'text-error-700', 'Worse']
+            : ['bg-gray-100', 'text-gray-700', 'Increased'])
         : d > 0 ? ['bg-error-50', 'text-error-700', 'Worse']
                 : ['bg-success-50', 'text-success-700', 'Better'];
       return '<tr class="border-t border-gray-200 transition-colors hover:bg-gray-25">' +
@@ -2674,6 +3686,26 @@
       '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }
 
+  /* feedback 7, Medium: "Each DT shows only its new voltage drop, with no
+     old value and no change." The real-grid side of a run is already how the
+     parameter table builds its Was column; the DT list simply never asked
+     for it. Same withBaseline, same run kind, so the two halves of the report
+     cannot disagree. */
+  function baselineByDT() {
+    if (!RUN) return null;
+    return withBaseline(function () {
+      var base = RUN.kind === 'lf'
+        ? computeAll(function (f) { return lfFactor(f, RUN.day, RUN.slot); })
+        : computeAll(null);
+      return base ? base.byDT : null;
+    });
+  }
+
+  /* A change of a full percentage point is the one worth looking at first.
+     Stated here rather than buried in the render, because it is a judgement
+     and not a measurement. */
+  var BIG_DROP_CHANGE = 1.0;
+
   function reportListCard(rows) {
     if (!reportList) return '';
     var r = null;
@@ -2682,10 +3714,43 @@
     var meta = {
       lost: ['Off supply', r.lostIds, 'DTs this scenario leaves without a path to the source'],
       moved: ['DTs moved', r.movedIds, 'DTs re-linked to another pole'],
+      added: ['DTs added', r.addedIds, 'DTs this scenario puts on the feeder'],
       edited: ['Reconfigured', r.editIds, 'DTs whose rating or phase was changed']
     }[reportList.kind];
     if (!meta) return '';
-    var ids = meta[1] || [];
+    var ids = (meta[1] || []).slice();
+    /* feedback 7: "The list is not sorted by change and nothing is
+       highlighted." Biggest mover first. An off-supply list has no drop to
+       compare, so it sorts by the load that went dark instead. */
+    /* The baseline is recomputed against the real grid every time, while the
+       "now" side is read off the STORED run -- which is right (the canvas
+       badges read the same run), but it means that after an edit the two
+       sides describe different networks. The build already has a word for
+       that state, runStale(), so the comparison is withheld rather than
+       printed as a change of zero. */
+    var stale = runStale();
+    /* An added DT has no before: it was not on the real grid, so there is no
+       baseline drop to compare it with. Same reasoning as the off-supply
+       list, which has no after. */
+    var wasBy = (reportList.kind === 'lost' || reportList.kind === 'added' || stale)
+      ? null : baselineByDT();
+    var deltaOf = function (id) {
+      if (!wasBy || !RUN || !RUN.out.byDT[id] || !wasBy[id]) return null;
+      return RUN.out.byDT[id].vr - wasBy[id].vr;
+    };
+    if (reportList.kind === 'lost' || stale) {
+      ids.sort(function (a, b) {
+        return (Number((NODES[b] || {}).power_rating) || 0) - (Number((NODES[a] || {}).power_rating) || 0);
+      });
+    } else {
+      ids.sort(function (a, b) {
+        var da = deltaOf(a), db = deltaOf(b);
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return Math.abs(db) - Math.abs(da);
+      });
+    }
     var items = ids.map(function (id) {
       var n = NODES[id];
       if (!n) return '';
@@ -2695,7 +3760,11 @@
          DTs only. */
       var vr = reportList.kind === 'lost' || !RUN || !RUN.out.byDT[id]
         ? null : RUN.out.byDT[id].vr;
-      return '<li class="flex items-center gap-4 px-6 py-3 border-t border-gray-200">' +
+      var wasVr = wasBy && wasBy[id] ? wasBy[id].vr : null;
+      var dVr = (vr == null || wasVr == null) ? null : vr - wasVr;
+      var bigChange = dVr != null && Math.abs(dVr) >= BIG_DROP_CHANGE;
+      return '<li class="flex items-center gap-4 px-6 py-3 border-t border-gray-200"' +
+        (bigChange ? ' style="background:#FFFBFA"' : '') + '>' +
         '<div class="min-w-0 grow">' +
         '<div class="text-md font-medium text-gray-900 truncate">' + esc(n.name || id) + '</div>' +
         '<div class="text-xs text-gray-500">' +
@@ -2704,19 +3773,32 @@
         '</div></div>' +
         (reportList.kind === 'lost'
           ? '<div class="text-sm font-medium shrink-0" style="color:' + CHANGE_INK.cut + '">Off supply</div>'
-          : vr == null ? '' : '<div class="text-sm tabular-nums text-gray-500 shrink-0">' +
-            vr.toFixed(2) + '% drop</div>') +
-        /* a cut detaches the whole chain beyond it, so an off-supply DT is not
-           on the diagram to jump to. The cut point is, and it is the place the
-           planner actually needs to look. */
-        '<button type="button" data-act="report-goto:' +
-        (reportList.kind === 'lost' ? (r.lostAt[id] || id) : id) + '" ' +
+          : vr == null ? ''
+          /* was -> now, and the change, so the row says what the scenario DID
+             rather than only where it ended up */
+          : '<div class="text-sm tabular-nums shrink-0 text-right">' +
+            '<div class="text-gray-900">' +
+            (wasVr == null ? '' : '<span class="text-gray-500">' + pctText(wasVr) + '</span> \u2192 ') +
+            pctText(vr) + ' drop</div>' +
+            (stale ? '<div class="text-xs text-warn-700">re-run to compare</div>' : '') +
+            (dVr == null ? '' : '<div class="text-xs font-medium" style="color:' +
+              (Math.abs(dVr) < 0.005 ? '#667085' : dVr > 0 ? CHANGE_INK.cut : '#17B26A') + '">' +
+              (dVr > 0 ? '+' : '') + pctText(dVr, true) + '</div>') +
+            '</div>') +
+        /* This used to read "View cut point", because a cut detached the whole
+           chain beyond it and an off-supply DT was not on the diagram to jump
+           to. Since B1 it is -- drawn pale and marked off supply -- so the row
+           goes to the DT itself, like every other row. */
+        '<button type="button" data-act="report-goto:' + id + '" ' +
         'class="shrink-0 h-8 px-3 rounded border border-gray-300 text-sm font-medium ' +
-        'text-gray-700 hover:bg-gray-100 whitespace-nowrap">' +
-        (reportList.kind === 'lost' ? 'View cut point' : 'View on diagram') + '</button></li>';
+        'text-gray-700 hover:bg-gray-100 whitespace-nowrap">View on diagram</button></li>';
     }).join('');
 
-    return '<div class="max-w-5xl mx-auto mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
+    /* This card was the only thing in the report capped at max-w-5xl, so it
+       sat inset from the Affected feeders table it belongs to and read as a
+       separate, lesser panel. It is the SAME list, opened -- it runs the full
+       width of the report, flush with the table above it. */
+    return '<div class="mt-4 bg-white rounded border border-gray-200 overflow-hidden">' +
       '<div class="px-6 py-4 flex items-start justify-between gap-4">' +
       '<div><div class="text-lg font-semibold text-gray-900">' + meta[0] + ' \u00b7 ' +
       esc(r.feeder.name) + ' <span class="text-gray-500 font-normal">(' + num(ids.length) + ')</span></div>' +
@@ -2794,6 +3876,17 @@
         (CHANGES.length ? num(CHANGES.length) + (CHANGES.length === 1 ? ' change on ' : ' changes on ') + num(order.length) +
           (order.length === 1 ? ' asset' : ' assets') : 'Nothing changed yet'), acts) +
       '<div class="flex-1 min-h-0 overflow-auto p-4">' +
+      /* M9: "Missing: ... naming the simulation." The NAME was already here
+         -- SCENARIO_NAME, live's own default "Untitled Simulation", shown on
+         the title card over the canvas. What was missing is any way to CHANGE
+         it. This box edits that same name; it does not introduce a second
+         one, and the title card and the report both follow it. */
+      (CHANGES.length
+        ? '<div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-1.5">Simulation name</label>' +
+          '<input id="sim-name" autocomplete="off" value="' + esc(SCENARIO_NAME) + '" ' +
+          'placeholder="Untitled Simulation" ' +
+          'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>'
+        : '') +
       (groups || '<div class="text-sm text-gray-400">Turn on Edit Mode, pick a DT, then move, unlink or reconfigure it.</div>') +
       '</div></aside>';
   }
@@ -2877,8 +3970,7 @@
       .filter(function (r) { return keep(r[0]); })
       .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
-    var styleRows = [['Colour by feeder', LAYERS.byFeeder, 'lyr-bf', MARK.colour],
-                     ['Feeder names', LAYERS.fnames, 'lyr-fn', MARK.name],
+    var styleRows = [['Feeder names', LAYERS.fnames, 'lyr-fn', MARK.name],
                      ['Conductor and length', LAYERS.spans, 'lyr-spans', MARK.span]]
       .filter(function (r) { return keep(r[0]); })
       .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
@@ -2900,7 +3992,8 @@
     var changeKeys = [['New connection', dash(CHANGE_INK.relink, '5 4')],
                       ['Was here — old connection', dash(CHANGE_INK.ghost, '4 4')],
                       ['Cut — off supply', dash(CHANGE_INK.cut, '5 4')],
-                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>']]
+                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>'],
+                      ['Edited asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.edited + '"></span>']]
       .filter(function (k) { return keep(k[0]); })
       .map(function (k) { return key(k[1], k[0]); }).join('');
     var bandKeys = [['Under ' + VR_WARN + '%', '#17B26A'], [VR_WARN + '–' + VR_BAD + '%', '#F79009'],
@@ -2962,7 +4055,7 @@
 
       card('Feeders', feederRows, anyFeeder, 'lyr-m:feeders') +
       card('Assets', assetRows, tOn('pole') || tOn('dist_substation'), 'lyr-m:assets') +
-      card('Styling', styleRows, LAYERS.byFeeder || LAYERS.fnames || LAYERS.spans, 'lyr-m:styling') +
+      card('Styling', styleRows, LAYERS.fnames || LAYERS.spans, 'lyr-m:styling') +
       card('Labels', labelRows, LAYERS.badge || LAYERS.expand, 'lyr-m:labels') +
       (q ? '' : card('Changes', changeKeys)) +
       (q ? '' : card('Voltage drop · ' + runShort() + (runStale() ? ' · behind the scenario' : ''), bandKeys)) +
@@ -3154,20 +4247,30 @@
   }
 
   function toolbar() {
-    /* The Network View gets the camera bar only. Its grid is dense, so a
-       second bar floated over the cards and covered a card's Show footer --
-       on the line view the canvas bottom is empty, so nothing is hidden.
-       Live shows no bar there at all. */
-    if (view !== 'sld' && view !== 'l2') return '';
-    var tool = function (label, act, icon, state, menu) {
+    /* The Network View used to get the camera bar only: its grid is dense, so
+       a second bar floated over the cards and covered a card's Show footer.
+       Muktai's call, 7 Dec 2026: put the dock there too. The footer problem is
+       solved where it belongs -- networkGrid() now reserves the stack's own
+       height at the bottom of the grid, so no card can end underneath it.
+       A DEPARTURE FROM LIVE, which shows no bar on that page at all. */
+    /* feedback 3, Medium: "The greyed-out Line View icon gives no reason,
+       even on hover." The bar always had a hover tooltip -- but a disabled
+       tool carried `pointer-events-none`, so hovering one fired nothing and
+       the user was left with a grey icon and no explanation. The class is
+       gone (a disabled tool has no data-act, so it was never clickable
+       anyway) and the tooltip takes a REASON, shown under the label. */
+    var tool = function (label, act, icon, state, menu, why) {
       // state: 'on' | 'off' | 'disabled'
       var cls = state === 'on' ? 'bg-indigo-500 text-white'
-        : state === 'disabled' ? 'pointer-events-none opacity-50 text-gray-700'
+        : state === 'disabled' ? 'opacity-50 text-gray-700 cursor-default'
         : 'hover:bg-gray-100 text-gray-700';
+      var tip = state === 'disabled' && why
+        ? esc(label) + '<span class="block font-normal text-gray-300">' + esc(why) + '</span>'
+        : esc(label);
       var btn = '<div ' + (state === 'disabled' ? '' : 'data-act="' + act + '" ') +
         'class="cursor-pointer rounded size-10 grid place-items-center relative group ' + cls + '">' +
-        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
-        label + '</span>' + glyph(icon) + '</div>';
+        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 text-center opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
+        tip + '</span>' + glyph(icon) + '</div>';
       return menu ? '<div class="relative inline-block">' + btn + menu + '</div>' : btn;
     };
     var rule = '<div class="shrink-0" style="width:1px;height:28px;background:#EAECF0;margin:0 2px"></div>';
@@ -3176,14 +4279,25 @@
        state now: whatever the bar has open wins, then Edit Mode, then Move. */
     var lit = litTool();
     var on = function (k) { return lit === k ? 'on' : 'off'; };
+    /* Every tool but Move needs a line to act on, and the jurisdiction page
+       has none: its panels are all built behind `isSld`. So the dock keeps all
+       SEVEN slots there and disables six, rather than showing a short bar that
+       changes width and position the moment you open a substation. The dock
+       stays put and lights up as you go deeper, which is what makes it read as
+       one control rather than two. 'Line View' is already disabled everywhere,
+       so the pattern is the build's own. */
+    var deep = view === 'sld' || view === 'l2';
+    var dim = function (state) { return deep ? state : 'disabled'; };
+    /* the one reason all six share on the jurisdiction page */
+    var shallow = deep ? '' : 'Open a substation first';
     var tools =
       tool('Move Tools', 'bar-move', 'navigate', on('move')) +
-      tool('Share Line View', 'bar-share', 'share', on('share'), barTab === 'share' ? shareMenu() : '') +
-      tool('Line View', '', 'dataflow', 'disabled') + rule +
-      tool('Edit Mode', 'bar-edit', 'bezier', on('edit')) +
-      tool('Change log', 'bar-changes', 'clipboard', on('changes')) +
-      tool('Analytic Tools', 'bar-analytic', 'indent', on('analytic'), barTab === 'analytic' ? analyticMenu() : '') +
-      tool('Layers', 'bar-layers', 'layers', on('layers'));
+      tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '', shallow) +
+      tool('Line View', '', 'dataflow', 'disabled', '', 'You are already on it') + rule +
+      tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit')), '', shallow) +
+      tool('Change log', 'bar-changes', 'clipboard', dim(on('changes')), '', shallow) +
+      tool('Analytic Tools', 'bar-analytic', 'indent', dim(on('analytic')), deep && barTab === 'analytic' ? analyticMenu() : '', shallow) +
+      tool('Layers', 'bar-layers', 'layers', dim(on('layers')), '', shallow);
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
     /* 8px between the two bars, the same gap both bars use between their own
@@ -3322,7 +4436,7 @@
         ? field('Carrying', ncar ? kva(Math.round(ncar / 1000) * 1000) +
             (nspan ? ' \u00b7 ' + amps(nspan.amps) +
               (nspan.pct > 100 ? ' (over its conductor)' : '') : '') : null) +
-          field('Voltage drop here', nvr == null ? null : nvr.toFixed(2) + ' %') +
+          field('Voltage drop here', pctText(nvr, true)) +
           field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
         : '') +
       field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
@@ -3432,22 +4546,42 @@
             esc(cutAt.name) + ' \u00b7 ' + num(lose) + ' DTs lose supply</button>'
           : '') + '</div>';
 
-      /* a configuration edit, so the log has a before -> after to show */
-      if (n.type === 'dist_substation') {
-        var chip = function (label, act, on) {
-          return '<button type="button" data-act="' + act + '" class="h-8 px-2.5 rounded border text-sm font-medium ' +
-            (on ? 'border-indigo-500 bg-indigo-25 text-indigo-500' : 'border-gray-300 text-gray-700 hover:bg-gray-100') +
-            '">' + label + '</button>';
-        };
-        editBody += '<div class="mt-3"><div class="text-xs font-semibold text-gray-500 mb-1.5">Rating</div>' +
-          '<div class="flex flex-wrap gap-1.5">' +
-          RATINGS.map(function (r) { return chip(kva(r), 'cfg:power_rating|' + r, String(n.power_rating) === String(r)); }).join('') +
-          '</div><div class="text-xs font-semibold text-gray-500 mt-3 mb-1.5">Phase</div>' +
-          '<div class="flex gap-1.5">' +
-          chip('1 Phase', 'cfg:phase|1', String(n.phase) === '1') +
-          chip('3 Phase', 'cfg:phase|3', String(n.phase) === '3') +
-          '</div></div>';
+      /* feedback 5, Medium: "The kVA is not shown. There is no list of the
+         DTs. There is no confirm step. One click unlinks at once." Unlinking
+         strands real customers, so it is the one edit in the panel that now
+         asks first -- and the question is answered with the figures, not with
+         a count alone. */
+      if (nxt && cutConfirm === cutAt.id) {
+        var lostIds = dtsLostIds(nxt.id);
+        var lostKva = lostIds.reduce(function (a, id) {
+          return a + (Number((NODES[id] || {}).power_rating) || 0);
+        }, 0);
+        var SHOW = 6;
+        var names = lostIds.slice(0, SHOW).map(function (id) {
+          var d = NODES[id] || {};
+          return '<li class="flex items-center justify-between gap-3 py-1">' +
+            '<span class="truncate text-gray-700">' + esc(d.name || '\u2014') + '</span>' +
+            '<span class="shrink-0 tabular-nums text-gray-500">' + esc(kva(d.power_rating)) + '</span></li>';
+        }).join('');
+        var more = lostIds.length > SHOW
+          ? '<li class="py-1 text-gray-500">and ' + num(lostIds.length - SHOW) + ' more</li>' : '';
+        editBody += '<div class="mt-3 rounded border p-3" style="border-color:' + CHANGE_INK.cut + '22;' +
+          'background:#FFFBFA">' +
+          '<div class="text-sm font-semibold text-gray-900">Unlink after ' + esc(cutAt.name) + '?</div>' +
+          '<div class="mt-1 text-sm text-gray-700">' + num(lostIds.length) + ' DTs lose supply \u00b7 ' +
+          esc(kva(lostKva)) + ' in all.</div>' +
+          '<ul class="mt-2 text-sm" style="max-height:132px;overflow:auto">' + names + more + '</ul>' +
+          '<div class="mt-3 flex gap-2">' +
+          '<button type="button" data-act="edit-cut-go" class="h-9 px-3 rounded text-sm font-medium text-white" ' +
+          'style="background:' + CHANGE_INK.cut + '">Unlink</button>' +
+          '<button type="button" data-act="edit-cut-cancel" class="h-9 px-3 rounded border border-gray-300 ' +
+          'text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
       }
+
+      /* M10: the two rows of chips that saved on click are gone. Rating and
+         phase are set in live's form, opened from the Edit icon above the
+         tabs, and saved with Submit. The Unlink control stays here because
+         it is not part of live's form -- live detaches from the line. */
 
       /* a pole at the end of its chain has nothing to unlink, so the card
          would otherwise render as a bare "Edit" heading over nothing */
@@ -3456,6 +4590,7 @@
           '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit</div>' +
           editBody + '</div>';
       }
+      if (DTFORM && DTFORM.id === n.id) editRow += DTFORM.pole ? poleForm(n) : dtForm(n);
     }
 
     /* live gives a Substation one action here: View in SLD */
@@ -3463,6 +4598,9 @@
       ? '<button type="button" data-act="l2-open" title="View in SLD" ' +
         'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
         glyph('panel') + '</button>'
+      /* M10: live's five icons sit on the DT panel in Edit Mode */
+      : (EDIT && n.type === 'dist_substation') ? dtActions(n)
+      : (EDIT && n.type === 'pole') ? poleActions(n)
       : '';
 
     /* Live's panel carries NO left border: it is lifted off the canvas with
@@ -3511,7 +4649,7 @@
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
-      (view === 'sld' || view === 'l2' ? '' : cameraBar(true)) +
+      /* the camera bar is a row of the dock's column on every view now */
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
@@ -3528,14 +4666,79 @@
     if (c && pz && c.clientWidth) pz.style.width = c.clientWidth + 'px';
   }
 
+  /* M8: "The page is movable today, and can be dragged until the screen is
+     empty." Nothing held the camera, so a drag could push the whole drawing
+     past the edge and leave the user on blank paper with no way back but the
+     reset button. The clamp lives here rather than in the drag handler
+     because every way the camera moves -- drag, wheel, the camera buttons,
+     and holdInPlace -- ends up in applyCam, and a clamp in one of them would
+     have left the others able to do it.
+
+     It only stops the drawing LEAVING. Panning anywhere that keeps a corner
+     of it on screen is untouched, so this takes nothing away.
+
+     M8 also asks the larger question -- whether the landing page should be
+     movable at all, and what a better first look would be. That is a design
+     decision, not a defect, and it is not answered here. */
+  var KEEP_ON_SCREEN = 80;
+  function camTransform() {
+    return 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + cam.k + ')';
+  }
   function applyCam() {
     var el = document.getElementById('pz');
-    if (el) el.style.transform = 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + cam.k + ')';
+    if (el) {
+      el.style.transform = camTransform();
+      var c = document.getElementById('canvas');
+      if (c && c.clientWidth) {
+        var r = el.getBoundingClientRect(), cr = c.getBoundingClientRect(), K = KEEP_ON_SCREEN;
+        var dx = 0, dy = 0;
+        if (r.width && r.height) {
+          if (r.right < cr.left + K) dx = (cr.left + K) - r.right;
+          else if (r.left > cr.right - K) dx = (cr.right - K) - r.left;
+          if (r.bottom < cr.top + K) dy = (cr.top + K) - r.bottom;
+          else if (r.top > cr.bottom - K) dy = (cr.bottom - K) - r.top;
+        }
+        if (dx || dy) { cam.x += dx; cam.y += dy; el.style.transform = camTransform(); }
+      }
+    }
     var z = document.getElementById('zoomLbl');
     if (z) z.textContent = Math.round(cam.k * 100) + '%';
   }
 
   // the svg's own origin is the viewBox min, so screen = (world − vb) · k + cam
+  /* M1 again. Expanding deliberately does not refit the camera -- a refit on
+     every toggle used to shrink the cards to hairlines. That was safe while
+     only one feeder could be open, because the drawing stayed about the same
+     size. Now that two can be, opening the second grows the drawing downward
+     and lands it off the bottom of the screen.
+
+     Refitting is still wrong. What is right is to expand IN PLACE: hold the
+     node you clicked exactly where it was on screen and let the drawing grow
+     around it. The zoom never moves, and the thing you just opened is always
+     where you were already looking. */
+  function laidAt(id) {
+    for (var i = 0; i < LAID.length; i++) {
+      if (LAID[i].node && LAID[i].node.id === id) return LAID[i];
+    }
+    return null;
+  }
+  function screenOf(it) {
+    if (!it || !BOUNDS) return null;
+    return [cam.x + (it.x - (BOUNDS.x0 - 100)) * cam.k,
+            cam.y + (it.y - (BOUNDS.y0 - 50)) * cam.k];
+  }
+  /* run fn (which re-lays out), then shift the camera so `id` has not moved */
+  function holdInPlace(id, fn) {
+    var was = screenOf(laidAt(id));
+    fn();
+    if (!was) return;
+    var now = screenOf(laidAt(id));
+    if (!now) return;
+    cam.x += was[0] - now[0];
+    cam.y += was[1] - now[1];
+    applyCam();
+  }
+
   function recenter() {
     var c = document.getElementById('canvas');
     if (!c || !c.clientWidth) return;
@@ -3563,8 +4766,26 @@
     if (!BOUNDS) return;
     var padX = 120, padY = 80;
     var w = (BOUNDS.x1 - BOUNDS.x0) + padX * 2, h = (BOUNDS.y1 - BOUNDS.y0) + padY * 2;
-    cam.k = Math.max(0.04, Math.min(1, Math.min(c.clientWidth / w, c.clientHeight / h)));
+    /* feedback 2, High: "With both feeders open, the cards become too small to
+       read." The fit had the same 0.04 floor as manual zoom, so opening a
+       second feeder simply shrank everything until it fitted -- at 0.04 a DT
+       card is 11px wide and its 20px name is under one pixel. A single feeder
+       fits at about 0.37, so the automatic fit stops at 0.3: below that the
+       name is under 6px and the card has stopped being a card. Past that the
+       drawing overflows and is PANNED to rather than crushed. Manual zoom is
+       untouched -- the user can still pull back to 0.04 to see the shape. */
+    var FIT_MIN_K = 0.3;
+    var fit = Math.min(c.clientWidth / w, c.clientHeight / h);
+    cam.k = Math.max(FIT_MIN_K, Math.min(1, fit));
     var vbx = BOUNDS.x0 - 100, vby = BOUNDS.y0 - 50;
+    /* When it no longer fits, start at the feeder head rather than the middle
+       of a drawing whose edges are both off screen. */
+    if (fit < FIT_MIN_K) {
+      cam.x = padX - (BOUNDS.x0 - vbx) * cam.k;
+      cam.y = padY - (BOUNDS.y0 - vby) * cam.k;
+      applyCam();
+      return;
+    }
     cam.x = c.clientWidth / 2 - (((BOUNDS.x0 + BOUNDS.x1) / 2) - vbx) * cam.k;
     var drawn = (BOUNDS.y1 - BOUNDS.y0) * cam.k;
     var topGap = drawn + padY * 2 < c.clientHeight ? (c.clientHeight - drawn) / 2 : padY;
@@ -3610,38 +4831,46 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('[data-open-sld]')) { goto('sld'); return; }
+    var pcol = t.closest('[data-pcol]');
+    if (pcol) {
+      var pid = pcol.getAttribute('data-pcol');
+      holdInPlace(pid, function () {
+        if (COLLAPSED[pid]) delete COLLAPSED[pid]; else COLLAPSED[pid] = 1;
+        render();
+      });
+      return;
+    }
     var tog = t.closest('[data-toggle]');
     if (tog) {
       var nid = tog.getAttribute('data-toggle');
+      var was0 = screenOf(laidAt(nid));
       var i = PROPS.shown_nodes.indexOf(nid);
-      if (i >= 0) PROPS.shown_nodes.splice(i, 1);
-      else {
-        /* One feeder open at a time: opening a feeder shuts the others and
-           everything hanging off them, so the drawing never fans out across
-           eleven lines at once. */
-        if (NODES[nid] && NODES[nid].type === 'feeder') {
-          /* Collapsing the OTHER feeders must not collapse the chain that
-             leads to this one. The first cut of this filter kept only nodes
-             whose feeder was nid, which threw away the 33 kV feeder and the
-             33 kV substation above it -- so opening an 11 kV feeder closed
-             its own parents and nothing appeared to happen. Keep ancestors. */
-          var up = {};
-          (function walk(id, trail) {
-            var n = NODES[id]; if (!n) return;
-            if (id === nid) { trail.forEach(function (t) { up[t] = 1; }); return; }
-            (n.children || []).forEach(function (k) { walk(k, trail.concat(id)); });
-          })(PROPS.substation_id, []);
-          PROPS.shown_nodes = PROPS.shown_nodes.filter(function (k) {
-            var n = NODES[k];
-            if (!n || k === PROPS.substation_id || up[k]) return true;
-            return feederOf(n) === nid;
-          });
-        }
-        PROPS.shown_nodes.push(nid);
+      /* M1: "Opening one feeder by hand closes the other." The build shut
+         every other feeder whenever one was opened, so the drawing could not
+         fan out across eleven lines -- but it also meant two feeders could
+         never be compared by hand, which is the thing the comment asks for.
+         A feeder opens without closing anything. What keeps the drawing
+         manageable is the other half of M1: every split point now has its own
+         toggle, so depth is opened a branch at a time rather than all or
+         nothing, and the fit stops at a legible zoom instead of shrinking to
+         hold whatever is open. */
+      if (i >= 0) {
+        PROPS.shown_nodes.splice(i, 1);
+        /* collapsing a node collapses what hung off it, or reopening it
+           would spring the whole branch back in one go */
+        PROPS.shown_nodes = PROPS.shown_nodes.filter(function (k) {
+          for (var n = NODES[k]; n && n.parent; n = NODES[n.parent]) {
+            if (n.parent === nid) return false;
+          }
+          return true;
+        });
+      } else PROPS.shown_nodes.push(nid);
+      render();
+      if (was0) {
+        var now0 = screenOf(laidAt(nid));
+        if (now0) { cam.x += was0[0] - now0[0]; cam.y += was0[1] - now0[1]; applyCam(); }
       }
-      /* no refit here: expanding must not move the camera, or the cards
-         shrink to hairlines as the view zooms out to hold the new branch */
-      render(); return;
+      return;
     }
     var jsv = t.closest('[data-jsval]');
     if (jsv) {
@@ -3677,7 +4906,12 @@
       if (a === 'l2-open') { l2Id = selected; view = 'l2'; barTab = null; cam.x = 0; cam.y = 0; cam.k = 1; render(); fitSoon(); }
       else if (a === 'l2-back') { view = 'sld'; l2Id = null; render(); fitSoon(); }
       else if (a === 'find-open') { findOpen = true; render(); var fq = document.getElementById('find-q'); if (fq) fq.focus(); }
-      else if (a === 'find-close') { findOpen = false; findQ = ''; render(); }
+      else if (a === 'find-close') { findOpen = false; findQ = ''; findAll = null; render(); }
+      else if (a === 'open-juris-ss') {
+        findOpen = false; findQ = ''; findAll = null;
+        goto('sld');
+      }
+      else if (a.indexOf('find-all:') === 0) { findAll = a.slice(9) || null; render(); }
       else if (a === 'recenter') recenter();
       else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
       else if (a === 'bar-share') { barTab = barTab === 'share' ? null : 'share'; render(); }
@@ -3692,7 +4926,7 @@
           var anyA = tOn('pole') || tOn('dist_substation');
           LAYERS.type.pole = !anyA; LAYERS.type.dist_substation = !anyA;
         } else if (grp === 'styling') {
-          var anyS = LAYERS.byFeeder || LAYERS.fnames || LAYERS.spans;
+          var anyS = LAYERS.fnames || LAYERS.spans;
           LAYERS.byFeeder = !anyS; LAYERS.fnames = !anyS; LAYERS.spans = !anyS;
         } else if (grp === 'labels') {
           var anyL = LAYERS.badge || LAYERS.expand;
@@ -3708,7 +4942,6 @@
       else if (a === 'lyr-collapse') { collapseAll(); render(); fitSoon(); }
       else if (a === 'lyr-expand-poles') { expandAll(true); render(); fitSoon(); }
       else if (a === 'lyr-expand-all') { expandAll(false); render(); fitSoon(); }
-      else if (a === 'lyr-bf') { LAYERS.byFeeder = !LAYERS.byFeeder; render(); }
       else if (a === 'lyr-fn') { LAYERS.fnames = !LAYERS.fnames; render(); }
       else if (a === 'lyr-spans') { LAYERS.spans = !LAYERS.spans; render(); }
       else if (a === 'lyr-all-s') {
@@ -3767,9 +5000,15 @@
         render();
       }
       else if (a.indexOf('cfg:') === 0) {
+        /* M10: "After each click the panel jumps to the change log, so the
+           user must go back to the DT to change a second value." Rating and
+           phase are two fields of one edit; throwing the user out of the
+           panel after the first makes the second a round trip. The panel
+           stays on the DT. The change is still recorded, and the change log
+           is one click away on the bar. */
         var bits = a.slice(4).split('|');
         doConfigure(selected, bits[0], bits[0] === 'power_rating' ? bits[1] : bits[1]);
-        barTab = 'changes'; render();
+        render();
       }
       else if (a === 'bar-changes') { barTab = barTab === 'changes' ? null : 'changes'; render(); }
       /* review, High: "offer an 'Affected feeders' view showing them side by
@@ -3796,6 +5035,18 @@
         affectedOnly = false; render(); fitSoon();
       }
       else if (a.indexOf('undo:') === 0) { undoChange(Number(a.slice(5))); render(); }
+      else if (a === 'dtf-open') { DTFORM = dtFormOpen(NODES[selected]); render(); }
+      else if (a === 'dtf-cancel') { DTFORM = null; render(); }
+      else if (a === 'dtf-back') { if (DTFORM) { DTFORM.step = 1; DTFORM.err = {}; } render(); }
+      else if (a === 'dtf-submit') { (DTFORM && DTFORM.pole ? poleFormSubmit : dtFormSubmit)(); render(); }
+      else if (a === 'pf-open') { DTFORM = poleFormOpen(NODES[selected]); render(); }
+      else if (a === 'add-open') {
+        var sn = NODES[selected];
+        var onPole = sn && sn.type === 'pole' ? sn : NODES[(sn || {}).parent];
+        if (onPole) { DTFORM = addFormOpen(onPole); selected = onPole.id; }
+        render();
+      }
+      else if (a === 'go-network') { view = 'network'; render(); }
       else if (a === 'edit-move') { pickFor = selected; render(); }
       else if (a.indexOf('pick-pole:') === 0) {
         var np = a.slice(10);
@@ -3805,9 +5056,17 @@
       }
       else if (a === 'edit-move-cancel') { pickFor = null; render(); }
       else if (a === 'edit-cut') {
-        var pc = NODES[selected];
-        if (pc && pc.type === 'dist_substation') pc = NODES[pc.parent];
+        // ask first (feedback 5); the cut itself is edit-cut-go
+        var pa = NODES[selected];
+        if (pa && pa.type === 'dist_substation') pa = NODES[pa.parent];
+        if (pa) { cutConfirm = pa.id; selected = pa.id; }
+        render();
+      }
+      else if (a === 'edit-cut-cancel') { cutConfirm = null; render(); }
+      else if (a === 'edit-cut-go') {
+        var pc = NODES[cutConfirm];
         if (pc) { doCut(pc.id); selected = pc.id; barTab = 'changes'; }
+        cutConfirm = null;
         render(); fitSoon();
       }
       else if (a === 'bar-close') { barTab = null; render(); }
@@ -3832,7 +5091,7 @@
         if (view === 'sld' && JSON.stringify(jsel) !== JSON.stringify(jurisOfLive())) goto('network');
         else { render(); fitSoon(); }
       }
-      else if (a === 'juris-clear') { jsel = { zone: '', circle: '', division: '', subdivision: '' }; jsOpen = null; jsQuery = ''; render(); }
+      else if (a === 'juris-clear') { jsel = { zone: '', circle: '', division: '', subdivision: '', transco: '' }; jsOpen = null; jsQuery = ''; render(); }
       else if (a === 'to-network') { if (view !== 'network') goto('network'); }
       else if (a === 'close-panel') { selected = null; render(); }
       return;
@@ -3855,9 +5114,38 @@
     }
   });
 
+  /* M10: the form's fields write into DTFORM and nowhere else -- nothing is
+     saved until Submit, which is the whole point of having a form. A select
+     fires change; the phase radios are sr-only inside their label, so a click
+     on the label fires change on them too. */
+  document.addEventListener('change', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-dtf]') : null;
+    if (!t || !DTFORM) return;
+    var field = t.getAttribute('data-dtf');
+    DTFORM.v[field] = t.value;
+    if (DTFORM.err[field]) delete DTFORM.err[field];
+    /* changing the phase changes which connection question applies */
+    if (field === 'phase') delete DTFORM.err.phase_connection;
+    render();
+  });
+
   document.addEventListener('input', function (e) {
+    /* the span-length number box: typed, so it needs input, not change */
+    var dtf = e.target && e.target.closest ? e.target.closest('[data-dtf]') : null;
+    if (dtf && DTFORM && dtf.tagName === 'INPUT' && (dtf.type === 'number' || dtf.type === 'text')) {
+      DTFORM.v[dtf.getAttribute('data-dtf')] = dtf.value;
+      return;        // no render: re-rendering would take the caret with it
+    }
+    if (e.target && e.target.id === 'sim-name') {
+      /* blanking the box falls back to live's default rather than leaving the
+         title card empty */
+      SCENARIO_NAME = e.target.value.trim() ? e.target.value : 'Untitled Simulation';
+      var card = document.getElementById('sim-title');
+      if (card) { card.textContent = SCENARIO_NAME; card.title = SCENARIO_NAME; }
+      return;        // no render: it would take the caret with it
+    }
     if (e.target && e.target.id === 'find-q') {
-      findQ = e.target.value; findOpen = true;
+      findQ = e.target.value; findOpen = true; findAll = null;
       render();
       var g = document.getElementById('find-q');
       if (g) { g.focus(); g.setSelectionRange(g.value.length, g.value.length); }

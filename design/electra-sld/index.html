@@ -68,6 +68,18 @@ tailwind.config = {
   }
   html, body { height: 100%; }
   body { margin: 0; font-family: Figtree, system-ui, sans-serif; overflow: hidden; background: #fff; }
+  /* The shell is h-screen, which is 100vh, and 100vh is the LARGEST the
+     viewport gets -- it ignores a browser's own overlaying chrome and an
+     embedding frame that is shorter than it reports. When the two differ the
+     shell runs past the bottom of what is actually on screen, and because the
+     camera and tool bars are anchored to its bottom edge, the tool bar is the
+     part that disappears. 100dvh is the height actually visible right now.
+     Declared after h-screen's rule so it wins, and only where it is supported,
+     so 100vh stays the fallback. */
+  @supports (height: 100dvh) {
+    html, body { height: 100dvh; }
+    #app.h-screen { height: 100dvh; }
+  }
   /* the one place the real module leaves Tailwind: the SLD conductor */
   /* Round joins turn every orthogonal corner of the chain from a hard mitre
      into a bend, which is how a conductor actually runs. Caps are round too,
