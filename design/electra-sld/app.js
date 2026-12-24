@@ -1391,9 +1391,15 @@
      (src/app/components/pages/MapViewPage.tsx), so the canvas carries only
      the cards. This is the one place the base leaves Electra on purpose.
      =================================================================== */
-  var jsel = { zone: '', circle: '', division: '', subdivision: '' };
+  /* M3: "The live Network Directory ... has the same four boxes, plus a
+     TRANSCO Substation dropdown, which the prototype lacks." The transco
+     substations are the 132 kV and 220 kV GSS the jurisdiction tree already
+     carries -- the same 174 M7 made searchable -- so the box lists the ones
+     inside the chosen scope and narrows the view to one when picked. */
+  var jsel = { zone: '', circle: '', division: '', subdivision: '', transco: '' };
   var jurOpen = false, jsOpen = null, jsQuery = '';
-  var JS_FIELDS = [['zone', 'Zone'], ['circle', 'Circle'], ['division', 'Division'], ['subdivision', 'Subdivision']];
+  var JS_FIELDS = [['zone', 'Zone'], ['circle', 'Circle'], ['division', 'Division'],
+                   ['subdivision', 'Subdivision'], ['transco', 'TRANSCO Substation']];
 
   function zoneNodes() { return JURIS_ROOTS; }
   function circleNodes() {
@@ -1409,18 +1415,24 @@
       .reduce(function (a, n) { return a.concat(n.children || []); }, []);
   }
   function optionsFor(key) {
+    /* the substation box lists what the four above it have narrowed to */
+    if (key === 'transco') {
+      return scopeSubstations(true).map(function (ss2) { return ss2.name; });
+    }
     var list = key === 'zone' ? zoneNodes() : key === 'circle' ? circleNodes()
       : key === 'division' ? divisionNodes() : subdivisionNodes();
     return list.map(function (n) { return n.name; });
   }
   // every substation inside the current scope
-  function scopeSubstations() {
-    return subdivisionNodes()
+  function scopeSubstations(ignoreTransco) {
+    var all = subdivisionNodes()
       .filter(function (n) { return !jsel.subdivision || n.name === jsel.subdivision; })
       .reduce(function (a, n) { return a.concat(n.items || []); }, []);
+    if (ignoreTransco || !jsel.transco) return all;
+    return all.filter(function (ss2) { return ss2.name === jsel.transco; });
   }
   function scopeLabel() {
-    return jsel.subdivision || jsel.division || jsel.circle || jsel.zone || 'All jurisdictions';
+    return jsel.transco || jsel.subdivision || jsel.division || jsel.circle || jsel.zone || 'All jurisdictions';
   }
 
   /* --- the widget itself: Atmos's pill, and its attached popover --- */
@@ -1493,13 +1505,18 @@
         '<label class="text-xs font-semibold text-gray-700">' + f[1] + '</label>' +
         searchSelect(f[0], f[1], jsel[f[0]]) + '</div>';
     }).join('');
-    return '<div class="absolute left-0 top-[3.25rem] z-40 w-[460px] bg-white border border-gray-200 rounded shadow-lg overflow-visible">' +
-      '<div class="px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-3">' +
-      '<div class="flex flex-col gap-0.5"><span class="text-sm font-bold text-gray-900">Jurisdiction</span>' +
+    /* M3: "a new panel at the top left ... The live Network Directory opens
+       from the right." It is a right-hand drawer now, and it is called what
+       live calls it. One column: at 420px a two-up grid cut the substation
+       names in half, and these names run long. */
+    return '<div class="fixed right-0 top-0 bottom-0 z-40 w-[420px] bg-white border-l border-gray-200 ' +
+      'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)] flex flex-col">' +
+      '<div class="px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-3 shrink-0">' +
+      '<div class="flex flex-col gap-0.5"><span class="text-sm font-bold text-gray-900">Network Directory</span>' +
       '<span class="text-xs text-gray-500">Set the area this network view covers</span></div>' +
       '<button type="button" data-act="juris-close" class="w-6 h-6 rounded border border-gray-300 bg-white text-gray-500 grid place-items-center">✕</button></div>' +
-      '<div class="px-4 py-3 grid grid-cols-2 gap-3">' + fields + '</div>' +
-      '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2">' +
+      '<div class="px-4 py-3 flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto">' + fields + '</div>' +
+      '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 shrink-0">' +
       '<button type="button" data-act="juris-clear" class="h-9 px-3.5 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100">Clear</button>' +
       '<button type="button" data-act="juris-close" class="h-9 px-3.5 rounded bg-gray-900 text-white text-sm font-semibold">Apply</button>' +
       '</div></div>';
@@ -1558,7 +1575,15 @@
     function prune(n, depth) {
       var want = pick[depth];
       if (want && n.name !== want) return null;
-      if ((n.items || []).length) return n;
+      if ((n.items || []).length) {
+        /* M3: the TRANSCO box narrows the drawing too, not only its own list.
+           prune() returned the subdivision whole as soon as it held any
+           substation, so picking one still drew all 174. */
+        if (!jsel.transco) return n;
+        var only = n.items.filter(function (it) { return it.name === jsel.transco; });
+        if (!only.length) return null;
+        return { name: n.name, kind: n.kind, children: n.children, items: only };
+      }
       var kids = (n.children || []).map(function (k) { return prune(k, depth + 1); })
         .filter(Boolean);
       if (!kids.length) return null;
@@ -4722,7 +4747,7 @@
         if (view === 'sld' && JSON.stringify(jsel) !== JSON.stringify(jurisOfLive())) goto('network');
         else { render(); fitSoon(); }
       }
-      else if (a === 'juris-clear') { jsel = { zone: '', circle: '', division: '', subdivision: '' }; jsOpen = null; jsQuery = ''; render(); }
+      else if (a === 'juris-clear') { jsel = { zone: '', circle: '', division: '', subdivision: '', transco: '' }; jsOpen = null; jsQuery = ''; render(); }
       else if (a === 'to-network') { if (view !== 'network') goto('network'); }
       else if (a === 'close-panel') { selected = null; render(); }
       return;
