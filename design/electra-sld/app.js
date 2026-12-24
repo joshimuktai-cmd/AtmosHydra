@@ -4459,9 +4459,41 @@
     if (c && pz && c.clientWidth) pz.style.width = c.clientWidth + 'px';
   }
 
+  /* M8: "The page is movable today, and can be dragged until the screen is
+     empty." Nothing held the camera, so a drag could push the whole drawing
+     past the edge and leave the user on blank paper with no way back but the
+     reset button. The clamp lives here rather than in the drag handler
+     because every way the camera moves -- drag, wheel, the camera buttons,
+     and holdInPlace -- ends up in applyCam, and a clamp in one of them would
+     have left the others able to do it.
+
+     It only stops the drawing LEAVING. Panning anywhere that keeps a corner
+     of it on screen is untouched, so this takes nothing away.
+
+     M8 also asks the larger question -- whether the landing page should be
+     movable at all, and what a better first look would be. That is a design
+     decision, not a defect, and it is not answered here. */
+  var KEEP_ON_SCREEN = 80;
+  function camTransform() {
+    return 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + cam.k + ')';
+  }
   function applyCam() {
     var el = document.getElementById('pz');
-    if (el) el.style.transform = 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + cam.k + ')';
+    if (el) {
+      el.style.transform = camTransform();
+      var c = document.getElementById('canvas');
+      if (c && c.clientWidth) {
+        var r = el.getBoundingClientRect(), cr = c.getBoundingClientRect(), K = KEEP_ON_SCREEN;
+        var dx = 0, dy = 0;
+        if (r.width && r.height) {
+          if (r.right < cr.left + K) dx = (cr.left + K) - r.right;
+          else if (r.left > cr.right - K) dx = (cr.right - K) - r.left;
+          if (r.bottom < cr.top + K) dy = (cr.top + K) - r.bottom;
+          else if (r.top > cr.bottom - K) dy = (cr.bottom - K) - r.top;
+        }
+        if (dx || dy) { cam.x += dx; cam.y += dy; el.style.transform = camTransform(); }
+      }
+    }
     var z = document.getElementById('zoomLbl');
     if (z) z.textContent = Math.round(cam.k * 100) + '%';
   }
