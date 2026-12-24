@@ -2877,6 +2877,7 @@
   var LOAD_LEVELS = [10, 35, 60, 85, 110];     // 10 and 110 are live's; the rest derived
   var CONSUMER_CLASS = [];                      // not recorded from live
   var DTFORM = null;      // {id, step, v:{}, err:{}}
+  var SIM_NAME = '';      // M9: live names a simulation; this one is the user's words
 
 
   /* ---- M10: live's DT edit form -------------------------------------- */
@@ -3027,6 +3028,80 @@
     DTFORM = null;
   }
 
+  /* M9: "Missing: editing a pole." A pole carries the two things that
+     decide what its section can do -- the conductor and the span length --
+     and both are read by computeFeeder. So unlike load level, this is an
+     edit the analysis actually answers: reconductor a section and the run
+     moves. Same form, same Submit, same change log. */
+  function poleFormOpen(n) {
+    return { id: n.id, pole: true, step: 1, err: {}, v: {
+      conductor: n.conductor || '',
+      span_length: n.span_length == null ? '' : String(n.span_length)
+    } };
+  }
+
+  function poleForm(n) {
+    var f = DTFORM, v = f.v, e = f.err;
+    var body = fRow('Conductor', true,
+      fSelect('conductor', v.conductor,
+              CONDUCTORS.map(function (c) { return [c[0], c[0] + ' \u00b7 ' + c[1] + ' A']; }),
+              'Select conductor'),
+      e.conductor,
+      /* A span is identified by its FAR end -- computeFeeder keys perSpan by
+         the node a span feeds, and SPANLBL labels it the same way. So these
+         two fields describe the section that feeds this pole, not the one
+         leaving it. Saying "from here onward" would point the planner at the
+         wrong span. */
+      'The rating follows the conductor. These describe the span that feeds ' +
+      esc(n.name) + (NODES[n.parent] ? ', from ' + esc(NODES[n.parent].name) : '') + '.');
+    body += fRow('Span length', true,
+      '<div class="flex items-center gap-2">' +
+      '<input data-dtf="span_length" type="number" min="1" max="2000" value="' + esc(v.span_length) + '" ' +
+      'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
+      '<span class="text-sm text-gray-500 shrink-0">m</span></div>',
+      e.span_length);
+
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit pole</div>' +
+      body +
+      '<div class="flex gap-2 pt-1">' +
+      '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
+      'style="background:#7839EE">Submit</button>' +
+      '<button type="button" data-act="dtf-cancel" class="h-10 px-4 rounded border border-gray-300 ' +
+      'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
+  }
+
+  function poleFormSubmit() {
+    var f = DTFORM; if (!f) return;
+    f.err = {};
+    if (!f.v.conductor) f.err.conductor = 'Pick a conductor.';
+    var len = Number(f.v.span_length);
+    if (!f.v.span_length || !isFinite(len) || len < 1) f.err.span_length = 'Give a span length in metres.';
+    if (Object.keys(f.err).length) return;
+    var rating = (CONDUCTORS.filter(function (c) { return c[0] === f.v.conductor; })[0] || [])[1];
+    doConfigure(f.id, 'conductor', f.v.conductor);
+    if (rating != null) doConfigure(f.id, 'conductor_rating', rating);
+    doConfigure(f.id, 'span_length', len);
+    DTFORM = null;
+  }
+
+  /* a pole's own action row: Edit, and Detach where there is something to
+     detach. Configure, Add and Network are live's DT icons; nothing records
+     a pole carrying them, so they are not drawn here. */
+  function poleActions(n) {
+    var nxt = nextPole(n);
+    return '<div class="flex gap-2">' +
+      '<button type="button" data-act="pf-open" title="Edit" ' +
+      'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+      glyph('edit') + '</button>' +
+      (nxt
+        ? '<button type="button" data-act="edit-cut" title="Detach" ' +
+          'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+          glyph('detach') + '</button>'
+        : '') +
+      '</div>';
+  }
+
   /* live's five icons, over the tab strip */
   function dtActions(n) {
     var btn = function (g, label, act, why) {
@@ -3067,7 +3142,9 @@
 
   var FIELD_LABEL = { power_rating: 'Rating', phase: 'Phase',
                       phase_connection: 'Phase connection', consumer_class: 'Consumer class',
-                      load_level: 'Load level', outgoing_voltage: 'Outgoing voltage' };
+                      load_level: 'Load level', outgoing_voltage: 'Outgoing voltage',
+                      conductor: 'Conductor', conductor_rating: 'Conductor rating',
+                      span_length: 'Span length' };
   function fieldLabel(k) { return FIELD_LABEL[k] || k; }
   function fieldValue(k, v) {
     if (v == null || v === '') return 'NA';
@@ -3075,6 +3152,8 @@
       : k === 'phase' ? v + ' Phase'
       : k === 'load_level' ? v + '%'
       : k === 'outgoing_voltage' ? v + ' V'
+      : k === 'span_length' ? metres(v)
+      : k === 'conductor_rating' ? v + ' A'
       : String(v);
   }
 
@@ -3200,12 +3279,19 @@
   var reportFrom = null;
 
   function reportModal() {
-    return '<div class="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label="Scenario report">' +
+    return '<div class="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label="Simulations Report">' +
       '<div data-act="report-back" class="absolute inset-0 bg-gray-900/40"></div>' +
       '<div class="relative w-full h-full max-w-[1200px] bg-white rounded border border-gray-200 ' +
       'shadow-[0_24px_48px_-12px_rgba(112,121,143,0.36)] flex flex-col overflow-hidden">' +
       '<div class="shrink-0 px-6 py-4 border-b border-gray-200 flex items-start justify-between gap-4">' +
-      '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Scenario report</h1>' +
+      /* M2: "Keep Electra's existing Simulations Report." The window is still
+         this build's, and the rest of M2 -- taking live's own report over --
+         is not done; but it should at least be called what the product calls
+         it, and carry the name the simulation was given. */
+      '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Simulations Report</h1>' +
+      (SIM_NAME.trim()
+        ? '<div class="mt-0.5 text-base font-medium text-gray-700">' + esc(SIM_NAME.trim()) + '</div>'
+        : '') +
       '<div class="mt-0.5 text-sm text-gray-500">Every feeder this scenario touches, worst first. ' +
       'Click any count to see the assets behind it. Voltage drop comes from the analysis run in ' +
       'Analytic Tools, not from this page.</div>' +
@@ -3583,6 +3669,17 @@
         (CHANGES.length ? num(CHANGES.length) + (CHANGES.length === 1 ? ' change on ' : ' changes on ') + num(order.length) +
           (order.length === 1 ? ' asset' : ' assets') : 'Nothing changed yet'), acts) +
       '<div class="flex-1 min-h-0 overflow-auto p-4">' +
+      /* M9: "Missing: ... naming the simulation." Live names one; this build
+         had no name anywhere, so a report carried no way to say which run it
+         was. Left blank on purpose rather than auto-named: the product's
+         naming convention is not recorded, and a generated name would be a
+         convention invented here and then copied. */
+      (CHANGES.length
+        ? '<div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-1.5">Simulation name</label>' +
+          '<input id="sim-name" autocomplete="off" value="' + esc(SIM_NAME) + '" ' +
+          'placeholder="Name this simulation" ' +
+          'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>'
+        : '') +
       (groups || '<div class="text-sm text-gray-400">Turn on Edit Mode, pick a DT, then move, unlink or reconfigure it.</div>') +
       '</div></aside>';
   }
@@ -4286,7 +4383,7 @@
           '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit</div>' +
           editBody + '</div>';
       }
-      if (DTFORM && DTFORM.id === n.id) editRow += dtForm(n);
+      if (DTFORM && DTFORM.id === n.id) editRow += DTFORM.pole ? poleForm(n) : dtForm(n);
     }
 
     /* live gives a Substation one action here: View in SLD */
@@ -4296,6 +4393,7 @@
         glyph('panel') + '</button>'
       /* M10: live's five icons sit on the DT panel in Edit Mode */
       : (EDIT && n.type === 'dist_substation') ? dtActions(n)
+      : (EDIT && n.type === 'pole') ? poleActions(n)
       : '';
 
     /* Live's panel carries NO left border: it is lifted off the canvas with
@@ -4701,7 +4799,8 @@
       else if (a === 'dtf-open') { DTFORM = dtFormOpen(NODES[selected]); render(); }
       else if (a === 'dtf-cancel') { DTFORM = null; render(); }
       else if (a === 'dtf-back') { if (DTFORM) { DTFORM.step = 1; DTFORM.err = {}; } render(); }
-      else if (a === 'dtf-submit') { dtFormSubmit(); render(); }
+      else if (a === 'dtf-submit') { (DTFORM && DTFORM.pole ? poleFormSubmit : dtFormSubmit)(); render(); }
+      else if (a === 'pf-open') { DTFORM = poleFormOpen(NODES[selected]); render(); }
       else if (a === 'go-network') { view = 'network'; render(); }
       else if (a === 'edit-move') { pickFor = selected; render(); }
       else if (a.indexOf('pick-pole:') === 0) {
@@ -4786,6 +4885,13 @@
   });
 
   document.addEventListener('input', function (e) {
+    /* the span-length number box: typed, so it needs input, not change */
+    var dtf = e.target && e.target.closest ? e.target.closest('[data-dtf]') : null;
+    if (dtf && DTFORM && dtf.tagName === 'INPUT' && dtf.type === 'number') {
+      DTFORM.v[dtf.getAttribute('data-dtf')] = dtf.value;
+      return;        // no render: re-rendering would take the caret with it
+    }
+    if (e.target && e.target.id === 'sim-name') { SIM_NAME = e.target.value; return; }
     if (e.target && e.target.id === 'find-q') {
       findQ = e.target.value; findOpen = true; findAll = null;
       render();
