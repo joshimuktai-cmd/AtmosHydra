@@ -2612,6 +2612,15 @@
             if (dt) dt.parent = c.to;
           });
         })(c);
+      } else if (c.kind === 'add') {
+        /* the real grid does not have it: detach it for the baseline and hang
+           it back on the way out. The node itself stays in NODES, so
+           everything that walks `children` simply stops finding it. */
+        (function (c) {
+          var ap = NODES[c.at]; if (!ap) return;
+          ap.children = (ap.children || []).filter(function (k) { return k !== c.dt; });
+          redo.push(function () { (ap.children = ap.children || []).push(c.dt); });
+        })(c);
       } else if (c.kind === 'edit') {
         (function (c) {
           var n = NODES[c.dt]; if (!n) return;
@@ -2881,6 +2890,16 @@
 
   /* ---- M10: live's DT edit form -------------------------------------- */
 
+  /* Add is the DT form with a Name on top and nothing filled in. Same two
+     steps, same Submit, same validation -- it is live's form, used to make a
+     DT instead of to change one. */
+  function addFormOpen(pole) {
+    return { id: pole.id, add: true, step: 1, err: {}, v: {
+      name: '', phase: '', phase_connection: '', power_rating: '',
+      consumer_class: '', load_level: ''
+    } };
+  }
+
   function dtFormOpen(n) {
     return { id: n.id, step: 1, err: {}, v: {
       phase: n.phase == null ? '' : String(n.phase),
@@ -2923,6 +2942,13 @@
     var body = '';
 
     if (f.step === 1) {
+      if (f.add) {
+        body += fRow('Name', true,
+          '<input data-dtf="name" autocomplete="off" value="' + esc(v.name) + '" ' +
+          'placeholder="What this DT is called" ' +
+          'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">',
+          e.name);
+      }
       /* Phase, as live has it: a radio group, not a chip that saves itself */
       var radios = ['1', '3'].map(function (ph) {
         var on = v.phase === ph;
@@ -2963,6 +2989,12 @@
 
       /* live's capture shows both voltages on the form */
       var fd = NODES[feederOf(n)];
+      if (f.add) {
+        body += fRow('Load', false, fRead('60% of rating'), '',
+          'What a DT draws is metered, not chosen, so the form does not ask. ' +
+          'The engine already falls back to 60% for a DT without a figure, and ' +
+          'a new one starts there until it has been read.');
+      }
       body += fRow('Incoming voltage', false,
         fRead(fd && fd.voltage ? kv(fd.voltage) : (n.incoming_voltage ? kv(n.incoming_voltage) : '\u2014')),
         '', 'Taken from the feeder this DT hangs off.');
@@ -2987,7 +3019,8 @@
 
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
       '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-4">' +
-      '<div class="text-gray-600 text-xs font-semibold">Edit DT \u00b7 step ' + f.step + ' of 2</div>' +
+      '<div class="text-gray-600 text-xs font-semibold">' +
+      (f.add ? 'Add DT on ' + esc(n.name) : 'Edit DT') + ' \u00b7 step ' + f.step + ' of 2</div>' +
       '<div class="flex items-center gap-1.5">' + stepDot(1) + stepDot(2) + '</div></div>' +
       body +
       '<div class="flex gap-2 pt-1">' +
@@ -3010,10 +3043,14 @@
     var n = NODES[f.id]; if (!n) { DTFORM = null; return; }
     f.err = {};
     if (f.step === 1) {
+      if (f.add && !f.v.name.trim()) f.err.name = 'Give the DT a name.';
       if (!f.v.phase) f.err.phase = 'Pick a phase.';
       if (f.v.phase === '1' && !f.v.phase_connection) f.err.phase_connection = 'Pick a phase connection.';
       if (!f.v.power_rating) f.err.power_rating = 'Pick a rating.';
       if (Object.keys(f.err).length) return;
+      /* Add makes the DT at the end of step 2, not here: a half-made DT must
+         never reach the tree, or an abandoned form would leave one behind. */
+      if (f.add) { f.step = 2; return; }
       doConfigure(f.id, 'power_rating', f.v.power_rating);
       doConfigure(f.id, 'phase', f.v.phase);
       /* a 3-phase DT has no single connection to hold */
@@ -3023,6 +3060,16 @@
       return;
     }
     if (!f.v.load_level) { f.err.load_level = 'Pick a load level.'; return; }
+    if (f.add) {
+      var made = doAdd(f.id, { name: f.v.name.trim(), phase: f.v.phase,
+                               phase_connection: f.v.phase_connection,
+                               power_rating: f.v.power_rating,
+                               consumer_class: f.v.consumer_class,
+                               load_level: f.v.load_level });
+      DTFORM = null;
+      if (made) { selected = made; revealNode(made); }
+      return;
+    }
     doConfigure(f.id, 'load_level', f.v.load_level);
     DTFORM = null;
   }
@@ -3093,6 +3140,11 @@
       '<button type="button" data-act="pf-open" title="Edit" ' +
       'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
       glyph('edit') + '</button>' +
+      /* a DT hangs off a pole, so Add on a POLE is where it belongs; the DT's
+         own Add adds to the pole it hangs off */
+      '<button type="button" data-act="add-open" title="Add a DT here" ' +
+      'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
+      glyph('add') + '</button>' +
       (nxt
         ? '<button type="button" data-act="edit-cut" title="Detach" ' +
           'class="h-10 w-10 rounded border border-gray-300 text-gray-900 grid place-items-center hover:bg-gray-100">' +
@@ -3118,10 +3170,47 @@
          Drawn, so the row is live's row, and disabled with the reason rather
          than wired to a guess. */
       btn('configure', 'Configure', null, 'what this opens on live is not recorded') +
-      btn('add', 'Add', null, 'adding an asset is not built yet') +
+      btn('add', 'Add', 'add-open', '') +
       btn('detach', 'Detach', nxt ? 'edit-cut' : null, nxt ? '' : 'nothing downstream to detach') +
       btn('network', 'Network', 'go-network') +
       '</div>';
+  }
+
+  /* M9: "Missing: ... adding an asset." Live's panel has an Add icon and
+     this build had nothing behind it. A DT added on a pole is a real DT to
+     the engine: computeFeeder rolls up power_rating x load_pct, so a run
+     answers it the way it answers a rating change.
+
+     The field set is live's own recorded Edit set, because that is what the
+     spec records live asking for a DT, and inventing a different one for Add
+     would be a second convention. Name is the one addition -- an asset has
+     to be called something.
+
+     load_pct is the one figure the form does not ask for. It is what a DT
+     actually draws, which is metered rather than chosen; the engine already
+     falls back to 60 for a DT without one, so a new DT starts there and the
+     form says so. */
+  var ADD_SEQ = 0;
+  function doAdd(poleId, v) {
+    var pole = NODES[poleId];
+    if (!pole) return null;
+    var nid = 'added:' + (++ADD_SEQ);
+    var volts = PHASE_VOLTS[String(v.phase)] || null;
+    NODES[nid] = {
+      id: nid, name: v.name, parent: poleId, type: 'dist_substation', path: [], children: [],
+      phase: String(v.phase), phase_connection: v.phase === '3' ? '' : v.phase_connection,
+      consumer_class: v.consumer_class || '', load_level: v.load_level || '',
+      asset_code: null, power_rating: String(v.power_rating),
+      conductor: 'Squirrel', conductor_rating: 20, span_length: 15,
+      load_pct: 60, consumers: null, feeder: feederOf(pole),
+      internal_id: null, incoming_voltage: String(pole.incoming_voltage || '11000'),
+      outgoing_voltage: volts == null ? null : String(volts),
+      photos: [], commission_year: null, fencing: 'false',
+      lat: pole.lat, lng: pole.lng, added: true
+    };
+    (pole.children = pole.children || []).push(nid);
+    CHANGES.push({ kind: 'add', dt: nid, at: poleId });
+    return nid;
   }
 
   function doConfigure(id, fieldKey, to) {
@@ -3168,6 +3257,11 @@
         // B2: the feeder goes back with the parent
         if (c.fromFeeder) dt.feeder = c.fromFeeder;
       }
+    } else if (c.kind === 'add') {
+      var ap = NODES[c.at];
+      if (ap) ap.children = (ap.children || []).filter(function (k) { return k !== c.dt; });
+      if (selected === c.dt) selected = null;
+      delete NODES[c.dt];
     } else if (c.kind === 'edit') {
       if (NODES[c.dt]) {
         NODES[c.dt][c.field] = c.from;
@@ -3233,6 +3327,11 @@
       return ['Unlinked', (NODES[c.at] || {}).name + ' \u2192 ' + (NODES[c.next] || {}).name +
         ' \u00b7 ' + num(c.lost) + ' DTs off supply'];
     }
+    if (c.kind === 'add') {
+      var an = NODES[c.dt] || {};
+      return ['Added', (an.name || 'DT') + ' \u00b7 ' + kva(an.power_rating) +
+        ' on ' + ((NODES[c.at] || {}).name || '\u2014')];
+    }
     return [fieldLabel(c.field), fieldValue(c.field, c.from) + ' \u2192 ' + fieldValue(c.field, c.to)];
   }
 
@@ -3246,6 +3345,7 @@
     function touch(fid) {
       if (!fid || !NODES[fid]) return null;
       if (!by[fid]) by[fid] = { feeder: NODES[fid], moves: 0, cuts: 0, lost: 0, edits: 0,
+                                adds: 0, addedIds: [],
                                 movedIds: [], editIds: [], lostIds: [], lostAt: {} };
       return by[fid];
     }
@@ -3254,6 +3354,9 @@
         var a = touch(feederOf(NODES[c.from])), b = touch(feederOf(NODES[c.to]));
         if (a) { a.moves++; a.movedIds.push(c.dt); }
         if (b && b !== a) { b.moves++; b.movedIds.push(c.dt); }
+      } else if (c.kind === 'add') {
+        var ad = touch(feederOf(NODES[c.at]));
+        if (ad) { ad.adds++; ad.addedIds.push(c.dt); }
       } else if (c.kind === 'cut') {
         var k = touch(feederOf(NODES[c.at]));
         if (k) {
@@ -3338,6 +3441,10 @@
         '<td class="px-4 py-3"><button type="button" data-id="' + r.feeder.id + '" class="text-left">' +
         '<div class="text-md font-semibold text-gray-900">' + esc(r.feeder.name) + '</div>' +
         '<div class="text-xs text-gray-500">' + kv(r.feeder.voltage) + ' Feeder</div></button></td>' +
+        /* M9: an add was being counted into the aggregation and then never
+           printed, so a feeder whose only change was a new DT drew a row of
+           zeros -- which says the opposite of what happened. */
+        countCell(r, 'added', r.adds) +
         countCell(r, 'moved', r.moves) +
         countCell(r, 'edited', r.edits) +
         '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-900">' + num(r.cuts) + '</td>' +
@@ -3370,8 +3477,8 @@
       (rows.length === 1 ? ' feeder' : ' feeders') + '</div></div></div>' +
       (rows.length
         ? '<table class="w-full border-collapse text-left text-sm"><thead class="border-y border-gray-200 bg-white"><tr>' +
-          th('Feeder') + th('DTs moved', true) + th('Reconfigured', true) + th('Unlinks', true) +
-          th('', true) + th('Off supply', true) +
+          th('Feeder') + th('DTs added', true) + th('DTs moved', true) + th('Reconfigured', true) +
+          th('Unlinks', true) + th('', true) + th('Off supply', true) +
           '</tr></thead><tbody>' + body + '</tbody></table>'
         : '<div class="px-6 py-16 text-center text-sm text-gray-500">No changes yet, so there is nothing to report.</div>') +
       '</div>' +
@@ -3509,6 +3616,7 @@
     var meta = {
       lost: ['Off supply', r.lostIds, 'DTs this scenario leaves without a path to the source'],
       moved: ['DTs moved', r.movedIds, 'DTs re-linked to another pole'],
+      added: ['DTs added', r.addedIds, 'DTs this scenario puts on the feeder'],
       edited: ['Reconfigured', r.editIds, 'DTs whose rating or phase was changed']
     }[reportList.kind];
     if (!meta) return '';
@@ -3523,7 +3631,11 @@
        that state, runStale(), so the comparison is withheld rather than
        printed as a change of zero. */
     var stale = runStale();
-    var wasBy = (reportList.kind === 'lost' || stale) ? null : baselineByDT();
+    /* An added DT has no before: it was not on the real grid, so there is no
+       baseline drop to compare it with. Same reasoning as the off-supply
+       list, which has no after. */
+    var wasBy = (reportList.kind === 'lost' || reportList.kind === 'added' || stale)
+      ? null : baselineByDT();
     var deltaOf = function (id) {
       if (!wasBy || !RUN || !RUN.out.byDT[id] || !wasBy[id]) return null;
       return RUN.out.byDT[id].vr - wasBy[id].vr;
@@ -4830,6 +4942,12 @@
       else if (a === 'dtf-back') { if (DTFORM) { DTFORM.step = 1; DTFORM.err = {}; } render(); }
       else if (a === 'dtf-submit') { (DTFORM && DTFORM.pole ? poleFormSubmit : dtFormSubmit)(); render(); }
       else if (a === 'pf-open') { DTFORM = poleFormOpen(NODES[selected]); render(); }
+      else if (a === 'add-open') {
+        var sn = NODES[selected];
+        var onPole = sn && sn.type === 'pole' ? sn : NODES[(sn || {}).parent];
+        if (onPole) { DTFORM = addFormOpen(onPole); selected = onPole.id; }
+        render();
+      }
       else if (a === 'go-network') { view = 'network'; render(); }
       else if (a === 'edit-move') { pickFor = selected; render(); }
       else if (a.indexOf('pick-pole:') === 0) {
@@ -4916,7 +5034,7 @@
   document.addEventListener('input', function (e) {
     /* the span-length number box: typed, so it needs input, not change */
     var dtf = e.target && e.target.closest ? e.target.closest('[data-dtf]') : null;
-    if (dtf && DTFORM && dtf.tagName === 'INPUT' && dtf.type === 'number') {
+    if (dtf && DTFORM && dtf.tagName === 'INPUT' && (dtf.type === 'number' || dtf.type === 'text')) {
       DTFORM.v[dtf.getAttribute('data-dtf')] = dtf.value;
       return;        // no render: re-rendering would take the caret with it
     }
