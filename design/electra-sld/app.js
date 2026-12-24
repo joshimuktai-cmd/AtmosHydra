@@ -2305,19 +2305,117 @@
      code and voltage muted beside it, and the parent on a second muted line.
      The distance and the guide warning the review asked for ride on the same
      rows rather than adding furniture. */
+  /* M9: "Link: live picks From and To on a map. The prototype uses a new
+     list of poles." I cannot match live's picker, because no capture of it
+     is recorded -- so this does not claim to BE live's. What it does is
+     answer the question the list could not: where these poles actually are.
+     The five candidates the list offers are drawn in place, on the same
+     projection the before-and-after map uses, and clicking one on the map
+     runs the same pick-pole action the list row runs. The list stays, because
+     it carries the headroom, the crossing warning and the span guide, which
+     a map cannot say in words.
+
+     Adopting live's own From/To picker is still open, and still needs
+     somebody to read live. */
+  function pickMap(dt, cands) {
+    var here = NODES[dt.parent];
+    var marks = [{ p: localXY(dt), kind: 'dt' }];
+    if (here) marks.push({ p: localXY(here), kind: 'here', node: here });
+    cands.forEach(function (c, i) { marks.push({ p: localXY(c.pole), kind: 'cand', c: c, i: i }); });
+
+    var W = 440, H = 260, PAD = 56;
+    var xs = marks.map(function (m) { return m.p[0]; }), ys = marks.map(function (m) { return m.p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var spanM = Math.max(x1 - x0, y1 - y0, 40) * 1.25;
+    var cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;
+    var k = (Math.min(W, H) - PAD * 2) / spanM;
+    function px(p) { return [W / 2 + (p[0] - cxm) * k, H / 2 - (p[1] - cym) * k]; }
+
+    var near = spanList().filter(function (sp) {
+      return [sp.a, sp.b].some(function (q) {
+        return Math.abs(q[0] - cxm) < spanM && Math.abs(q[1] - cym) < spanM;
+      });
+    }).slice(0, 240);
+    var runs = near.map(function (sp) {
+      var a = px(sp.a), b = px(sp.b);
+      return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) +
+        '" y2="' + b[1].toFixed(1) + '" stroke="' + MAPINK.feeder +
+        '" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>';
+    }).join('');
+
+    var pdt = px(localXY(dt));
+    /* a dashed reach to each candidate, so the distances are visible as
+       distances rather than only as numbers in a list */
+    var reaches = cands.map(function (c) {
+      var q = px(localXY(c.pole));
+      return '<line x1="' + pdt[0].toFixed(1) + '" y1="' + pdt[1].toFixed(1) + '" x2="' + q[0].toFixed(1) +
+        '" y2="' + q[1].toFixed(1) + '" stroke="' + (c.m > LONG_SPAN ? '#F79009' : MAPINK.work) +
+        '" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity=".75"/>';
+    }).join('');
+
+    var hereMark = here
+      ? (function () {
+          var q = px(localXY(here));
+          return '<g><circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) +
+            '" r="8" fill="#fff" stroke="' + MAPINK.was + '" stroke-width="2.5"/>' +
+            '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] - 14).toFixed(1) +
+            '" text-anchor="middle" font-size="10" font-weight="700" fill="' + MAPINK.was +
+            '" paint-order="stroke" stroke="#fff" stroke-width="3">NOW</text></g>';
+        })()
+      : '';
+
+    /* each candidate is the button, numbered to match its row in the list */
+    var pins = cands.map(function (c, i) {
+      var q = px(localXY(c.pole));
+      var far = c.m > LONG_SPAN;
+      return '<g class="cursor-pointer" data-act="pick-pole:' + c.pole.id + '">' +
+        '<title>' + esc(c.pole.name) + ' \u00b7 ' + esc(metres(c.m)) + '</title>' +
+        '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="13" fill="#fff" stroke="' +
+        (far ? '#F79009' : MAPINK.work) + '" stroke-width="2.5"/>' +
+        '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) +
+        '" text-anchor="middle" font-size="12" font-weight="700" fill="' +
+        (far ? '#B54708' : MAPINK.work) + '">' + (i + 1) + '</text>' +
+        '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 26).toFixed(1) +
+        '" text-anchor="middle" font-size="10" font-weight="600" fill="#667085" ' +
+        'paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(metres(c.m)) + '</text></g>';
+    }).join('');
+
+    var dtPin = '<g transform="translate(' + pdt[0].toFixed(1) + ',' + pdt[1].toFixed(1) + ')">' +
+      '<circle r="7" fill="#fff" stroke="' + MAPINK.ink + '" stroke-width="2.5"/>' +
+      '<g transform="translate(0,-10)">' +
+      '<path d="M0,-20 C5.5,-20 10,-15.5 10,-10 C10,-3.8 0,5 0,5 C0,5 -10,-3.8 -10,-10 C-10,-15.5 -5.5,-20 0,-20 Z" fill="' +
+      MAPINK.ink + '"/><rect x="-4.5" y="-12.5" width="9" height="5.5" rx="1" fill="#fff"/></g></g>';
+
+    return '<div class="rounded bg-white overflow-hidden mb-3 ' +
+      'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' +
+      '<div class="px-4 pt-3 pb-2 text-gray-400 font-bold uppercase" ' +
+      'style="font-size:11px;letter-spacing:.04em">Where these poles are</div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" class="block w-full" style="height:' + H + 'px">' +
+      '<defs><pattern id="pkDots" width="22" height="22" patternUnits="userSpaceOnUse">' +
+      '<circle cx="1" cy="1" r="1" fill="#EAECF0"/></pattern></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#pkDots)"/>' +
+      runs + reaches + hereMark + pins + dtPin + '</svg>' +
+      '<div class="px-4 pb-3 text-xs text-gray-500">Numbered to match the list below. ' +
+      'Click a number to pick that pole.</div></div>';
+  }
+
   function pickCard() {
     var dt = NODES[pickFor];
     if (!dt) return '';
     var from = NODES[dt.parent];
     var cands = nearestPoles(pickFor, 5);
 
-    function radio(on) {
+    /* the radio became the map's number, so a row and a pin are the same
+       candidate at a glance; it still reads as the thing you choose */
+    function radio(i, far) {
       return '<span class="shrink-0 mt-0.5 w-[18px] h-[18px] rounded-full border-2 grid place-items-center ' +
-        (on ? 'border-indigo-500' : 'border-gray-300') + '">' +
-        (on ? '<span class="w-2 h-2 rounded-full bg-indigo-500"></span>' : '') + '</span>';
+        'text-[10px] font-bold" style="border-color:' + (far ? '#F79009' : '#2B57E8') +
+        ';color:' + (far ? '#B54708' : '#2B57E8') + '">' + (i + 1) + '</span>';
     }
 
-    var rows = cands.map(function (c) {
+    var rows = cands.map(function (c, ci) {
       var hr = headroomAt(c.pole.id);
       var far = c.m > LONG_SPAN;
       var warn = [];
@@ -2331,7 +2429,7 @@
       return '<button type="button" data-act="pick-pole:' + c.pole.id + '" ' +
         'class="w-full text-left bg-white rounded border border-gray-100 shadow-sm px-4 py-3.5 ' +
         'hover:border-indigo-300 hover:shadow transition-all">' +
-        '<div class="flex items-start gap-3">' + radio(false) +
+        '<div class="flex items-start gap-3">' + radio(ci, far) +
         '<div class="min-w-0 flex-1">' +
         '<div class="flex flex-wrap items-baseline gap-x-2">' +
         '<span class="text-sm font-semibold text-gray-900">' + esc(c.pole.name) + '</span>' +
@@ -2353,7 +2451,7 @@
       '<div class="px-4 pt-4 pb-3 border-b border-gray-100">' +
       '<div class="text-base font-semibold text-gray-900">Link Asset</div>' +
       '<div class="text-sm text-gray-500 mt-0.5">Select a pole to link ' + esc(dt.name) + ' to</div></div>' +
-      '<div class="px-4 py-4 bg-white flex flex-col gap-3">' + rows +
+      '<div class="px-4 py-4 bg-white flex flex-col gap-3">' + pickMap(dt, cands) + rows +
       '<div class="text-xs text-gray-500 pt-1">Or pick any pole on the drawing.</div>' +
       '<button type="button" data-act="edit-move-cancel" class="h-9 w-full rounded border ' +
       'border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>' +
