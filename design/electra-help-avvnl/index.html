@@ -449,9 +449,9 @@ body{display:flex;flex-direction:column}.proto{flex:none}.stage{flex:1 0 auto;he
 .gap{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--g200);border-radius:4px;width:100%}.gap:hover{background:var(--g50)}
 .gap b{display:block;font-weight:600}.gap small{display:block;font-size:12px;line-height:20px;color:var(--g600)}.gap i{font-style:normal;font-weight:600;color:var(--ind700);width:28px;flex:none}
 .ccard{display:grid;grid-template-columns:1fr 1fr;margin:16px 32px 0;border:1px solid var(--g200);border-radius:4px;background:#fff;box-shadow:var(--sh-sm);overflow:hidden;text-align:left}
-.crow{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 16px;color:var(--g900);text-decoration:none}.crow+.crow{border-left:1px solid var(--g200)}.crow:hover{background:var(--g50)}.crow:focus-visible{box-shadow:inset 0 0 0 2px var(--ind500)}.crow>svg{color:var(--g400)}
-.cico{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:4px;background:var(--ind50);border:1px solid var(--ind200);color:var(--ind700)}
-.ctx{flex:1;min-width:0}.ctx small,.ctx b{display:block;font-size:12px;line-height:20px;color:var(--g600)}.ctx b{font-size:14px;font-weight:600;color:var(--g900);overflow-wrap:anywhere}
+.crow{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 16px;color:var(--g900);text-decoration:none}.crow+.crow{border-left:1px solid var(--g200)}.crow:hover{background:var(--g50)}.crow:focus-visible{box-shadow:inset 0 0 0 2px var(--ind500)}.crow>svg{color:var(--g400)}
+.cico{flex:none;color:var(--g500)}.crow:hover .cico{color:var(--ind700)}
+.ctx{flex:1;min-width:0}.ctx small,.ctx b{display:block;font-size:12px;line-height:16px;color:var(--g600)}.ctx b{font-size:14px;line-height:20px;font-weight:600;color:var(--g900);overflow-wrap:anywhere}
 .ccard.m{margin:0;width:100%;flex:none;box-shadow:var(--m-card)}.ccard.dn{margin:24px auto 0;width:100%;max-width:640px}
 .ccard.m.dn{width:calc(100% - 24px)}.ccard.m{grid-template-columns:1fr}.ccard.m .crow+.crow{border-left:0;border-top:1px solid var(--g200)}
 @media (max-width:900px){.ccard{grid-template-columns:1fr}.crow+.crow{border-left:0;border-top:1px solid var(--g200)}}
@@ -1166,7 +1166,7 @@ function saveStaff(){const s=st.s,f=s.form;if(!valid(f))return;if(f.staff==='new
 
 /* ---------- what the user sees ---------- */
 const helpTabs=()=>`<div class="ptabs htabs"><button class="ptab ${st.w.htab!=='sol'?'is-on':''}" data-htab="mine">My Issues</button><button class="ptab ${st.w.htab==='sol'?'is-on':''}" data-htab="sol">Solutions</button></div>`;
-const contactBar=(mob,dn)=>{const row=(i,h,t,v)=>`<a class="crow" href="${h}"><span class="cico">${ic(i,20)}</span><span class="ctx"><small>${esc(t)}</small><b>${esc(v)}</b></span>${ic('chev-r',20)}</a>`;return `<div class="ccard ${mob?'m':''} ${dn?'dn':''}">${row('call','tel:'+CONTACT.tel.replace(/\s/g,''),'Call, '+CONTACT.hours,CONTACT.tel)}${row('mail','mailto:'+esc(CONTACT.mail),'Email',CONTACT.mail)}</div>`};
+const contactBar=(mob,dn)=>{const row=(i,h,t,v)=>`<a class="crow" href="${h}"><span class="cico">${ic(i,20)}</span><span class="ctx"><small>${esc(t)}</small><b>${esc(v)}</b></span>${ic('chev-r',16)}</a>`;return `<div class="ccard ${mob?'m':''} ${dn?'dn':''}">${row('call','tel:'+CONTACT.tel.replace(/\s/g,''),'Call, '+CONTACT.hours,CONTACT.tel)}${row('mail','mailto:'+esc(CONTACT.mail),'Email',CONTACT.mail)}</div>`};
 function userV2(t,card){let h='';if(t.creator)h+=card('Raised on a Call','call',`<p>${esc(t.creator)} created this for you while you were on the phone.</p>`);
  if(t.parent)h+=card('Known Issue','users',`<p>This affects ${nRep(tickets.find(x=>x.id===t.parent))}. Support is fixing it once for everyone and updates you here. Others cannot see your details.</p>`);
  const S=(t.sols||[]).map(i=>SOLS.find(o=>o.id===i)).filter(o=>o.pub);if(S.length)h+=card('Suggested Solution','doc',S.map(o=>`<p class="cell-lead">${esc(o.pub.title)}</p><p style="white-space:pre-line;color:var(--g700);margin-top:4px">${esc(o.pub.fix)}</p>`).join(''));return h}
