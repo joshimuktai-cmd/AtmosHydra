@@ -1935,3 +1935,81 @@ It is out because the ends are **already** told apart by the chips, each on
 its own coloured line — which is what M5 asked for. The ambiguity is recorded
 here rather than paid for with a worse map, and the comment in the code says
 it was tried, so nobody rebuilds it.
+
+## P2: cards too small to read — 30 Dec 2026
+
+"A move between two feeders, in one clear view." · "With both feeders open,
+the cards become **too small to read**." High priority.
+
+### The fit floor added for this never touched it
+
+A `FIT_MIN_K = 0.3` floor was added earlier for this exact comment. It was
+never the binding constraint. Measured at 1440 x 860:
+
+| | world | at the fit (k = 0.371) |
+|---|---|---|
+| DT name | 20px | **7.4px** |
+| DT voltage | 18px | 6.7px |
+| DT note | 11px | 4.1px |
+| Pole name | 20px | 7.4px |
+| Feeder pill name | 18px | 6.7px |
+| Voltage tag | 14px | 5.2px |
+
+The fit never reached the 0.3 floor, and **one** feeder already lands at
+0.371 — the cards were unreadable with a single feeder open. The second one
+only made it obvious.
+
+### Why the floor was not simply raised
+
+Raising it to where a 20px name is legible (k ≈ 0.55+) would trade away the
+thing P2 actually asks for — "both feeders open together ... in one clear
+view" — for a readable card you have to pan between. The complaint is about
+reading the cards *while seeing both feeders*, so the two must hold at once.
+
+### The card changes with the scale instead
+
+Below `COMPACT_K = 0.55` the drawing switches to a compact form:
+
+- **DT card** — the name alone, at 34px, and the voltage and note lines are
+  not drawn. Two lines that cannot survive the shrink are better absent than
+  rendered as grey mush.
+- **Pole** — the name at 34px. It sits above the capsule on open canvas, so
+  unlike the cards it can simply grow.
+- **Feeder pill** — the name at 34px, and the voltage tag dropped. The tag
+  costs the width the name needs and is the least readable thing on the pill.
+
+Measured after: the DT name renders at **12.6px**, up from 7.4. The full card
+comes back on zoom-in (verified at k = 0.907: name at 18.1px with "11kV/415V"
+below it) and goes compact again on the way out.
+
+**The box never changes size.** The layout, `BOUNDS` and every span length are
+measured off the box, so this switches contents, not geometry.
+
+### Two things this cost, stated plainly
+
+**Names truncate harder.** Bigger type in the same box means fewer characters:
+"RAMSWAROOP DEALER KE GHAR…" becomes "RAMSWA…". These names truncate at full
+zoom too — the box has never held them — so the choice is between a readable
+fragment and an unreadable one.
+
+**The voltage tag overrides its Layers switch while zoomed out.** That is
+deliberate: the switch decides whether the tag is *wanted*, not whether it is
+*legible*, and it returns the moment the view is readable.
+
+### The compact size is a constant, and that was the second attempt
+
+It was first derived from the live scale (`13 / cam.k`), which read better on
+paper and was wrong in practice. The redraw only happens on the tick that
+*crosses* the threshold, so the font froze at whatever `k` crossed it: 35 on
+the way out, 28 on the way back to the very same scale. Redrawing every wheel
+tick to keep it honest would cost a full re-render per tick. A constant cannot
+go stale.
+
+### Left alone: the substation card
+
+Its title still renders at 6.7px when zoomed out. Its height is computed by
+`cardHeight()` and its foreignObject clips, so growing the type inside it
+risks pushing the Show button out of the box — a worse regression than small
+text on one card. It is also a single card at the top of the tree, always in
+view, rather than one of the many you scan during a move. Worth doing with the
+card's height maths in hand; not worth guessing at.

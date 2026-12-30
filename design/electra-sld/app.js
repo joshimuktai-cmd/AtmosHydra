@@ -864,6 +864,36 @@
      `text-lg font-normal`, both vertically centred against the kebab. The
      build had px-4 py-3, `rounded`, `text-lg font-medium` and a top-aligned
      row, which read a size out from live at every zoom. */
+  /* P2, High: "With both feeders open, the cards become too small to read."
+     A fit floor was added for this before and did not answer it. The floor
+     was never the binding constraint: one feeder already fits at k=0.371, and
+     at that scale the card's 20px name renders at 7px, its 18px voltage at
+     6.7 and its 11px note at 4. The cards were unreadable with ONE feeder
+     open; the second just made it obvious.
+
+     Raising the floor instead would have traded the thing P2 actually asks
+     for -- "both feeders open together ... in one clear view" -- for a
+     readable card you have to pan between. So the card changes with the
+     scale rather than the scale bending to the card: zoomed out it drops to
+     the name alone, set large enough to land at ~13 real pixels, and the two
+     lines that cannot survive the shrink are not drawn at all rather than
+     drawn as grey mush. Zoomed in, the full card comes back.
+
+     The BOX never changes size -- the layout, BOUNDS and every span length
+     are measured off it -- so this switches contents, not geometry. */
+  var COMPACT_K = 0.55;        // below this a 20px name renders under 11px
+  function compactNow() { return cam.k < COMPACT_K; }
+  /* One FIXED size, deliberately, not 13/cam.k. Deriving it from the live
+     scale looked better on paper and was wrong in practice: the redraw only
+     happens on the tick that CROSSES the threshold, so the font froze at
+     whatever k crossed it and every zoom step after that left it stale --
+     35 on the way out, 28 on the way back to the same scale. Redrawing on
+     every wheel tick to keep it honest would cost a full re-render per tick.
+     A constant is right at the fit scales that matter (34 lands at 12.6px at
+     k=0.371, 10.2 at the 0.3 floor) and cannot go stale. */
+  var COMPACT_FONT = 34;
+  function compactFont() { return COMPACT_FONT; }
+
   function dtCard(n, selected) {
     var volts = (n.incoming_voltage ? kv(n.incoming_voltage).replace(' ', '') : '') +
       (n.outgoing_voltage ? '/' + n.outgoing_voltage + 'V' : '');
@@ -900,7 +930,10 @@
        244 wide, and drops to py-2 so it stands 100 tall: 80px of text room for
        26 + 8 + (24 + 2 + 14) = 74, leaving the SAME 6px of slack. The name
        therefore starts 3px below the padding box on both kinds of card. */
-    var outerPad = note ? 'px-4 py-2' : 'p-4';
+    var cmp = compactNow();
+    /* one line in the same box: the slack the two-line maths above reserves
+       is not needed, so the name centres on the card's own middle */
+    var outerPad = cmp ? 'p-4' : note ? 'px-4 py-2' : 'p-4';
     return '<div class="' + outerPad + ' w-full h-full cursor-pointer"' +
       (dead ? ' style="opacity:.6"' : '') + '>' +
       /* py-3, so the card's padding is 12px on ALL FOUR sides and matches the
@@ -920,10 +953,12 @@
          a name 41px before it had to -- "SUNDA URF SU..." with empty card to
          its right. It takes the column's width now and truncates only when it
          genuinely runs out. */
-      '<div class="text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-full" title="' +
-      esc(n.name) + '">' + esc(n.name) + '</div>' +
+      '<div class="font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-full"' +
+      (cmp ? ' style="font-size:' + compactFont() + 'px;line-height:1.15"' : ' style="font-size:20px"') +
+      ' title="' + esc(n.name) + '">' + esc(n.name) + '</div>' +
       /* The note is a caption on the voltage, not a third peer line: 2px under
          it, so the column still reads as two blocks 8px apart. */
+      (cmp ? '' :
       '<div class="flex flex-col" style="gap:2px">' +
       '<div class="text-lg font-normal leading-6">' + esc(volts || 'NA') + '</div>' +
       /* The card's amber border is the legend's "Moved asset" key, so this
@@ -934,7 +969,8 @@
            out optically; the column grows 72 -> 74 against 76 of room. */
         (note ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">' +
         esc(note) + '</div>' : '') +
-      '</div></div>' +
+      '</div>') +
+      '</div>' +
       /* review, Medium: "Compare badges are tiny (about 7 px text) and overlap
          the DT cards." A full-size badge inside the card, heat-coloured. */
       (run
@@ -955,16 +991,25 @@
 
 
   function nodePill(n, selected) {
+    var pcmp = compactNow();
     var tag = n.type === 'feeder' ? kv(n.voltage)
       : n.type === 'pole' ? 'Pole'
       : kv(n.incoming_voltage) + '/' + (Number(n.outgoing_voltage) >= 1000 ? kv(n.outgoing_voltage) : n.outgoing_voltage + 'V');
     return '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="w-full p-1 pl-3 bg-white border-2 ' +
       (selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-300') +
       ' inline-flex gap-2 items-center justify-between cursor-pointer rounded-3xl shadow-xs">' +
-      '<div class="text-black text-lg font-medium text-ellipsis overflow-hidden whitespace-nowrap" title="' +
+      '<div class="text-black font-medium text-ellipsis overflow-hidden whitespace-nowrap"' +
+      (pcmp ? ' style="font-size:' + compactFont() + 'px;line-height:1.2"' : ' style="font-size:18px"') +
+      ' title="' +
       esc(n.name + (feederOf(n) && NODES[feederOf(n)] && n.type !== 'feeder'
         ? ' \u2014 on ' + NODES[feederOf(n)].name : '')) + '">' + esc(n.name) + '</div>' +
-      (LAYERS.badge ? '<div class="px-2 py-0.5 border border-gray-300 rounded-3xl text-black text-sm font-semibold flex items-center whitespace-nowrap shrink-0">' +
+      /* P2: the voltage tag is 14px -- 5px on screen at the two-feeder fit.
+         Zoomed out it is the first thing to go: it costs the width the name
+         needs and is the least readable thing on the pill. This overrides
+         the Voltage badges layer while zoomed out, deliberately -- the
+         switch decides whether the tag is WANTED, not whether it is legible,
+         and it comes straight back as soon as the view is readable. */
+      (LAYERS.badge && !pcmp ? '<div class="px-2 py-0.5 border border-gray-300 rounded-3xl text-black text-sm font-semibold flex items-center whitespace-nowrap shrink-0">' +
       tag + '</div>' : '') + '</div>';
   }
 
@@ -1380,7 +1425,12 @@
               : '') +
             '</g>'
           : '';
-        return '<g>' + ptog + '<text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="20" font-weight="600" ' +
+        /* P2: the pole's name is the only thing naming it, and at 20 it
+           renders at 7px on the two-feeder fit. It sits ABOVE the capsule on
+           open canvas, so unlike the cards it can simply grow -- there is
+           nothing for it to crowd. */
+        return '<g>' + ptog + '<text x="' + (it.x + 24) + '" y="' + it.y + '" font-size="' +
+          (compactNow() ? compactFont() : 20) + '" font-weight="600" ' +
           'fill="#101828" class="sld-label">' + esc(n.name) + '</text>' + pbadge +
           (psel ? '<rect x="' + (it.x - 5) + '" y="' + (it.y - 5) + '" width="' + (it.w + 10) +
             '" height="' + (it.h + 10) + '" rx="' + (POLE.rx + 5) +
@@ -5707,7 +5757,17 @@
     }
     var z = document.getElementById('zoomLbl');
     if (z) z.textContent = Math.round(cam.k * 100) + '%';
+    /* P2: zooming only moves the camera, so the cards would keep whatever
+       form they were drawn in. Redraw once, when the scale actually crosses
+       the compact threshold -- not on every wheel tick. Setting the flag
+       BEFORE the redraw is what stops the render -> applyCam -> render loop:
+       the nested call sees no change left to make. */
+    if (view === 'sld') {
+      var want = compactNow();
+      if (want !== COMPACT_SHOWN) { COMPACT_SHOWN = want; render(); }
+    }
   }
+  var COMPACT_SHOWN = null;
 
   // the svg's own origin is the viewBox min, so screen = (world − vb) · k + cam
   /* M1 again. Expanding deliberately does not refit the camera -- a refit on
