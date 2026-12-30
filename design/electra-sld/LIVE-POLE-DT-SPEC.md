@@ -1425,6 +1425,21 @@ authoritative:
 hues collided with the voltage bands. The toggle, its handler and its URL
 parameter are gone; lines stay grey.
 
+### The node capsule's radius is a reading, not a measurement — 30 Dec 2026
+
+The capsule that carries a feeder or pole name on the drawing was
+`rounded-3xl`: 24px on a box 53px tall. That is neither this module's 4px card
+radius nor a true pill, which would need 26.5px there. **No capture records
+live's radius for this card**, so it could not be checked.
+
+Changed to `rounded-full`, on this reading: live draws these nodes as
+capsules, its pole being a rect of width 24 at rx 12 — rounded to half its
+width — so the pill exception fits better than the card radius. It moves the
+corner 2.5px.
+
+If a capture ever shows live's own value here, this is the first thing to
+correct, and nothing else depends on it.
+
 ### Pure black is live's, and EDGE forbids it — 30 Dec 2026
 
 EDGE's rule is "never pure black" for text. Live uses `text-black` throughout:

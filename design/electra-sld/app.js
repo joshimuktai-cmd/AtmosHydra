@@ -1096,7 +1096,13 @@
       : kv(n.incoming_voltage) + '/' + (Number(n.outgoing_voltage) >= 1000 ? kv(n.outgoing_voltage) : n.outgoing_voltage + 'V');
     return '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="w-full p-1 pl-3 bg-white border-2 ' +
       (selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-300') +
-      ' inline-flex gap-2 items-center justify-between cursor-pointer rounded-3xl shadow-xs">' +
+      /* rounded-3xl was 24px on a 53px-tall box: not the module's 4px, and not
+         a true pill either, which needs 26.5 here. Live draws these nodes as
+         capsules -- its pole is a rect of width 24 at rx 12, rounded to half
+         its width -- so this lands on the pill exception rather than the card
+         radius. Live's own value for THIS card is not recorded anywhere, so
+         this is a reading, not a measurement; it moves the corner 2.5px. */
+      ' inline-flex gap-2 items-center justify-between cursor-pointer rounded-full shadow-xs">' +
       '<div class="text-black font-medium text-ellipsis overflow-hidden whitespace-nowrap"' +
       (pcmp ? ' style="font-size:' + compactFont() + 'px;line-height:1.2"' : ' style="font-size:18px"') +
       ' title="' +
@@ -1145,13 +1151,13 @@
       search12: '<svg viewBox="0 0 24 24" class="w-full h-full" ' + s + '><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
       /* Atmos's camera bar glyphs, lucide at 18px
          (src/app/components/pages/MapViewPage.tsx) */
-      cbLeft:  '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m15 18-6-6 6-6"/></svg>',
-      cbRight: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m9 18 6-6-6-6"/></svg>',
-      cbUp:    '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m18 15-6-6-6 6"/></svg>',
-      cbDown:  '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="m6 9 6 6 6-6"/></svg>',
-      cbIn:    '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></svg>',
-      cbOut:   '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>',
-      cbReset: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg>',
+      cbLeft:  '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="m15 18-6-6 6-6"/></svg>',
+      cbRight: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="m9 18 6-6-6-6"/></svg>',
+      cbUp:    '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="m18 15-6-6-6 6"/></svg>',
+      cbDown:  '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="m6 9 6 6 6-6"/></svg>',
+      cbIn:    '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/></svg>',
+      cbOut:   '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>',
+      cbReset: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></svg>',
       /* live closes the panel with lucide-x at size-4, not a text glyph */
       close: '<svg viewBox="0 0 24 24" class="size-4" ' + s + '><path d="M18 6 6 18M6 6l12 12"/></svg>',
       search: '<svg viewBox="0 0 24 24" class="w-4 h-4" ' + s + '><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
@@ -1198,11 +1204,11 @@
       menu: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
       pin: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z"/><circle cx="12" cy="11" r="2"/></svg>',
       navigate: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><g transform="translate(0.773,0.763) scale(0.936)" stroke-width="2.137"><path d="M3.4115 10.7445C2.81615 10.513 2.51848 10.3972 2.43158 10.2304C2.35624 10.0858 2.35614 9.91354 2.4313 9.76886C2.51801 9.60195 2.81555 9.48584 3.41062 9.25361L20.2984 2.66327C20.8356 2.45364 21.1041 2.34883 21.2758 2.40616C21.4248 2.45596 21.5418 2.57292 21.5916 2.72197C21.6489 2.8936 21.5441 3.16219 21.3345 3.69937L14.7441 20.5871C14.5119 21.1822 14.3958 21.4797 14.2289 21.5664C14.0842 21.6416 13.9119 21.6415 13.7673 21.5662C13.6005 21.4793 13.4848 21.1816 13.2533 20.5862L10.6251 13.8282C10.5782 13.7074 10.5547 13.647 10.5184 13.5961C10.4862 13.551 10.4468 13.5115 10.4017 13.4794C10.3508 13.4431 10.2904 13.4196 10.1695 13.3726L3.4115 10.7445Z"/></g></svg>',
-      hierarchy: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v3M5 16v-2h14v2"/></svg>',
-      compare: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="9" cy="9" r="4"/><circle cx="15" cy="15" r="4"/></svg>',
-      zin: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>',
-      zout: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>',
-      panel: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" ' + s + '><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M17 9h1M17 13h1"/></svg>',
+      hierarchy: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v3M5 16v-2h14v2"/></svg>',
+      compare: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="9" cy="9" r="4"/><circle cx="15" cy="15" r="4"/></svg>',
+      zin: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>',
+      zout: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg>',
+      panel: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M17 9h1M17 13h1"/></svg>',
       /* the rail, read off the live canvas */
       sparkles: '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M11 3l1.5 4.1L16.6 8.6 12.5 10 11 14.1 9.5 10 5.4 8.6 9.5 7.1z"/><path d="M18 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
       'map-pin': '<svg viewBox="0 0 24 24" class="w-5 h-5" ' + s + '><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
@@ -1846,12 +1852,20 @@
   function jurisPill() {
     return '<button type="button" data-act="juris" title="Change jurisdiction" ' +
       'class="h-11 w-[232px] px-3 bg-white rounded border border-gray-300 shadow-xs flex items-center gap-2 text-left">' +
-      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" class="shrink-0"><path d="M12 21s6-5.3 6-10a6 6 0 10-12 0c0 4.7 6 10 6 10z" stroke="#667085" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="11" r="2" stroke="#667085" stroke-width="1.6"/></svg>' +
+      /* This was a hand-rolled copy of glyph('pin') -- the same path, drawn at
+         17px with a 1.6 stroke instead of the set's 20px and 2. The glyph it
+         duplicated is used now, so the selector's icon cannot drift from the
+         rest of the set again. */
+      '<span class="shrink-0 text-gray-500">' + glyph('pin') + '</span>' +
       '<span class="flex flex-col flex-1 min-w-0 leading-tight">' +
       '<span class="text-2xs font-semibold text-gray-500 tracking-wide">Jurisdiction</span>' +
       '<span class="text-sm font-medium text-gray-900 truncate">' + esc(scopeLabel()) + '</span></span>' +
-      '<svg width="11" height="11" viewBox="0 0 12 12" class="shrink-0 ml-0.5' + (jurOpen ? ' rotate-180' : '') + '">' +
-      '<path d="M2 4 L6 8 L10 4" stroke="#98A2B3" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      /* 16px on the set's own 24 viewBox at stroke 2, where it was 11px on a
+         12 viewBox at 1.6 -- the only other icon in the module off both. */
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" ' +
+      'class="shrink-0 ml-0.5 text-gray-400' + (jurOpen ? ' rotate-180' : '') + '">' +
+      '<path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" fill="none" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '</button>';
   }
 
@@ -2889,7 +2903,7 @@
     /* the radio became the map's number, so a row and a pin are the same
        candidate at a glance; it still reads as the thing you choose */
     function radio(i, far) {
-      return '<span class="shrink-0 mt-0.5 w-[18px] h-[18px] rounded-full border-2 grid place-items-center ' +
+      return '<span class="shrink-0 mt-0.5 w-5 h-5 rounded-full border-2 grid place-items-center ' +
         'text-[10px] font-bold" style="border-color:' + (far ? '#F79009' : '#2B57E8') +
         ';color:' + (far ? '#B54708' : '#2B57E8') + '">' + (i + 1) + '</span>';
     }
@@ -3957,7 +3971,7 @@
       return '<button type="button" data-act="add-at:' + c.pole.id + '" ' +
         'class="w-full text-left px-3 py-2 rounded border border-gray-200 hover:bg-gray-50 mb-2 ' +
         'flex items-center gap-2">' +
-        '<span class="shrink-0 w-[18px] h-[18px] rounded-full border-2 grid place-items-center ' +
+        '<span class="shrink-0 w-5 h-5 rounded-full border-2 grid place-items-center ' +
         'text-[10px] font-bold" style="border-color:#2B57E8;color:#2B57E8">' + (i + 1) + '</span>' +
         '<span class="min-w-0"><span class="block text-sm font-medium text-gray-900 truncate">' +
         esc(c.pole.name) + (c.m === 0 ? ' \u00b7 this pole' : '') + '</span>' +
