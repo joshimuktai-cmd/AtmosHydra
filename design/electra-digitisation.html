@@ -17,9 +17,15 @@
    it is a hover or a component-variant swap — so the order below is the
    section's own left-to-right layout, and the wiring is ours.
 
-   NOTE ON RADIUS: this file is NOT the DT Indexing file. Inputs, buttons and
-   small cards are drawn at 8px here, section cards and the upload well at
-   12px, sheets at 16px on the top corners only. Steppers alone sit at 4px.
+   RADIUS AND TYPE FOLLOW THE SHIPPED APP, NOT THIS FIGMA. The Figma draws 8px
+   and 12px corners and a 16px primary size; Electra's own screens use 4px
+   everywhere and a two-size scale. The house scale wins, so the product reads
+   as one thing:
+     - Radius 4px, with 999px kept only for what is genuinely round — dots,
+       pills, chips, map markers, the progress bar, the sheet grabber.
+     - Type is 14/20 for anything that IS the thing (titles, values, names,
+       input text, button labels) and 12/18 for anything that describes it
+       (field labels, captions, status lines). Weight carries the rest.
 --------------------------------------------------------------------------- */
 :root{
   --g25:#FCFCFD; --g50:#F9FAFB; --g100:#F2F4F7; --g200:#EAECF0; --g300:#D0D5DD;
@@ -31,7 +37,7 @@
   --err400:#F97066;           /* the required asterisk */
   --succ50:#ECFDF3; --succ200:#ABEFC6; --succ700:#067647;
   --blue600:#1570EF; --bd500:#2970FF; --bd700:#004EEB;
-  --r:8px;
+  --r:4px;
   --sh-sm:0 4px 12px 0 rgba(112,121,143,.12);
   --sh-xs:0 2px 4px 0 rgba(112,120,143,.16);
   --sh-sheet:0 -2px 20px 0 rgba(92,101,122,.12),0 4px 20px 0 rgba(92,101,122,.12);
@@ -68,9 +74,10 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 
 /* ---------- app bar ---------- */
 .head{flex:none;background:#fff;position:relative;z-index:5;box-shadow:var(--sh-sm)}
-.appbar{background:#fff;padding:16px;display:flex;align-items:center;gap:16px}
+.appbar{background:#fff;padding:16px;display:flex;align-items:center;gap:16px;min-height:60px}
+.appbar .ttl,.appbar .ic{min-height:28px;display:flex;flex-direction:column;justify-content:center}
 .appbar .ttl{
-  flex:1;min-width:0;font-size:16px;line-height:24px;font-weight:600;color:var(--slate800);
+  flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:var(--slate800);
 }
 .appbar .sub{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);margin-top:2px}
 .appbar .ic{flex:none;display:flex}
@@ -85,8 +92,8 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .btn{
   width:100%;display:flex;align-items:center;justify-content:center;gap:6px;
   padding:10px 16px;border-radius:var(--r);border:1px solid #000;background:#000;color:#fff;
-  font-size:16px;line-height:24px;font-weight:600;
-}
+  font-size:14px;line-height:20px;font-weight:600;
+;min-height:44px}
 .btn:active{background:#1a1a1a}
 .btn.ghost{background:#fff;border-color:var(--g300);color:var(--g700)}
 .btn.ghost:active{background:var(--g50)}
@@ -97,36 +104,36 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .btn.sm{padding:8px 14px;font-size:14px;line-height:20px;width:auto}
 
 /* ---------- section heading inside a form page ---------- */
-.sect{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.sect{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 
 /* ---------- fields ---------- */
-.page{padding:16px;display:flex;flex-direction:column;gap:24px}
+.page{padding:24px 16px 16px;display:flex;flex-direction:column;gap:24px}
 .fld{display:flex;flex-direction:column;gap:8px;text-align:left}
-.lbl{font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+.lbl{font-size:12px;line-height:18px;font-weight:500;color:var(--g700)}
 .lbl.sb{font-weight:600}
 .req{color:var(--err400)}
 .inp{
   width:100%;min-height:44px;display:flex;align-items:center;gap:8px;
   padding:10px 14px;border:1px solid var(--g200);border-radius:var(--r);background:#fff;
-  font-size:16px;line-height:24px;font-weight:500;color:var(--g900);text-align:left;
+  font-size:14px;line-height:20px;font-weight:500;color:var(--g900);text-align:left;
 }
 .inp .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inp .ph{color:var(--g400)}
 .inp.pre{background:var(--warn25);border-color:var(--warn100)}   /* came off a template */
-.ro{font-size:16px;line-height:24px;font-weight:500;color:var(--g900)}
+.ro{font-size:14px;line-height:20px;font-weight:500;color:var(--g900)}
 .ro.sb{font-weight:600;color:var(--g700)}
 
 /* split Asset ID: fixed prefix, editable tail, regenerate */
 .splitid{display:flex;border:1px solid var(--g100);border-radius:var(--r);overflow:hidden}
 .splitid .pfx{
   background:var(--warn50);border:1px solid var(--warn100);border-right:none;
-  padding:10px 12px;font-size:16px;line-height:24px;font-weight:600;color:var(--g700);
+  padding:10px 12px;font-size:14px;line-height:20px;font-weight:600;color:var(--g700);
   border-radius:var(--r) 0 0 var(--r);
 }
 .splitid .tail{
   flex:1;min-width:0;background:var(--warn25);border:1px solid var(--warn100);
   padding:10px 12px;display:flex;align-items:center;justify-content:space-between;
-  border-radius:0 var(--r) var(--r) 0;font-size:16px;line-height:24px;font-weight:500;color:var(--g900);
+  border-radius:0 var(--r) var(--r) 0;font-size:14px;line-height:20px;font-weight:500;color:var(--g900);
 }
 
 /* radio rows — full-width bordered rows, never inline radios */
@@ -169,7 +176,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .lblrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* ---------- cards ---------- */
-.card{background:#fff;border:1px solid var(--g100);border-radius:12px;box-shadow:var(--sh-sm)}
+.card{background:#fff;border:1px solid var(--g100);border-radius:4px;box-shadow:var(--sh-sm)}
 .card.sm{border-radius:var(--r)}
 .chip{
   display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--g200);
@@ -178,31 +185,31 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 
 /* form section card (Tech / General / Maintenance) */
-.sc{background:#fff;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:24px}
+.sc{background:#fff;border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:24px}
 .sc-h{display:flex;align-items:center;gap:8px;padding-bottom:16px;
   border-bottom:1px solid var(--g200);text-align:left}
 .sc-h .ic{
-  flex:none;width:32px;height:32px;border-radius:6px;border:1px solid var(--g200);
+  flex:none;width:32px;height:32px;border-radius:4px;border:1px solid var(--g200);
   display:flex;align-items:center;justify-content:center;
 }
-.sc-h .t{flex:1;font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.sc-h .t{flex:1;font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 
 /* summary card — same shell, read-only pairs, one Edit at the foot */
 .pair{display:flex;flex-direction:column;gap:4px}
 .pair .k{font-size:12px;line-height:18px;font-weight:400;color:var(--g500)}
-.pair .v{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.pair .v{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 
 /* ---------- sheets ---------- */
 .sheet{
   position:absolute;left:0;right:0;bottom:0;background:#fff;z-index:4;
-  border-radius:16px 16px 0 0;box-shadow:var(--sh-sheet);
+  border-radius:4px 4px 0 0;box-shadow:var(--sh-sheet);
   display:flex;flex-direction:column;max-height:88%;
 }
 .sheet-h{
   flex:none;height:60px;display:flex;align-items:center;gap:16px;
-  padding:16px 16px 16px 12px;border-radius:16px 16px 0 0;background:#fff;
+  padding:16px 16px 16px 12px;border-radius:4px 4px 0 0;background:#fff;
 }
-.sheet-h .t{flex:1;min-width:0;font-size:16px;line-height:24px;font-weight:600;color:var(--slate800)}
+.sheet-h .t{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:var(--slate800)}
 .sheet-b{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px;
   display:flex;flex-direction:column;gap:16px}
 .sheet-b::-webkit-scrollbar{display:none}
@@ -275,7 +282,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
   background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;
 }
 .well{
-  width:100%;height:163px;border:1px solid var(--g200);border-radius:12px;background:#fff;
+  width:100%;height:163px;border:1px solid var(--g200);border-radius:4px;background:#fff;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   padding:16px 24px;
 }
@@ -283,7 +290,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .well .s{font-size:12px;line-height:18px;font-weight:400;color:var(--g600);text-align:center}
 .inst{display:flex;align-items:center;gap:8px;height:40px}
 .inst .ic{
-  flex:none;width:32px;height:32px;border-radius:6px;display:flex;align-items:center;
+  flex:none;width:32px;height:32px;border-radius:4px;display:flex;align-items:center;
   justify-content:center;
 }
 .inst p{flex:1;font-size:12px;line-height:18px;font-weight:400;color:var(--g700)}
@@ -328,8 +335,8 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
   width:100%;background:#fff;border:1px solid var(--g100);border-radius:var(--r);padding:16px;
   display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh-sm);text-align:left;
 }
-.tpl .nm{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
-.grp{font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+.tpl .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.grp{font-size:12px;line-height:18px;font-weight:500;color:var(--g700)}
 .rule{height:1px;background:var(--g200)}
 
 /* open-node row */
@@ -343,7 +350,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
   background:var(--warn400);border:1px solid #fff;font-size:8px;line-height:10px;
   font-weight:600;color:#000;display:flex;align-items:center;justify-content:center;font-style:normal;
 }
-.nrow .nm{flex:1;font-size:16px;line-height:24px;font-weight:500;color:var(--g900)}
+.nrow .nm{flex:1;font-size:14px;line-height:20px;font-weight:500;color:var(--g900)}
 
 /* ---------- bulk upload (new design; nothing in the Figma covers it) ---------- */
 .prog{height:6px;border-radius:999px;background:var(--g200);overflow:hidden}
@@ -358,7 +365,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .brow .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
 .brow .st{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);margin-top:2px}
 .brow.done .st{color:var(--succ700)}
-.brow.next{border-color:var(--g300);box-shadow:0 0 0 2px var(--g900) inset,var(--sh-sm)}
+.brow.next{border-color:var(--g300);background:var(--g25)}
 .tick{
   flex:none;width:20px;height:20px;border-radius:999px;background:var(--succ700);
   display:flex;align-items:center;justify-content:center;
@@ -387,7 +394,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 @keyframes sp{to{transform:rotate(360deg)}}
 .hint{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);text-align:center}
 
-.ok{font-size:14px;line-height:20px;font-weight:500;color:var(--succ700)}
+.ok{font-size:12px;line-height:18px;font-weight:500;color:var(--succ700)}
 .mono{font-variant-numeric:tabular-nums}
 </style>
 </head>
@@ -815,7 +822,7 @@ function vBulkMap(){
              font-size:12px;line-height:18px;font-weight:700;color:#000;white-space:nowrap">${a.id}</div>`:''}`;
   }).join('');
   const done = bulkDone(), total = pts.length;
-  const sheet = `<div style="background:#fff;border-radius:16px 16px 0 0;box-shadow:var(--sh-sheet);padding:16px;display:flex;flex-direction:column;gap:12px">
+  const sheet = `<div style="background:#fff;border-radius:4px 4px 0 0;box-shadow:var(--sh-sheet);padding:16px;display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:center;justify-content:space-between">
         <span class="sect" style="padding:0">Feeder digitised</span>
         <span class="chip">${total} assets · ${total-1} spans</span>
@@ -1021,7 +1028,7 @@ function txt(label, value, opts={}){
 }
 function stepper(label, key, value){
   return `<div class="steprow">
-    <span class="k">${label} <span class="req">*</span></span>
+    <span class="k">${label}</span>
     <span class="step">
       <button data-act="dec:${key}" ${value<=0?'disabled':''}>${I.minus()}</button>
       <span class="n mono">${String(value).padStart(2,'0')}</span>
@@ -1268,8 +1275,8 @@ function vFeederSummary(){
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         <button class="card sm" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:left">
           <span style="flex:1">
-            <span style="display:block;font-size:16px;line-height:24px;font-weight:600;color:var(--g900)">MVP/11/A/001</span>
-            <span style="display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--g600);margin:2px 0 8px">Double Pole</span>
+            <span style="display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--g900)">MVP/11/A/001</span>
+            <span style="display:block;font-size:12px;line-height:18px;font-weight:500;color:var(--g600);margin:2px 0 8px">Double Pole</span>
             <span class="chips"><span class="chip">PCC</span><span class="chip">12 Mtr</span></span>
           </span>
           ${I.chevR()}
