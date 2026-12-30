@@ -1279,7 +1279,7 @@
       var f = NODES[l.f];
       if (!f) return '';
       var dim = anyPlay && !play[l.f];
-      return '<text x="' + l.x + '" y="' + l.y + '" font-size="17" font-weight="700" fill="' +
+      return '<text x="' + l.x + '" y="' + l.y + '" font-size="16" font-weight="700" fill="' +
         (dim ? '#98A2B3' : '#475467') + '" class="sld-label">' + esc(f.name) + '</text>';
     }).join('');
     /* A joint was two flat discs, which read as a blob at any zoom. It is
@@ -1446,7 +1446,7 @@
       /* bare text sat straight on the dot grid and the conductors. The halo
          (a white stroke painted UNDER the glyphs via paint-order) is the
          standard map-label device and makes it legible over anything. */
-      var out = '<text x="' + l.x + '" y="' + l.y + '" font-size="15" font-weight="500" fill="#475467" ' +
+      var out = '<text x="' + l.x + '" y="' + l.y + '" font-size="14" font-weight="500" fill="#475467" ' +
         'class="sld-label">' + esc(head);
       if (sp) {
         out += '<tspan fill="' + ampInk(sp.pct) + '" font-weight="600"> \u00b7 ' +
@@ -1506,11 +1506,11 @@
             ? (pvr > 0.0005 ? '#B42318' : pvr < -0.0005 ? '#067647' : '#667085')
             : inkOf(pvr);
           var pt = (pDelta && pvr > 0.0005 ? '+' : '') + pctText(pvr),
-              pw = 16 + pt.length * 9.5,
+              pw = 16 + pt.length * 8.9,
               px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
             'fill="' + pTint + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
-            '" text-anchor="middle" font-size="15" font-weight="700" fill="' + pInk +
+            '" text-anchor="middle" font-size="14" font-weight="700" fill="' + pInk +
             '">' + pt + '</text></g>';
         }
         /* a 24px circle to the LEFT of the capsule, where the drawing is
@@ -1528,7 +1528,7 @@
               : '') +
             (it.collapsed && it.hidden
               ? '<text x="' + (it.x - 20) + '" y="' + (it.y + it.h / 2 + 30) +
-                '" text-anchor="middle" font-size="13" font-weight="600" fill="#667085" ' +
+                '" text-anchor="middle" font-size="12" font-weight="600" fill="#667085" ' +
                 'class="sld-label">' + num(it.hidden) + ' DTs</text>'
               : '') +
             '</g>'
