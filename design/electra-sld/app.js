@@ -3594,10 +3594,10 @@
     var body = '';
 
     if (f.cfg) {
-      body += fRow('Load level', true,
+      body += fRow('Load Level', true,
         fSelect('load_level', v.load_level,
                 LOAD_LEVELS.map(function (l) { return [String(l[0]), l[0] + '% ' + l[1]]; }),
-                'Select load level'),
+                'Select Load Level'),
         e.load_level,
         'What this DT draws as a share of its rating.');
     } else if (f.step === 1) {
@@ -3625,23 +3625,23 @@
          question. Live's capture calls it "Select Phase" and marks it
          required; it is the phase connection the comment names. */
       if (v.phase === '1') {
-        body += fRow('Phase connection', true,
+        body += fRow('Phase Connection', true,
           fSelect('phase_connection', v.phase_connection,
-                  PHASE_CONN.map(function (c) { return [c, c]; }), 'Select phase'),
+                  PHASE_CONN.map(function (c) { return [c, c]; }), 'Select Phase'),
           e.phase_connection);
       } else if (v.phase === '3') {
-        body += fRow('Phase connection', false, fRead('All three (R, Y, B)'), '',
+        body += fRow('Phase Connection', false, fRead('All three (R, Y, B)'), '',
           'A 3-phase DT takes all three phases, so there is nothing to pick.');
       }
 
-      body += fRow('Power rating', true,
+      body += fRow('Power Rating', true,
         fSelect('power_rating', v.power_rating,
-                RATINGS.map(function (r) { return [String(r), kva(r)]; }), 'Select rating'),
+                RATINGS.map(function (r) { return [String(r), kva(r)]; }), 'Select Rating'),
         e.power_rating);
 
-      body += fRow('Consumer class', false,
+      body += fRow('Consumer Class', false,
         fSelect('consumer_class', v.consumer_class,
-                CONSUMER_CLASS.map(function (c) { return [c, c]; }), 'Select consumer class'),
+                CONSUMER_CLASS.map(function (c) { return [c, c]; }), 'Select Consumer Class'),
         '', 'The tariff category this DT\u2019s consumers are billed under.');
 
       /* live's capture shows both voltages on the form */
@@ -3655,19 +3655,19 @@
           'A new DT carries the load level you pick on step 2 until its meter ' +
           'reports.');
       }
-      body += fRow('Incoming voltage', false,
+      body += fRow('Incoming Voltage', false,
         fRead(n.incoming_voltage ? kv(n.incoming_voltage)
               : (fd && fd.voltage ? kv(fd.voltage) : '\u2014')),
         '', 'The voltage this DT is fed at.');
-      body += fRow('Outgoing voltage', false,
+      body += fRow('Outgoing Voltage', false,
         fRead(v.phase ? PHASE_VOLTS[v.phase] + ' V' : '\u2014'),
         '', 'Follows the phase: 230 V on 1 phase, 415 V on 3.');
 
     } else {
-      body += fRow('Load level', true,
+      body += fRow('Load Level', true,
         fSelect('load_level', v.load_level,
                 LOAD_LEVELS.map(function (l) { return [String(l[0]), l[0] + '% ' + l[1]]; }),
-                'Select load level'),
+                'Select Load Level'),
         e.load_level,
         'What this DT draws as a share of its rating. The analysis reads it, so ' +
         'a run after this edit answers the new figure.');
@@ -3777,7 +3777,7 @@
     body += fRow('Conductor', true,
       fSelect('conductor', v.conductor,
               CONDUCTORS.map(function (c) { return [c[0], c[0] + ' \u00b7 ' + c[1] + ' A']; }),
-              'Select conductor'),
+              'Select Conductor'),
       e.conductor,
       /* A span is identified by its FAR end -- computeFeeder keys perSpan by
          the node a span feeds, and SPANLBL labels it the same way. So these
@@ -3786,7 +3786,7 @@
          wrong span. */
       'The rating follows the conductor. These describe the span that feeds ' +
       esc(n.name) + (NODES[n.parent] ? ', from ' + esc(NODES[n.parent].name) : '') + '.');
-    body += fRow('Span length', true,
+    body += fRow('Span Length', true,
       '<div class="flex items-center gap-2">' +
       '<input data-dtf="span_length" type="number" min="1" max="2000" value="' + esc(v.span_length) + '" ' +
       'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
@@ -4004,10 +4004,10 @@
     var body = fRow('Conductor', true,
       fSelect('conductor', v.conductor,
               CONDUCTORS.map(function (c) { return [c[0], c[0] + ' \u00b7 ' + c[1] + ' A']; }),
-              'Select conductor'),
+              'Select Conductor'),
       e.conductor);
     body += fRow('Phase', true,
-      fSelect('phase', v.phase, [['1', '1 Phase'], ['3', '3 Phase']], 'Select phase'), e.phase);
+      fSelect('phase', v.phase, [['1', '1 Phase'], ['3', '3 Phase']], 'Select Phase'), e.phase);
     body += fRow('Wire', false, fRead(rating ? rating + ' A' : '\u2014'), '',
       'The rating of the conductor chosen above.');
     body += fRow('Length', false, fRead(m == null ? '\u2014' : metres(m)), '',
@@ -4067,7 +4067,7 @@
       'Generation is not modelled in this base: the rooftop is drawn and ' +
       'listed, and an analysis run does not subtract what it produces.');
     body += fRow('Phase', true,
-      fSelect('phase', v.phase, [['1', '1 Phase'], ['3', '3 Phase']], 'Select phase'), e.phase);
+      fSelect('phase', v.phase, [['1', '1 Phase'], ['3', '3 Phase']], 'Select Phase'), e.phase);
 
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
       '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">' +
@@ -4191,10 +4191,10 @@
   }
 
   var FIELD_LABEL = { power_rating: 'Rating', phase: 'Phase',
-                      phase_connection: 'Phase connection', consumer_class: 'Consumer class',
-                      load_level: 'Load level', outgoing_voltage: 'Outgoing voltage',
+                      phase_connection: 'Phase Connection', consumer_class: 'Consumer Class',
+                      load_level: 'Load Level', outgoing_voltage: 'Outgoing Voltage',
                       conductor: 'Conductor', conductor_rating: 'Conductor rating',
-                      span_length: 'Span length' };
+                      span_length: 'Span Length' };
   function fieldLabel(k) { return FIELD_LABEL[k] || k; }
   function fieldValue(k, v) {
     if (v == null || v === '') return 'NA';
@@ -5059,7 +5059,7 @@
     var row = function (label, on, act, mark) {
       return '<label class="flex items-center cursor-pointer" style="gap:12px;padding:8px 0">' +
         tile(mark || '') +
-        '<span class="flex-1 min-w-0 truncate" style="font-size:13px;font-weight:500;color:#101828">' +
+        '<span class="flex-1 min-w-0 truncate" style="font-size:12px;font-weight:500;color:#101828">' +
         label + '</span>' + sw(on, act) + '</label>';
     };
 
@@ -5104,15 +5104,15 @@
     /* the legends stay — they answer the review — as rows without a switch */
     var key = function (mark, label) {
       return '<div class="flex items-center" style="gap:12px;padding:8px 0">' + tile(mark) +
-        '<span class="flex-1 min-w-0" style="font-size:13px;font-weight:500;color:#101828">' + label + '</span></div>';
+        '<span class="flex-1 min-w-0" style="font-size:12px;font-weight:500;color:#101828">' + label + '</span></div>';
     };
     var dash = function (ink, d) {
       return '<svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="7" x2="13" y2="7" stroke="' +
         ink + '" stroke-width="2.5"' + (d ? ' stroke-dasharray="' + d + '"' : '') + '/></svg>';
     };
     var changeKeys = [['New connection', dash(CHANGE_INK.relink, '5 4')],
-                      ['Was here — old connection', dash(CHANGE_INK.ghost, '4 4')],
-                      ['Cut — off supply', dash(CHANGE_INK.cut, '5 4')],
+                      ['Was here · old connection', dash(CHANGE_INK.ghost, '4 4')],
+                      ['Cut · off supply', dash(CHANGE_INK.cut, '5 4')],
                       ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>'],
                       ['Edited asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.edited + '"></span>'],
                       ['Added asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.added + '"></span>']]
@@ -5173,7 +5173,7 @@
       '<path d="M9.2 9.2L12.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>' +
       '<input id="lyr-q" type="search" value="' + esc(layerQ) + '" placeholder="Search layers" ' +
       'class="w-full border-0 outline-none bg-transparent" ' +
-      'style="font-size:13px;color:#101828"></div>' +
+      'style="font-size:12px;color:#101828"></div>' +
 
       card('Feeders', feederRows, anyFeeder, 'lyr-m:feeders') +
       card('Assets', assetRows, tOn('pole') || tOn('dist_substation'), 'lyr-m:assets') +
