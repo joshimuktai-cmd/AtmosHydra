@@ -379,10 +379,29 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .brow img{flex:none;width:40px;height:40px;border-radius:4px;object-fit:cover}
 .brow .bd{flex:1;min-width:0}
 .brow .nm,.brow .st{display:block}
-.brow .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
-.brow .st{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);margin-top:2px}
+.brow .nm{font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+.brow .st{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);margin-top:0}
 .brow.done .st{color:var(--succ700)}
 .brow.next{border-color:var(--g300);background:var(--g25)}
+
+/* An action sheet. The asset it acts on sits at the top so there is no doubt
+   which row was tapped, and the actions are rows, not a stack of buttons. */
+.sheet.acts{padding-bottom:8px}
+.grab{
+  flex:none;width:40px;height:4px;margin:8px auto 4px;border-radius:999px;background:var(--g200);
+}
+.acts-h{display:flex;align-items:center;gap:12px;padding:8px 16px 12px}
+.acts-h img{flex:none;width:40px;height:40px;border-radius:4px;object-fit:cover}
+.acts-h .bd{flex:1;min-width:0}
+.acts-h .nm{display:block;font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+.acts-h .st{display:block;font-size:12px;line-height:18px;font-weight:500;color:var(--g500)}
+.act{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 16px;
+  border-top:1px solid var(--g100);text-align:left;
+}
+.act .ic{flex:none;width:18px;height:18px;display:flex}
+.act .lb{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+.act.danger .lb{color:var(--err600)}
 .tick{
   flex:none;width:20px;height:20px;border-radius:999px;background:var(--succ700);
   display:flex;align-items:center;justify-content:center;
@@ -400,6 +419,18 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
   justify-content:center;background:rgba(16,24,40,.55);
 }
 .phg .c.bad img{opacity:.45;filter:grayscale(1)}
+.phg .c.dup{outline:2px solid var(--bd500);outline-offset:-2px}
+.phg .c .dupf{
+  position:absolute;left:4px;bottom:4px;width:18px;height:18px;border-radius:4px;
+  background:var(--bd500);display:flex;align-items:center;justify-content:center;
+}
+/* a quiet aside: states a rule, carries no warning */
+.note{
+  display:flex;gap:8px;padding:10px 12px;background:var(--g50);
+  border:1px solid var(--g100);border-radius:var(--r);
+}
+.note .ic,.note svg{flex:none;margin-top:1px}
+.note p{font-size:12px;line-height:18px;font-weight:500;color:var(--g600)}
 .phg .c.bad .f{background:var(--warn800)}
 .runstep{display:flex;align-items:center;gap:10px;height:40px}
 .runstep .s{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
@@ -455,11 +486,12 @@ const I = {
   maximize:s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M5.7 2H3.3A1.3 1.3 0 002 3.3v2.4M10.3 2h2.4A1.3 1.3 0 0114 3.3v2.4M14 10.3v2.4a1.3 1.3 0 01-1.3 1.3h-2.4M5.7 14H3.3A1.3 1.3 0 012 12.7v-2.4" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
   sun:     s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="#344054" stroke-width="1.4"/><path d="M8 1.3v1.4M8 13.3v1.4M3.3 3.3l1 1M11.7 11.7l1 1M1.3 8h1.4M13.3 8h1.4M3.3 12.7l1-1M11.7 4.3l1-1" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
   stand:   s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.6" width="12" height="8" rx="1.3" stroke="#344054" stroke-width="1.4"/><path d="M8 10.6v2.8M5.3 13.4h5.4" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  trash:   (c,s)=>`<svg width="${s||18}" height="${s||18}" viewBox="0 0 18 18" fill="none"><path d="M2.25 4.5h13.5M6.75 4.5V3.75a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5V4.5m2.25 0v9.75a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5V4.5h10.5ZM7.5 8.25v4.5M10.5 8.25v4.5" stroke="${c||'#344054'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   dots:    s=>`<svg width="${s||18}" height="${s||18}" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="3.5" r="1.5" fill="#667085"/><circle cx="9" cy="9" r="1.5" fill="#667085"/><circle cx="9" cy="14.5" r="1.5" fill="#667085"/></svg>`,
   check:   s=>`<svg width="${s||12}" height="${s||12}" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2l2.4 2.4L9.5 3.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   geo:     (s,c)=>`<svg width="${s||11}" height="${s||11}" viewBox="0 0 12 12" fill="none"><path d="M6 1.4c-1.8 0-3.3 1.5-3.3 3.3C2.7 7.1 6 10.6 6 10.6s3.3-3.5 3.3-5.9C9.3 2.9 7.8 1.4 6 1.4z" stroke="${c||'#344054'}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="6" cy="4.7" r="1.15" fill="${c||'#344054'}"/></svg>`,
   alert:   (s,c)=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M8 2.4l6 10.4H2L8 2.4z" stroke="${c||'#93370D'}" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.6v2.8M8 11.2h.01" stroke="${c||'#93370D'}" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-  stack:   s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5.8" width="11" height="8.4" rx="1.6" stroke="#344054" stroke-width="1.5"/><path d="M6 3.3h8.4a1.6 1.6 0 011.6 1.6v8.4" stroke="#344054" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  stack:   (s,c)=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5.8" width="11" height="8.4" rx="1.6" stroke="${c||'#344054'}" stroke-width="1.5"/><path d="M6 3.3h8.4a1.6 1.6 0 011.6 1.6v8.4" stroke="${c||'#344054'}" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   sig:     ()=>`<svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect x="0" y="7.3" width="2.8" height="3.4" rx=".6" fill="#000"/><rect x="4.6" y="5" width="2.8" height="5.7" rx=".6" fill="#000"/><rect x="9.2" y="2.5" width="2.8" height="8.2" rx=".6" fill="#000"/><rect x="13.8" y="0" width="2.8" height="10.7" rx=".6" fill="#000"/></svg>`,
   wifi:    ()=>`<svg width="16" height="11" viewBox="0 0 16 11" fill="none"><path d="M8 9.6l1.9-2.3a2.9 2.9 0 00-3.8 0L8 9.6z" fill="#000"/><path d="M3.5 5.1a6.8 6.8 0 019 0" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><path d="M1.1 2.6a10.2 10.2 0 0113.8 0" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   batt:    ()=>`<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#000"/><path d="M23 4.2v3.6c.9-.4 1.4-1 1.4-1.8s-.5-1.4-1.4-1.8z" fill="#000" fill-opacity=".4"/></svg>`,
@@ -512,7 +544,7 @@ function bulkMake(){
   S.bulk.merged = BULK_MERGED;
   S.bulk.assets = Array.from({length:n},(_,k)=>({
     id:'MVP/11/A/'+String(k+1).padStart(3,'0'), type:'Pole', done:false,
-    shots: k===3 ? 1 + BULK_MERGED : 1,   // this one was shot from two angles
+    shots: k===4 ? 1 + BULK_MERGED : 1,   // photos 5 and 6 in the grid are this one
   }));
   S.bulk.i = -1; S.bulk.menu = null; S.bulk.confirm = null;
 }
@@ -755,7 +787,7 @@ function vMapAdd(){
   return frame(mapA({gpsX:177,gpsY:183,dash:[177,183,122,231]}), {
     bar: appbar(S.feeder),
     bottom: bulkStrip() + botbar(primary('Add Next Asset','go:location'),
-                   ghost('Upload Images in Bulk','bulk:start'),
+                   bulkPending() ? '' : ghost('Upload Images in Bulk','bulk:start'),
                    exitBtn()),
   });
 }
@@ -769,11 +801,15 @@ function vMapAdd(){
    without one is stated up front rather than discovered later. */
 function vBulk(){
   const n = S.bulk.shots, bad = S.bulk.noloc, good = n - bad;
+  // the pair that merged sits where the walk will show it, so the grid and the
+  // asset list agree about which pole was shot twice
+  const dupA = 4, dupB = 5;   // side by side in the grid, as the pair reads
   const cells = Array.from({length:n},(_,k)=>{
-    const isBad = k >= n - bad;
-    return `<div class="c ${isBad?'bad':''}">
+    const isBad = k >= n - bad, isDup = BULK_MERGED && (k===dupA || k===dupB);
+    return `<div class="c ${isBad?'bad':''} ${isDup?'dup':''}">
         <img src="${IMG}photo.jpg" alt="">
         <span class="f">${isBad?I.alert(11,'#fff'):I.geo(11,'#fff')}</span>
+        ${isDup?`<span class="dupf">${I.stack(11,'#fff')}</span>`:''}
       </div>`;
   }).join('');
   return `${appbar('Bulk Upload',{sub:S.feeder})}
@@ -793,9 +829,12 @@ function vBulk(){
           <div class="lblrow">
             <span class="lbl sb">Selected</span>
             <span class="chip">${n} photos</span>
-            <span class="chip">${good} with location</span>
+            <span class="chip">${good - BULK_MERGED} assets</span>
           </div>
           <div class="phg">${cells}</div>
+          ${BULK_MERGED?`<div class="note">${I.stack(14)}
+            <p>Two photos are of the same pole, within ${BULK_RADIUS_M} m. They will
+            become one asset with both images.</p></div>`:''}
           ${bad ? `<div class="warn">${I.alert()}
             <p><strong>${bad} photo has no location.</strong> It cannot be placed on
             the feeder. Drop it, or place it by hand after the others are in.</p></div>` : ''}
@@ -915,13 +954,25 @@ function bulkMenu(){
   const k = S.bulk.menu; if(k === null || !S.bulk.assets[k]) return '';
   const a = S.bulk.assets[k];
   return `<div class="scrim" data-act="bulk:menu:close"></div>
-    <div class="sheet" style="z-index:7">
-      <div class="sheet-h"><div class="t">${a.id}</div>
-        <button data-act="bulk:menu:close" aria-label="Close">${I.xs(20)}</button></div>
-      <div class="sheet-b" style="padding-top:0;gap:8px">
-        ${ghost(a.done ? 'Edit details' : 'Add details','bulk:open:'+k)}
-        ${ghost('Delete asset','bulk:ask:'+k)}
+    <div class="sheet acts" style="z-index:7">
+      <span class="grab"></span>
+      <div class="acts-h">
+        <img src="${IMG}photo.jpg" alt="">
+        <span class="bd">
+          <span class="nm">${a.id}</span>
+          <span class="st">${a.done ? (a.type||'Pole')+' · Details added' : 'Details pending'}
+            ${a.shots>1?` · ${a.shots} photos`:''}</span>
+        </span>
       </div>
+      <button class="act" data-act="bulk:open:${k}">
+        <span class="ic">${I.list()}</span>
+        <span class="lb">${a.done ? 'Edit details' : 'Add details'}</span>
+        ${I.chevR()}
+      </button>
+      <button class="act danger" data-act="bulk:ask:${k}">
+        <span class="ic">${I.trash('#D92D20')}</span>
+        <span class="lb">Delete asset</span>
+      </button>
     </div>`;
 }
 
@@ -932,7 +983,8 @@ function bulkConfirm(){
   const mid = k > 0 && k < n-1;
   return `<div class="scrim" data-act="bulk:cancel"></div>
     <div class="sheet" style="z-index:7">
-      <div class="sheet-b" style="gap:12px">
+      <span class="grab"></span>
+      <div class="sheet-b" style="gap:12px;padding-top:8px">
         <div class="sect">Delete ${a.id}?</div>
         <p class="hint" style="text-align:left">
           This removes the asset and ${a.shots>1?`its ${a.shots} photos`:'its photo'} from the
@@ -1000,12 +1052,14 @@ function vBulkSummary(){
   const total = S.bulk.assets.length;
   const rows = S.bulk.assets.map(a=>`
     <div class="brow done">
-      <img src="${IMG}photo.jpg" alt="">
-      <span class="bd">
-        <span class="nm">${a.id}</span>
-        <span class="st">${a.type||'Pole'} · Details added</span>
+      <span class="open">
+        <img src="${IMG}photo.jpg" alt="">
+        <span class="bd">
+          <span class="nm">${a.id}${a.shots>1?`<span class="chip sm">${a.shots} photos</span>`:''}</span>
+          <span class="st">${a.type||'Pole'} · Details added</span>
+        </span>
+        <span class="tick">${I.check()}</span>
       </span>
-      <span class="tick">${I.check()}</span>
     </div>`).join('');
   return `${appbar('Bulk Upload',{sub:S.feeder})}
     <div class="scroll" style="background:var(--g50)">
@@ -1565,7 +1619,7 @@ document.getElementById('app').addEventListener('click', e=>{
       S.view = 'bulk-review'; render(); return;
     }
     if(a==='resume'){ S.bulk.menu = null; S.bulk.confirm = null;
-                      S.hist = ['sessions']; go('bulk-review'); return; }
+                      S.hist = [S.view]; S.view = 'bulk-review'; render(); return; }
     if(a==='submit'){
       S.placed = true; S.bulk.active = false; S.bulk.i = -1;
       S.hist = []; go('map-done'); return;
