@@ -1427,9 +1427,14 @@ parameter are gone; lines stay grey.
 
 ### Still unread, and why
 
+**Two of the six below are now answered** — what Configure opens (the load
+level) and the three middle load levels (live's own five) — both on 30 Dec.
+The remaining four, and what to capture for each, are in
+`LIVE-CAPTURE-LIST.md`.
+
 M4's date control, live's own Simulations Report layout, its From/To picker,
-what Configure opens, the consumer-class list and the three middle load
-levels are all screens on `jvvnl-electra.edgehq.in`, which needs a sign-in
+~~what Configure opens~~, the consumer-class list and ~~the three middle load
+levels~~ are all screens on `jvvnl-electra.edgehq.in`, which needs a sign-in
 this machine does not have. They are open, not decided.
 
 ### One threshold vocabulary — ruled 30 Dec 2026
@@ -2194,8 +2199,12 @@ while writing the list of departures.
 
 Not departures, and nobody can rule on them from here. They are facts on a
 screen behind a sign-in: what live's date control does, how its Simulations
-Report is laid out, what its From/To picker looks like, what Configure opens,
-which consumer classes exist, and its three middle load levels.
+Report is laid out, what its From/To picker looks like, and which consumer
+classes exist. `LIVE-CAPTURE-LIST.md` says what to capture for each.
+
+The first version of this list also named **what Configure opens** and **the
+three middle load levels**. Both were answered on 30 Dec and should never have
+been here — the same stale-reading mistake as the load levels in group C.
 
 ### E. What this list cannot tell you
 
