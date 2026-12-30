@@ -1597,3 +1597,111 @@ than leaving it open. "Nothing records what Configure opens" was true, and the
 honest response was to leave it disabled — which is what it was until the gap
 got filled with a guess that looked plausible and was wrong. A blank is
 recoverable; a confident wrong answer gets built on.
+
+## Link, unlink and add, matched to live — 30 Dec 2026
+
+The three flows the comparison page still filed as "changed". Each is now the
+shape the page records live having, and each exposed a real defect in this
+build on the way.
+
+### Link: detach first, then Link, then the new line's details
+
+**Live:** "Detach the DT. The icon then becomes Link. Pick the new pole on a
+map, then fill in the new line's details" — conductor, phase and wire.
+
+**This build, until now:** a "Move to another pole" button, a list of five
+poles, and the move happened the moment one was picked. No detach step, no
+line form.
+
+What changed:
+
+- The DT's **Detach** icon detaches the DT. It used to point at `edit-cut`,
+  which cuts the line after the DT's **parent pole** — a different asset, and
+  everything hanging off it went with it. That was a mis-wiring, not a
+  simplification.
+- Once detached the icon becomes **Link**, as live's does.
+- Picking a pole no longer moves anything. It opens a **New line** form:
+  Conductor, Phase, Wire and Length. The move happens on Submit.
+- **Wire is not asked for.** Live names three fields, but a conductor's wire
+  rating is a property of the conductor — picking Dog is what makes it 300 A.
+  It is shown, derived, rather than offered as a third choice that could
+  contradict the first.
+- **Length is shown, not asked for**, and warns over the 100 m guide.
+
+### Unlink: the line itself is selectable
+
+**Live:** "Select the line, choose Detach, then pick From and To on a map."
+
+**This build, until now:** a red button on the DT or pole, then a confirm. A
+line could not be selected at all.
+
+What changed:
+
+- Every span carries the id of the node it feeds — the convention the rest of
+  this file already uses, since `computeFeeder` keys `perSpan` that way and
+  `SPANLBL` labels it that way — and a 16 px transparent copy of each span
+  makes a 2 px line actually clickable.
+- Selecting one lights it indigo and opens a **Line** card: From, To, Length,
+  Conductor, the section's current where a run has been made, and Detach.
+- From and To are the span's own two ends, so the card names them instead of
+  asking the user to find them again on a map.
+- A pole line's Detach still goes through the confirm with the kVA and the
+  list of DTs. That was feedback 5 and it is not being given up.
+- **A detached line stays selectable.** The first cut of this work made it
+  unselectable, because the cut and dead wire sets did not carry the id — so
+  the card's "Already detached" state could never be reached.
+
+### Add: the type, then the place, then the details
+
+**Live:** "The Add icon: choose the type, pick the place on a map, then fill
+in the details." A DT, a pole or a solar rooftop.
+
+**This build, until now:** only a DT, on the selected pole, with no type
+choice and no map.
+
+What changed:
+
+- Add opens a **type** step — DT, Pole, Solar rooftop — then a **place** step
+  using the same numbered map and list the pole picker uses, then the details.
+- A **pole** is INSERTED into the run, taking over whatever pole used to
+  follow it. The first version pushed it onto the parent's children and it was
+  never drawn: `nextPole()` takes the first pole child and nothing else, so
+  the run is a chain, not a fan. Inserting is also what adding a pole to a line
+  physically means — shortening a long span. Undo hands the follower back,
+  or the whole rest of the run would disappear with the undo.
+- A **solar rooftop** hangs off a pole the way a DT does, so the layout needed
+  no new shape. It is flagged solar and reads as drawing nothing.
+
+**Generation is not modelled**, and the form says so: the rooftop is drawn and
+listed, and an analysis run does not subtract what it produces. Modelling
+export would mean inventing the physics, which is the mistake this file
+recorded on 30 Dec. The same honesty as the report's "Peak voltage rise".
+
+### P1: an added asset now has a style
+
+"An added DT has no mark. It looks the same as the DTs around it, and the
+legend has no line for added." Added assets take a sky border — green is the
+new connection, amber the moved card, violet the edited one, red the cut —
+say "added" on the card, mark an added pole's capsule, and the Changes legend
+has its row. Selection still outranks it, as it does for every other kind.
+
+### Two things removed as duplicates
+
+M10 kept a card with "Move to another pole" and "Unlink after X" because
+neither had an icon of its own. Both now do — Detach then Link **is** live's
+move, and a line is selected on the drawing — so the stopgap is gone rather
+than sitting above live's own controls saying the same thing twice.
+
+### A log that reads
+
+Two defects the new flows exposed:
+
+- One submit logged **four rows** where there were two decisions: choosing a
+  conductor logged its rating separately, and the new span's length logged as
+  an edit although it is the geometry of the move the row above already
+  reports in metres. A dragged-along change now rides on the same entry, which
+  is the pattern B6 set for phase pulling the outgoing voltage: one decision,
+  one row, one Undo that puts both back.
+- A move between two feeders read **"Pole-1 → Pole-1"**, because pole names
+  repeat across feeders. Where the two names match, each end is now qualified
+  by its feeder — the thing that actually differs.

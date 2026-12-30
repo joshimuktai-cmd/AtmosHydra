@@ -13,6 +13,9 @@
      computeFeeder and the carried-load rollup must agree on one answer. */
   function effLoadPct(n) {
     if (!n) return 60;
+    /* a solar rooftop is generation, not load: it draws nothing, and what it
+       produces is not modelled in this base */
+    if (n.solar) return 0;
     if (n.load_level !== undefined && n.load_level !== null && n.load_level !== '') {
       var lv = Number(n.load_level);
       if (!isNaN(lv)) return lv;
@@ -602,9 +605,13 @@
            drawn dashed red, so nothing solid crosses the break. */
         var span = 'M' + x + ',' + ty + ' L' + col + ',' + ty +
                    ' L' + col + ',' + (ny + CHAIN.cap);
-        if (CUT[c.pole.id] === pole.id) CUTWIRE.push(span);
-        else if (isDead(c.pole.id)) DEADWIRE.push(span);
-        else WIRES.push({ d: span, f: feederOf(pole) });
+        if (CUT[c.pole.id] === pole.id) CUTWIRE.push({ d: span, id: c.pole.id });
+        else if (isDead(c.pole.id)) DEADWIRE.push({ d: span, id: c.pole.id });
+        /* C22: "A line itself cannot be selected." A span is identified by
+           its far end everywhere else in this file -- computeFeeder keys
+           perSpan that way and SPANLBL labels it that way -- so the wire
+           carries the same id and a click can find it. */
+        else WIRES.push({ d: span, f: feederOf(pole), id: c.pole.id });
         /* review, High: "Lines on the SLD carry no conductor or length labels,
            so the user cannot judge a voltage-drop result." Now a layer. */
         /* The label keeps the node's id rather than a finished string, so the
@@ -624,7 +631,8 @@
       LAID.push({ node: c.dt, x: cardX, y: cy - DTB.h / 2, w: DTB.w, h: DTB.h,
                   cx: cardX + DTB.w / 2 });
       var drop = 'M' + x + ',' + ty + ' L' + col + ',' + ty + ' L' + col + ',' + cy;
-      if (isDead(c.dt.id)) DEADWIRE.push(drop); else WIRES.push({ d: drop, f: feederOf(pole) });
+      if (isDead(c.dt.id)) DEADWIRE.push({ d: drop, id: c.dt.id });
+      else WIRES.push({ d: drop, f: feederOf(pole), id: c.dt.id });
       var seg = 'M' + col + ',' + cy + ' L' + (cardX + CHAIN.stub) + ',' + cy;
       var was = movedFrom(c.dt.id);
       if (was) {
@@ -773,12 +781,16 @@
        "edited" in its note line instead. */
     var edge = selected ? '#6172F3'
       : dead ? '#D0D5DD'
+      /* added outranks both: it is the newest thing that happened to it */
+      : n.added ? CHANGE_INK.added
       : was ? CHANGE_INK.moved
       : eds.length ? CHANGE_INK.edited : '#98A2B3';
     /* ONE note line, whatever happened, so the box stays the height the
        padding below was measured against. */
     /* losing supply outranks everything else this line could say */
     var note = dead ? 'off supply'
+      /* P1: an added asset says so on the card, as a moved one does */
+      : n.added ? 'added' + (eds.length ? ' \u00b7 edited' : '')
       : was ? 'moved from ' + was.name + (eds.length ? ' \u00b7 edited' : '')
       : editNote(eds);
     var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
@@ -867,6 +879,9 @@
       indent: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M21 9.25H12M21 4H3M21 14.75H12M21 20H3M4.28 8.56L8.14667 11.46C8.43616 11.6771 8.5809 11.7857 8.63266 11.9188C8.678 12.0353 8.678 12.1647 8.63266 12.2812C8.5809 12.4143 8.43616 12.5229 8.14667 12.74L4.28 15.64C3.86802 15.949 3.66203 16.1035 3.48961 16.0999C3.33956 16.0968 3.19885 16.0264 3.10632 15.9082C3 15.7725 3 15.515 3 15V9.2C3 8.68503 3 8.42754 3.10632 8.29175C3.19885 8.17358 3.33956 8.10323 3.48961 8.10011C3.66203 8.09652 3.86802 8.25102 4.28 8.56Z"/></svg>',
       secGeneral: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M8 10.6667V8M8 5.33333H8.00667M5.2 14H10.8C11.9201 14 12.4802 14 12.908 13.782C13.2843 13.5903 13.5903 13.2843 13.782 12.908C14 12.4802 14 11.9201 14 10.8V5.2C14 4.0799 14 3.51984 13.782 3.09202C13.5903 2.71569 13.2843 2.40973 12.908 2.21799C12.4802 2 11.9201 2 10.8 2H5.2C4.0799 2 3.51984 2 3.09202 2.21799C2.71569 2.40973 2.40973 2.71569 2.21799 3.09202C2 3.51984 2 4.0799 2 5.2V10.8C2 11.9201 2 12.4802 2.21799 12.908C2.40973 13.2843 2.71569 13.5903 3.09202 13.782C3.51984 14 4.0799 14 5.2 14Z"/></svg>',
       secTech: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M6.00065 1.33337V3.33337M10.0007 1.33337V3.33337M6.00065 12.6667V14.6667M10.0007 12.6667V14.6667M12.6673 6.00004H14.6673M12.6673 9.33337H14.6673M1.33398 6.00004H3.33398M1.33398 9.33337H3.33398M6.53398 12.6667H9.46732C10.5874 12.6667 11.1475 12.6667 11.5753 12.4487C11.9516 12.257 12.2576 11.951 12.4493 11.5747C12.6673 11.1469 12.6673 10.5868 12.6673 9.46671V6.53337C12.6673 5.41327 12.6673 4.85322 12.4493 4.42539C12.2576 4.04907 11.9516 3.74311 11.5753 3.55136C11.1475 3.33337 10.5874 3.33337 9.46732 3.33337H6.53398C5.41388 3.33337 4.85383 3.33337 4.426 3.55136C4.04968 3.74311 3.74372 4.04907 3.55197 4.42539C3.33398 4.85322 3.33398 5.41327 3.33398 6.53337V9.46671C3.33398 10.5868 3.33398 11.1469 3.55197 11.5747C3.74372 11.951 4.04968 12.257 4.426 12.4487C4.85383 12.6667 5.41388 12.6667 6.53398 12.6667Z"/></svg>',
+      /* C6: the Detach icon becomes Link once the DT is detached. The same
+         chain the Connections tab uses, drawn at the icon row's size. */
+      relink: '<svg viewBox="0 0 16 16" class="size-6" ' + s + '><path d="M5.00065 4.66667H4.66732C2.82637 4.66667 1.33398 6.15906 1.33398 8.00001C1.33398 9.84095 2.82637 11.3333 4.66732 11.3333H6.00065C7.8416 11.3333 9.33398 9.84095 9.33398 8.00001M11.0007 11.3333H11.334C13.1749 11.3333 14.6673 9.84096 14.6673 8.00001C14.6673 6.15906 13.1749 4.66667 11.334 4.66667H10.0007C8.1597 4.66667 6.66732 6.15906 6.66732 8.00001"/></svg>',
       secConn: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M5.00065 4.66667H4.66732C2.82637 4.66667 1.33398 6.15906 1.33398 8.00001C1.33398 9.84095 2.82637 11.3333 4.66732 11.3333H6.00065C7.8416 11.3333 9.33398 9.84095 9.33398 8.00001M11.0007 11.3333H11.334C13.1749 11.3333 14.6673 9.84096 14.6673 8.00001C14.6673 6.15906 13.1749 4.66667 11.334 4.66667H10.0007C8.1597 4.66667 6.66732 6.15906 6.66732 8.00001"/></svg>',
       chevR: '<svg viewBox="0 0 16 16" class="size-5" ' + s + '><path d="m6 12 4-4-4-4"/></svg>',
       /* Atmos's layers panel sizes its glyphs itself: 14px head, 12px rows */
@@ -987,7 +1002,16 @@
     var wires = WIRES.map(function (w) {
       var d = w && w.d ? w.d : w, fid = w && w.f;
       var fade = anyPlay && fid && !play[fid] ? ' opacity=".35"' : '';
-      return '<path d="' + d + '" class="sld-edge"' + fade + '></path>';
+      var on = w && w.id && SPANSEL === w.id;
+      /* the selected line is drawn over its own grey, so selection reads
+         without changing the line's weight underneath */
+      var lit = on ? '<path d="' + d + '" fill="none" stroke="#6172F3" stroke-width="5" ' +
+        'stroke-linecap="round" stroke-linejoin="round"></path>' : '';
+      /* a 16px transparent copy, so a 2px line can actually be hit */
+      var hit = w && w.id && EDIT
+        ? '<path d="' + d + '" data-span="' + w.id + '" fill="none" stroke="transparent" ' +
+          'stroke-width="16" style="cursor:pointer"></path>' : '';
+      return '<path d="' + d + '" class="sld-edge"' + fade + '></path>' + lit + hit;
     }).join('');
     /* the feeder's name, on its own trunk */
     var feedLbls = FEEDLBL.map(function (l) {
@@ -1013,12 +1037,30 @@
        span should read as broken from across the drawing, not as a hint. */
     /* B1: still drawn, plainly without supply -- a thin pale conductor, so
        the stranded tail reads as present but dead rather than as missing. */
-    paths += DEADWIRE.map(function (d) {
-      return '<path d="' + d + '" fill="none" stroke="#D0D5DD" stroke-width="3"></path>';
+    /* C22: a detached line is still a line, and selecting it is how the user
+       sees what it was and that it is already off. Without the id these two
+       sets carried, detaching a line made it unselectable -- so the Line
+       card's "Already detached" state could never be reached. */
+    var spanHit = function (w) {
+      return w.id && EDIT
+        ? '<path d="' + w.d + '" data-span="' + w.id + '" fill="none" stroke="transparent" ' +
+          'stroke-width="16" style="cursor:pointer"></path>' : '';
+    };
+    var spanLit = function (w) {
+      return w.id && SPANSEL === w.id
+        ? '<path d="' + w.d + '" fill="none" stroke="#6172F3" stroke-width="5" ' +
+          'stroke-linecap="round" stroke-linejoin="round"></path>' : '';
+    };
+    paths += DEADWIRE.map(function (w) {
+      var d = w && w.d ? w.d : w;
+      return '<path d="' + d + '" fill="none" stroke="#D0D5DD" stroke-width="3"></path>' +
+        spanLit(w) + spanHit(w);
     }).join('');
-    paths += CUTWIRE.map(function (d) {
+    paths += CUTWIRE.map(function (w) {
+      var d = w && w.d ? w.d : w;
       return '<path d="' + d + '" fill="none" stroke="' + CHANGE_INK.cut +
-        '" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round"></path>';
+        '" stroke-width="6" stroke-dasharray="16 12" stroke-linecap="round"></path>' +
+        spanLit(w) + spanHit(w);
     }).join('');
 
     /* the change layer: one style per kind, which is the review's first
@@ -1221,7 +1263,11 @@
             '" fill="none" stroke="#6172F3" stroke-width="2" opacity="0.28"></rect>' : '') +
           '<rect data-id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h +
           '" rx="' + POLE.rx + '" fill="' + (psel ? '#F5F8FF' : '#FDFDFE') + '" stroke="' +
-          (psel ? '#6172F3' : POLE.stroke) + '" stroke-width="3.25" filter="url(#sldLift)" ' +
+          /* P1: an added asset has a style of its own, and a pole is an
+             asset the Add flow can now create. Selection still outranks it,
+             as it does on the DT card. */
+          (psel ? '#6172F3' : n.added ? CHANGE_INK.added : POLE.stroke) +
+          '" stroke-width="3.25" filter="url(#sldLift)" ' +
           /* feedback 4, High: "Hovering over a pole does not show its
              feeder." A <title> is the drawing's own tooltip and needs no
              hover plumbing of ours. */
@@ -2298,6 +2344,7 @@
   /* live names a new scenario "Untitled Simulation"; it is live's own
      wording, not a name invented here */
   var SCENARIO_NAME = 'Untitled Simulation';
+  var SPANSEL = null;        // C22: the line the user has selected
   var pickFor = null;        // a DT waiting for its new pole
 
   /* --- what the geography is for ---------------------------------------
@@ -2905,8 +2952,11 @@
      10 to 63 kVA and the card looks unchanged." An edit now has a style of
      its own, like every other kind of change. Violet, because amber is
      already the moved card and indigo is the selection ring. */
+  /* P1: "An added DT has no mark. It looks the same as the DTs around it,
+     and the legend has no line for added." Sky, because green is the new
+     connection, amber the moved card, violet the edited one and red the cut. */
   var CHANGE_INK = { relink: '#17B26A', ghost: '#D0D5DD', cut: '#F04438', moved: '#F79009',
-                     edited: '#7839EE' };
+                     edited: '#7839EE', added: '#0BA5EC' };
 
   /* every configuration edit recorded against one DT, oldest first */
   function editsOf(id) {
@@ -2999,6 +3049,16 @@
        never sees the move from one feeder to the other in one view." Both ends
        are opened, so the move is drawn whole. */
     revealAncestors(from); revealAncestors(poleId);
+  }
+
+  /* C6: live detaches the DT first, and the Detach icon then becomes Link.
+     A DT's detach is the cut of its own service drop, so it is recorded as a
+     cut -- same shape, same Undo, same report row. */
+  function doDetachDT(dtId) {
+    var dt = NODES[dtId];
+    if (!dt || !dt.parent || CUT[dtId]) return;
+    CUT[dtId] = dt.parent;
+    CHANGES.push({ kind: 'cut', at: dt.parent, next: dtId, lost: 1, lostIds: [dtId] });
   }
 
   function doCut(poleId) {
@@ -3298,9 +3358,23 @@
     } };
   }
 
+  function poleAddFormOpen(at) {
+    return { id: at.id, pole: true, add: true, step: 1, err: {}, v: {
+      name: '', conductor: '', span_length: ''
+    } };
+  }
+
   function poleForm(n) {
     var f = DTFORM, v = f.v, e = f.err;
-    var body = fRow('Conductor', true,
+    var body = '';
+    if (f.add) {
+      body += fRow('Name', true,
+        '<input data-dtf="name" autocomplete="off" value="' + esc(v.name) + '" ' +
+        'placeholder="What this pole is called" ' +
+        'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">',
+        e.name);
+    }
+    body += fRow('Conductor', true,
       fSelect('conductor', v.conductor,
               CONDUCTORS.map(function (c) { return [c[0], c[0] + ' \u00b7 ' + c[1] + ' A']; }),
               'Select conductor'),
@@ -3320,7 +3394,8 @@
       e.span_length);
 
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
-      '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit pole</div>' +
+      '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">' +
+      (f.add ? 'Add pole after ' + esc(n.name) : 'Edit pole') + '</div>' +
       body +
       '<div class="flex gap-2 pt-1">' +
       '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
@@ -3329,16 +3404,36 @@
       'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
   }
 
+  function solarFormSubmit() {
+    var f = DTFORM; if (!f) return;
+    f.err = {};
+    if (!f.v.name.trim()) f.err.name = 'Give the rooftop a name.';
+    var cap = Number(f.v.capacity);
+    if (!f.v.capacity || !isFinite(cap) || cap < 1) f.err.capacity = 'Give a capacity in kW.';
+    if (!f.v.phase) f.err.phase = 'Pick a phase.';
+    if (Object.keys(f.err).length) return;
+    var made = doAddSolar(f.id, { name: f.v.name.trim(), capacity: cap, phase: f.v.phase });
+    DTFORM = null;
+    if (made) { selected = made; revealNode(made); }
+  }
+
   function poleFormSubmit() {
     var f = DTFORM; if (!f) return;
     f.err = {};
+    if (f.add && !f.v.name.trim()) f.err.name = 'Give the pole a name.';
     if (!f.v.conductor) f.err.conductor = 'Pick a conductor.';
     var len = Number(f.v.span_length);
     if (!f.v.span_length || !isFinite(len) || len < 1) f.err.span_length = 'Give a span length in metres.';
     if (Object.keys(f.err).length) return;
+    if (f.add) {
+      var mp = doAddPole(f.id, { name: f.v.name.trim(), conductor: f.v.conductor, span_length: len });
+      DTFORM = null;
+      if (mp) { selected = mp; revealNode(mp); }
+      return;
+    }
     var rating = (CONDUCTORS.filter(function (c) { return c[0] === f.v.conductor; })[0] || [])[1];
-    doConfigure(f.id, 'conductor', f.v.conductor);
-    if (rating != null) doConfigure(f.id, 'conductor_rating', rating);
+    doConfigure(f.id, 'conductor', f.v.conductor,
+                rating == null ? null : { field: 'conductor_rating', to: rating });
     doConfigure(f.id, 'span_length', len);
     DTFORM = null;
   }
@@ -3375,12 +3470,17 @@
         (off ? 'border-gray-200 text-gray-300' : 'border-gray-300 text-gray-900 hover:bg-gray-100') +
         '">' + glyph(g) + '</button>';
     };
-    var nxt = NODES[n.parent] ? nextPole(NODES[n.parent]) : null;
+    /* C6: live detaches the DT itself and the icon then becomes Link. This
+       build pointed Detach at edit-cut, which cuts the line after the DT's
+       PARENT POLE -- a different asset, and everything hanging off it. */
+    var off = !!CUT[n.id];
     return '<div class="flex gap-2">' +
       btn('edit', 'Edit', 'dtf-open') +
       btn('configure', 'Configure', 'cfg-open', '') +
       btn('add', 'Add', 'add-open', '') +
-      btn('detach', 'Detach', nxt ? 'edit-cut' : null, nxt ? '' : 'nothing downstream to detach') +
+      (off ? btn('relink', 'Link', 'edit-link', '')
+           : btn('detach', 'Detach', n.parent ? 'edit-detach' : null,
+                 n.parent ? '' : 'nothing to detach from')) +
       btn('network', 'Network', 'go-network') +
       '</div>';
   }
@@ -3399,7 +3499,246 @@
      actually draws, which is metered rather than chosen; the engine already
      falls back to 60 for a DT without one, so a new DT starts there and the
      form says so. */
+  /* M9 / P1: live's Add is "choose the type, pick the place on a map, then
+     fill in the details", and this build went straight to a DT form on the
+     selected pole. ADDFLOW is those three steps; the details step hands over
+     to the same forms the Edit icon uses. */
+  var ADDFLOW = null;        // {kind, at, step:'type'|'place'}
+  var ADD_KINDS = [['dt', 'DT', 'A distribution transformer on a pole'],
+                   ['pole', 'Pole', 'A new pole at the end of a run'],
+                   ['solar', 'Solar rooftop', 'Rooftop generation on a pole']];
+
+  /* C22: "Select the line, choose Detach, then pick From and To on a map."
+     The From and To are the span's own two ends, so the card names them
+     rather than asking the user to find them again. Detach then runs the
+     same confirm the red button already ran. */
+  function lineCard(n) {
+    var to = NODES[SPANSEL];
+    if (!to) return '';
+    var from = NODES[to.parent];
+    if (!from) return '';
+    var run = RUN && RUN.out.bySpan ? RUN.out.bySpan[to.id] : null;
+    var lostIds = to.type === 'pole' ? dtsLostIds(to.id) : [to.id];
+    var row = function (k, v) {
+      return '<div class="flex justify-between gap-3 py-1">' +
+        '<span class="text-gray-500">' + esc(k) + '</span>' +
+        '<span class="text-gray-900 text-right">' + esc(v) + '</span></div>';
+    };
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-3">' +
+      '<div class="text-gray-600 text-xs font-semibold">Line</div>' +
+      '<button type="button" data-act="line-clear" class="text-xs text-gray-500 hover:text-gray-900">' +
+      'Clear</button></div>' +
+      '<div class="text-sm">' +
+      row('From', from.name) + row('To', to.name) +
+      row('Length', to.span_length ? metres(to.span_length) : '\u2014') +
+      row('Conductor', to.conductor || '\u2014') +
+      (run && run.amps != null ? row('Current', Math.round(run.amps) + ' / ' + run.rating + ' A') : '') +
+      '</div>' +
+      (CUT[to.id]
+        ? '<div class="mt-3 text-sm" style="color:' + CHANGE_INK.cut + '">Already detached.</div>'
+        : '<div class="mt-3"><button type="button" data-act="line-detach" ' +
+          'class="h-9 px-3 rounded border text-sm font-medium" style="border-color:' + CHANGE_INK.cut +
+          ';color:' + CHANGE_INK.cut + '">Detach \u00b7 ' + num(lostIds.length) +
+          (lostIds.length === 1 ? ' DT loses' : ' DTs lose') + ' supply</button></div>') +
+      '</div>';
+  }
+
+  function addCard(n) {
+    if (!ADDFLOW) return '';
+    var head = '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-3">' +
+      '<div class="text-gray-600 text-xs font-semibold">Add \u00b7 ' +
+      (ADDFLOW.step === 'type' ? 'what to add' : 'where it goes') + '</div>' +
+      '<button type="button" data-act="add-cancel" class="text-xs text-gray-500 hover:text-gray-900">Cancel</button></div>';
+
+    if (ADDFLOW.step === 'type') {
+      var opts = ADD_KINDS.map(function (k) {
+        return '<button type="button" data-act="add-kind:' + k[0] + '" ' +
+          'class="w-full text-left px-3 py-2 rounded border border-gray-300 hover:bg-gray-50 mb-2">' +
+          '<div class="text-sm font-semibold text-gray-900">' + esc(k[1]) + '</div>' +
+          '<div class="text-xs text-gray-500">' + esc(k[2]) + '</div></button>';
+      }).join('');
+      return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' + head + opts + '</div>';
+    }
+
+    /* the place: the same numbered map and list the pole picker uses, so one
+       convention covers choosing a pole for a move and for a new asset */
+    var anchor = NODES[ADDFLOW.near] || n;
+    /* nearestPoles() only skips the node's PARENT, so asked about a pole it
+       returns that pole at 0 m -- which listed it twice once the anchor was
+       put at the top by hand. */
+    var cands = nearestPoles(anchor.id, 6).filter(function (c) { return c.pole.id !== anchor.id; });
+    if (anchor.type === 'pole') cands.unshift({ pole: anchor, m: 0, crossing: null });
+    cands = cands.slice(0, 5);
+    var rows = cands.map(function (c, i) {
+      var fdr = (NODES[feederOf(c.pole)] || {}).name || '\u2014';
+      return '<button type="button" data-act="add-at:' + c.pole.id + '" ' +
+        'class="w-full text-left px-3 py-2 rounded border border-gray-200 hover:bg-gray-50 mb-2 ' +
+        'flex items-center gap-2">' +
+        '<span class="shrink-0 w-[18px] h-[18px] rounded-full border-2 grid place-items-center ' +
+        'text-[10px] font-bold" style="border-color:#2B57E8;color:#2B57E8">' + (i + 1) + '</span>' +
+        '<span class="min-w-0"><span class="block text-sm font-medium text-gray-900 truncate">' +
+        esc(c.pole.name) + (c.m === 0 ? ' \u00b7 this pole' : '') + '</span>' +
+        '<span class="block text-xs text-gray-500 truncate">' + esc(fdr) +
+        (c.m ? ' \u00b7 ' + metres(c.m) : '') + '</span></span></button>';
+    }).join('');
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' + head +
+      pickMap(anchor, cands) + rows + '</div>';
+  }
+
+  /* C6: "A form for the new line then asks for conductor, phase and wire."
+     Wire is not a third choice: it is the chosen conductor's rating, so it is
+     shown and not asked for -- picking Dog is what makes it 300 A. */
+  function lineFormOpen(dtId, poleId) {
+    return { id: dtId, line: true, to: poleId, step: 1, err: {}, v: {
+      conductor: NODES[dtId] && NODES[dtId].conductor ? NODES[dtId].conductor : '',
+      phase: NODES[dtId] && NODES[dtId].phase ? String(NODES[dtId].phase) : ''
+    } };
+  }
+
+  function lineForm(n) {
+    var f = DTFORM, v = f.v, e = f.err;
+    var to = NODES[f.to];
+    var rating = (CONDUCTORS.filter(function (c) { return c[0] === v.conductor; })[0] || [])[1];
+    var m = to ? metresBetween(n, to) : null;
+    var body = fRow('Conductor', true,
+      fSelect('conductor', v.conductor,
+              CONDUCTORS.map(function (c) { return [c[0], c[0] + ' \u00b7 ' + c[1] + ' A']; }),
+              'Select conductor'),
+      e.conductor);
+    body += fRow('Phase', true,
+      fSelect('phase', v.phase, [['1', '1 Phase'], ['3', '3 Phase']], 'Select phase'), e.phase);
+    body += fRow('Wire', false, fRead(rating ? rating + ' A' : '\u2014'), '',
+      'The rating of the conductor chosen above.');
+    body += fRow('Length', false, fRead(m == null ? '\u2014' : metres(m)), '',
+      m != null && m > LONG_SPAN
+        ? '<span style="color:#B54708">Over the ' + LONG_SPAN + ' m guide.</span>'
+        : 'Measured between the two ends.');
+
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">' +
+      'New line to ' + esc(to ? to.name : '\u2014') + '</div>' + body +
+      '<div class="flex gap-2 pt-1">' +
+      '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
+      'style="background:#7839EE">Submit</button>' +
+      '<button type="button" data-act="dtf-cancel" class="h-10 px-4 rounded border border-gray-300 ' +
+      'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
+  }
+
+  function lineFormSubmit() {
+    var f = DTFORM; if (!f) return;
+    f.err = {};
+    if (!f.v.conductor) f.err.conductor = 'Pick a conductor.';
+    if (!f.v.phase) f.err.phase = 'Pick a phase.';
+    if (Object.keys(f.err).length) return;
+    var dt = NODES[f.id], to = NODES[f.to];
+    var m = dt && to ? metresBetween(dt, to) : null;
+    delete CUT[f.id];                       // linking is what ends the detach
+    /* the new span's length is the geometry of the move, not a decision of
+       its own -- the move's own entry already reports it in metres, so
+       setting it here must not add a second row saying the same thing */
+    if (m != null && dt) dt.span_length = Math.round(m);
+    doRelink(f.id, f.to);
+    var rating = (CONDUCTORS.filter(function (c) { return c[0] === f.v.conductor; })[0] || [])[1];
+    doConfigure(f.id, 'conductor', f.v.conductor,
+                rating == null ? null : { field: 'conductor_rating', to: rating });
+    doConfigure(f.id, 'phase', f.v.phase);
+    DTFORM = null; pickFor = null;
+  }
+
+  function solarFormOpen(at) {
+    return { id: at.id, solar: true, step: 1, err: {}, v: { name: '', capacity: '', phase: '' } };
+  }
+
+  function solarForm(n) {
+    var f = DTFORM, v = f.v, e = f.err;
+    var body = fRow('Name', true,
+      '<input data-dtf="name" autocomplete="off" value="' + esc(v.name) + '" ' +
+      'placeholder="Whose rooftop this is" ' +
+      'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">',
+      e.name);
+    body += fRow('Capacity', true,
+      '<div class="flex items-center gap-2">' +
+      '<input data-dtf="capacity" type="number" min="1" max="500" value="' + esc(v.capacity) + '" ' +
+      'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
+      '<span class="text-sm text-gray-500 shrink-0">kW</span></div>',
+      e.capacity,
+      /* the same honesty the report's "Peak voltage rise" row already keeps */
+      'Generation is not modelled in this base: the rooftop is drawn and ' +
+      'listed, and an analysis run does not subtract what it produces.');
+    body += fRow('Phase', true,
+      fSelect('phase', v.phase, [['1', '1 Phase'], ['3', '3 Phase']], 'Select phase'), e.phase);
+
+    return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
+      '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">' +
+      'Add solar rooftop on ' + esc(n.name) + '</div>' + body +
+      '<div class="flex gap-2 pt-1">' +
+      '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
+      'style="background:#7839EE">Submit</button>' +
+      '<button type="button" data-act="dtf-cancel" class="h-10 px-4 rounded border border-gray-300 ' +
+      'text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</button></div></div>';
+  }
+
   var ADD_SEQ = 0;
+
+  /* A pole added at the end of a run. It carries the two fields the sweep
+     reads -- conductor and span length -- so a run answers it at once. */
+  function doAddPole(afterId, v) {
+    var at = NODES[afterId];
+    if (!at) return null;
+    var nid = 'added:' + (++ADD_SEQ);
+    var cond = (CONDUCTORS.filter(function (c) { return c[0] === v.conductor; })[0]) || CONDUCTORS[4];
+    NODES[nid] = {
+      id: nid, name: v.name, parent: afterId, type: 'pole', path: [], children: [],
+      phase: null, conductor: cond[0], conductor_rating: cond[1],
+      span_length: Number(v.span_length) || 30,
+      asset_code: null, power_rating: null, feeder: feederOf(at),
+      internal_id: null, incoming_voltage: at.incoming_voltage || null,
+      outgoing_voltage: null, photos: [], commission_year: String(new Date().getFullYear()),
+      fencing: null, lat: at.lat, lng: at.lng, added: true
+    };
+    /* The run is a CHAIN: nextPole() takes the first pole child and nothing
+       else, so a pole merely pushed onto children is never laid out -- which
+       is exactly what happened the first time. The new pole is INSERTED: it
+       takes over whatever pole used to follow, which is also what adding a
+       pole to a line physically means (shortening a long span). It goes
+       first in children because startsChain() reads ks[0]. */
+    var follow = nextPole(at);
+    at.children = (at.children || []).filter(function (k) { return k !== follow_id(follow); });
+    at.children.unshift(nid);
+    if (follow) {
+      NODES[nid].children.push(follow.id);
+      follow.parent = nid;
+    }
+    CHANGES.push({ kind: 'add', dt: nid, at: afterId, follow: follow ? follow.id : null });
+    return nid;
+  }
+
+  function follow_id(f) { return f ? f.id : null; }
+
+  /* A rooftop hangs off a pole the way a DT does, so the layout needs no new
+     shape. It is flagged solar and effLoadPct() reads it as drawing nothing;
+     what it GENERATES is not modelled, and the form says so. */
+  function doAddSolar(poleId, v) {
+    var pole = NODES[poleId];
+    if (!pole) return null;
+    var nid = 'added:' + (++ADD_SEQ);
+    NODES[nid] = {
+      id: nid, name: v.name, parent: poleId, type: 'dist_substation', path: [], children: [],
+      solar: true, phase: String(v.phase), phase_connection: '',
+      power_rating: String((Number(v.capacity) || 0) * 1000),
+      asset_code: null, conductor: 'Squirrel', conductor_rating: 115, span_length: 12,
+      load_pct: 0, consumers: 0, feeder: feederOf(pole), internal_id: null,
+      incoming_voltage: String(pole.incoming_voltage || '11000'),
+      outgoing_voltage: PHASE_VOLTS[String(v.phase)] == null ? null : String(PHASE_VOLTS[String(v.phase)]),
+      photos: [], commission_year: String(new Date().getFullYear()), fencing: 'false',
+      lat: pole.lat, lng: pole.lng, added: true
+    };
+    (pole.children = pole.children || []).push(nid);
+    CHANGES.push({ kind: 'add', dt: nid, at: poleId });
+    return nid;
+  }
+
   function doAdd(poleId, v) {
     var pole = NODES[poleId];
     if (!pole) return null;
@@ -3423,7 +3762,11 @@
     return nid;
   }
 
-  function doConfigure(id, fieldKey, to) {
+  /* `side` is the change a choice DRAGS WITH IT, recorded on the same entry
+     rather than as a second one -- the pattern B6 set for phase pulling the
+     outgoing voltage. A conductor pulling its rating is the same shape: one
+     decision, one row in the log, one Undo that puts both back. */
+  function doConfigure(id, fieldKey, to, side) {
     var n = NODES[id];
     if (!n) return;
     var from = n[fieldKey];
@@ -3440,6 +3783,9 @@
     if (volts != null && n.outgoing_voltage !== volts) {
       ch.side = { field: 'outgoing_voltage', from: n.outgoing_voltage, to: volts };
       n.outgoing_voltage = volts;
+    } else if (side && side.field && n[side.field] !== side.to) {
+      ch.side = { field: side.field, from: n[side.field], to: side.to };
+      n[side.field] = side.to;
     }
     CHANGES.push(ch);
   }
@@ -3476,7 +3822,15 @@
     } else if (c.kind === 'add') {
       var ap = NODES[c.at];
       if (ap) ap.children = (ap.children || []).filter(function (k) { return k !== c.dt; });
+      /* an added POLE was inserted into the chain, so undoing it has to hand
+         the pole that followed back to the one before it -- otherwise the
+         whole rest of the run goes with the undo */
+      if (c.follow && NODES[c.follow] && ap) {
+        ap.children.unshift(c.follow);
+        NODES[c.follow].parent = c.at;
+      }
       if (selected === c.dt) selected = null;
+      if (SPANSEL === c.dt) SPANSEL = null;
       delete NODES[c.dt];
     } else if (c.kind === 'edit') {
       if (NODES[c.dt]) {
@@ -3537,7 +3891,16 @@
      each one described in words. */
   function changeLine(c) {
     if (c.kind === 'relink') {
-      return ['Moved', (NODES[c.from] || {}).name + ' \u2192 ' + (NODES[c.to] || {}).name];
+      /* Pole names repeat across feeders, so a move between two feeders read
+         "Pole-1 -> Pole-1" and said nothing. Where the names match, each end
+         is qualified by its feeder -- which is the thing that differs. */
+      var mf = NODES[c.from] || {}, mt = NODES[c.to] || {};
+      if (mf.name && mf.name === mt.name) {
+        var ff = (NODES[c.fromFeeder] || {}).name || '\u2014';
+        var tf = (NODES[c.toFeeder] || {}).name || '\u2014';
+        return ['Moved', mf.name + ' (' + ff + ') \u2192 ' + mt.name + ' (' + tf + ')'];
+      }
+      return ['Moved', mf.name + ' \u2192 ' + mt.name];
     }
     if (c.kind === 'cut') {
       return ['Unlinked', (NODES[c.at] || {}).name + ' \u2192 ' + (NODES[c.next] || {}).name +
@@ -4115,7 +4478,8 @@
                       ['Was here — old connection', dash(CHANGE_INK.ghost, '4 4')],
                       ['Cut — off supply', dash(CHANGE_INK.cut, '5 4')],
                       ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>'],
-                      ['Edited asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.edited + '"></span>']]
+                      ['Edited asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.edited + '"></span>'],
+                      ['Added asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.added + '"></span>']]
       .filter(function (k) { return keep(k[0]); })
       .map(function (k) { return key(k[1], k[0]); }).join('');
     var bandKeys = [['Under ' + VR_WARN + '%', '#17B26A'], [VR_WARN + '–' + VR_BAD + '%', '#F79009'],
@@ -4702,17 +5066,11 @@
       /* These controls used to sit loose on the panel's grey, which read as
          floating. They now live in one white card, like every other block in
          the panel, and every control is 4px -- the app's own radius. */
-      var editBody = '<div class="flex flex-wrap gap-2">' +
-        (n.type === 'dist_substation'
-          ? (pickFor === n.id
-              ? ''
-              : '<button type="button" data-act="edit-move" class="h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Move to another pole</button>')
-          : '') +
-        (nxt
-          ? '<button type="button" data-act="edit-cut" class="h-9 px-3 rounded border text-sm font-medium" ' +
-            'style="border-color:' + CHANGE_INK.cut + ';color:' + CHANGE_INK.cut + '">Unlink after ' +
-            esc(cutAt.name) + ' \u00b7 ' + num(lose) + ' DTs lose supply</button>'
-          : '') + '</div>';
+      /* M10 kept a card with "Move to another pole" and "Unlink after X"
+         because neither had an icon of its own. Both now do -- Detach then
+         Link IS live's move, and a line is selected on the drawing and
+         detached from the Line card -- so the stopgap is gone rather than
+         sitting above live's own controls saying the same thing twice. */
 
       /* feedback 5, Medium: "The kVA is not shown. There is no list of the
          DTs. There is no confirm step. One click unlinks at once." Unlinking
@@ -4733,7 +5091,9 @@
         }).join('');
         var more = lostIds.length > SHOW
           ? '<li class="py-1 text-gray-500">and ' + num(lostIds.length - SHOW) + ' more</li>' : '';
-        editBody += '<div class="mt-3 rounded border p-3" style="border-color:' + CHANGE_INK.cut + '22;' +
+        /* the confirm is its own card now that the stopgap it used to sit
+           inside is gone; it is still what answers "no confirm step" */
+        editRow += '<div class="rounded border p-4" style="border-color:' + CHANGE_INK.cut + '22;' +
           'background:#FFFBFA">' +
           '<div class="text-sm font-semibold text-gray-900">Unlink after ' + esc(cutAt.name) + '?</div>' +
           '<div class="mt-1 text-sm text-gray-700">' + num(lostIds.length) + ' DTs lose supply \u00b7 ' +
@@ -4748,22 +5108,17 @@
 
       /* M10: the two rows of chips that saved on click are gone. Rating and
          phase are set in live's form, opened from the Edit icon above the
-         tabs, and saved with Submit. The Unlink control stays here because
-         it is not part of live's form -- live detaches from the line. */
-
-      /* a pole at the end of its chain has nothing to unlink, so the card
-         would otherwise render as a bare "Edit" heading over nothing */
+         tabs, and saved with Submit. */
       /* M10: "An extra Edit card with Move and Unlink still sits below the
-         icons, and it stays there above the form." Live has no such card --
-         its five icons are the whole action row. The card is kept only while
-         no form is open, because Move and Unlink have no icon of their own
-         yet; once a form opens it is live's form that should own the panel. */
-      if (/<button/.test(editBody) && !(DTFORM && DTFORM.id === n.id)) {
-        editRow += '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
-          '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit</div>' +
-          editBody + '</div>';
+         icons." Live has no such card -- its five icons are the whole action
+         row, and as of the Detach/Link and Line work they cover both. */
+      if (SPANSEL) editRow += lineCard(n);
+      if (ADDFLOW) editRow += addCard(n);
+      if (DTFORM && DTFORM.id === n.id) {
+        editRow += DTFORM.line ? lineForm(n)
+          : DTFORM.solar ? solarForm(n)
+          : DTFORM.pole ? poleForm(n) : dtForm(n);
       }
-      if (DTFORM && DTFORM.id === n.id) editRow += DTFORM.pole ? poleForm(n) : dtForm(n);
     }
 
     /* live gives a Substation one action here: View in SLD */
@@ -5037,6 +5392,17 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('[data-open-sld]')) { goto('sld'); return; }
+    /* C22: live selects the line itself and detaches from there. The span is
+       named by its far end, so selecting it also selects that asset, and the
+       Line card above the panel carries From, To and Detach. */
+    var sp = t.closest('[data-span]');
+    if (sp) {
+      var sid = sp.getAttribute('data-span');
+      SPANSEL = SPANSEL === sid ? null : sid;
+      if (SPANSEL) { selected = sid; cutConfirm = null; }
+      render();
+      return;
+    }
     var pcol = t.closest('[data-pcol]');
     if (pcol) {
       var pid = pcol.getAttribute('data-pcol');
@@ -5243,22 +5609,66 @@
       else if (a.indexOf('undo:') === 0) { undoChange(Number(a.slice(5))); render(); }
       else if (a === 'dtf-open') { DTFORM = dtFormOpen(NODES[selected]); render(); }
       else if (a === 'cfg-open') { DTFORM = cfgFormOpen(NODES[selected]); render(); }
-      else if (a === 'dtf-cancel') { DTFORM = null; render(); }
+      else if (a === 'dtf-cancel') {
+        /* cancelling the new-line form drops the pick too, or the panel would
+           sit in a half-finished link with no way back */
+        if (DTFORM && DTFORM.line) pickFor = null;
+        DTFORM = null; render();
+      }
       else if (a === 'dtf-back') { if (DTFORM) { DTFORM.step = 1; DTFORM.err = {}; } render(); }
-      else if (a === 'dtf-submit') { (DTFORM && DTFORM.pole ? poleFormSubmit : dtFormSubmit)(); render(); }
+      else if (a === 'dtf-submit') {
+        (DTFORM && DTFORM.line ? lineFormSubmit
+          : DTFORM && DTFORM.solar ? solarFormSubmit
+          : DTFORM && DTFORM.pole ? poleFormSubmit : dtFormSubmit)();
+        render();
+      }
       else if (a === 'pf-open') { DTFORM = poleFormOpen(NODES[selected]); render(); }
       else if (a === 'add-open') {
         var sn = NODES[selected];
         var onPole = sn && sn.type === 'pole' ? sn : NODES[(sn || {}).parent];
-        if (onPole) { DTFORM = addFormOpen(onPole); selected = onPole.id; }
+        DTFORM = null;
+        ADDFLOW = { step: 'type', kind: null, near: onPole ? onPole.id : selected };
+        render();
+      }
+      else if (a === 'add-cancel') { ADDFLOW = null; DTFORM = null; render(); }
+      else if (a.indexOf('add-kind:') === 0) {
+        ADDFLOW.kind = a.slice(9); ADDFLOW.step = 'place'; render();
+      }
+      else if (a.indexOf('add-at:') === 0) {
+        var at = NODES[a.slice(7)];
+        if (at) {
+          selected = at.id;
+          DTFORM = ADDFLOW.kind === 'pole' ? poleAddFormOpen(at)
+            : ADDFLOW.kind === 'solar' ? solarFormOpen(at)
+            : addFormOpen(at);
+          ADDFLOW = null;
+        }
         render();
       }
       else if (a === 'go-network') { view = 'network'; render(); }
       else if (a === 'edit-move') { pickFor = selected; render(); }
+      else if (a === 'edit-detach') { doDetachDT(selected); render(); }
+      else if (a === 'edit-link') { pickFor = selected; SPANSEL = null; render(); }
+      else if (a === 'line-clear') { SPANSEL = null; cutConfirm = null; render(); }
+      else if (a === 'line-detach') {
+        var ln = NODES[SPANSEL];
+        if (ln && ln.type === 'pole') {
+          /* a pole line strands everything downstream, so it goes through the
+             same confirm the red button used (feedback 5) */
+          cutConfirm = ln.parent; selected = ln.parent;
+        } else if (ln) {
+          doDetachDT(ln.id);
+        }
+        render(); fitSoon();
+      }
       else if (a.indexOf('pick-pole:') === 0) {
         var np = a.slice(10);
-        doRelink(pickFor, np);
-        selected = pickFor; pickFor = null; barTab = null;
+        /* C6: "A form for the new line then asks for conductor, phase and
+           wire." The pick used to re-parent on the spot; the move only
+           happens once that form is submitted. */
+        selected = pickFor;
+        DTFORM = lineFormOpen(pickFor, np);
+        barTab = null;
         render(); fitSoon();
       }
       else if (a === 'edit-move-cancel') { pickFor = null; render(); }
