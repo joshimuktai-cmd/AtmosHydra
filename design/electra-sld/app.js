@@ -503,7 +503,6 @@
     });
     return roots;
   })();
-  var JURIS = JURIS_ROOTS[0];
 
 
   /* ===================================================================
@@ -5118,17 +5117,6 @@
       w + '">' + body + '</div>';
   }
 
-  /* live's own menu row, read off the bar 1 Dec 2026: the active row is
-     bg-indigo-50 (not indigo-25), the hover is gray-50, and the label is
-     slate-900. */
-  function menuRow(label, icon, on, act) {
-    return '<button type="button"' + (act ? ' data-act="' + act + '"' : '') +
-      ' class="flex w-full items-center gap-3 p-2 text-left transition-colors ' +
-      (on ? 'bg-indigo-50' : 'hover:bg-gray-50') + '">' +
-      '<div class="flex h-10 w-10 items-center justify-center text-gray-700 [&>svg]:size-5">' + glyph(icon) + '</div>' +
-      '<div class="flex flex-col"><span class="text-sm font-semibold text-slate-900">' + label + '</span></div></button>';
-  }
-
   /* Live's share menu is NOT the move menu's row: no divider, no 40px icon
      box. It is `flex flex-col py-2` holding `px-4 py-2 gap-6` rows with a
      16px icon, a text-sm font-medium gray-700 label -- and Print Line View
@@ -5147,17 +5135,6 @@
       row('Share Line View', 'shareArrow', 'share-url') +
       row('Print Line View', 'printer', '', true) + '</div>');
   }
-
-  /* Live's wording, verbatim, including its own "Comming Soon" on the
-     Monitoring tab. The two modes are listed but inert here: this base
-     carries no analysis engine. */
-  var MODES = [
-    ['Voltage Regulation', 'KVA - Length Method',
-     'Displays voltage levels across grid nodes to catch deviations and violations.'],
-    ['Load Flow', 'Backward-Forward Sweep',
-     'Performs steady-state analysis of voltage, current, real and reactive power in the grid.']
-  ];
-
 
   function analyticMenu() {
     /* Live's badge: a bordered chip, text-xs font-medium slate-600, used both
@@ -5243,6 +5220,8 @@
          "show how much meter data exists" was an approved finding, but they
          sit under the Load Flow result as something to change and re-run --
          not as a step standing between the user and a first figure. */
+      /* Live's wording, verbatim -- "Comming Soon" above is live's own typo,
+         not one to correct here. */
       mode('run-vr', 'Voltage Regulation', 'KVA - Length Method',
         'Displays voltage levels across grid nodes to catch deviations and violations.') +
       mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
