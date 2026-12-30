@@ -5022,32 +5022,38 @@
       return '<span data-act="' + act + '" role="switch" aria-checked="' + (on ? 'true' : 'false') +
         '" class="shrink-0 cursor-pointer relative" style="width:32px;height:18px;border-radius:999px;' +
         'box-sizing:border-box;padding:2px;background:' + (on ? '#101828' : '#D0D5DD') +
-        ';transition:background-color 150ms">' +
+        ';transition:background-color 140ms ease">' +
         '<span class="block" style="width:14px;height:14px;border-radius:50%;background:#fff;' +
-        'box-shadow:0 1px 2px rgba(16,24,40,0.2);transition:transform 150ms;transform:translateX(' +
+        'box-shadow:0 1px 2px rgba(16,24,40,0.2);transition:transform 140ms ease;transform:translateX(' +
         (on ? '14px' : '0px') + ')"></span></span>';
     };
 
     /* the 28x28 glyph tile Atmos puts at the head of every layer row */
     var tile = function (inner) {
       return '<span class="shrink-0 grid place-items-center" style="width:28px;height:28px;' +
-        'border-radius:4px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,0.10)">' + inner + '</span>';
+        'border-radius:4px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,0.04), 0 2px 4px rgba(112,121,143,0.10)">' + inner + '</span>';
     };
+    /* These 14px marks carried four stroke widths between them -- 1.4,
+       1.5, 1.6 and 1.8 -- in one set, on one panel. They are 1.5 now.
+       The module's own glyphs are a uniform 2, which reads heavy at
+       14px, so this set keeps its own lighter weight; what it could not
+       keep is four of them. The 2.5 below is the legend's dashed line
+       sample, a rule rather than a glyph, and stays. */
     var svg = function (body) {
       return '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' + body + '</svg>';
     };
     var MARK = {
-      pole: svg('<path d="M7 1.5V12.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>' +
-                '<path d="M3.5 4H10.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>'),
-      dt: svg('<rect x="2" y="3.5" width="10" height="7" rx="1.5" stroke="#475467" stroke-width="1.4"/>' +
-              '<path d="M4.5 10.5V12M9.5 10.5V12" stroke="#475467" stroke-width="1.4" stroke-linecap="round"/>'),
-      colour: svg('<path d="M2 4H12" stroke="#6172F3" stroke-width="1.8" stroke-linecap="round"/>' +
-                  '<path d="M2 7H12" stroke="#17B26A" stroke-width="1.8" stroke-linecap="round"/>' +
-                  '<path d="M2 10H12" stroke="#F79009" stroke-width="1.8" stroke-linecap="round"/>'),
+      pole: svg('<path d="M7 1.5V12.5" stroke="#475467" stroke-width="1.5" stroke-linecap="round"/>' +
+                '<path d="M3.5 4H10.5" stroke="#475467" stroke-width="1.5" stroke-linecap="round"/>'),
+      dt: svg('<rect x="2" y="3.5" width="10" height="7" rx="1.5" stroke="#475467" stroke-width="1.5"/>' +
+              '<path d="M4.5 10.5V12M9.5 10.5V12" stroke="#475467" stroke-width="1.5" stroke-linecap="round"/>'),
+      colour: svg('<path d="M2 4H12" stroke="#6172F3" stroke-width="1.5" stroke-linecap="round"/>' +
+                  '<path d="M2 7H12" stroke="#17B26A" stroke-width="1.5" stroke-linecap="round"/>' +
+                  '<path d="M2 10H12" stroke="#F79009" stroke-width="1.5" stroke-linecap="round"/>'),
       name: '<span style="font-size:12px;font-weight:700;color:#475467;line-height:1">Aa</span>',
-      span: svg('<path d="M1.5 7H4.5M6 7H8M9.5 7H12.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>'),
+      span: svg('<path d="M1.5 7H4.5M6 7H8M9.5 7H12.5" stroke="#475467" stroke-width="1.5" stroke-linecap="round"/>'),
       badge: svg('<rect x="1.5" y="4.5" width="11" height="5" rx="2.5" fill="#F79009"/>'),
-      expand: svg('<path d="M5 3L9 7L5 11" stroke="#475467" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')
+      expand: svg('<path d="M5 3L9 7L5 11" stroke="#475467" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>')
     };
 
     /* one layer row — label on the left, switch on the right, as Atmos has it.
@@ -5067,7 +5073,7 @@
     var card = function (title, rows, master, mact) {
       if (!rows) return '';
       return '<div style="background:#fff;border:1px solid #EAECF0;border-radius:4px;' +
-        'box-shadow:0 8px 16px rgba(16,24,40,0.10);margin-bottom:12px;overflow:hidden">' +
+        'box-shadow:0 1px 2px rgba(16,24,40,0.04), 0 4px 12px rgba(112,121,143,0.10);margin-bottom:12px;overflow:hidden">' +
         '<div class="flex items-center" style="gap:8px;padding:12px">' +
         '<span class="flex-1 min-w-0" style="font-size:14px;font-weight:700;color:#101828">' + title + '</span>' +
         (mact ? sw(!!master, mact) : '') + '</div>' +
@@ -5092,7 +5098,7 @@
       .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
     var styleRows = [['Feeder names', LAYERS.fnames, 'lyr-fn', MARK.name],
-                     ['Conductor and length', LAYERS.spans, 'lyr-spans', MARK.span]]
+                     ['Conductor and span', LAYERS.spans, 'lyr-spans', MARK.span]]
       .filter(function (r) { return keep(r[0]); })
       .map(function (r) { return row(r[0], r[1], r[2], r[3]); }).join('');
 
@@ -5113,9 +5119,9 @@
     var changeKeys = [['New connection', dash(CHANGE_INK.relink, '5 4')],
                       ['Was here · old connection', dash(CHANGE_INK.ghost, '4 4')],
                       ['Cut · off supply', dash(CHANGE_INK.cut, '5 4')],
-                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.moved + '"></span>'],
-                      ['Edited asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.edited + '"></span>'],
-                      ['Added asset', '<span style="width:14px;height:9px;border-radius:2px;border:2px solid ' + CHANGE_INK.added + '"></span>']]
+                      ['Moved asset', '<span style="width:14px;height:9px;border-radius:4px;border:2px solid ' + CHANGE_INK.moved + '"></span>'],
+                      ['Edited asset', '<span style="width:14px;height:9px;border-radius:4px;border:2px solid ' + CHANGE_INK.edited + '"></span>'],
+                      ['Added asset', '<span style="width:14px;height:9px;border-radius:4px;border:2px solid ' + CHANGE_INK.added + '"></span>']]
       .filter(function (k) { return keep(k[0]); })
       .map(function (k) { return key(k[1], k[0]); }).join('');
     var bandKeys = [['Under ' + VR_WARN + '%', '#17B26A'], [VR_WARN + '–' + VR_BAD + '%', '#F79009'],
@@ -5147,7 +5153,7 @@
       'class="shrink-0 grid place-items-center" style="width:28px;height:28px;border-radius:4px;' +
       'border:1px solid #EAECF0;background:#fff;color:#475467">' +
       '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' +
-      '<path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+      '<path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
       '</button></div>' +
 
       '<div class="flex-1 min-h-0 overflow-y-auto" style="padding:12px">' +
@@ -5165,7 +5171,7 @@
         }).join('') + '</div>') +
 
       /* search */
-      '<div class="flex items-center" style="gap:8px;padding:8px 10px;border:1px solid #EAECF0;' +
+      '<div class="flex items-center" style="gap:8px;padding:8px 12px;border:1px solid #EAECF0;' +
       'border-radius:4px;background:#fff;margin-bottom:12px">' +
       '<span class="shrink-0" style="width:14px;height:14px;color:#475467">' +
       '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' +
@@ -5185,7 +5191,7 @@
       (q ? '' : '<div style="font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
         'color:#475467;margin-bottom:8px">Expand</div>' +
         '<div class="flex flex-wrap" style="gap:8px">' +
-        chip('Collapse all', 'lyr-collapse') + chip('To pole level', 'lyr-expand-poles') +
+        chip('Collapse All', 'lyr-collapse') + chip('To Pole Level', 'lyr-expand-poles') +
         chip('Everything', 'lyr-expand-all') + '</div>') +
 
       '</div></aside>';
