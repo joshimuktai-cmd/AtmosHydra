@@ -1705,3 +1705,89 @@ Two defects the new flows exposed:
 - A move between two feeders read **"Pole-1 → Pole-1"**, because pole names
   repeat across feeders. Where the two names match, each end is now qualified
   by its feeder — the thing that actually differs.
+
+## Report, undo/redo and analysis, matched to live — 30 Dec 2026
+
+The last three flows the comparison page filed as "changed".
+
+### Undo and Redo in the Edit Mode toolbar (C3)
+
+**Live:** "Undo and Redo buttons in the Edit Mode toolbar. The prototype has
+no such buttons."
+
+Both are there now, shown while Edit Mode is on and disabled with a reason
+when their stack is empty — the pattern the dock already used for Line View.
+
+Redo needed a stack, and a stack needs **one door every change goes through**,
+or a new edit leaves a redo behind that no longer applies to the grid it was
+recorded against. Every `CHANGES.push` is now `recordChange`, which drops the
+redo stack. Undoing anything but the **last** change drops it too, for the
+same reason.
+
+Undoing an **added** asset deletes it from `NODES`, so the node object is kept
+on the change itself — that object is what Redo puts back, and for a pole it
+re-takes its follower, because the run is a chain.
+
+The per-change Undo in the change log stays. It is a design finding ("undo one
+item"), and it answers a different question from "take back the last thing I
+did".
+
+### The Grid Change Log lives in the report (C16, C17, M2)
+
+**Live:** "Changes are listed in the Grid Change Log, inside the report. The
+prototype keeps them in a separate panel."
+
+The report now carries a **Grid Change Log**: grouped by asset, numbered per
+asset, each row naming the action and its before → after. The grouping is
+computed once and shared with the panel, so the two can never disagree.
+
+It is **read-only**. Undo belongs to the panel and to the toolbar, not to a
+document someone is about to download.
+
+The panel stays, because its per-change Undo and click-to-jump are findings in
+their own right. That is an addition to live, not a contradiction of it.
+
+### Share and Download (M2)
+
+**Live:** the report has both. "Grid Change Log, Share and Download are
+missing."
+
+Both do the thing rather than miming it:
+
+- **Download** writes the report out as CSV — the per-feeder table and the
+  Grid Change Log in one file, quoted properly, because asset names in this
+  fixture contain commas.
+- **Share** copies a link carrying the scenario's name. When the browser
+  refuses the clipboard the button does not fail silently: the link appears in
+  a selectable field under the header. A Share button that quietly does
+  nothing is worse than one that hands over the link.
+
+### The analysis runs in one click (C15, M4)
+
+**Live:** "Voltage Regulation runs in one click. The toolbar then shows
+Variable Selection, Compare Metrics and Report. The prototype asks for a day
+and time first, and its toolbar shows none of these three."
+
+Picking a mode now **runs** it. The day and time still exist — "show how much
+meter data exists" was an approved finding — but they sit under the Load Flow
+result as something to change and re-run, not as a step standing between the
+user and a first figure. Changing either re-runs at once.
+
+The three controls appear once a run exists, and only then: before a run there
+is no variable to pick, nothing to compare and no report to open.
+
+- **Variable Selection** — Voltage drop (the node badges), Section current
+  (the span labels), or None. Picking Section current turns the Spans layer
+  on, because that is where the current is drawn; without it the control
+  painted nothing at all, which is a dead control.
+- **Compare Metrics** — every badge shows the **change** against the unedited
+  grid instead of the absolute drop. The baseline is one `computeAll`, cached
+  on the run and thrown away when the scenario moves on. Pole capsules follow
+  the cards: a compare view that changed half the figures would read as a bug
+  in the other half.
+- **Report** — opens the Simulations Report, which is where live opens it
+  from. It still opens from the change log too.
+
+**A change is not a drop, so it is not read in the three voltage bands.**
+Worse is red, better is green, no change is grey. Painting a 0.1% improvement
+in the green band would call it healthy on a feeder already over its limit.

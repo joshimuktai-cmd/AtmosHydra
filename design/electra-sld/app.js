@@ -793,7 +793,8 @@
       : n.added ? 'added' + (eds.length ? ' \u00b7 edited' : '')
       : was ? 'moved from ' + was.name + (eds.length ? ' \u00b7 edited' : '')
       : editNote(eds);
-    var run = metricMode !== 'off' && RUN && RUN.out.byDT[n.id] ? RUN.out.byDT[n.id] : null;
+    var fig = badgeFig(n.id);
+    var run = fig ? fig.v : null;
     /* ALIGNMENT, worked out rather than eyeballed (7 Dec 2026).
        The foreignObject is 276 x 116 and the visible card is that box inset by
        the outer padding. At p-4 the card is 244 x 84, and after its 2px border
@@ -844,7 +845,16 @@
          the DT cards." A full-size badge inside the card, heat-coloured. */
       (run
         ? '<span class="shrink-0 px-2.5 py-1 rounded text-md font-bold tabular-nums" style="background:' +
-          heatOf(run.vr) + '1F;color:' + heatOf(run.vr) + '">' + pctText(run.vr) + '</span>'
+          /* C15, Compare Metrics: a CHANGE is not a drop, so it is not read in
+             the three voltage bands. Worse is red, better is green, and no
+             change at all is grey -- a band colour here would call a 0.1%
+             change "healthy" on a feeder already over its limit. */
+          (fig && fig.delta
+            ? (run.vr > 0.0005 ? '#F044381F;color:#F04438'
+               : run.vr < -0.0005 ? '#17B26A1F;color:#17B26A'
+               : '#F2F4F7;color:#667085')
+            : heatOf(run.vr) + '1F;color:' + heatOf(run.vr)) +
+          '">' + (fig && fig.delta && run.vr > 0.0005 ? '+' : '') + pctText(run.vr) + '</span>'
         : '<div class="text-gray-900 shrink-0">' + glyph('dots') + '</div>') +
       '</div></div>';
   }
@@ -882,6 +892,13 @@
       /* C6: the Detach icon becomes Link once the DT is detached. The same
          chain the Connections tab uses, drawn at the icon row's size. */
       relink: '<svg viewBox="0 0 16 16" class="size-6" ' + s + '><path d="M5.00065 4.66667H4.66732C2.82637 4.66667 1.33398 6.15906 1.33398 8.00001C1.33398 9.84095 2.82637 11.3333 4.66732 11.3333H6.00065C7.8416 11.3333 9.33398 9.84095 9.33398 8.00001M11.0007 11.3333H11.334C13.1749 11.3333 14.6673 9.84096 14.6673 8.00001C14.6673 6.15906 13.1749 4.66667 11.334 4.66667H10.0007C8.1597 4.66667 6.66732 6.15906 6.66732 8.00001"/></svg>',
+      /* C3: live's Edit Mode toolbar carries Undo and Redo. */
+      undo: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M3 7v6h6"/><path d="M3.5 13a9 9 0 1 0 2.1-5.6L3 10"/></svg>',
+      redo: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M21 7v6h-6"/><path d="M20.5 13a9 9 0 1 1-2.1-5.6L21 10"/></svg>',
+      /* C15: the three controls live's toolbar shows once an analysis is run. */
+      variable: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+      compare: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M12 3v18M7 8 3 12l4 4M17 8l4 4-4 4"/></svg>',
+      report: '<svg viewBox="0 0 24 24" class="size-6" ' + s + '><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>',
       secConn: '<svg viewBox="0 0 16 16" class="size-4" ' + s + '><path d="M5.00065 4.66667H4.66732C2.82637 4.66667 1.33398 6.15906 1.33398 8.00001C1.33398 9.84095 2.82637 11.3333 4.66732 11.3333H6.00065C7.8416 11.3333 9.33398 9.84095 9.33398 8.00001M11.0007 11.3333H11.334C13.1749 11.3333 14.6673 9.84096 14.6673 8.00001C14.6673 6.15906 13.1749 4.66667 11.334 4.66667H10.0007C8.1597 4.66667 6.66732 6.15906 6.66732 8.00001"/></svg>',
       chevR: '<svg viewBox="0 0 16 16" class="size-5" ' + s + '><path d="m6 12 4-4-4-4"/></svg>',
       /* Atmos's layers panel sizes its glyphs itself: 14px head, 12px rows */
@@ -1180,7 +1197,7 @@
        exactly as it did before. */
     var spans = SPANLBL.map(function (l) {
       var n = NODES[l.id]; if (!n) return '';
-      var sp = metricMode !== 'off' && RUN && RUN.out.bySpan ? RUN.out.bySpan[l.id] : null;
+      var sp = paintsCurrent() && RUN.out.bySpan ? RUN.out.bySpan[l.id] : null;
       var head = (n.conductor || 'Rabbit') + ' \u00b7 ' + (n.span_length || 50) + ' m';
       /* bare text sat straight on the dot grid and the conductors. The halo
          (a white stroke painted UNDER the glyphs via paint-order) is the
@@ -1217,8 +1234,17 @@
            and the same heat as the DT card's badge, on the line below its
            name where the drawing has room. Hidden when no run has been made,
            so a fresh canvas is untouched. */
-        var pvr = metricMode !== 'off' && RUN && RUN.out.byNode
-          ? RUN.out.byNode[n.id] : null;
+        var pvr = paintsDrop() && RUN.out.byNode ? RUN.out.byNode[n.id] : null;
+        /* under Compare the capsule shows the CHANGE too, and in the same
+           three colours the card uses: worse red, better green, no change
+           grey -- never a voltage band, which would call a tiny change
+           healthy on a feeder already over its limit. */
+        var pDelta = false;
+        if (pvr != null && compareOn) {
+          var pb = compareBase();
+          var pWas = pb && pb.byNode ? pb.byNode[n.id] : null;
+          if (pWas != null) { pvr = pvr - pWas; pDelta = true; }
+        }
         var pbadge = '';
         if (pvr != null) {
           /* The badge sat BELOW the name, at the capsule's right edge. Both
@@ -1229,11 +1255,15 @@
              own x, well left of this. Left edge aligned with the name, 7px of
              air between the two. The NAME keeps live's x; only the badge
              moved. */
-          var pt = pctText(pvr), pw = 16 + pt.length * 9.5,
+          var pInk = pDelta
+            ? (pvr > 0.0005 ? '#F04438' : pvr < -0.0005 ? '#17B26A' : '#667085')
+            : heatOf(pvr);
+          var pt = (pDelta && pvr > 0.0005 ? '+' : '') + pctText(pvr),
+              pw = 16 + pt.length * 9.5,
               px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
-            'fill="' + heatOf(pvr) + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
-            '" text-anchor="middle" font-size="15" font-weight="700" fill="' + heatOf(pvr) +
+            'fill="' + pInk + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
+            '" text-anchor="middle" font-size="15" font-weight="700" fill="' + pInk +
             '">' + pt + '</text></g>';
         }
         /* a 24px circle to the LEFT of the capsule, where the drawing is
@@ -2253,6 +2283,12 @@
 
   var RUN = null;              // the last completed run
   var metricMode = 'off';      // off | vr | lf — what the canvas paints
+  /* C15: the three controls live's toolbar shows once an analysis is run.
+     Variable Selection picks WHICH figure the drawing paints; Compare Metrics
+     paints the change against the unedited grid instead of the absolute
+     figure; Report opens the Simulations Report. */
+  var metricVar = 'drop';      // drop | current | none
+  var compareOn = false;
   var lfDay = null, lfSlot = SLOTS[2];
 
   function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
@@ -2325,6 +2361,47 @@
     metricMode = 'lf';
   }
   function runStale() { return !!(RUN && RUN.seq != null && RUN.seq !== CHANGES.length); }
+
+  /* C15, Variable Selection: the node badges carry the voltage drop and the
+     span labels carry the current, so "which variable" decides which of the
+     two the drawing paints. Asked in one place rather than tested three
+     different ways in three renderers. */
+  function paintsDrop() { return metricMode !== 'off' && metricVar === 'drop' && !!RUN; }
+  function paintsCurrent() { return metricMode !== 'off' && metricVar === 'current' && !!RUN; }
+
+  /* C15, Compare Metrics: the figures of the UNEDITED grid, so a badge can
+     show the change rather than the absolute drop. One computeAll, cached on
+     the run itself and thrown away when the scenario moves on -- the report
+     computes the same thing and this is the costlier half of its work. */
+  function compareBase() {
+    if (!RUN) return null;
+    if (RUN.baseSeq !== CHANGES.length) {
+      /* the WHOLE baseline output, not only byDT: the pole capsules carry the
+         same figure as the cards, and a compare view that changed half of
+         them would read as a bug in the other half */
+      RUN.base = withBaseline(function () {
+        return RUN.kind === 'lf'
+          ? computeAll(function (f) { return lfFactor(f, RUN.day, RUN.slot); })
+          : computeAll(null);
+      });
+      RUN.baseSeq = CHANGES.length;
+    }
+    return RUN.base;
+  }
+
+  /* What a DT badge should say: the drop, or the change against the plain
+     grid. byDT holds an object with .vr -- byNode holds a bare number -- so
+     the delta is returned in the SAME shape the card already renders. */
+  function badgeFig(id) {
+    if (!paintsDrop() || !RUN.out.byDT) return null;
+    var now = RUN.out.byDT[id];
+    if (!now || now.vr == null) return null;
+    if (!compareOn) return { v: now, delta: false };
+    var base = compareBase();
+    var was = base && base.byDT && base.byDT[id] ? base.byDT[id].vr : null;
+    if (was == null) return { v: now, delta: false };
+    return { v: { vr: now.vr - was }, delta: true };
+  }
 
   /* ===================================================================
      EDIT MODE — the review's 13 scenario findings land here. A change is
@@ -3041,7 +3118,7 @@
     var newFeeder = feederOf(NODES[poleId]);
     if (newFeeder) dt.feeder = newFeeder;
     var cr = crossingFor(dt, NODES[poleId]);
-    CHANGES.push({ kind: 'relink', dt: dtId, from: from, to: poleId,
+    recordChange({ kind: 'relink', dt: dtId, from: from, to: poleId,
       m: metresBetween(dt, NODES[poleId]),
       fromFeeder: feederOf(old), toFeeder: feederOf(NODES[poleId]),
       crossing: cr ? ((cr.feeder || {}).name || 'another feeder') : null });
@@ -3058,7 +3135,7 @@
     var dt = NODES[dtId];
     if (!dt || !dt.parent || CUT[dtId]) return;
     CUT[dtId] = dt.parent;
-    CHANGES.push({ kind: 'cut', at: dt.parent, next: dtId, lost: 1, lostIds: [dtId] });
+    recordChange({ kind: 'cut', at: dt.parent, next: dtId, lost: 1, lostIds: [dtId] });
   }
 
   function doCut(poleId) {
@@ -3074,7 +3151,7 @@
     if (CUT[nxt.id]) return;            // already cut; the span is still drawn
     CUT[nxt.id] = poleId;
     var lostIds = dtsLostIds(nxt.id);
-    CHANGES.push({ kind: 'cut', at: poleId, next: nxt.id, lost: lostIds.length, lostIds: lostIds });
+    recordChange({ kind: 'cut', at: poleId, next: nxt.id, lost: lostIds.length, lostIds: lostIds });
   }
 
   /* review, High: "'Modified' shows only the new values (3-phase, 250 KVA).
@@ -3710,7 +3787,7 @@
       NODES[nid].children.push(follow.id);
       follow.parent = nid;
     }
-    CHANGES.push({ kind: 'add', dt: nid, at: afterId, follow: follow ? follow.id : null });
+    recordChange({ kind: 'add', dt: nid, at: afterId, follow: follow ? follow.id : null });
     return nid;
   }
 
@@ -3735,7 +3812,7 @@
       lat: pole.lat, lng: pole.lng, added: true
     };
     (pole.children = pole.children || []).push(nid);
-    CHANGES.push({ kind: 'add', dt: nid, at: poleId });
+    recordChange({ kind: 'add', dt: nid, at: poleId });
     return nid;
   }
 
@@ -3758,7 +3835,7 @@
       lat: pole.lat, lng: pole.lng, added: true
     };
     (pole.children = pole.children || []).push(nid);
-    CHANGES.push({ kind: 'add', dt: nid, at: poleId });
+    recordChange({ kind: 'add', dt: nid, at: poleId });
     return nid;
   }
 
@@ -3787,7 +3864,7 @@
       ch.side = { field: side.field, from: n[side.field], to: side.to };
       n[side.field] = side.to;
     }
-    CHANGES.push(ch);
+    recordChange(ch);
   }
 
   var FIELD_LABEL = { power_rating: 'Rating', phase: 'Phase',
@@ -3807,7 +3884,59 @@
       : String(v);
   }
 
+  /* C3: "Undo and Redo buttons in the Edit Mode toolbar. The prototype has
+     no such buttons." Redo needs a stack, and a stack needs one door every
+     change goes through -- otherwise a new edit leaves a redo behind that no
+     longer applies to the grid it was recorded against. */
+  var REDO = [];
+  function recordChange(c) { REDO.length = 0; CHANGES.push(c); }
+
+  function undoLast() {
+    if (!CHANGES.length) return;
+    var i = CHANGES.length - 1, c = CHANGES[i];
+    /* an added asset is about to be deleted from NODES, so the node itself is
+       kept on the change -- that object IS what Redo puts back */
+    if (c.kind === 'add') c.node = NODES[c.dt];
+    undoChange(i);
+    REDO.push(c);                      // after undoChange, which clears REDO
+  }
+
+  function redoLast() {
+    var c = REDO.pop();
+    if (!c) return;
+    if (c.kind === 'relink') {
+      var dt = NODES[c.dt], from = NODES[c.from], to = NODES[c.to];
+      if (from) from.children = (from.children || []).filter(function (k) { return k !== c.dt; });
+      if (to && (to.children || []).indexOf(c.dt) < 0) to.children.push(c.dt);
+      if (dt) { dt.parent = c.to; if (c.toFeeder) dt.feeder = c.toFeeder; }
+      revealAncestors(c.from); revealAncestors(c.to);
+    } else if (c.kind === 'cut') {
+      CUT[c.next] = c.at;              // B1: the subtree stays in the tree
+    } else if (c.kind === 'edit') {
+      if (NODES[c.dt]) {
+        NODES[c.dt][c.field] = c.to;
+        if (c.side) NODES[c.dt][c.side.field] = c.side.to;
+      }
+    } else if (c.kind === 'add' && c.node) {
+      NODES[c.dt] = c.node;
+      var ap = NODES[c.at];
+      if (ap) {
+        /* a pole goes back FIRST in children and takes its follower again,
+           because the run is a chain and startsChain() reads ks[0] */
+        if (c.follow) {
+          ap.children = (ap.children || []).filter(function (k) { return k !== c.follow; });
+          if (NODES[c.follow]) NODES[c.follow].parent = c.dt;
+        }
+        ap.children.unshift(c.dt);
+      }
+    }
+    CHANGES.push(c);                   // not recordChange: redo must not clear
+  }
+
   function undoChange(i) {
+    /* undoing anything but the last change makes the redo stack meaningless:
+       it was recorded against a grid that no longer exists */
+    if (i !== CHANGES.length - 1) REDO.length = 0;
     var c = CHANGES[i];
     if (!c) return;
     if (c.kind === 'relink') {
@@ -3982,11 +4111,84 @@
       (runStale() ? ' \u00b7 <span class="text-warn-700">the scenario has changed since this run, so the ' +
         'voltage and current rows are behind it</span>' : '') +
       '</div></div>' +
+      /* M2: "Grid Change Log, Share and Download are missing." Share copies
+         a link to this scenario; Download writes the report out as CSV --
+         both do the thing rather than miming it, because a prototype button
+         that only looks like it worked is worse than none. */
+      '<div class="shrink-0 flex items-center gap-2">' +
+      '<button type="button" data-act="report-share" ' +
+      'class="h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 ' +
+      'hover:bg-gray-100 inline-flex items-center gap-1.5">' +
+      (reportShared === 'copied' ? 'Link copied' : 'Share') + '</button>' +
+      '<button type="button" data-act="report-download" ' +
+      'class="h-9 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 ' +
+      'hover:bg-gray-100">Download</button>' +
       '<button type="button" data-act="report-back" aria-label="Close" ' +
-      'class="shrink-0 w-9 h-9 grid place-items-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900">' +
-      glyph('close') + '</button></div>' +
+      'class="w-9 h-9 grid place-items-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900">' +
+      glyph('close') + '</button></div></div>' +
+      (reportShared && reportShared !== 'copied'
+        ? '<div class="shrink-0 px-6 py-3 border-b border-gray-200 bg-gray-25">' +
+          '<div class="text-sm text-gray-700 mb-1.5">Your browser would not let the page use the ' +
+          'clipboard. Here is the link:</div>' +
+          '<input readonly value="' + esc(reportShared) + '" ' +
+          'class="w-full h-10 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900" ' +
+          'onfocus="this.select()"></div>'
+        : '') +
       '<div class="flex-1 min-h-0 overflow-auto bg-white px-6 py-6">' + renderReport() + '</div>' +
       '</div></div>';
+  }
+
+  /* 'copied' once the clipboard took it, or the link itself when the browser
+     refused -- a Share button that quietly does nothing is worse than one
+     that hands over the link and lets the person copy it. */
+  var reportShared = null;         // null | 'copied' | '<the link>'
+  function shareLink() {
+    return location.origin + location.pathname + '?sim=' +
+      encodeURIComponent(SCENARIO_NAME || 'Untitled Simulation');
+  }
+
+  /* One CSV carrying both halves of the report: the per-feeder table and the
+     Grid Change Log. Quoted properly, because asset names in this fixture
+     contain commas. */
+  function reportCsv() {
+    var q = function (v) {
+      v = v == null ? '' : String(v);
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    var line = function (a) { return a.map(q).join(','); };
+    var out = [];
+    out.push(line(['Simulations Report', SCENARIO_NAME]));
+    out.push(line(['Analysis', RUN ? runShort() : 'No analysis has been run']));
+    if (runStale()) out.push(line(['Warning', 'the scenario has changed since this run']));
+    out.push('');
+    out.push(line(['Affected feeders']));
+    out.push(line(['Feeder', 'DTs added', 'DTs moved', 'Reconfigured', 'Unlinks', 'Off supply']));
+    reportRows().forEach(function (r) {
+      out.push(line([(r.feeder || {}).name, r.adds, r.movedIds.length,
+                     r.editIds.length, r.cuts, r.lost]));
+    });
+    out.push('');
+    out.push(line(['Grid Change Log']));
+    out.push(line(['Asset', 'Type', '#', 'Action', 'Detail']));
+    var g = changesByAsset();
+    g.order.forEach(function (id) {
+      var n = NODES[id] || {};
+      g.byAsset[id].forEach(function (e, k) {
+        var parts = changeLine(e.c);
+        out.push(line([n.name, KIND[n.type] || 'Asset', k + 1, parts[0], parts[1]]));
+      });
+    });
+    return out.join('\n');
+  }
+
+  function downloadReport() {
+    var name = (SCENARIO_NAME || 'Simulations Report').replace(/[^\w\- ]+/g, '').trim() || 'report';
+    var blob = new Blob([reportCsv()], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
   function renderReport() {
@@ -4066,7 +4268,15 @@
         : '<div class="px-6 py-16 text-center text-sm text-gray-500">No changes yet, so there is nothing to report.</div>') +
       '</div>' +
       '<div class="mt-4 text-sm text-gray-500">Sorted by impact. Counts cover every change in this scenario.</div>' +
-      reportDetailCard() + reportListCard(rows);
+      reportDetailCard() + reportListCard(rows) +
+      /* C16, C17, M2: live keeps the Grid Change Log inside this report. */
+      '<div class="mt-6"><div class="mb-3 flex flex-wrap items-baseline justify-between gap-3">' +
+      '<h2 class="text-lg font-semibold text-gray-900">Grid Change Log</h2>' +
+      '<div class="text-sm text-gray-500">' +
+      (CHANGES.length ? num(CHANGES.length) + (CHANGES.length === 1 ? ' action' : ' actions') +
+        ' on ' + num(changesByAsset().order.length) +
+        (changesByAsset().order.length === 1 ? ' asset' : ' assets') : 'Nothing yet') +
+      '</div></div>' + gridChangeLog() + '</div>';
   }
 
   /* the set behind a clicked count: every DT named, with the figures that
@@ -4309,13 +4519,55 @@
       (actions ? '<div class="flex gap-2">' + actions + '</div>' : '') + '</div>';
   }
 
-  function changesPanel() {
+  /* C17: "Actions grouped by asset, numbered and described." The panel and
+     the report's Grid Change Log are the same grouping, so it is done once. */
+  function changesByAsset() {
     var order = [], byAsset = {};
     CHANGES.forEach(function (c, i) {
       var id = c.kind === 'cut' ? c.at : c.dt;
       if (!byAsset[id]) { byAsset[id] = []; order.push(id); }
       byAsset[id].push({ c: c, i: i });
     });
+    return { order: order, byAsset: byAsset };
+  }
+
+  /* C16 and C17: "Changes are listed in the Grid Change Log, inside the
+     report. The prototype keeps them in a separate panel." It is in the
+     report now, where live keeps it. Read-only: Undo belongs to the panel and
+     to the toolbar, not to a document someone is about to download. */
+  function gridChangeLog() {
+    var g = changesByAsset();
+    if (!CHANGES.length) {
+      return '<div class="text-sm text-gray-500">Nothing has been changed, so the Grid Change Log is empty.</div>';
+    }
+    var body = g.order.map(function (id) {
+      var n = NODES[id] || {};
+      var rows = g.byAsset[id].map(function (e, k) {
+        var ink = e.c.kind === 'cut' ? CHANGE_INK.cut
+          : e.c.kind === 'relink' ? CHANGE_INK.relink
+          : e.c.kind === 'add' ? CHANGE_INK.added : CHANGE_INK.moved;
+        var parts = changeLine(e.c);
+        return '<tr class="border-t border-gray-100">' +
+          '<td class="px-4 py-2.5 align-top w-10">' +
+          '<span class="w-5 h-5 rounded grid place-items-center text-[11px] font-semibold" ' +
+          'style="color:' + ink + ';background:' + ink + '1A">' + (k + 1) + '</span></td>' +
+          '<td class="px-4 py-2.5 align-top text-sm font-semibold text-gray-900 whitespace-nowrap">' +
+          esc(parts[0]) + '</td>' +
+          '<td class="px-4 py-2.5 align-top text-sm text-gray-600">' + esc(parts[1]) + '</td></tr>';
+      }).join('');
+      return '<tbody><tr class="bg-gray-50 border-t border-gray-200">' +
+        '<td colspan="3" class="px-4 py-2">' +
+        '<span class="text-sm font-semibold text-gray-900">' + esc(n.name || 'Asset') + '</span> ' +
+        '<span class="text-xs text-gray-500">' + (KIND[n.type] || 'Asset') + ' \u00b7 ' +
+        num(g.byAsset[id].length) + (g.byAsset[id].length === 1 ? ' action' : ' actions') +
+        '</span></td></tr>' + rows + '</tbody>';
+    }).join('');
+    return '<div class="rounded border border-gray-200 overflow-hidden"><table class="w-full">' +
+      body + '</table></div>';
+  }
+
+  function changesPanel() {
+    var g = changesByAsset(), order = g.order, byAsset = g.byAsset;
 
     var groups = order.map(function (id) {
       var n = NODES[id] || {};
@@ -4621,7 +4873,6 @@
      'Performs steady-state analysis of voltage, current, real and reactive power in the grid.']
   ];
 
-  var analyticPick = null;
 
   function analyticMenu() {
     /* Live's badge: a bordered chip, text-xs font-medium slate-600, used both
@@ -4703,23 +4954,15 @@
       'overflow-y-auto overflow-x-hidden min-w-[350px] p-2">' +
       /* Step one is live's own list, and nothing else: picking a mode is not
          the same question as choosing the window to run it over. */
-      (analyticPick
-        ? '<div class="flex items-center gap-2 px-2 pt-1 pb-2">' +
-          '<button type="button" data-act="run-back" aria-label="Back" ' +
-          'class="shrink-0 w-7 h-7 grid place-items-center rounded text-gray-500 hover:bg-gray-100">' +
-          '<svg viewBox="0 0 24 24" class="w-4 h-4" stroke="currentColor" stroke-width="2" fill="none" ' +
-          'stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>' +
-          '<span class="text-sm font-medium text-gray-900">' +
-          (analyticPick === 'vr' ? 'Voltage Regulation' : 'Load Flow') + '</span>' +
-          badge(analyticPick === 'vr' ? 'KVA - Length Method' : 'Backward-Forward Sweep') + '</div>' +
-          picker +
-          '<div class="px-2 pt-2"><button type="button" data-act="run-go" ' +
-          'class="h-9 w-full rounded bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700">' +
-          'Run analysis</button></div>'
-        : mode('run-vr', 'Voltage Regulation', 'KVA - Length Method',
-            'Displays voltage levels across grid nodes to catch deviations and violations.') +
-          mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
-            'Performs steady-state analysis of voltage, current, real and reactive power in the grid.')) +
+      /* C15: picking a mode RUNS it. The day and time still exist, because
+         "show how much meter data exists" was an approved finding, but they
+         sit under the Load Flow result as something to change and re-run --
+         not as a step standing between the user and a first figure. */
+      mode('run-vr', 'Voltage Regulation', 'KVA - Length Method',
+        'Displays voltage levels across grid nodes to catch deviations and violations.') +
+      mode('run-lf', 'Load Flow', 'Backward-Forward Sweep',
+        'Performs steady-state analysis of voltage, current, real and reactive power in the grid.') +
+      (RUN && RUN.kind === 'lf' ? picker : '') +
       (RUN ? '<div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between gap-3">' +
         '<span class="text-sm text-gray-600">Showing ' + esc(runShort()) +
         (runSkipped() ? '<br><span class="text-warn-700">' + esc(runSkipped()) + '</span>' : '') +
@@ -4730,6 +4973,32 @@
       /* live's analytic popover has no fixed width: the left rail is w-fit and
          the right pane min-w-[350px], so the card sizes to its content */
       'w-auto');
+  }
+
+  /* C15: "The toolbar then shows Variable Selection, Compare Metrics and
+     Report. The prototype's toolbar shows none of these three." */
+  var METRIC_VARS = [
+    ['drop', 'Voltage drop', 'The drop at every node, in the three bands'],
+    ['current', 'Section current', 'What each span carries against its conductor'],
+    ['none', 'None', 'Keep the run, paint nothing']
+  ];
+
+  function variableMenu() {
+    var rows = METRIC_VARS.map(function (v) {
+      var on = metricVar === v[0];
+      return '<button type="button" data-act="metric-var:' + v[0] + '" ' +
+        'class="w-full text-left px-3 py-2 rounded hover:bg-gray-50 flex items-start gap-2' +
+        (on ? ' bg-indigo-25' : '') + '">' +
+        '<span class="shrink-0 mt-1 w-2 h-2 rounded-full" style="background:' +
+        (on ? '#6172F3' : '#D0D5DD') + '"></span>' +
+        '<span class="min-w-0"><span class="block text-sm font-medium text-gray-900">' + esc(v[1]) +
+        '</span><span class="block text-xs text-gray-500">' + esc(v[2]) + '</span></span></button>';
+    }).join('');
+    return popover(
+      '<div class="px-4 py-3 border-b border-gray-200">' +
+      '<div class="text-sm font-semibold text-gray-900">Variable Selection</div>' +
+      '<div class="text-xs text-gray-500">What the drawing paints from ' + esc(runShort()) + '</div></div>' +
+      '<div class="p-2">' + rows + '</div>', 'w-[320px]');
   }
 
   function toolbar() {
@@ -4781,8 +5050,31 @@
       tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '', shallow) +
       tool('Line View', '', 'dataflow', 'disabled', '', 'You are already on it') + rule +
       tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit')), '', shallow) +
+      /* C3: live's Undo and Redo, shown while Edit Mode is on -- the toolbar
+         they belong to. Each is disabled with a reason when its stack is
+         empty, the pattern the dock already uses for Line View. */
+      (EDIT
+        ? tool('Undo', CHANGES.length ? 'undo-last' : '', 'undo',
+               CHANGES.length ? 'off' : 'disabled', '', 'nothing to undo') +
+          tool('Redo', REDO.length ? 'redo-last' : '', 'redo',
+               REDO.length ? 'off' : 'disabled', '', 'nothing to redo')
+        : '') +
       tool('Change log', 'bar-changes', 'clipboard', dim(on('changes')), '', shallow) +
       tool('Analytic Tools', 'bar-analytic', 'indent', dim(on('analytic')), deep && barTab === 'analytic' ? analyticMenu() : '', shallow) +
+      /* C15: the three controls live shows once an analysis has been run, and
+         only then -- before a run there is no variable to pick, nothing to
+         compare and no report to open. */
+      (deep && RUN
+        ? rule +
+          tool('Variable Selection', 'bar-variable', 'variable', on('variable'),
+               barTab === 'variable' ? variableMenu() : '') +
+          tool(compareOn ? 'Compare Metrics \u00b7 on' : 'Compare Metrics', 'compare-toggle',
+               'compare', compareOn ? 'on' : 'off') +
+          tool('Report', 'open-report', 'report', 'off')
+        : '') +
+      /* the rule only where there is a group to separate: before a run the
+         bar is exactly the bar it has always been */
+      (deep && RUN ? rule : '') +
       tool('Layers', 'bar-layers', 'layers', dim(on('layers')), '', shallow);
     /* Atmos's floating toolbar, MapViewPage.tsx:1008 -- 8px padding round a
        40px button, so the card stands 56 high, and a 4px gap between. */
@@ -5488,6 +5780,7 @@
       else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
       else if (a === 'bar-share') { barTab = barTab === 'share' ? null : 'share'; render(); }
       else if (a === 'bar-analytic') { barTab = barTab === 'analytic' ? null : 'analytic'; render(); }
+      else if (a === 'bar-variable') { barTab = barTab === 'variable' ? null : 'variable'; render(); }
       else if (a === 'bar-layers') { barTab = barTab === 'layers' ? null : 'layers'; render(); }
       else if (a.indexOf('lyr-m:') === 0) {
         var grp = a.slice(6);
@@ -5538,19 +5831,46 @@
       }
       else if (a === 'bar-edit') { EDIT = !EDIT; pickFor = null; if (!EDIT && barTab === 'changes') barTab = null; render(); }
       /* picking a mode opens its window step; the run happens from there */
-      else if (a === 'run-vr') { analyticPick = 'vr'; render(); }
-      else if (a === 'run-lf') { analyticPick = 'lf'; render(); }
-      else if (a === 'run-back') { analyticPick = null; render(); }
-      else if (a === 'run-go') {
-        if (analyticPick === 'lf') runLF(); else runVR();
-        analyticPick = null; barTab = null; render();
+      /* C15: "Voltage Regulation runs in one click." Picking the mode used
+         to open a day-and-time step with its own Run analysis button, so the
+         shortest path to a result was three clicks. The mode IS the run. */
+      else if (a === 'run-vr') { runVR(); barTab = null; render(); }
+      else if (a === 'run-lf') { runLF(); barTab = null; render(); }
+      else if (a === 'run-clear') {
+        RUN = null; metricMode = 'off'; metricVar = 'drop'; compareOn = false; render();
       }
-      else if (a === 'run-clear') { RUN = null; metricMode = 'off'; render(); }
-      else if (a.indexOf('lf-day:') === 0) { lfDay = a.slice(7); render(); }
-      else if (a.indexOf('lf-slot:') === 0) { lfSlot = a.slice(8); render(); }
+      /* the day and time are no longer a gate, so changing either re-runs the
+         Load Flow rather than waiting to be submitted */
+      else if (a.indexOf('lf-day:') === 0) { lfDay = a.slice(7); if (RUN) runLF(); render(); }
+      else if (a.indexOf('lf-slot:') === 0) { lfSlot = a.slice(8); if (RUN) runLF(); render(); }
+      else if (a.indexOf('metric-var:') === 0) {
+        metricVar = a.slice(11);
+        metricMode = metricVar === 'none' ? 'off' : (RUN ? RUN.kind : 'vr');
+        /* the section current rides on the span LABEL, which is the Spans
+           layer -- off by default. Picking the variable without turning that
+           layer on painted nothing at all, which is a dead control. */
+        if (metricVar === 'current') LAYERS.spans = true;
+        render();
+      }
+      else if (a === 'compare-toggle') { compareOn = !compareOn; barTab = null; render(); }
       /* the drawing is left exactly where it was: the report opens over it */
       else if (a === 'open-report') { reportFrom = view; view = 'report'; render(); }
-      else if (a === 'report-back') { view = reportFrom || 'sld'; reportFrom = null; reportList = null; render(); }
+      else if (a === 'report-back') {
+        view = reportFrom || 'sld'; reportFrom = null; reportList = null;
+        reportShared = null; render();
+      }
+      else if (a === 'report-download') { downloadReport(); }
+      else if (a === 'report-share') {
+        /* the scenario's own link. The name rides in the URL so the person
+           opening it sees which simulation this report is of. */
+        var link = shareLink();
+        var fallback = function () { reportShared = link; render(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(function () {
+            reportShared = 'copied'; render();
+          }, fallback);
+        } else fallback();
+      }
       else if (a.indexOf('report-list:') === 0) {
         var rb = a.slice(12).split('|');
         reportList = (reportList && reportList.fid === rb[0] && reportList.kind === rb[1])
@@ -5646,6 +5966,8 @@
         render();
       }
       else if (a === 'go-network') { view = 'network'; render(); }
+      else if (a === 'undo-last') { undoLast(); render(); fitSoon(); }
+      else if (a === 'redo-last') { redoLast(); render(); fitSoon(); }
       else if (a === 'edit-move') { pickFor = selected; render(); }
       else if (a === 'edit-detach') { doDetachDT(selected); render(); }
       else if (a === 'edit-link') { pickFor = selected; SPANSEL = null; render(); }
