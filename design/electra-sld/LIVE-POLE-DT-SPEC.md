@@ -2132,3 +2132,62 @@ afterwards — the change log carries both fields whenever Edit Mode is on.
 Redo renders only after an undo, and goes away once the redo is spent. That is
 the behaviour, not a missing button: checked before an undo (absent), after
 one (present), after redoing (absent again).
+
+## Every known departure from live, in one place — 30 Dec 2026
+
+Asked for the full list. This is assembled from what is **recorded** in this
+file, in `REVIEW-AUDIT.md` and in the code comments. Read the limit of that
+honestly: it is as complete as the discipline that wrote it down, and this
+build has never been held against live by me — `jvvnl-electra.edgehq.in` needs
+a sign-in this machine does not have. Items below are things somebody decided
+and recorded, not the output of a comparison.
+
+### A. Chrome that live does not have
+
+| | live | this build | why |
+|---|---|---|---|
+| Tool bar | 80 high, 56px buttons, five tools | 56 high, 40px buttons, seven | Atmos sizing, asked for |
+| Camera bar | none; zoom sat in Move Tools | a bar of its own | Atmos's |
+| Layers panel | none | Atmos's | review #14 and #19 |
+| Change log | none | a tool on the bar | the review's |
+| Network View | no bar at all | both bars | consistency with the line view |
+| Popovers | `mb-6` | `mb-[76px]` | to clear the camera bar |
+| Tool glyphs | CSS masks, uneven ink | every long side normalised to 18 | a deliberate improvement; live has the same unevenness |
+| Joint mark | `r=10 #98A2B3` under `r=6` white | three circles | polish pass |
+
+### B. Behaviour chosen over live's
+
+| | |
+|---|---|
+| **Line view title card** | Live draws one; this build does not. Asked for more than once. **Do not reinstate it from a live comparison.** The L2 view keeps its own card |
+| **Colour by feeder** | Removed outright. Live colours by state, not feeder, and the hues collided with the voltage bands. Finding 6 is half reversed by this |
+| **Feeder highlight** | Selecting an asset lights its feeder and dims the rest — the review's, not live's |
+| **Network View row chunking** | Live wraps one per row at Zone, two below. Now square, `ceil(sqrt(children))`, for an artboard rather than a column. **30 Dec** |
+| **Zoom buttons** | Live keeps zoom in Move Tools; here it is on the camera bar, leaving Move Tools live's own two rows |
+| **Type scale** | The whole scale steps down ~2px (`text-lg` 16/24 against live's 18/28). Chosen and settled. **Compare the classes, not the pixels** |
+| **Network View breadcrumb** | Rejected twice. The drawer's five boxes already say where you are |
+
+### C. Data that is not live's, and is marked as such
+
+Consumer class (nine Rajasthan tariff categories), phase connection, commission
+year, DT mounting / type / ownership, the three middle load levels (35, 60, 85
+— 10 and 110 are live's), and the twelve panel fields filled on 30 Dec. Ruled
+on 30 Dec: the prototype should look real, reversing this file's earlier
+position that nothing should be invented. Phase Configuration and Travel are
+**derived** from `phase` and `span_length` rather than generated.
+
+### D. Not decided — simply never read
+
+Not departures, and nobody can rule on them from here. They are facts on a
+screen behind a sign-in: what live's date control does, how its Simulations
+Report is laid out, what its From/To picker looks like, what Configure opens,
+which consumer classes exist, and its three middle load levels.
+
+### E. What this list cannot tell you
+
+Everything above was written down because somebody noticed. A change that
+undid a live behaviour without anyone recording it would not appear here —
+which is exactly what happened to finding 6 for a month. The commit hook and
+the standing check in `REVIEW-AUDIT.md` exist to shrink that gap, but they
+start from 30 Dec 2026. Anything earlier rests on what was recorded at the
+time.
