@@ -4,7 +4,15 @@ Review: https://claude.ai/artifact/2iP9KfES3T6j291BBQTHkZ (#design-tasks)
 29 design tasks · 12 high · 12 medium · 5 low. Audited 30 Nov 2026 against the
 published base, each "done" item re-checked in the running build, not assumed.
 
-> **Standing check — run this after every live-matching pass.** Grep this file's
+> **Standing check, part one — at the change.** Before committing a live-matching
+> change, grep this file for the control names, menu locations and counts it
+> touches. If it hits a finding, **name that finding in the commit message** and
+> say whether the change keeps it, moves it or reverses it. The reason a fix was
+> undone is cheap to write down while you still know it and expensive to
+> reconstruct later: finding 6 took a month to surface and would have cost one
+> line in `29bcac9`.
+>
+> **Standing check, part two — after the pass.** Grep this file's
 > concrete claims (control names, menu locations, counts) against `app.js` and the
 > running build. Do not re-read the prose: on 30 Dec two rows had gone false and
 > only the grep caught them. A "match live" brief can undo a review fix silently,
