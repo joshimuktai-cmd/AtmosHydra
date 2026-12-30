@@ -4,6 +4,15 @@ Review: https://claude.ai/artifact/2iP9KfES3T6j291BBQTHkZ (#design-tasks)
 29 design tasks · 12 high · 12 medium · 5 low. Audited 30 Nov 2026 against the
 published base, each "done" item re-checked in the running build, not assumed.
 
+> **Standing check — run this after every live-matching pass.** Grep this file's
+> concrete claims (control names, menu locations, counts) against `app.js` and the
+> running build. Do not re-read the prose: on 30 Dec two rows had gone false and
+> only the grep caught them. A "match live" brief can undo a review fix silently,
+> because live is the authority and this document is not. Where that happens,
+> record it as a decision with its reason and correct the row **in place with a
+> pointer to the dated section** — never a quiet rewrite, since earlier rulings get
+> cited in later work.
+
 **Last updated 30 Dec 2026** — the two sections at the foot of this file carry
 that day's work: finding 15 reopened and built, and the twelve commits that
 followed. Two rows in the tables below were corrected the same day and say so
