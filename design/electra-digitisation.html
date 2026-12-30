@@ -829,7 +829,9 @@ function vBulkMap(){
       </div>
       <div class="prog"><i style="width:${total?Math.round(done/total*100):0}%"></i></div>
       <span class="lbl">${done} of ${total} detailed</span>
-      ${primary(done?`Continue · ${total-done} left`:'Start Detailing','go:bulk-review')}
+      ${total && done===total
+        ? primary('Review and Submit','go:bulk-summary')
+        : primary(done?`Continue · ${total-done} left`:'Start Detailing','go:bulk-review')}
     </div>`;
   return `<div class="map">
       <img class="bg" src="${IMG}map-bg.jpg" alt=""
@@ -889,10 +891,10 @@ function vBulkReview(){
         <div style="display:flex;flex-direction:column;gap:8px">${rows}</div>
       </div>
     </div>
-    ${botbar(
-      left ? primary(done?`Continue · ${left} left`:'Start Detailing','bulk:open:'+nx)
-           : primary('Review and Submit','go:bulk-summary'),
-      ghost('Back to Map','go:bulk-map'))}`;
+    ${left ? ''                       /* the rows open themselves, and the top
+                                         back goes to the map; a bar here would
+                                         only repeat both */
+           : botbar(primary('Review and Submit','go:bulk-summary'))}`;
 }
 
 /* Everything detailed: the feeder as a whole, then submit. */
@@ -1444,7 +1446,8 @@ document.getElementById('app').addEventListener('click', e=>{
       const asset = S.bulk.assets[S.bulk.i];
       if(asset) asset.done = true;
       const nx = bulkNext();
-      if(nx === -1){ S.bulk.active = false; S.bulk.i = -1; S.hist = []; S.view = 'bulk-review'; }
+      if(nx === -1){ S.bulk.active = false; S.bulk.i = -1;
+                     S.hist = ['bulk-map']; S.view = 'bulk-review'; }
       else { S.bulk.i = nx; S.photos = 1; S.maintFilled = false;
              S.hist = ['bulk-review']; S.view = 'pole-tpl'; }
       render(); return;
