@@ -5120,9 +5120,17 @@
      departure is the radius: Atmos uses 6px, Electra is 4px throughout. */
   function layersPanel() {
     /* Atmos's ToggleSwitch, MapViewPage.tsx:3240 — 32x18, near-black when on */
-    var sw = function (on, act) {
+    /* The name and tabindex are not decoration. A <label> wrapping a span
+       names nothing -- labels name form controls, and this is a span -- so
+       without aria-label all 29 switches announced only "switch, on". And a
+       span takes no focus of its own, so the whole panel could not be reached
+       by keyboard at all. The Enter/Space forwarder lower down already turns a
+       key press on a non-button into a click, so tabindex is all that was
+       missing to make them operable. */
+    var sw = function (on, act, name) {
       return '<span data-act="' + act + '" role="switch" aria-checked="' + (on ? 'true' : 'false') +
-        '" class="shrink-0 cursor-pointer relative" style="width:32px;height:18px;border-radius:999px;' +
+        '" tabindex="0"' + (name ? ' aria-label="' + esc(name) + '"' : '') +
+        ' class="shrink-0 cursor-pointer relative" style="width:32px;height:18px;border-radius:999px;' +
         'box-sizing:border-box;padding:2px;background:' + (on ? '#101828' : '#D0D5DD') +
         ';transition:background-color 140ms ease">' +
         '<span class="block" style="width:14px;height:14px;border-radius:50%;background:#fff;' +
@@ -5168,7 +5176,7 @@
       return '<label class="flex items-center cursor-pointer" style="gap:12px;padding:8px 0">' +
         tile(mark || '') +
         '<span class="flex-1 min-w-0 truncate" style="font-size:12px;font-weight:500;color:#101828">' +
-        label + '</span>' + sw(on, act) + '</label>';
+        label + '</span>' + sw(on, act, label) + '</label>';
     };
 
     /* one section — a card with its own master toggle */
@@ -5178,7 +5186,7 @@
         'box-shadow:0 1px 2px rgba(16,24,40,0.04), 0 4px 12px rgba(112,121,143,0.10);margin-bottom:12px;overflow:hidden">' +
         '<div class="flex items-center" style="gap:8px;padding:12px">' +
         '<span class="flex-1 min-w-0" style="font-size:14px;font-weight:700;color:#101828">' + title + '</span>' +
-        (mact ? sw(!!master, mact) : '') + '</div>' +
+        (mact ? sw(!!master, mact, 'All of ' + title) : '') + '</div>' +
         '<div style="border-top:1px solid #EAECF0;padding:6px 12px 8px">' + rows + '</div></div>';
     };
 
@@ -5988,7 +5996,8 @@
       'max-h-[70%] overflow-y-auto overflow-x-hidden">' +
       '<div class="flex justify-between items-center gap-3">' +
       '<h2 class="text-black text-lg font-semibold break-words min-w-0">' + esc(n.name) + '</h2>' +
-      '<button type="button" data-act="close-panel" class="shrink-0 cursor-pointer text-black">' +
+      '<button type="button" data-act="close-panel" aria-label="Close panel" ' +
+      'class="shrink-0 cursor-pointer text-black">' +
       glyph('close') + '</button></div>' +
       /* live's subtitle carries the voltage only for a feeder; a pole reads
          "Pole" and a DT "DT", with no voltage in front */
@@ -6296,7 +6305,11 @@
     if (!t || !t.closest) return;
     /* real buttons and links already do this themselves */
     if (t.closest('button, a, input, select, textarea')) return;
-    var card = t.closest('[data-id], [data-toggle], [data-pcol]');
+    /* data-act belongs here too: the layer switches are spans carrying one,
+       so they could be focused but not operated -- Enter did nothing. Real
+       buttons and links returned above, so this only reaches the elements
+       that have no key behaviour of their own. */
+    var card = t.closest('[data-id], [data-toggle], [data-pcol], [data-act]');
     if (!card) return;
     e.preventDefault();
     card.dispatchEvent(new MouseEvent('click', { bubbles: true }));

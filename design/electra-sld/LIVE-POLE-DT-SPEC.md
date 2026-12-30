@@ -2510,3 +2510,57 @@ paddings being the three `px-2.5` badges already recorded as live's; variable
 both ("Keep the run, paint nothing"). Only one menu is ever open — opening a
 second closes the first. `Comming Soon` stays misspelled because it is live's,
 as recorded three times above.
+
+### Layers and Change log, checked — 30 Dec 2026
+
+**"Labels" does not hide the labels, and that is correct.** I chased this as a
+bug and it is not one, so it is written down here to stop the next person
+chasing it too. Turning Labels off leaves all 501 `svg text` elements on the
+drawing while 502 rects vanish, which looks exactly like a half-working layer.
+It is not: **Labels is a section header owning two rows, Voltage badges and
+Expand controls**, and those rects are what they draw. The feeder names, pole
+names and DT names are not in that section and were never meant to go. An A/B
+of the same region confirms it — names identical in both states, only the
+small badge plate and the expand control gone. `REVIEW-AUDIT.md` lists Labels
+unbolded among the groups, so the name is live's own, and it stays under the
+same rule as `Comming Soon`.
+
+**The layers panel could not be used by keyboard at all.** Its 29 switches are
+`<span role="switch">` inside a `<label>`, and a label names only form
+controls, so every one of them announced just "switch, on" with no idea which
+layer. A span also takes no focus, so none could be reached. Each now carries
+its own name — the layer's for a row, `All of <section>` for a section master
+— and `tabindex="0"`.
+
+That exposed a second gap: the Enter/Space forwarder looked for
+`[data-id], [data-toggle], [data-pcol]` only, so a focused switch still did
+nothing when pressed. `[data-act]` is now in that list, which is where it
+belonged — real buttons and links return above it, so it reaches only elements
+with no key behaviour of their own. Enter and Space both toggle, masters
+included.
+
+Behaviour otherwise sound, once expanded so the layers have something to act
+on (collapsed, every preset reads 9 nodes and looks broken): Full Network
+1,717 nodes, **Feeders Only 22**, Bare Drawing 1,717 with the badges and
+expand controls off. Individual switches toggle and redraw.
+
+**The Change log is clean.** Empty it reads `Nothing changed yet` over `Turn on
+Edit Mode, pick a DT, then move, unlink or reconfigure it.`; filled it groups
+by asset with a tinted order chip, a ghost Undo per row, and `Affected
+feeders` / `Report`. Verified: two edits gave `2 changes on 2 assets`, Undo
+took it to `1 change on 1 asset` with the singular right, and the feeders
+toggle flips both ways. Zero off-scale spacing, type 12/16, radii 4px. The
+simulation name and description stand whenever Edit Mode is on, which is M9's
+fix still holding.
+
+Two notes, neither fixed:
+
+- **16 buttons still announce nothing**: the 8 left-rail icons and the 8
+  camera-bar controls. Every other icon button carries a `title`, which names
+  it. These two groups are a different surface from the panels and are left
+  for a pass of their own. `close-panel` was in this list and is fixed, being
+  the panel's own control.
+- **Two full-round radius values coexist**: `999px` in the hand-written CSS,
+  which is the recorded house value for dots and pills, and `9999px` from nine
+  `rounded-full` utilities. Both exceed any half-height, so they render
+  identically. Recorded rather than churned.
