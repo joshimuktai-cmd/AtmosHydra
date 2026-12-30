@@ -100,3 +100,23 @@ are recorded in the spec:
 - **what Configure opens** — the load level, confirmed 30 Dec;
 - **the three middle load levels** — live's own five are 10 Very Low,
   50 Moderate, 90 Very High, 100 Peak, 110 Overload.
+
+## 7. Does clicking the drawing dismiss an open bar menu?
+
+Escape now closes the bar's menus, the search and the Network Directory, which
+is safe to add because it cannot fire by accident and the file already held the
+rule ("Escape closes the report, as it should close any dialog").
+
+**Outside-click dismissal was deliberately not added with it.** Whether
+clicking the drawing should shut an open menu is a question about live's
+behaviour, and guessing changes how the canvas responds to every click while a
+menu is open. Capture: open Analytic Tools on live, then click empty canvas,
+then click a node. Note whether the menu stays, and whether the node still
+selects.
+
+## 8. A substation's asset panel on live
+
+What live's substation Tech Specification actually lists. The build now shows
+voltages, rating, busbars, incoming and outgoing feeders and fencing, all from
+the fixture's own fields, because a substation was falling through to the DT's
+branch. The values are real but the choice of rows is ours.

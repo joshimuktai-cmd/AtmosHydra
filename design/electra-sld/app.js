@@ -4564,6 +4564,10 @@
      refused -- a Share button that quietly does nothing is worse than one
      that hands over the link and lets the person copy it. */
   var reportShared = null;         // null | 'copied' | '<the link>'
+  /* Same three states for the bar's own Share Line View, which until now
+     emitted an act nothing handled: the row looked enabled, hovered, and did
+     nothing at all when clicked. The rule two comments up applies to it too. */
+  var lineShared = null;           // null | 'copied' | '<the link>'
   function shareLink() {
     return location.origin + location.pathname + '?sim=' +
       encodeURIComponent(SCENARIO_NAME || 'Untitled Simulation');
@@ -5314,18 +5318,32 @@
      16px icon, a text-sm font-medium gray-700 label -- and Print Line View
      disabled, at opacity-50 / cursor-not-allowed in gray-400. */
   function shareMenu() {
+    /* These were clickable <div>s, so neither row could be reached by keyboard
+       at all -- not a styling nicety but the difference between the menu
+       working and not working without a mouse. Buttons carry the same classes,
+       so nothing moves; the disabled row uses the real disabled attribute, the
+       way analyticMenu's tabs already do. */
     var row = function (label, icon, act, off) {
-      return '<div' + (off ? '' : ' data-act="' + act + '"') +
-        ' class="flex items-center justify-between px-4 py-2 gap-6 ' +
+      return '<button type="button"' + (off ? ' disabled' : ' data-act="' + act + '"') +
+        ' class="w-full text-left flex items-center justify-between px-4 py-2 gap-6 ' +
         (off ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-gray-100') + '">' +
         '<div class="flex items-center gap-3">' +
         '<span class="shrink-0 [&>svg]:size-4 ' + (off ? 'text-gray-400' : 'text-gray-600') + '">' + glyph(icon) + '</span>' +
         '<span class="text-sm font-medium whitespace-nowrap ' +
-        (off ? 'text-gray-400' : 'text-gray-700') + '">' + label + '</span></div></div>';
+        (off ? 'text-gray-400' : 'text-gray-700') + '">' + label + '</span></div></button>';
     };
     return popover('<div class="flex flex-col py-2">' +
-      row('Share Line View', 'shareArrow', 'share-url') +
-      row('Print Line View', 'printer', '', true) + '</div>');
+      row(lineShared === 'copied' ? 'Link copied' : 'Share Line View',
+          'shareArrow', 'share-url') +
+      row('Print Line View', 'printer', '', true) +
+      (lineShared && lineShared !== 'copied'
+        ? '<div class="px-4 pt-2 pb-1 border-t border-gray-200 mt-2">' +
+          '<div class="text-xs text-gray-700 mb-1">Your browser would not let the page use ' +
+          'the clipboard. Here is the link:</div>' +
+          '<input readonly value="' + esc(lineShared) + '" ' +
+          'class="w-full h-9 px-2 rounded border border-gray-300 bg-white text-xs text-gray-900" ' +
+          'onfocus="this.select()"></div>'
+        : '') + '</div>', 'w-[280px]');
   }
 
   function analyticMenu() {
@@ -6248,6 +6266,24 @@
     }
     if (e.key === 'Escape' && view === 'report') {
       view = reportFrom || 'sld'; reportFrom = null; reportList = null; render();
+      return;
+    }
+    /* The same rule reaches the things the bar and the header open. Only the
+       search field and the bar's own menus are dismissed here, innermost
+       first; the layers and changes panels are NOT, because they stand in for
+       the side panel rather than floating over the drawing, and Escape does
+       not put a panel away.
+       Outside-click dismissal is deliberately NOT added with it: whether
+       clicking the drawing should shut an open menu is a question about
+       live's behaviour that no capture answers, and guessing it would change
+       how the canvas responds. Escape cannot fire by accident, so it is safe
+       to add on its own. It is on the capture list. */
+    if (e.key !== 'Escape') return;
+    if (jurOpen) { jurOpen = false; jsOpen = null; jsQuery = ''; render(); return; }
+    if (findOpen) { findOpen = false; findQ = ''; findAll = null; render(); return; }
+    if (barTab === 'move' || barTab === 'share' || barTab === 'analytic' ||
+        barTab === 'variable') {
+      barTab = null; lineShared = null; render();
     }
   });
 
@@ -6362,7 +6398,9 @@
       else if (a.indexOf('find-all:') === 0) { findAll = a.slice(9) || null; render(); }
       else if (a === 'recenter') recenter();
       else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
-      else if (a === 'bar-share') { barTab = barTab === 'share' ? null : 'share'; render(); }
+      else if (a === 'bar-share') {
+        barTab = barTab === 'share' ? null : 'share'; lineShared = null; render();
+      }
       else if (a === 'bar-analytic') { barTab = barTab === 'analytic' ? null : 'analytic'; render(); }
       else if (a === 'bar-variable') { barTab = barTab === 'variable' ? null : 'variable'; render(); }
       else if (a === 'bar-layers') { barTab = barTab === 'layers' ? null : 'layers'; render(); }
@@ -6459,6 +6497,15 @@
         reportShared = null; render();
       }
       else if (a === 'report-download') { downloadReport(); }
+      else if (a === 'share-url') {
+        var lnk = shareLink();
+        var lfb = function () { lineShared = lnk; render(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lnk).then(function () {
+            lineShared = 'copied'; render();
+          }, lfb);
+        } else lfb();
+      }
       else if (a === 'report-share') {
         /* the scenario's own link. The name rides in the URL so the person
            opening it sees which simulation this report is of. */

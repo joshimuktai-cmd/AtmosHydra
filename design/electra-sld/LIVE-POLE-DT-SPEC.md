@@ -2464,3 +2464,49 @@ The panel is `role="dialog"` with a label but **deliberately no
 screen reader the rest of the page is unreachable while Tab still leaves it.
 The report dialog has the focus behaviour to back the stronger claim; this
 panel does not.
+
+### The bar's menus, checked — 30 Dec 2026
+
+Four tabs open a menu — move, share, analytic, variable. `move` has none and
+only lights the tool, which is correct. `layers` and `changes` are not menus:
+they stand in for the side panel.
+
+**Two real faults in the share menu, and the second was the worse one.**
+
+Its two rows were clickable `<div>`s, so neither could be reached by keyboard
+at all — not a styling nicety but the difference between the menu working and
+not working without a mouse. Both are now buttons carrying the same classes, so
+nothing moved: the popover still measures 200×86. The disabled row uses the
+real `disabled` attribute, the way `analyticMenu`'s tabs already do.
+
+Then, with the row reachable, it turned out **`share-url` had no handler**. The
+act appeared exactly once in the file, at the row that emitted it. The row
+looked enabled, hovered, and did nothing whatever when clicked. This file
+already states the rule, beside the report's own Share: *a Share button that
+quietly does nothing is worse than one that hands over the link and lets the
+person copy it.* So it is wired the same way — `lineShared`, the same three
+states, "Link copied" in the row, and the link offered in a field when the
+browser refuses the clipboard. Verified: in the browser pane the clipboard is
+refused, and the fallback appears with the real link, the popover growing to
+280×179 to fit. Reopening the menu forgets it. The copied path is the report's
+code exactly, which was verified earlier.
+
+**Escape now closes them.** It closed the naming modal and the report and
+nothing else, so an open menu could only be dismissed by clicking its own tool
+again. The chain now reaches, innermost first, the Network Directory, the
+search field, and the four bar menus — all verified, with the report's own
+Escape still working. The layers panel deliberately **survives** Escape, since
+Escape does not put away a panel that stands in for the side panel.
+
+Outside-click dismissal was **not** added with it, and that is a decision
+rather than an omission: whether clicking the drawing should shut an open menu
+is a question about live that no capture answers, and guessing it changes how
+the canvas responds to every click while a menu is open. It is now item 7 on
+the capture list.
+
+What measured sound: analytic 606×237, type 12/14/18, radii 4px, its six 10px
+paddings being the three `px-2.5` badges already recorded as live's; variable
+320×243, type 12, radii 4px and the pill dots; copy in the house voice through
+both ("Keep the run, paint nothing"). Only one menu is ever open — opening a
+second closes the first. `Comming Soon` stays misspelled because it is live's,
+as recorded three times above.
