@@ -828,21 +828,58 @@
      survived. Measured, not guessed: 414 at five rows, before and after. */
   function cardHeight(n) { return 174 + 48 * Math.max(1, statList(n).length); }
 
-  /* P2: the compact card keeps TWO of the five counts, at a size that can be
-     read. Which two is not a guess -- the 33 kV feeder count and the DT count
-     are what the drawing below the card is made of, so they are the pair that
-     says what you are about to open. The other three (11 kV feeders, 33 kV
-     substations, DREs) are reference figures you zoom in for.
+  /* P2, corrected twice. cardHeight() sizes the box for the FULL list
+     (174 + 48 a row) and feeds place(), so it cannot move with the zoom
+     without shifting the whole diagram. The compact card therefore has to
+     live inside a box it did not choose.
 
-     Two also happens to be what the box holds: 412 less a 117 header, a 68
-     footer and 42 of rule and padding leaves 185, and two 40px rows with a
-     16px gap come to 96. Three would fit at 152; four would not. */
-  var COMPACT_STATS = ['num_33kv_feeder', 'num_dist_substation'];
+     Keeping two rows left an 85px band of white above the footer. Showing all
+     five overflowed by 122px -- the compact type makes the header and rows
+     taller, so five big rows never fit a box measured for five small ones.
+     Both were measured in the build; neither was predicted correctly.
+
+     So the row count is computed from the space that is actually left, rather
+     than picked. Every figure below was measured, not derived:
+       footer 71, rule and padding 20, one row 40,
+       header 149 + 39 a title line.
+     The header figure is the one I got wrong twice by adding up padding and
+     type from the markup; 149 is what the build reports when the rows are
+     subtracted from the measured content height.
+     A long name wraps to two lines and costs one row. That is the right way
+     round: the name is what identifies the card, and "VSS@[132 KV GSS ..."
+     identifies nothing. */
+  var CMP = { footer: 71, rule: 20, row: 40, headBase: 149, titleLine: 39, width: 344 };
+
+  function compactTitleLines(n) {
+    /* 34px semibold Figtree runs about 0.56em a character across these names */
+    var w = (n.name || '').length * COMPACT_FONT * 0.56;
+    return w > CMP.width ? 2 : 1;
+  }
+
+  function compactRowsThatFit(n) {
+    var head = CMP.headBase + CMP.titleLine * compactTitleLines(n);
+    var avail = cardHeight(n) - head - CMP.footer - CMP.rule;
+    return Math.max(1, Math.floor(avail / CMP.row));
+  }
+
+  /* WHICH rows go when not all of them fit is not the same question as how
+     many fit. The 33 kV feeder count and the DT count are what the drawing
+     below the card is made of, so they say what you are about to open; the
+     others are reference figures you zoom in for. Taking the first N in table
+     order dropped DTs, which is the one figure nobody would choose to lose. */
+  var COMPACT_FIRST = ['num_33kv_feeder', 'num_dist_substation'];
 
   function compactStatRows(n) {
-    return STAT_ROWS.filter(function (r) {
-      return COMPACT_STATS.indexOf(r[1]) >= 0 && n[r[1]] !== null && n[r[1]] !== undefined;
-    }).map(function (r) {
+    var have = STAT_ROWS.filter(function (r) {
+      return n[r[1]] !== null && n[r[1]] !== undefined;
+    });
+    var fit = compactRowsThatFit(n);
+    var keep = have.slice().sort(function (a, b) {
+      var ai = COMPACT_FIRST.indexOf(a[1]), bi = COMPACT_FIRST.indexOf(b[1]);
+      return (ai < 0 ? 9 : ai) - (bi < 0 ? 9 : bi);
+    }).slice(0, fit);
+    /* chosen by priority, but drawn in the card's own order */
+    return have.filter(function (r) { return keep.indexOf(r) >= 0; }).map(function (r) {
       return '<div class="flex gap-3 items-center" style="height:40px">' +
         '<div class="flex grow text-black font-normal" style="font-size:26px">' + r[0] + '</div>' +
         '<div class="shrink-0 px-3 py-1 rounded border border-gray-300 text-black font-semibold tabular-nums" ' +
@@ -887,18 +924,27 @@
     return '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="bg-white border border-gray-300 rounded flex flex-col cursor-pointer shadow-lg' +
       (scmp ? ' h-full justify-between' : '') +
       (selected ? ' ring-4 ring-indigo-200 border-indigo-500' : '') + '">' +
-      '<div><div class="px-5 py-4 flex gap-6 justify-between items-center">' +
+      '<div' + (scmp ? ' class="flex-1 flex flex-col min-h-0"' : '') +
+      '><div class="px-5 py-4 flex gap-6 justify-between items-center">' +
       '<div class="flex flex-col gap-2 min-w-0">' +
-      '<div class="text-black font-semibold text-ellipsis overflow-hidden whitespace-nowrap' +
-      (scmp ? '" style="font-size:' + compactFont() + 'px;line-height:1.2"'
-            : ' text-xl w-[275px]"') +
+      '<div class="text-black font-semibold overflow-hidden' +
+      /* the full card truncates to one line; the compact one wraps to two.
+         "VSS@[132 KV GSS BANSUR]" at 34px needs 437px of a 344px line, so
+         one line would cut the card's own name to "VSS@[132 KV GSS ...". */
+      (scmp ? ' line-clamp-2" style="font-size:' + compactFont() + 'px;line-height:1.15"'
+            : ' text-ellipsis whitespace-nowrap text-xl w-[275px]"') +
       ' title="' + esc(n.name) + '">' + esc(n.name) + '</div>' +
       '<div class="text-black font-normal' + (scmp ? '" style="font-size:26px"' : ' text-lg"') + '>' +
       kv(n.incoming_voltage) + ' • ' + mva(n.power_rating) + '</div></div>' +
       /* the kebab is a 24px glyph: 9px at this scale, and it opens nothing
          here. It goes with the rows. */
       (scmp ? '' : '<div>' + glyph('dots') + '</div>') + '</div>' +
-      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' +
+      /* whatever height is left over after the rows that fit lands HERE, as
+         even space above and below them, rather than as one band of white
+         between the last row and the button -- which is what it looked like
+         before, and read as a card that had failed to draw. */
+      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4' +
+      (scmp ? ' flex-1 justify-center"' : '"') + '>' +
       (scmp ? compactStatRows(n) : statRows(n)) + '</div>' +
       '</div>' +
       '<button type="button" data-toggle="' + n.id + '" class="px-5 py-4 flex flex-col justify-center items-center focus:outline-none' +
@@ -1889,10 +1935,16 @@
   }
 
   /* Electra nests the four jurisdiction levels as boxes on the artboard.
-     Frame, chip, body gaps and the row chunking below are measured off the
-     live Network View: levels alternate white / #F5F8FF by depth, children
-     wrap one per row at Zone, two per row at Circle and Division, and the
-     substation cards three per row. */
+     Frame, chip and body gaps are measured off the live Network View: levels
+     alternate white / #F5F8FF by depth, and the substation cards go three per
+     row.
+
+     The ROW CHUNKING no longer follows live. Live wraps one per row at Zone
+     and two at Circle and Division, which is a tall column; asked on 30 Dec
+     2026 for an artboard instead, so the frames are laid out square. This is
+     a deliberate departure, recorded here and in REVIEW-AUDIT.md rather than
+     left as a comment claiming live's numbers over code that no longer uses
+     them. */
   function chunk(list, per) {
     var rows = [];
     for (var i = 0; i < list.length; i += per) rows.push(list.slice(i, i + per));
@@ -1903,9 +1955,18 @@
       '<span class="text-lg font-normal">' + kind + ':</span>' +
       '<span class="text-lg font-semibold">' + esc(name) + '</span></div>';
   }
+  /* How many children go on a row. This was 1 at Zone level and 2 below,
+     which turned the page into one tall column -- the frames ran down the
+     canvas with everything to the right of them empty.
+
+     Now each frame is laid out roughly SQUARE: ceil(sqrt(children)). A frame
+     of 9 goes 3x3 rather than 1x9, so the page reads as an artboard instead
+     of a list. Cards stay at 3 a row: that is what they were measured at off
+     live, and what their 384px width allows. */
   function jurisFrame(n, depth) {
     var cards = (n.items || []).length > 0;
-    var per = cards ? 3 : depth === 0 ? 1 : 2;
+    var kidCount = cards ? (n.items || []).length : (n.children || []).length;
+    var per = cards ? 3 : Math.max(1, Math.ceil(Math.sqrt(kidCount)));
     var gap = cards ? 5 : 8;
     var kids = cards
       ? (n.items || []).map(networkCard)

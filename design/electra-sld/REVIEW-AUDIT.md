@@ -283,3 +283,21 @@ code the name admits to.
 Headline count unchanged: **29 design findings, all accounted for.** One is now
 partly superseded by the live-matching brief, one had its description
 corrected, and finding 15 was reopened and built earlier today.
+
+## A departure from live, on purpose — 30 Dec 2026
+
+The Network View's row chunking was **measured off live**: one frame per row at
+Zone, two at Circle and Division, cards three per row. That makes the page one
+tall column, with the canvas empty beside it.
+
+Asked for an artboard instead, so each frame is now laid out roughly square
+(`ceil(sqrt(children))`). Cards stay at three per row, which is live's figure
+and what their 384px width allows.
+
+**This does not match live, and is not meant to.** It is recorded here because
+the comment in `jurisFrame` used to cite live's numbers for code that no longer
+uses them — the same drift finding 6 took a month to surface. The comment now
+says so too.
+
+Finding 25 is untouched by this: live's nested boxes stay nested, which is what
+was ruled on 30 Nov. Only how many sit on a row changed.
