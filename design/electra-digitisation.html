@@ -459,9 +459,10 @@ const S = {
   acc:{tech:true,other:true,gen:true,maint:true,img:true,feed:true},
   toast:true,
 
-  /* Bulk upload. Photos carry a location, so the batch can place the assets and
-     chain them into a feeder; it cannot know what each one IS. Type and details
-     stay the lineman's job, which is what the asset-by-asset walk is for. */
+  /* Bulk upload. Photos carry a location, so the batch places the assets and
+     chains them into a feeder. The batch is poles — the only asset the Figma
+     draws a form for — so the walk goes straight into that form, and what it
+     collects is the details the photo cannot carry. */
   bulk:{
     shots:0,          // photos chosen
     noloc:0,          // of those, how many arrived without a location
@@ -477,7 +478,7 @@ function bulkMake(){
   S.bulk.shots = BULK_SHOTS;
   S.bulk.noloc = BULK_NOLOC;
   S.bulk.assets = Array.from({length:n},(_,k)=>({
-    id:'MVP/11/A/'+String(k+1).padStart(3,'0'), type:null, done:false }));
+    id:'MVP/11/A/'+String(k+1).padStart(3,'0'), type:'Pole', done:false }));
   S.bulk.i = -1;
 }
 const bulkDone = ()=> S.bulk.assets.filter(a=>a.done).length;
@@ -953,7 +954,7 @@ function vAssetType(){
     ['Pole','at-pole'],
     ['BESS','at-bess'],
   ].map(([n,f])=>`
-    <button class="arow" data-act="${S.bulk.active?('bulk:type:'+n):(n==='Pole'?'go:pole-tpl':'')}">
+    <button class="arow" data-act="${n==='Pole'?'go:pole-tpl':''}">
       <img class="im" src="${IMG}${f}.png" alt="">
       <span class="nm">${n}</span>${I.chevR()}
     </button>`).join('');
@@ -1430,12 +1431,7 @@ document.getElementById('app').addEventListener('click', e=>{
       S.photos = 1;                     // the bulk photo is already attached
       S.maintFilled = false;
       S.hist = ['bulk-review'];
-      S.view = 'asset-type'; render(); return;
-    }
-    if(a==='type'){
-      const asset = S.bulk.assets[S.bulk.i];
-      if(asset) asset.type = b;
-      go('pole-tpl'); return;
+      S.view = 'pole-tpl'; render(); return;
     }
     if(a==='save'){
       const asset = S.bulk.assets[S.bulk.i];
@@ -1443,7 +1439,7 @@ document.getElementById('app').addEventListener('click', e=>{
       const nx = bulkNext();
       if(nx === -1){ S.bulk.active = false; S.bulk.i = -1; S.hist = []; S.view = 'bulk-review'; }
       else { S.bulk.i = nx; S.photos = 1; S.maintFilled = false;
-             S.hist = ['bulk-review']; S.view = 'asset-type'; }
+             S.hist = ['bulk-review']; S.view = 'pole-tpl'; }
       render(); return;
     }
     if(a==='submit'){
