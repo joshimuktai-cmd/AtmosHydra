@@ -1066,7 +1066,7 @@
            as sitting closer to the bottom edge than the name does to the top
            even though both are 14px from it. The 2px of leading evens the two
            out optically; the column grows 72 -> 74 against 76 of room. */
-        (note ? '<div class="font-normal text-gray-500" style="font-size:11px;line-height:16px">' +
+        (note ? '<div class="font-normal text-gray-500" style="font-size:12px;line-height:16px">' +
         esc(note) + '</div>' : '') +
       '</div>') +
       '</div>' +
@@ -1696,7 +1696,7 @@
       'shadow-[0px_12px_28px_0px_rgba(108,116,137,0.12)]" style="padding:8px 12px">' +
       '<div id="sim-title" class="text-sm font-semibold leading-5 text-gray-900 line-clamp-1" title="' +
       esc(SCENARIO_NAME) + '">' + esc(SCENARIO_NAME) + '</div>' +
-      '<div class="text-gray-400 font-medium leading-4" style="font-size:11px">Simulation Mode</div></div>';
+      '<div class="text-gray-400 font-medium leading-4" style="font-size:12px">Simulation Mode</div></div>';
   }
 
   /* live heads the L2 with the substation's name over "Substation SLD"; the
@@ -2869,7 +2869,7 @@
     return '<div class="rounded bg-white overflow-hidden mb-3 ' +
       'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' +
       '<div class="px-4 pt-3 pb-2 text-gray-400 font-bold uppercase" ' +
-      'style="font-size:11px;letter-spacing:.04em">Where these poles are</div>' +
+      'style="font-size:12px;letter-spacing:.04em">Where these poles are</div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" class="block w-full" style="height:' + H + 'px">' +
       '<defs><pattern id="pkDots" width="22" height="22" patternUnits="userSpaceOnUse">' +
       '<circle cx="1" cy="1" r="1" fill="#EAECF0"/></pattern></defs>' +
@@ -3124,7 +3124,7 @@
     return '<div class="rounded bg-white overflow-hidden ' +
       'shadow-[0_2px_8px_0_rgba(112,121,143,0.12)]">' +
       '<div class="px-4 pt-3 pb-2 text-gray-400 font-bold uppercase" ' +
-      'style="font-size:11px;letter-spacing:.04em">Before and after</div>' +
+      'style="font-size:12px;letter-spacing:.04em">Before and after</div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" class="block w-full" style="height:' + H + 'px">' +
       '<defs><pattern id="mmDots" width="22" height="22" patternUnits="userSpaceOnUse">' +
       '<circle cx="1" cy="1" r="1" fill="#EAECF0"/></pattern></defs>' +
@@ -5026,7 +5026,7 @@
       colour: svg('<path d="M2 4H12" stroke="#6172F3" stroke-width="1.8" stroke-linecap="round"/>' +
                   '<path d="M2 7H12" stroke="#17B26A" stroke-width="1.8" stroke-linecap="round"/>' +
                   '<path d="M2 10H12" stroke="#F79009" stroke-width="1.8" stroke-linecap="round"/>'),
-      name: '<span style="font-size:11px;font-weight:700;color:#475467;line-height:1">Aa</span>',
+      name: '<span style="font-size:12px;font-weight:700;color:#475467;line-height:1">Aa</span>',
       span: svg('<path d="M1.5 7H4.5M6 7H8M9.5 7H12.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>'),
       badge: svg('<rect x="1.5" y="4.5" width="11" height="5" rx="2.5" fill="#F79009"/>'),
       expand: svg('<path d="M5 3L9 7L5 11" stroke="#475467" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')
@@ -5130,7 +5130,7 @@
       '<div class="flex-1 min-h-0 overflow-y-auto" style="padding:12px">' +
 
       /* presets as 999-radius pills */
-      (q ? '' : '<div style="font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
+      (q ? '' : '<div style="font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
         'color:#475467;margin-bottom:8px">Presets</div>' +
         '<div class="flex flex-wrap" style="gap:8px;margin-bottom:16px">' +
         PRESETS.map(function (p, i) {
@@ -5159,7 +5159,7 @@
       (q ? '' : card('Changes', changeKeys)) +
       (q ? '' : card('Voltage drop · ' + runShort() + (runStale() ? ' · behind the scenario' : ''), bandKeys)) +
 
-      (q ? '' : '<div style="font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
+      (q ? '' : '<div style="font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;' +
         'color:#475467;margin-bottom:8px">Expand</div>' +
         '<div class="flex flex-wrap" style="gap:8px">' +
         chip('Collapse all', 'lyr-collapse') + chip('To pole level', 'lyr-expand-poles') +

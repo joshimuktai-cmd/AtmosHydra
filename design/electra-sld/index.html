@@ -17,9 +17,13 @@ tailwind.config = {
       fontFamily: { sans: ['Figtree', 'system-ui', 'sans-serif'] },
       /* The Figma scale is 12 / 14 / 16 / 18 / 20. Everything is stepped down
          about 2px, so the module reads smaller while the steps stay the same. */
+      /* 30 Dec: the two sizes under 12 were off the 4-grid and below a
+         legible floor. 9 -> 8 and 11 -> 12, as asked. xs now shares sm's
+         12px and is told apart by its tighter 16px line, which is what it
+         was already used for -- eyebrows, chips and tool labels. */
       fontSize: {
-        '2xs': ['9px',  '12px'],
-        xs:  ['11px', '16px'],   // Text xs  · 12
+        '2xs': ['8px',  '12px'],
+        xs:  ['12px', '16px'],   // Text xs  · 12
         sm:  ['12px', '18px'],   // Text sm  · 14
         md:  ['14px', '20px'],   // Text md  · 16
         lg:  ['16px', '24px'],   // Text lg  · 18
