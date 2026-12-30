@@ -2626,10 +2626,12 @@ taking a fraction of each viewport dimension rather than a fixed distance.
 
 Two things left as questions rather than decided:
 
-- **`CAM_GROUPS` pairs Down before Up.** Live has no camera bar, so this is
-  ours and nothing is being matched. It reads slightly wrong for a pan
-  control, but it is written explicitly and is purely cosmetic, so it is not
-  being flipped on my own judgement.
+- ~~**`CAM_GROUPS` pairs Down before Up.**~~ **Flipped on Muktai's call, 30 Dec
+  2026.** The bar now reads Pan up, Pan down, Pan left, Pan right, Zoom in,
+  Zoom out, Reset view, so the vertical pair runs the same way round as the
+  horizontal one beside it. Nothing is matched either way: live has no camera
+  bar. Behaviour is untouched — up then down still returns to the same pixel,
+  and the clamps are still 2.0 and 0.04.
 - **Recenter View leaves the menu open.** The share menu does the same, and
   there it has a reason — the fallback link needs reading. Recenter has no such
   reason, but closing on action is behaviour no capture records, so it goes

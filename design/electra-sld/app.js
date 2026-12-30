@@ -2369,7 +2369,10 @@
      here and Move Tools is live's own two rows -- Move and Recenter View. The
      audit described them as living in Move Tools until 30 Dec 2026. */
   var CAM_GROUPS = [
-    [['cam-down', 'cbDown', 'Pan down'], ['cam-up', 'cbUp', 'Pan up']],
+    /* Up before Down: the pair read backwards against the Left/Right group
+       beside it, which goes in the conventional order. Live has no camera
+       bar, so nothing is matched by either arrangement. */
+    [['cam-up', 'cbUp', 'Pan up'], ['cam-down', 'cbDown', 'Pan down']],
     [['cam-left', 'cbLeft', 'Pan left'], ['cam-right', 'cbRight', 'Pan right']],
     [['zi', 'cbIn', 'Zoom in'], ['zo', 'cbOut', 'Zoom out']],
     [['recenter', 'cbReset', 'Reset view']]
