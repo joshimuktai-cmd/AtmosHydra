@@ -4,13 +4,18 @@ Review: https://claude.ai/artifact/2iP9KfES3T6j291BBQTHkZ (#design-tasks)
 29 design tasks · 12 high · 12 medium · 5 low. Audited 30 Nov 2026 against the
 published base, each "done" item re-checked in the running build, not assumed.
 
+**Last updated 30 Dec 2026** — the two sections at the foot of this file carry
+that day's work: finding 15 reopened and built, and the twelve commits that
+followed. Two rows in the tables below were corrected the same day and say so
+inline; read them with the closing section.
+
 ## Done — 5, all re-verified
 
 | # | Sev | Finding | Where it lives now |
 |---|---|---|---|
 | 5 | High | No search inside the SLD canvas | Search button in the header; opens a field, results carry a type badge and the feeder, picking one expands ancestors and centres it |
-| 6 | High | All lines one colour, no feeder names | Layers → Styling: "Colour by feeder" and "Feeder names"; the pole pill's tooltip names its feeder |
-| 14 | Med | No zoom buttons, no legend for line colours | Zoom In / Zoom Out in Move Tools; the legend is the Layers panel |
+| 6 | High | All lines one colour, no feeder names | **Half of this was reversed on 30 Dec — see below.** "Feeder names" and the pole pill's tooltip stand; "Colour by feeder" is gone, because live draws one grey |
+| 14 | Med | No zoom buttons, no legend for line colours | Zoom in / Zoom out in the **camera bar** (they moved out of Move Tools, which is live's own two rows); the legend is the Layers panel |
 | 27 | Low | Panel opens on General (coordinates, IDs) | "Summary" is the first section of General: rating, phase, load %, feeder, parent pole |
 | — | — | (the legend half of 14) | Layers panel, Atmos pattern |
 
@@ -158,8 +163,8 @@ re-checked **in the running build**, not assumed.
 | checked | finding | still true |
 |---|---|---|
 | panel | 27 — opens on Summary | General reads **Summary, General, Other Details** — Summary first |
-| Layers | 1, 6, 10, 19 | groups are Expand, Feeders, Assets, **Changes**, **Voltage drop**, **Styling**, Labels; Styling holds Colour by feeder, Feeder names, Conductor and length |
-| Move Tools | 14 (zoom) | Zoom In and Zoom Out still below Recenter View |
+| Layers | 1, 6, 10, 19 | groups are Expand, Feeders, Assets, **Changes**, **Voltage drop**, **Styling**, Labels; Styling holds ~~Colour by feeder~~, Feeder names, Conductor and length — *Colour by feeder was removed 30 Dec* |
+| Move Tools | 14 (zoom) | ~~Zoom In and Zoom Out still below Recenter View~~ — *superseded: they sit in the camera bar now, and Move Tools is live's Move + Recenter View* |
 | Analytic | 23 | day + time picker and the coverage line still in the right pane |
 | header | 5 | canvas search still on the header |
 | edit | — | Move to another pole, Rating and Phase all still on the panel |
@@ -201,3 +206,59 @@ This does not change the headline count — 29 design findings, all accounted
 for. It changes one finding from "not applicable" to "done", and it is recorded
 here rather than quietly edited because the original ruling was cited in later
 work.
+
+## Everything fixed on 30 December 2026
+
+Twelve commits, in three streams. Verified in the running build on
+`localhost:4181`, console clean on every pass, viewport reset after each
+emulated run.
+
+### 1. The audit's own three gaps (`b78c90e`, `553c732`)
+
+From the deep-audit plan, all three closed:
+
+| Gap | Fixed |
+|---|---|
+| Twelve panel fields hardcoded `null`, reading NA on every asset | Filled from seeded `FIX_*` lists. **Phase Configuration and Travel are derived**, from `phase` and `span_length`, because inventing a second value for something the model already holds is how a panel ends up contradicting itself |
+| No accessibility floor at all — 0 headings, 0 roles, one `focus:` rule | An `h1` per screen, `h2` on panels and popovers, `role="tablist"`/`tab`/`tabpanel` with `aria-selected`, one focus ring on the EDGE token, and `tabindex`/`role="button"`/`aria-label` on canvas nodes with Enter and Space wired into the existing delegated listener |
+| The GSS card claimed 9,126 DTs over a tree holding ~446 | Derived from the tree it opens, as the L2 card already did. The number got smaller and became true |
+
+### 2. Matching live's flows (`ebf069c`, `bbf7221`, `c53500d`)
+
+Asked for after a side-by-side with `jvvnl-electra.edgehq.in`: the edit flow,
+then link / unlink / add, then report, undo/redo and analysis. These **undid
+some of this document's own earlier work** where the build had improved on live
+rather than mirrored it — the brief was to show live's feedback, not a redesign.
+
+### 3. The comparison page's remaining items (`fd55a0c` … `a261d3f`)
+
+| Item | Fixed |
+|---|---|
+| M7 | Every substation opens, not just Bansur. Substations are grown on demand from a name-seeded generator; a cold build and open measured **20 ms** |
+| M8 | The landing page is bounded — it no longer pans into empty space, and no card hides under the dock |
+| C1 / C25 | Picking a search result lands on the drawing with the asset selected. The first cut called `revealNode` before `goto`, which resets the selection; order reversed |
+| M6 | One grey across every line, and selecting an asset lights its feeder and dims the rest. `LAYERS.byFeeder`, `FEEDER_INK` and `feederInk()` deleted outright rather than pinned off |
+| M5 | Already met; a pole-name qualification tried on the before/after map was **built, tested and reverted** — the label box truncates at 16 chars, so it rendered as `Pole-1 (Ramnagar_10274…` |
+| P2 | Cards stay readable with both feeders open: a compact form below `k = 0.55`, at **one fixed font**. Deriving it as `13 / cam.k` froze the value at whichever k crossed the threshold |
+| P2 (substation) | The substation card gets the same treatment, keeping two counts; `cardHeight()` also unclipped a pre-existing 2px overflow of its footer, verified against `26069a7` before changing it |
+| M9 | All eleven flows walked; ten already matched. **Naming the simulation** was the gap — live asks for a name *and a description* when Edit Mode turns on. Built, then rebuilt as a modal once that was confirmed |
+
+### What this costs the review
+
+**Finding 6 is half reversed, and that is a decision, not a regression.** The
+review asked for feeder colour because every line was one colour. Live draws
+one grey, and the brief after it was to mirror live. So the colour is gone and
+the finding's complaint is answered another way: selecting an asset lights its
+feeder, which separates feeders on demand rather than permanently. The row
+above is corrected rather than quietly edited, because the original is cited in
+later work.
+
+**Finding 14's wording was stale.** Zoom in and Zoom out were described as
+sitting in Move Tools; they moved to the camera bar when Move Tools was cut
+back to live's own Move + Recenter View. The buttons exist, so the finding is
+still met — only the description was wrong, and `moveMenuUnused()` is now dead
+code the name admits to.
+
+Headline count unchanged: **29 design findings, all accounted for.** One is now
+partly superseded by the live-matching brief, one had its description
+corrected, and finding 15 was reopened and built earlier today.
