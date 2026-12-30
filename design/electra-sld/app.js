@@ -4545,8 +4545,11 @@
     var body = rows.map(function (r) {
       var big = r.lost > 0;
       var openLost = reportList && reportList.fid === r.feeder.id && reportList.kind === 'lost';
-      return '<tr class="border-t border-gray-200 transition-colors hover:bg-gray-25"' +
-        (big ? ' style="background:#FFFBFA"' : '') + '>' +
+      /* the tint went in as a SECOND class attribute, which the browser drops,
+         so the off-supply row lost it. One attribute, and the hover gives way
+         on a row that is already tinted -- as it did when this was inline. */
+      return '<tr class="border-t border-gray-200 transition-colors ' +
+        (big ? 'bg-error-25' : 'hover:bg-gray-25') + '">' +
         '<td class="px-4 py-3"><button type="button" data-id="' + r.feeder.id + '" class="text-left">' +
         '<div class="text-md font-semibold text-gray-900">' + esc(r.feeder.name) + '</div>' +
         '<div class="text-xs text-gray-500">' + kv(r.feeder.voltage) + ' Feeder</div></button></td>' +
@@ -4566,12 +4569,12 @@
         'class="h-7 px-3 rounded border text-xs font-medium whitespace-nowrap ' +
         (reportDetail === r.feeder.id
           ? 'border-gray-900 bg-gray-900 text-white'
-          : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">View details</button></td>' +
+          : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">View Details</button></td>' +
         '<td class="px-4 py-3 text-right whitespace-nowrap">' +
         (big ? '<button type="button" data-act="report-list:' + r.feeder.id + '|lost" ' +
-               'class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-sm font-semibold ' +
-               'hover:brightness-95 ' + (openLost ? 'ring-2 ring-offset-1' : '') + '" ' +
-               'style="background:#FEE4E2;color:' + CHANGE_INK.cut + '">' + num(r.lost) + ' off supply</button>'
+               'class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-sm font-semibold bg-error-100 ' +
+               'hover:brightness-95 ' + (openLost ? 'ring-2 ring-indigo-200 ring-offset-1' : '') + '" ' +
+               'style="color:' + CHANGE_INK.cut + '">' + num(r.lost) + ' off supply</button>'
              : '<span class="text-md text-gray-500">0</span>') + '</td></tr>';
     }).join('');
 
@@ -4881,7 +4884,7 @@
         var parts = changeLine(e.c);
         return '<tr class="border-t border-gray-100">' +
           '<td class="px-4 py-3 align-top w-10">' +
-          '<span class="w-5 h-5 rounded grid place-items-center text-[11px] font-semibold" ' +
+          '<span class="w-5 h-5 rounded grid place-items-center text-xs font-semibold" ' +
           'style="color:' + ink + ';background:' + ink + '1A">' + (k + 1) + '</span></td>' +
           '<td class="px-4 py-3 align-top text-sm font-semibold text-gray-900 whitespace-nowrap">' +
           esc(parts[0]) + '</td>' +
@@ -4911,7 +4914,7 @@
            one line, and Undo is a ghost button that only comes forward on hover
            -- so the row reads as a record, not as a row of buttons. */
         return '<div class="group px-4 py-3 border-t border-gray-100 flex items-center gap-3 hover:bg-gray-25 transition-colors">' +
-          '<span class="shrink-0 w-5 h-5 rounded grid place-items-center text-[11px] font-semibold" ' +
+          '<span class="shrink-0 w-5 h-5 rounded grid place-items-center text-xs font-semibold" ' +
           'style="color:' + ink + ';background:' + ink + '1A">' + (k + 1) + '</span>' +
           '<div class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2">' +
           '<span class="text-sm font-semibold text-gray-900">' + esc(parts[0]) + '</span>' +
@@ -4926,7 +4929,7 @@
         '<div class="min-w-0 flex-1">' +
         '<div class="text-sm font-semibold text-gray-900 truncate">' + esc(n.name || 'Asset') + '</div>' +
         '<div class="text-xs text-gray-500">' + (KIND[n.type] || 'Asset') + '</div></div>' +
-        '<span class="shrink-0 h-5 px-1.5 rounded bg-gray-100 text-gray-600 text-[11px] font-semibold grid place-items-center">' +
+        '<span class="shrink-0 h-5 px-1.5 rounded bg-gray-100 text-gray-600 text-xs font-semibold grid place-items-center">' +
         num(byAsset[id].length) + '</span>' +
         '<span class="shrink-0 text-gray-400 group-hover:text-gray-600">' + glyph('chevR') + '</span></button>' +
         rows + '</div>';

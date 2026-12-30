@@ -21,6 +21,11 @@ tailwind.config = {
          legible floor. 9 -> 8 and 11 -> 12, as asked. xs now shares sm's
          12px and is told apart by its tighter 16px line, which is what it
          was already used for -- eyebrows, chips and tool labels. */
+      /* Tailwind's transition utilities default to 150ms, which is how the
+         table rows and the tooltips ended up a step slower than the rest of
+         the module. The interaction rule below is 140; this makes the
+         utilities agree with it rather than fighting it. */
+      transitionDuration: { DEFAULT: '140ms' },
       fontSize: {
         '2xs': ['8px',  '12px'],
         xs:  ['12px', '16px'],   // Text xs  · 12
@@ -49,7 +54,10 @@ tailwind.config = {
                   300: '#A4BCFD', 500: '#6172F3', 600: '#444CE7', 700: '#3538CD' },
         success: { 50: '#ECFDF3', 200: '#ABEFC6', 500: '#17B26A', 700: '#067647' },
         warn: { 50: '#FFFAEB', 200: '#FEDF89', 300: '#FEC84B', 500: '#F79009', 700: '#B54708' },
-        error: { 50: '#FEF3F2', 200: '#FECDCA', 300: '#FDA29B', 500: '#F04438', 700: '#B42318' },
+        /* 25 and 100 were hardcoded in the report -- the off-supply row tint
+           and its pill -- so they are declared here with the rest. */
+        error: { 25: '#FFFBFA', 50: '#FEF3F2', 100: '#FEE4E2', 200: '#FECDCA',
+                 300: '#FDA29B', 500: '#F04438', 700: '#B42318' },
         'light-indigo': '#F5F8FF'
       },
       /* EDGE elevation is blue-gray tinted, never black */
