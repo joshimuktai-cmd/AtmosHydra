@@ -5627,10 +5627,21 @@
     var nspan = RUN && RUN.out.bySpan ? RUN.out.bySpan[n.id] : null;
     var nhr = headroomAt(n.id);
 
+    /* NA earns its place when a field APPLIES to this asset and the data is
+       simply absent. It does not when the field cannot apply at all: a pole
+       has no kVA rating and no load percentage, so those rows could only ever
+       read NA, and a pole was showing nine of them against a DT's none.
+       Worse, power_rating and phase each drew TWO rows on a pole -- once here
+       and once in its Tech Specification, which is live's own placement for
+       them -- so the panel said NA twice for one missing value.
+       So these four are rendered by type, the way Service drop, Carrying and
+       Incoming Feeder in this same block already are. What stays NA is
+       everything a pole genuinely has and this fixture has not filled, which
+       is a data question, not a layout one. */
     var summary = section('Summary',
-      field('Rating', rating) +
-      field('Phase', n.phase ? n.phase + ' Phase' : null) +
-      field('Load Percentage', isDT ? effLoadPct(n) : null) +
+      (isDT || n.type === 'substation' ? field('Rating', rating) : '') +
+      (isDT ? field('Phase', n.phase ? n.phase + ' Phase' : null) : '') +
+      (isDT ? field('Load Percentage', effLoadPct(n)) : '') +
       (hasSpan ? field(isDT ? 'Service drop' : 'Conductor and span',
         (n.conductor || '\u2014') + ' \u00b7 ' + (n.span_length || 50) + ' m' +
         (nspan ? ' \u00b7 rated ' + nspan.rating + ' A' : '')) : '') +
@@ -5641,9 +5652,12 @@
           field('Voltage drop here', pctText(nvr, true)) +
           field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
         : '') +
-      field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
-      field('Parent Pole', n.parent && NODES[n.parent] && NODES[n.parent].type === 'pole'
-        ? NODES[n.parent].name : null));
+      /* a substation sits above the feeders, so it has many and not one */
+      (n.type === 'substation' ? '' : field('Feeder', fdr ? fdr.name : (isF ? n.name : null))) +
+      (isDT || isPole
+        ? field('Parent Pole', n.parent && NODES[n.parent] && NODES[n.parent].type === 'pole'
+            ? NODES[n.parent].name : null)
+        : ''));
 
     var genBlock = isF
       ? section('General',

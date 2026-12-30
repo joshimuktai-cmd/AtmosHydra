@@ -2248,3 +2248,47 @@ which is exactly what happened to finding 6 for a month. The commit hook and
 the standing check in `REVIEW-AUDIT.md` exist to shrink that gap, but they
 start from 30 Dec 2026. Anything earlier rests on what was recorded at the
 time.
+
+### NA is for absent data, not for fields that cannot apply — 30 Dec 2026
+
+A pole's panel showed **9 NA** and a feeder's **5**, against a DT's none. They
+were the same rows every time, and they were the DT's: the Summary block drew
+`Rating`, `Phase`, `Load Percentage` and `Parent Pole` for every asset type. A
+pole has no kVA rating and no load percentage, so those rows could only ever
+read NA. Worse, `power_rating` and `phase` each drew **two** rows on a pole —
+once in Summary and once in its Tech Specification, which is live's own
+placement for them — so the panel said NA twice for one missing value.
+
+The rule now, and the one to hold to:
+
+> Render a row when the field **applies** to that asset type. NA then means the
+> data is absent, which is worth saying. A row that can never carry a value for
+> this type is not information, it is noise, and it is omitted.
+
+Four Summary rows are drawn by type, the way `Service drop`, `Carrying` and
+`Incoming Feeder` in the same block already were — plus `Feeder`, which a
+substation cannot have one of, since it sits above them all.
+
+| panel | NA before | NA after |
+|---|---|---|
+| DT | 0 | 0 |
+| Feeder | 5 | 1 |
+| Pole | 9 | 6 |
+| Substation | 10 | 9 |
+
+**What is left is a different fault, and it is recorded here rather than
+fixed.** The remaining NAs are fields that DO apply and that this fixture does
+not fill: a pole's `Code`, `Commission Year`, `Incoming Voltage`, `Power
+Rating` and `Phase`, and a feeder's `Power Rating`. Two of those are derivable
+rather than inventable — a pole's incoming voltage is its feeder's, and its
+phase follows the same run — and the rest would need the same seeded treatment
+the DT's twelve got. A pole's `Parent Pole` NA is honest and should stay: the
+first pole on a feeder hangs off the feeder, not off a pole.
+
+**The substation panel has the same disease from a different cause**, and it is
+untouched because no capture of live covers it. `techFields` branches for a
+feeder and for a pole, and a substation falls through to the **DT's** branch,
+so it inherits `Load Percentage`, `Type of Area`, `Phase Configuration` and the
+rest of a DT's Tech Specification. Giving a substation its own branch needs
+live's substation panel first, which is not on the capture list yet and should
+be.
