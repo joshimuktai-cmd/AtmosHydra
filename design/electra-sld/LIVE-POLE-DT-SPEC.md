@@ -1425,13 +1425,63 @@ what Configure opens, the consumer-class list and the three middle load
 levels are all screens on `jvvnl-electra.edgehq.in`, which needs a sign-in
 this machine does not have. They are open, not decided.
 
-### One threshold vocabulary, and a question left for both teams
+### One threshold vocabulary — ruled 30 Dec 2026
 
 The build presents **6% and 8%** everywhere — legend bands, badges and
 report rows — as recorded in the information pass above.
 
 Live itself is **not** consistent: its report counts breaches at 6% and 8%,
 while its drawing bands at 5% and 10%. The same DT can be green on live's
-canvas and a breach in live's report. The build picked live's report figures
-for both, deliberately, but **which pair live should settle on is not ours to
-decide** and has not been raised with the Electra team.
+canvas and a breach in live's report.
+
+**Ruling: 6% and 8%. The build is already right; nothing changes.**
+
+Two reasons, in order of weight.
+
+The first is consequence. The report's figures are the ones that get counted,
+exported and carried upward — they are what a planner reports and is answered
+for. The drawing's bands only colour a shape on screen. When one number has a
+consequence and the other does not, the one with the consequence sets the
+vocabulary, and the other follows it.
+
+The second is the shape of the two pairs. 6/8 is the narrower band: it turns
+amber later than 5/10 and red *sooner* (8 rather than 10). A DT at 5.5% stops
+being a distraction; a DT at 9% stops being merely amber and is called what it
+is. For a planner deciding where to spend a crew, flagging the severe case
+earlier and the mild case later is the better trade. 5/10 gets this backwards
+at both ends.
+
+**Scope of this ruling.** It binds this build only. Live's own drawing still
+bands at 5/10, so live remains inconsistent with itself until someone with
+access changes it. That is an Electra change, not a design one, and it is the
+one part of this that still needs raising with them.
+
+### Item 8, the Network View breadcrumb — stays rejected, 30 Dec 2026
+
+Rejected on 30 Nov because nesting is how the product shows jurisdiction. The
+question was whether that still held after this pass. **It holds, and more
+firmly than before.**
+
+M3 rebuilt the Network Directory as a right drawer carrying five boxes — zone,
+circle, division, subdivision, TRANSCO substation — and scoping now prunes the
+drawing to the chosen substation. Those five boxes *are* a statement of where
+you are in the hierarchy, and unlike a breadcrumb they can be changed in place.
+Adding a breadcrumb would make the jurisdiction path the third thing on screen
+saying the same sentence, after the nesting and the drawer.
+
+The original objection was duplication. This pass added a second
+representation, so the case for a third is weaker, not stronger. Item 8 stays
+out, and should be closed rather than carried forward as pending.
+
+### The six live-only items are not a decision
+
+Listed under "Still unread" above. They are **not** judgment calls and no one
+can rule on them from here: what live's date control does, how its Simulations
+Report is laid out, what its From/To picker looks like, what Configure opens,
+which consumer classes exist and what its three middle load levels are, are all
+facts to be read off a screen.
+
+What *is* decided is the build's conduct in the meantime: each stays empty,
+derived-and-flagged, or disabled-with-a-reason, exactly as it is now. Nothing
+gets filled in with a plausible value to make the prototype look complete.
+These block the Electra team, not design.
