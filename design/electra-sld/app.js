@@ -74,7 +74,10 @@
     return put({
       id: id('feeder'), name: name, parent: parent, type: 'feeder', root: root, children: [],
       voltage: voltage, asset_code: String(1027000 + Math.floor(rnd() * 999)),
-      dre: false, internal_id: '2-9-1-1-11-' + (100 + Math.floor(rnd() * 99))
+      dre: false, internal_id: '2-9-1-1-11-' + (100 + Math.floor(rnd() * 99)),
+      feeder_type: ['Overhead', 'Underground', 'Mixed'][Math.floor(rnd() * 3)],
+      ground_clearance: (5.5 + Math.floor(rnd() * 21) / 10).toFixed(1),
+      crossing: Math.floor(rnd() * 5), joints: Math.floor(rnd() * 10)
     });
   }
   /* The analysis needs a conductor and a span per section, and a load per DT.
@@ -105,6 +108,10 @@
                    'Public Water Works', 'Mixed Load'];
   var FIX_CT = ['100/5', '200/5', '400/5', '600/5', '800/5', '1000/5'];
   var FIX_MAKE = ['Secure', 'Genus', 'L&T', 'HPL', 'Avon'];
+  var FIX_MOUNT = ['Plinth', 'Pole', 'Platform'];
+  var FIX_DTTYPE = ['Conventional', 'CSP', 'Compact'];
+  var FIX_OWNER = ['DISCOM', 'Consumer', 'REC'];
+  var FIX_AREA = ['Urban', 'Rural', 'Industrial'];
 
   function mkDT(name, parent, feeder) {
     var threePh = rnd() > 0.8;
@@ -120,6 +127,10 @@
       ct_ratio: FIX_CT[Math.floor(rnd() * FIX_CT.length)], pt_ratio: '11000/110',
       meter_make: FIX_MAKE[Math.floor(rnd() * FIX_MAKE.length)],
       meter_serial: String(84100000 + Math.floor(rnd() * 899999)),
+      mounting: FIX_MOUNT[Math.floor(rnd() * FIX_MOUNT.length)],
+      dt_type: FIX_DTTYPE[Math.floor(rnd() * FIX_DTTYPE.length)],
+      ownership: FIX_OWNER[Math.floor(rnd() * FIX_OWNER.length)],
+      area_type: FIX_AREA[Math.floor(rnd() * FIX_AREA.length)],
       feeder: feeder, internal_id: '2-9-1-1-11-111-33-' + (1 + Math.floor(rnd() * 300)),
       incoming_voltage: '11000', outgoing_voltage: threePh ? '415' : '230',
       photos: [], commission_year: String(2004 + Math.floor(rnd() * 21)), fencing: 'false',
@@ -129,7 +140,10 @@
 
   // the Bansur tree
   var GSS = mkSubstation('VSS@[132 KV GSS BANSUR]', null, 132000, 33000, 200);
-  GSS.num_33kv_feeder = 13; GSS.num_11kv_feeder = 84; GSS.num_dre = 11; GSS.num_dist_substation = 9126;
+  /* These four were hardcoded (13 / 84 / 11 / 9126) while the tree below
+     carries nine feeders and a few hundred DTs, so the card claimed twenty
+     times what it opens. countUnder() below sets them from the tree once it
+     is built, the way the L2 substation card already counts its own. */
 
   FEEDERS_33.forEach(function (nm) {
     var f = mkFeeder(nm, GSS.id, 33000, GSS.id);
@@ -330,6 +344,29 @@
     });
   }
   sizeConductors();
+
+  /* Every headline count on a substation card, taken off the tree rather than
+     asserted beside it. Walks children directly: kidsAll() is defined with the
+     canvas, far below, and reads the same links. */
+  function countUnder(ss) {
+    var c = { f33: 0, f11: 0, dre: 0, dt: 0 };
+    (function walk(id) {
+      var n = NODES[id];
+      if (!n) return;
+      (n.children || []).forEach(function (kid) {
+        var k = NODES[kid];
+        if (!k) return;
+        if (k.type === 'feeder') { if (Number(k.voltage) >= 33000) c.f33++; else c.f11++; if (k.dre) c.dre++; }
+        else if (k.type === 'dist_substation') c.dt++;
+        walk(kid);
+      });
+    })(ss.id);
+    ss.num_33kv_feeder = c.f33; ss.num_11kv_feeder = c.f11;
+    ss.num_dre = c.dre; ss.num_dist_substation = c.dt;
+  }
+  Object.keys(NODES).forEach(function (k) {
+    if (NODES[k].type === 'substation') countUnder(NODES[k]);
+  });
 
   var PROPS = {
     timestamp: new Date().toISOString(),
@@ -699,8 +736,17 @@
     }).join('');
   }
 
+  /* The drawing is divs inside foreignObject, so without this nothing on the
+     canvas is reachable by keyboard at all. One helper, used by every card
+     factory, so they cannot drift apart. KIND names the asset type the panel
+     would show. */
+  function navAttrs(n) {
+    return ' tabindex="0" role="button" aria-label="' +
+      esc(n.name + ', ' + (KIND[n.type] || 'Asset')) + '"';
+  }
+
   function substationCard(n, selected) {
-    return '<div data-id="' + n.id + '" class="bg-white border border-gray-300 rounded flex flex-col cursor-pointer shadow-lg' +
+    return '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="bg-white border border-gray-300 rounded flex flex-col cursor-pointer shadow-lg' +
       (selected ? ' ring-4 ring-indigo-200 border-indigo-500' : '') + '">' +
       '<div><div class="px-5 py-4 flex gap-6 justify-between items-center">' +
       '<div class="flex flex-col gap-2">' +
@@ -758,7 +804,7 @@
       /* py-3, so the card's padding is 12px on ALL FOUR sides and matches the
          px-3 already on the sides. At py-2 the text sat 11px off the top and
          bottom against 12 at the sides, which is what read as crammed. */
-      '<div data-id="' + n.id + '" class="w-full h-full bg-white border-2 rounded px-3 py-3 ' +
+      '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="w-full h-full bg-white border-2 rounded px-3 py-3 ' +
       'flex gap-2 justify-between items-center cursor-pointer ' +
       /* Live sets a 12px blur with a 4px SPREAD at 20%. Spread paints a solid
          ring the shape of the card, so on this near-white canvas it read as a
@@ -801,7 +847,7 @@
     var tag = n.type === 'feeder' ? kv(n.voltage)
       : n.type === 'pole' ? 'Pole'
       : kv(n.incoming_voltage) + '/' + (Number(n.outgoing_voltage) >= 1000 ? kv(n.outgoing_voltage) : n.outgoing_voltage + 'V');
-    return '<div data-id="' + n.id + '" class="w-full p-1 pl-3 bg-white border-2 ' +
+    return '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="w-full p-1 pl-3 bg-white border-2 ' +
       (selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-300') +
       ' inline-flex gap-2 items-center justify-between cursor-pointer rounded-3xl shadow-xs">' +
       '<div class="text-black text-lg font-medium text-ellipsis overflow-hidden whitespace-nowrap" title="' +
@@ -3374,6 +3420,7 @@
       conductor: 'Squirrel', conductor_rating: 20, span_length: 15,
       load_pct: 60, consumers: 0, feeder: feederOf(pole),
       ct_ratio: '200/5', pt_ratio: '11000/110', meter_make: '', meter_serial: '',
+      mounting: 'Pole', dt_type: 'Conventional', ownership: 'DISCOM', area_type: 'Rural',
       internal_id: null, incoming_voltage: String(pole.incoming_voltage || '11000'),
       outgoing_voltage: volts == null ? null : String(volts),
       photos: [], commission_year: null, fencing: 'false',
@@ -4404,6 +4451,36 @@
                    (text-black text-sm font-semibold)
          The old two-column rows were not live's at all. --- */
   var TABS = [['General', 'general'], ['Tech', 'tech'], ['Connections', 'connections']];
+  /* The conductor the feeder's run is mostly built from. sizeConductors()
+     already set one per pole from the load it carries, so this reads that
+     rather than inventing a feeder-level wire that could contradict it. */
+  function trunkConductor(f) {
+    var tally = {}, best = null;
+    (function walk(x) {
+      kidsAll(x).forEach(function (k) {
+        if (k.type === 'pole' && k.conductor) {
+          tally[k.conductor] = (tally[k.conductor] || 0) + 1;
+          if (!best || tally[k.conductor] > tally[best]) best = k.conductor;
+        }
+        walk(k);
+      });
+    })(f);
+    return best;
+  }
+
+  /* Travel is the length of the feeder's own route, so it is the spans its
+     poles already carry added up -- not a new number. */
+  function routeKm(f) {
+    var m = 0;
+    (function walk(x) {
+      kidsAll(x).forEach(function (k) {
+        if (k.type === 'pole') m += Number(k.span_length) || 0;
+        walk(k);
+      });
+    })(f);
+    return m ? (m / 1000).toFixed(2) + ' km' : null;
+  }
+
   var panelTab = 'General';
   var KIND = { substation: 'Substation', feeder: 'Feeder', pole: 'Pole', dist_substation: 'DT' };
 
@@ -4435,7 +4512,7 @@
       '<div class="flex gap-3 items-center">' +
       '<div class="bg-indigo-50 rounded w-8 h-8 flex items-center justify-center text-indigo-600">' +
       glyph(icon) + '</div>' +
-      '<div class="text-gray-900 text-base font-semibold">' + title + '</div></div>' +
+      '<h3 class="text-gray-900 text-base font-semibold">' + title + '</h3></div>' +
       panelCard(id, body) + '</section>';
   }
 
@@ -4536,16 +4613,22 @@
 
     var secondBlock = isF
       ? section('Maintenance',
-          field('Ground Clearance', null) + field('Crossing', null) + field('Joints', null))
+          field('Ground Clearance', n.ground_clearance ? n.ground_clearance + ' m' : null) +
+          field('Crossing', n.crossing) + field('Joints', n.joints))
       : isDT
         ? section('Other Details',
             /* the fixture models a consumer count on every DT; this field
                was hardcoded null, so a figure that existed read as NA */
             field('No. of Consumer Meter', n.consumers) +
-            field('Consumer Class', n.consumer_class || null) + field('DT Mounting', null) +
-            field('DT Type', null) + field('Dist Substation Ownership', null) +
+            field('Consumer Class', n.consumer_class || null) +
+            field('DT Mounting', n.mounting) + field('DT Type', n.dt_type) +
+            field('Dist Substation Ownership', n.ownership) +
             field('Commission Year', n.commission_year) +
-            field('Capacity simulation%', null))
+            /* live's own label, and it reads like a mis-transcription. The
+               figure is the DT's loading against its rating under whatever
+               scenario is current, so it is derived, not a second invention
+               that could disagree with Load Percentage. */
+            field('Capacity simulation%', effLoadPct(n) + '%'))
         : section('Other Details', field('Commission Year', n.commission_year));
 
     var general = panelSection('sld-asset-general', 'secGeneral', 'General',
@@ -4553,9 +4636,12 @@
 
     var techFields = isF
       ? field('Voltage', volt(n.voltage || n.incoming_voltage)) +
-        field('Power Rating', rating) + field('Feeder Type', null) +
-        field('Phase', n.phase ? n.phase + ' Phase' : null) +
-        field('Wire', n.conductor) + field('Travel', null)
+        field('Power Rating', rating) + field('Feeder Type', n.feeder_type) +
+        /* An HT distribution feeder is three-phase; the model records phase on
+           the DT, not the feeder, so this is stated rather than stored. */
+        field('Phase', n.phase ? n.phase + ' Phase' : '3 Phase') +
+        /* the conductor most of its own poles carry, not a new draw */
+        field('Wire', n.conductor || trunkConductor(n)) + field('Travel', routeKm(n))
       : isPole
         ? field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Power Rating', rating) +
@@ -4566,7 +4652,12 @@
           field('Outgoing Voltage', volt(n.outgoing_voltage)) +
           field('Power Rating', rating) +
           field('Phase', n.phase ? n.phase + ' Phase' : null) +
-          field('Type of Area', null) + field('Phase Configuration', null) +
+          field('Type of Area', n.area_type) +
+          /* derived from the DT's own phase rather than generated a second
+             time: a 3-phase DT takes all three, a 1-phase one takes the
+             connection the edit form already records */
+          field('Phase Configuration',
+                n.phase === '3' ? 'R-Y-B' : (n.phase_connection || null)) +
           field('Load Percentage', isDT ? effLoadPct(n) : null);
 
     var devices = '';
@@ -4589,12 +4680,14 @@
       section('Upstream Assets',
         field('Substation', fdr && NODES[fdr.parent] ? NODES[fdr.parent].name
           : (n.parent && NODES[n.parent] ? NODES[n.parent].name : null)) +
-        field('DRE', null)));
+        field('DRE', fdr && fdr.dre ? fdr.dre : (n.dre ? n.dre : 'None'))));
 
     var tabs = TABS.map(function (t) {
       var on = panelTab === t[0];
-      return '<a href="#sld-asset-' + t[1] + '" data-tab="' + t[0] + '" class="w-full">' +
-        '<button type="button" class="w-full h-9 px-3 py-2 rounded text-sm font-semibold transition-colors ' +
+      return '<a href="#sld-asset-' + t[1] + '" data-tab="' + t[0] + '" class="w-full" tabindex="-1">' +
+        '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') +
+        '" aria-controls="sld-asset-' + t[1] +
+        '" class="w-full h-9 px-3 py-2 rounded text-sm font-semibold transition-colors ' +
         (on ? 'text-gray-900' : 'text-gray-500 hover:bg-gray-50') + '" style="background:#fff' +
         (on ? ';box-shadow:0 1px 2px rgba(16,24,40,0.06), 0 2px 8px rgba(112,121,143,0.16)' : '') +
         '">' + t[0] + '</button></a>';
@@ -4690,7 +4783,7 @@
       'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]">' +
       '<div class="flex flex-col shadow-lg p-4 gap-4 shrink-0">' +
       '<div class="flex justify-between items-center gap-3">' +
-      '<div class="text-black text-lg font-semibold break-words min-w-0">' + esc(n.name) + '</div>' +
+      '<h2 class="text-black text-lg font-semibold break-words min-w-0">' + esc(n.name) + '</h2>' +
       '<button type="button" data-act="close-panel" class="shrink-0 cursor-pointer text-black">' +
       glyph('close') + '</button></div>' +
       /* live's subtitle carries the voltage only for a feeder; a pole reads
@@ -4706,7 +4799,8 @@
          reads as a grey band. The ACTIVE tab carries the only mark, and it is
          inline rather than an arbitrary Tailwind class so it cannot silently
          fail to generate. */
-      '<nav class="flex flex-row p-1 rounded gap-1" style="background:#fff">' +
+      '<nav role="tablist" aria-label="Asset details" ' +
+      'class="flex flex-row p-1 rounded gap-1" style="background:#fff">' +
       tabs + '</nav></div>' +
       '<div id="sld-asset-panel-content" class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-4 py-6 flex flex-col gap-6">' +
       general + tech + conns + '</div></aside>';
@@ -4721,11 +4815,20 @@
     var reportOpen = view === 'report';
     var under = reportOpen ? (reportFrom || 'sld') : view;
     var isSld = under === 'sld';
+    /* One h1 for the screen. It is sr-only because live's header carries no
+       visible title -- the jurisdiction picker sits where one would go -- and
+       inventing a visible heading would depart from live to serve a
+       screen reader. */
+    var h1 = under === 'sld' ? 'Line View'
+      : under === 'l2' ? 'Substation SLD'
+      : under === 'report' ? 'Simulations Report' : 'Network View';
     document.getElementById('app').innerHTML =
       sidebar() +
-      '<div class="flex-1 min-w-0 flex flex-col relative">' + header(under) +
+      '<div class="flex-1 min-w-0 flex flex-col relative">' +
+      '<h1 class="sr-only">' + h1 + '</h1>' + header(under) +
       '<div class="flex-1 relative flex min-h-0">' +
-      '<div id="canvas" class="flex-1 relative ' +
+      '<div id="canvas" role="application" aria-label="' + h1 +
+      ' diagram" class="flex-1 relative ' +
       'overflow-hidden pz-host ' + (under === 'l2' ? 'l2-grid' : 'bg-light-indigo') + '">' +
       '<div id="pz" class="pz absolute left-0 top-0">' +
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
@@ -4906,6 +5009,21 @@
     if (e.key === 'Escape' && view === 'report') {
       view = reportFrom || 'sld'; reportFrom = null; reportList = null; render();
     }
+  });
+
+  /* Keyboard reach: a card carries role=button, so Enter and Space must do
+     what a click does. Everything downstream is already delegated off click,
+     so forwarding here covers selection, toggles and actions alike. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    /* real buttons and links already do this themselves */
+    if (t.closest('button, a, input, select, textarea')) return;
+    var card = t.closest('[data-id], [data-toggle], [data-pcol]');
+    if (!card) return;
+    e.preventDefault();
+    card.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
 
   document.addEventListener('click', function (e) {

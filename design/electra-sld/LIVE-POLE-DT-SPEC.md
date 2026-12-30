@@ -1498,6 +1498,23 @@ hedges in its own interface**. What was added:
 | Metering | CT ratio, PT ratio, meter make and serial, behind the Configure icon, and shown on the panel |
 | Phase connection | Every 1-phase DT in the fixture now carries R-N, Y-N or B-N |
 | Commission year | 2004–2024 |
+| DT mounting / type / ownership | Plinth, Pole, Platform / Conventional, CSP, Compact / DISCOM, Consumer, REC |
+| Type of area | Urban, Rural, Industrial |
+| Feeder type, ground clearance, crossings, joints | Overhead, Underground, Mixed; 5.5–7.5 m; counts |
+
+Three more panel fields were filled on 30 Dec but are **derived, not invented**,
+so they cannot disagree with what the model already holds: **Phase
+Configuration** reads R-Y-B on a 3-phase DT and the recorded phase connection
+on a 1-phase one; **Travel** is the feeder's own spans added up; **Capacity
+simulation%** is the DT's loading against its rating. `Capacity simulation%` is
+live's label and reads like a mis-transcription — it was left alone rather than
+renamed, and is worth raising with the Electra team.
+
+Also on 30 Dec, the substation cards' headline counts stopped being asserted.
+They had been hardcoded at 13 / 84 / 11 / **9,126 DTs** beside a tree carrying
+nine feeders and a few hundred DTs, so the card claimed about twenty times what
+it opened. They are now counted off the tree. The number is smaller and it is
+true of the thing you can open.
 
 **Configure is wired.** It was drawn-and-disabled with "what this opens on
 live is not recorded". It now opens a one-step metering form — no step dots, no

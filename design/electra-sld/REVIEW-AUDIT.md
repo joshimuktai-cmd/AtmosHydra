@@ -14,12 +14,12 @@ published base, each "done" item re-checked in the running build, not assumed.
 | 27 | Low | Panel opens on General (coordinates, IDs) | "Summary" is the first section of General: rating, phase, load %, feeder, parent pole |
 | — | — | (the legend half of 14) | Layers panel, Atmos pattern |
 
-## Not applicable — 2 (finding 10 moved to done once the fixture carried conductor and span)
+## Not applicable — 1 (finding 10 moved to Done once the fixture carried conductor
+and span; finding 15 was reopened on 30 Dec, below)
 
 | # | Sev | Finding | Why |
 |---|---|---|---|
-| 10 | High | Toggle "Show conductor and length" | The model carries no conductor type and no span length. Labelling them would mean inventing numbers. |
-| 15 | Med | Edit / Configure / Add / Detach / Network are icons only | Those five actions **are not in live's line-view panel at all** — live shows one action on a Substation, `title="View in SLD"`. They belong to edit mode. Moot here. |
+| ~~15~~ | ~~Med~~ | ~~Edit / Configure / Add / Detach / Network are icons only~~ | **This ruling was wrong — see below.** |
 | 25 | Low | Network View boxes eat 40% of the screen → breadcrumb + grid | **Rejected by Muktai 30 Nov**: live's nested boxes stay. Closed, not pending. |
 
 ## Done by edit mode — 8 more (30 Nov)
@@ -176,3 +176,28 @@ Also re-read the review page itself on 1 Dec: it still carries **60 findings**
 dated addendum. The SLD artifact carries no comment threads either. So there is
 no new feedback outstanding; the 29 design findings remain the whole design
 scope, and all 29 are still accounted for.
+
+## Finding 15 reopened — 30 Dec 2026
+
+The row above ruled finding 15 **not applicable** on the grounds that Edit,
+Configure, Add, Detach and Network "are not in live's line-view panel at all".
+
+**That was wrong, and the evidence for it was incomplete.** The CORRECTION
+section of `LIVE-POLE-DT-SPEC.md` (24 Dec 2026) records live's Edit Mode
+carrying all five icons above the General / Tech / Connections tabs, with Edit
+opening a two-step form that submits. The 30 Nov ruling was made from captures
+that had not reached Edit Mode.
+
+So the finding stands, and it is **built**:
+
+| # | Sev | Finding | How |
+|---|---|---|---|
+| 15 | Med | Edit / Configure / Add / Detach / Network are icons only | All five drawn in Edit Mode as live draws them, each with a tooltip and an accessible name. Edit opens live's two-step form; Configure opens a one-step metering form; Add makes a DT on a pole; Detach asks before it cuts; Network goes to the Network View |
+
+Two of the five did not exist when the row was written: **Configure** was drawn
+and disabled until 30 Dec, and **Add** was wired on 24 Dec.
+
+This does not change the headline count — 29 design findings, all accounted
+for. It changes one finding from "not applicable" to "done", and it is recorded
+here rather than quietly edited because the original ruling was cited in later
+work.
