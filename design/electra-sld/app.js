@@ -5046,9 +5046,14 @@
       expand: svg('<path d="M5 3L9 7L5 11" stroke="#475467" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')
     };
 
-    /* one layer row — label on the left, switch on the right, as Atmos has it */
+    /* one layer row — label on the left, switch on the right, as Atmos has it.
+       The shape is Atmos's; the spacing was not. These rows carried a 10px gap
+       and 7px of vertical padding, which is off the 4-grid the rest of the
+       module keeps and off EDGE's own scale, where neither 10 nor 7 appears.
+       12 and 8 put the row at 44px, inside EDGE's 40-48 for a nav row. Live
+       has no Layers panel at all, so no match is broken by this. */
     var row = function (label, on, act, mark) {
-      return '<label class="flex items-center cursor-pointer" style="gap:10px;padding:7px 0">' +
+      return '<label class="flex items-center cursor-pointer" style="gap:12px;padding:8px 0">' +
         tile(mark || '') +
         '<span class="flex-1 min-w-0 truncate" style="font-size:13px;font-weight:500;color:#101828">' +
         label + '</span>' + sw(on, act) + '</label>';
@@ -5094,7 +5099,7 @@
 
     /* the legends stay — they answer the review — as rows without a switch */
     var key = function (mark, label) {
-      return '<div class="flex items-center" style="gap:10px;padding:7px 0">' + tile(mark) +
+      return '<div class="flex items-center" style="gap:12px;padding:8px 0">' + tile(mark) +
         '<span class="flex-1 min-w-0" style="font-size:13px;font-weight:500;color:#101828">' + label + '</span></div>';
     };
     var dash = function (ink, d) {
@@ -5129,7 +5134,7 @@
       'box-shadow:0 4px 12px rgba(112,121,143,0.12)">' +
 
       /* header */
-      '<div class="shrink-0 flex items-start justify-between" style="gap:10px;padding:14px 12px;' +
+      '<div class="shrink-0 flex items-start justify-between" style="gap:12px;padding:16px 12px;' +
       'border-bottom:1px solid #EAECF0">' +
       '<div class="min-w-0">' +
       '<div style="font-size:14px;font-weight:700;color:#101828">Layers</div>' +
