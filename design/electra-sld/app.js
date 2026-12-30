@@ -4658,7 +4658,11 @@
       var d = (was == null || now == null) ? null : now - was;
       var same = d == null || Math.abs(d) < (eps || 1e-9);
       var tone = d == null ? ['bg-gray-100', 'text-gray-500', 'No data']
-        : same ? ['bg-gray-100', 'text-gray-600', 'No change']
+        /* live writes this "No Change", both words capitalised, in its own
+           Impact column. Checked 30 Dec against the table recorded off live
+           on 1 Dec. "No data" is this build's, for a figure live always has
+           and this engine does not compute. */
+        : same ? ['bg-gray-100', 'text-gray-600', 'No Change']
         : sense === 'neutral' ? ['bg-gray-100', 'text-gray-700', d > 0 ? 'Increased' : 'Decreased']
         : sense === 'loss' ? (d < 0
             ? ['bg-error-50', 'text-error-700', 'Worse']

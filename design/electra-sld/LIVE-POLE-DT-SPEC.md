@@ -654,7 +654,7 @@ section, keyed by the node the span feeds. Both roll into `computeAll` as
 | Span label | `Weasel · 87 m` | adds `· 1.4 / 240 A` (amber at 80 % of rating, red over it) and a second line `carrying 80 kVA`. A DT's service drop is labelled too — it is swept, and was the one section that never said what it was |
 | Pole panel | no conductor, no span | conductor, span, rating, carried load, current, drop here, headroom. The headroom figure existed only inside the pole-pick card |
 | DT panel | `No. of Consumer Meter: NA` | the modelled figure; the field was hardcoded `null` while every DT carries one |
-| Report | six voltage rows | plus **Worst span current** and **Spans over conductor rating** — live's table stops at voltage; the thermal comparison is this build's |
+| Report | six voltage rows | plus **Worst span current**, **Spans over conductor rating** and **DTs off supply** — live's table stops at voltage; the thermal comparison and the off-supply count are this build's |
 | Report, legend, analytic menu | no provenance | which run produced the figures (`Voltage Regulation · 18:18`), what it skipped for want of meter data, and whether the scenario has changed since |
 
 **One threshold vocabulary.** The legend banded at 5 and 10 % while the report
