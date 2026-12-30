@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electra · Offline Digitisation (JEN/FI mobile)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------------------------------------------------------------------------
+   Offline digitisation — EDGE Electra Lineman App 2.0
+   Rebuilt from Figma "Offline digitisation" (file bVx8J2J7KqpsTn0PZZkKPm,
+   section 2813:33406), 22 frames read left to right.
+
+   The Figma carries no frame-to-frame prototype wiring — every interaction in
+   it is a hover or a component-variant swap — so the order below is the
+   section's own left-to-right layout, and the wiring is ours.
+
+   NOTE ON RADIUS: this file is NOT the DT Indexing file. Inputs, buttons and
+   small cards are drawn at 8px here, section cards and the upload well at
+   12px, sheets at 16px on the top corners only. Steppers alone sit at 4px.
+--------------------------------------------------------------------------- */
+:root{
+  --g25:#FCFCFD; --g50:#F9FAFB; --g100:#F2F4F7; --g200:#EAECF0; --g300:#D0D5DD;
+  --g400:#98A2B3; --g500:#667085; --g600:#475467; --g700:#344054;
+  --g900:#101828; --g950:#0C111D;
+  --gn200:#E5E7EB;            /* Gray neutral/200, the stepper border only */
+  --slate800:#1D2939;         /* app bar titles */
+  --warn25:#FFFCF5; --warn50:#FFFAEB; --warn100:#FEF0C7; --warn400:#FDB022; --warn800:#93370D;
+  --err400:#F97066;           /* the required asterisk */
+  --succ50:#ECFDF3; --succ200:#ABEFC6; --succ700:#067647;
+  --blue600:#1570EF; --bd500:#2970FF; --bd700:#004EEB;
+  --r:8px;
+  --sh-sm:0 4px 12px 0 rgba(112,121,143,.12);
+  --sh-xs:0 2px 4px 0 rgba(112,120,143,.16);
+  --sh-sheet:0 -2px 20px 0 rgba(92,101,122,.12),0 4px 20px 0 rgba(92,101,122,.12);
+  --font:'Figtree',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:var(--font);background:#E9EAEE;display:flex;align-items:center;
+  justify-content:center;min-height:100vh;padding:24px;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:none}
+
+/* ---------- phone shell ---------- */
+.app{
+  width:360px;height:800px;background:#fff;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;border-radius:12px;
+  box-shadow:0 24px 60px rgba(16,24,40,.22);
+}
+@media (max-width:420px){
+  body{padding:0;background:#fff}
+  .app{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ---------- status bar ---------- */
+.statusbar{
+  flex:none;height:44px;background:#fff;display:flex;align-items:center;
+  justify-content:space-between;padding:12px 16px 0;position:relative;z-index:6;
+}
+.statusbar .t{font-size:15px;font-weight:600;letter-spacing:-.2px;color:#000}
+.statusbar .r{display:flex;align-items:center;gap:5px}
+
+/* ---------- app bar ---------- */
+.head{flex:none;background:#fff;position:relative;z-index:5;box-shadow:var(--sh-sm)}
+.appbar{background:#fff;padding:16px;display:flex;align-items:center;gap:16px}
+.appbar .ttl{
+  flex:1;min-width:0;font-size:16px;line-height:24px;font-weight:600;color:var(--slate800);
+}
+.appbar .sub{font-size:12px;line-height:18px;font-weight:500;color:var(--g500);margin-top:2px}
+.appbar .ic{flex:none;display:flex}
+
+/* ---------- bottom bar ---------- */
+.botbar{
+  flex:none;background:#fff;padding:16px;display:flex;flex-direction:column;gap:8px;
+  box-shadow:var(--sh-sheet);position:relative;z-index:5;
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 16px;border-radius:var(--r);border:1px solid #000;background:#000;color:#fff;
+  font-size:16px;line-height:24px;font-weight:600;
+}
+.btn:active{background:#1a1a1a}
+.btn.ghost{background:#fff;border-color:var(--g300);color:var(--g700)}
+.btn.ghost:active{background:var(--g50)}
+/* after .ghost, or a disabled ghost still reads as live */
+.btn[disabled],.btn.ghost[disabled]{
+  background:var(--g100);border-color:var(--g200);color:var(--g400);cursor:default;
+}
+.btn.sm{padding:8px 14px;font-size:14px;line-height:20px;width:auto}
+
+/* ---------- section heading inside a form page ---------- */
+.sect{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+
+/* ---------- fields ---------- */
+.page{padding:16px;display:flex;flex-direction:column;gap:24px}
+.fld{display:flex;flex-direction:column;gap:8px;text-align:left}
+.lbl{font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+.lbl.sb{font-weight:600}
+.req{color:var(--err400)}
+.inp{
+  width:100%;min-height:44px;display:flex;align-items:center;gap:8px;
+  padding:10px 14px;border:1px solid var(--g200);border-radius:var(--r);background:#fff;
+  font-size:16px;line-height:24px;font-weight:500;color:var(--g900);text-align:left;
+}
+.inp .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inp .ph{color:var(--g400)}
+.inp.pre{background:var(--warn25);border-color:var(--warn100)}   /* came off a template */
+.ro{font-size:16px;line-height:24px;font-weight:500;color:var(--g900)}
+.ro.sb{font-weight:600;color:var(--g700)}
+
+/* split Asset ID: fixed prefix, editable tail, regenerate */
+.splitid{display:flex;border:1px solid var(--g100);border-radius:var(--r);overflow:hidden}
+.splitid .pfx{
+  background:var(--warn50);border:1px solid var(--warn100);border-right:none;
+  padding:10px 12px;font-size:16px;line-height:24px;font-weight:600;color:var(--g700);
+  border-radius:var(--r) 0 0 var(--r);
+}
+.splitid .tail{
+  flex:1;min-width:0;background:var(--warn25);border:1px solid var(--warn100);
+  padding:10px 12px;display:flex;align-items:center;justify-content:space-between;
+  border-radius:0 var(--r) var(--r) 0;font-size:16px;line-height:24px;font-weight:500;color:var(--g900);
+}
+
+/* radio rows — full-width bordered rows, never inline radios */
+.radios{display:flex;flex-direction:column;gap:16px}
+.rrow{
+  display:flex;align-items:center;gap:8px;padding:16px 12px;background:#fff;
+  border:1px solid var(--g200);border-radius:var(--r);width:100%;text-align:left;
+}
+.rrow span{font-size:14px;line-height:20px;font-weight:500;color:var(--g900)}
+.dot{
+  flex:none;width:16px;height:16px;border-radius:999px;border:1px solid var(--g300);
+  background:#fff;display:flex;align-items:center;justify-content:center;
+}
+.rrow.on .dot{background:var(--g900);border-color:var(--g900)}
+.rrow.on .dot::after{content:'';width:6px;height:6px;border-radius:999px;background:#fff}
+
+/* stepper — the one place this file draws a 4px radius */
+.steprow{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:24px;border-bottom:1px solid var(--g200);
+}
+.steprow .k{font-size:14px;line-height:20px;font-weight:600;color:var(--g700)}
+.step{display:flex;align-items:center}
+.step button{
+  display:flex;align-items:center;padding:8px;background:var(--g25);
+  border:1px solid var(--gn200);border-radius:4px;
+}
+.step button:disabled{opacity:.4;cursor:default}
+.step .n{
+  width:40px;height:28px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;line-height:20px;font-weight:600;color:var(--g700);
+}
+
+/* "Deferred" — fill it later, it will not hold submission up */
+.defer{
+  display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--g200);
+  border-radius:4px;background:var(--g50);
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g500);
+}
+.lblrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* ---------- cards ---------- */
+.card{background:#fff;border:1px solid var(--g100);border-radius:12px;box-shadow:var(--sh-sm)}
+.card.sm{border-radius:var(--r)}
+.chip{
+  display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--g200);
+  border-radius:4px;font-size:12px;line-height:18px;font-weight:500;color:var(--g600);
+}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+
+/* form section card (Tech / General / Maintenance) */
+.sc{background:#fff;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:24px}
+.sc-h{display:flex;align-items:center;gap:8px;padding-bottom:16px;
+  border-bottom:1px solid var(--g200);text-align:left}
+.sc-h .ic{
+  flex:none;width:32px;height:32px;border-radius:6px;border:1px solid var(--g200);
+  display:flex;align-items:center;justify-content:center;
+}
+.sc-h .t{flex:1;font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+
+/* summary card — same shell, read-only pairs, one Edit at the foot */
+.pair{display:flex;flex-direction:column;gap:4px}
+.pair .k{font-size:12px;line-height:18px;font-weight:400;color:var(--g500)}
+.pair .v{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+
+/* ---------- sheets ---------- */
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;background:#fff;z-index:4;
+  border-radius:16px 16px 0 0;box-shadow:var(--sh-sheet);
+  display:flex;flex-direction:column;max-height:88%;
+}
+.sheet-h{
+  flex:none;height:60px;display:flex;align-items:center;gap:16px;
+  padding:16px 16px 16px 12px;border-radius:16px 16px 0 0;background:#fff;
+}
+.sheet-h .t{flex:1;min-width:0;font-size:16px;line-height:24px;font-weight:600;color:var(--slate800)}
+.sheet-b{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px;
+  display:flex;flex-direction:column;gap:16px}
+.sheet-b::-webkit-scrollbar{display:none}
+.count{
+  display:inline-flex;align-items:center;padding:2px 10px;border:1px solid var(--g200);
+  border-radius:999px;font-size:12px;line-height:18px;font-weight:600;color:var(--g700);
+}
+
+/* ---------- toast over the map ---------- */
+.toast{
+  position:absolute;left:16px;right:16px;background:#fff;border-radius:var(--r);
+  box-shadow:var(--sh-sm);padding:16px;display:flex;align-items:flex-start;gap:12px;z-index:3;
+}
+.toast p{flex:1;font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+
+/* ---------- map ---------- */
+.map{position:absolute;inset:0;overflow:hidden;background:#EEF0F2}
+.map img.bg{position:absolute;max-width:none;pointer-events:none}
+.map img.ov{position:absolute;max-width:none;pointer-events:none}
+.node{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px}
+.node .ring{
+  width:16px;height:16px;border-radius:999px;background:#fff;border:2px solid var(--g700);
+}
+.node.last .ring{border-color:#000}
+.node .nm{
+  font-size:12px;line-height:18px;font-weight:500;color:#000;text-align:center;width:83px;
+}
+/* substation: white disc + pin, bold label. Named apart from the app bar's
+   .sub, which it used to capture and lift out of flow. */
+.mkr-sub{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;width:88px}
+.mkr-sub .disc{
+  width:22px;height:22px;border-radius:999px;background:#fff;filter:drop-shadow(var(--sh-xs));
+  display:flex;align-items:center;justify-content:center;
+}
+.mkr-sub .nm{font-size:12px;line-height:18px;font-weight:700;color:var(--g900);text-align:center}
+/* map B: dark disc substation, small grey poles, selected white disc */
+.disc-dk{
+  width:24px;height:24px;border-radius:999px;background:var(--g700);
+  display:flex;align-items:center;justify-content:center;
+}
+.pole-sm{
+  position:absolute;width:83px;display:flex;flex-direction:column;align-items:center;gap:1px;
+}
+.pole-sm .d{
+  width:12px;height:12px;border-radius:999px;background:var(--g600);
+  display:flex;align-items:center;justify-content:center;
+}
+.pole-sm .nm{font-size:12px;line-height:18px;font-weight:500;color:var(--g900);text-align:center}
+.badge3{
+  position:absolute;width:12px;height:12px;border-radius:999px;background:var(--warn400);
+  border:1px solid #fff;display:flex;align-items:center;justify-content:center;
+  font-size:8px;line-height:10px;font-weight:600;color:#000;
+}
+.halo{position:absolute;border-radius:999px;background:rgba(41,112,255,.12)}
+.gps{
+  position:absolute;width:16px;height:16px;border-radius:999px;background:var(--bd500);
+  border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.1);
+}
+.flabel{
+  position:absolute;font-size:12px;line-height:18px;font-weight:500;color:#000;
+  white-space:nowrap;transform-origin:center;
+}
+
+/* ---------- photos ---------- */
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumb{position:relative;width:160px;height:160px;border-radius:4px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .x{
+  position:absolute;top:7px;right:7px;width:16px;height:16px;border-radius:999px;
+  background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;
+}
+.well{
+  width:100%;height:163px;border:1px solid var(--g200);border-radius:12px;background:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:16px 24px;
+}
+.well .t{font-size:14px;line-height:20px;font-weight:600;color:var(--g950)}
+.well .s{font-size:12px;line-height:18px;font-weight:400;color:var(--g600);text-align:center}
+.inst{display:flex;align-items:center;gap:8px;height:40px}
+.inst .ic{
+  flex:none;width:32px;height:32px;border-radius:6px;display:flex;align-items:center;
+  justify-content:center;
+}
+.inst p{flex:1;font-size:12px;line-height:18px;font-weight:400;color:var(--g700)}
+
+/* ---------- camera ---------- */
+.cam{position:absolute;inset:0;background:#000;display:flex;flex-direction:column}
+.cam img{flex:1;width:100%;object-fit:cover;min-height:0}
+.shutter{
+  position:absolute;left:50%;transform:translateX(-50%);bottom:28px;width:64px;height:64px;
+  border-radius:999px;background:#fff;border:4px solid rgba(255,255,255,.55);
+  background-clip:padding-box;
+}
+
+/* ---------- session list ---------- */
+.srow{
+  background:#fff;border-radius:var(--r);padding:16px;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;box-shadow:var(--sh-sm);border:1px solid var(--g100);
+  width:100%;text-align:left;
+}
+.srow .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.srow .sb{font-size:12px;line-height:18px;font-weight:400;color:var(--g500);margin-top:4px}
+.pill{
+  flex:none;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;
+  font-size:12px;line-height:18px;font-weight:500;
+  background:var(--g50);border:1px solid var(--g200);color:var(--g600);
+}
+.pill b{width:6px;height:6px;border-radius:999px;background:var(--g400);display:block}
+.pill.on{background:var(--succ50);border-color:var(--succ200);color:var(--succ700)}
+.pill.on b{background:var(--succ700)}
+
+/* asset type row */
+.arow{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#fff;border:1px solid var(--g100);border-radius:var(--r);padding:8px 16px;
+  min-height:66px;box-shadow:var(--sh-sm);text-align:left;
+}
+.arow .im{flex:none;width:42px;height:42px;border-radius:var(--r);object-fit:contain;background:#fff}
+.arow .nm{flex:1;font-size:12px;line-height:18px;font-weight:600;color:var(--g900)}
+
+/* template card */
+.tpl{
+  width:100%;background:#fff;border:1px solid var(--g100);border-radius:var(--r);padding:16px;
+  display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh-sm);text-align:left;
+}
+.tpl .nm{font-size:16px;line-height:24px;font-weight:600;color:var(--g900)}
+.grp{font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+.rule{height:1px;background:var(--g200)}
+
+/* open-node row */
+.nrow{display:flex;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left}
+.nrow .tile{
+  flex:none;width:24px;height:24px;border-radius:4px;background:var(--g900);
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+.nrow .tile i{
+  position:absolute;top:-4px;left:-4px;width:12px;height:12px;border-radius:999px;
+  background:var(--warn400);border:1px solid #fff;font-size:8px;line-height:10px;
+  font-weight:600;color:#000;display:flex;align-items:center;justify-content:center;font-style:normal;
+}
+.nrow .nm{flex:1;font-size:16px;line-height:24px;font-weight:500;color:var(--g900)}
+
+.ok{font-size:14px;line-height:20px;font-weight:500;color:var(--succ700)}
+.mono{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+/* ===========================================================================
+   Icons. Drawn here rather than imported, the way the sibling Electra mobile
+   builds do it, so the file stays a single artefact. Sizes follow the Figma:
+   24px in bars, 20px inline, 16px in tiles and markers.
+   =========================================================================== */
+const I = {
+  back:    s=>`<svg width="${s||24}" height="${s||24}" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="#1D2939" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chevR:   s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><path d="M7.5 15l5-5-5-5" stroke="#667085" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chevD:   s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="#667085" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chevU:   s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><path d="M5 12.5l5-5 5 5" stroke="#667085" stroke-width="1.67" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  info:    s=>`<svg width="${s||24}" height="${s||24}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#344054" stroke-width="1.8"/><path d="M12 16v-4M12 8.5h.01" stroke="#344054" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  x:       s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><path d="M15 5L5 15M5 5l10 10" stroke="#667085" stroke-width="1.67" stroke-linecap="round"/></svg>`,
+  xs:      s=>`<svg width="${s||12}" height="${s||12}" viewBox="0 0 12 12" fill="none"><path d="M9 3L3 9M3 3l6 6" stroke="#344054" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  minus:   s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M3.33 8h9.34" stroke="#344054" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  plus:    s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M8 3.33v9.34M3.33 8h9.34" stroke="#344054" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  cal:     s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><rect x="2.9" y="4.2" width="14.2" height="12.9" rx="2" stroke="#667085" stroke-width="1.5"/><path d="M2.9 8h14.2M6.7 2.5v3.4M13.3 2.5v3.4" stroke="#667085" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  refresh: s=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><path d="M17.1 8.3A7.1 7.1 0 005 4.9L2.9 6.9M2.9 11.7a7.1 7.1 0 0012.1 3.4l2.1-2" stroke="#93370D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.1 3.3v5h-5M2.9 16.7v-5h5" stroke="#93370D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pinW:    s=>`<svg width="${s||13}" height="${s||13}" viewBox="0 0 14 14" fill="none"><path d="M7 1.6c-2.1 0-3.8 1.7-3.8 3.8 0 2.8 3.8 7 3.8 7s3.8-4.2 3.8-7c0-2.1-1.7-3.8-3.8-3.8z" fill="#fff"/><circle cx="7" cy="5.4" r="1.4" fill="#344054"/></svg>`,
+  pinD:    s=>`<svg width="${s||13}" height="${s||13}" viewBox="0 0 14 14" fill="none"><path d="M7 1.6c-2.1 0-3.8 1.7-3.8 3.8 0 2.8 3.8 7 3.8 7s3.8-4.2 3.8-7c0-2.1-1.7-3.8-3.8-3.8z" fill="#344054"/><circle cx="7" cy="5.4" r="1.4" fill="#fff"/></svg>`,
+  pinSm:   s=>`<svg width="${s||8}" height="${s||8}" viewBox="0 0 8 8" fill="none"><path d="M4 .9c-1.2 0-2.2 1-2.2 2.2C1.8 4.7 4 7.1 4 7.1s2.2-2.4 2.2-4C6.2 1.9 5.2.9 4 .9z" fill="#fff"/></svg>`,
+  pinBlue: ()=>`<svg width="26" height="35" viewBox="0 0 26 35" fill="none"><path d="M13 .9C6.3.9.9 6.3.9 13c0 9 12.1 21.2 12.1 21.2S25.1 22 25.1 13C25.1 6.3 19.7.9 13 .9z" fill="#2970FF"/><path d="M13 9.4v7M13 6.6h.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  sub:     s=>`<svg width="${s||13}" height="${s||13}" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="10" height="10" rx="2" fill="#F79009"/><path d="M7.4 4.2L4.9 7.6h1.9l-.4 2.4 2.6-3.5H7.1l.3-2.3z" fill="#fff"/></svg>`,
+  pause:   s=>`<svg width="${s||12}" height="${s||12}" viewBox="0 0 12 12" fill="none"><rect x="3.4" y="2.6" width="1.8" height="6.8" rx=".7" fill="#fff"/><rect x="6.8" y="2.6" width="1.8" height="6.8" rx=".7" fill="#fff"/></svg>`,
+  cam:     s=>`<svg width="${s||14}" height="${s||14}" viewBox="0 0 16 16" fill="none"><path d="M2 5.5A1.5 1.5 0 013.5 4h1.1l.7-1.2h5.4L11.4 4h1.1A1.5 1.5 0 0114 5.5v6A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5v-6z" fill="#fff"/><circle cx="8" cy="8.3" r="2.4" fill="#101828"/></svg>`,
+  tech:    s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.6" stroke="#344054" stroke-width="1.3"/><circle cx="8" cy="8" r="2" stroke="#344054" stroke-width="1.3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6" stroke="#344054" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+  list:    s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M3 8h10M3 11.5h6.5" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  wrench:  s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M10.5 2.3a3.6 3.6 0 00-3.3 5l-4.5 4.5a1.2 1.2 0 101.7 1.7l4.5-4.5a3.6 3.6 0 004.5-4.6l-2 2-1.6-1.6 2-2a3.6 3.6 0 00-1.3-.5z" stroke="#344054" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  image:   s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><rect x="2.3" y="3" width="11.4" height="10" rx="1.8" stroke="#344054" stroke-width="1.3"/><circle cx="5.9" cy="6.5" r="1" fill="#344054"/><path d="M2.6 11.3l3-2.8 2.5 2.3 2.2-1.8 3.1 2.7" stroke="#344054" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+  feeder:  s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M4 2.6v10.8M12 2.6v10.8M4 5.4h8M4 9h8" stroke="#344054" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+  file:    ()=>`<svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M8 5.5A2.5 2.5 0 0110.5 3h12.4L32 12.1v22.4a2.5 2.5 0 01-2.5 2.5h-19A2.5 2.5 0 018 34.5v-29z" fill="#fff" stroke="#D0D5DD" stroke-width="1.5"/><path d="M22.9 3v6.6a2.5 2.5 0 002.5 2.5H32" stroke="#D0D5DD" stroke-width="1.5"/><rect x="12" y="20" width="16" height="12" rx="2" stroke="#98A2B3" stroke-width="1.5"/><circle cx="16.4" cy="24" r="1.3" fill="#98A2B3"/><path d="M12.4 30l4-3.6 3.3 2.9 2.8-2.3 4.1 3.4" stroke="#98A2B3" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+  maximize:s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M5.7 2H3.3A1.3 1.3 0 002 3.3v2.4M10.3 2h2.4A1.3 1.3 0 0114 3.3v2.4M14 10.3v2.4a1.3 1.3 0 01-1.3 1.3h-2.4M5.7 14H3.3A1.3 1.3 0 012 12.7v-2.4" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  sun:     s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="#344054" stroke-width="1.4"/><path d="M8 1.3v1.4M8 13.3v1.4M3.3 3.3l1 1M11.7 11.7l1 1M1.3 8h1.4M13.3 8h1.4M3.3 12.7l1-1M11.7 4.3l1-1" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  stand:   s=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.6" width="12" height="8" rx="1.3" stroke="#344054" stroke-width="1.4"/><path d="M8 10.6v2.8M5.3 13.4h5.4" stroke="#344054" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  sig:     ()=>`<svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect x="0" y="7.3" width="2.8" height="3.4" rx=".6" fill="#000"/><rect x="4.6" y="5" width="2.8" height="5.7" rx=".6" fill="#000"/><rect x="9.2" y="2.5" width="2.8" height="8.2" rx=".6" fill="#000"/><rect x="13.8" y="0" width="2.8" height="10.7" rx=".6" fill="#000"/></svg>`,
+  wifi:    ()=>`<svg width="16" height="11" viewBox="0 0 16 11" fill="none"><path d="M8 9.6l1.9-2.3a2.9 2.9 0 00-3.8 0L8 9.6z" fill="#000"/><path d="M3.5 5.1a6.8 6.8 0 019 0" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><path d="M1.1 2.6a10.2 10.2 0 0113.8 0" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  batt:    ()=>`<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#000"/><path d="M23 4.2v3.6c.9-.4 1.4-1 1.4-1.8s-.5-1.4-1.4-1.8z" fill="#000" fill-opacity=".4"/></svg>`,
+};
+
+const IMG = 'electra-digitisation/img/';
+
+/* ===========================================================================
+   State. One view stack, the way the other Electra mobile prototypes do it —
+   no hash routing, so the whole flow stays inside one page.
+   =========================================================================== */
+const S = {
+  view:'sessions',
+  hist:[],
+  sessionsOpen:false,       // the Active Sessions drawer on the first map
+  feeder:'Ahinsa Circle Feeder',
+  outgoing:1,
+  stays:2,
+  pin:3, shackle:0, disc:0, strain:0,
+  maintFilled:false,        // 3130 -> 3131
+  photos:0,                 // 3133 -> 3134
+  feederFilled:false,       // 3136 -> 3137
+  r:{line:'Overhead', earth:'Yes', learth:'Yes', joint:'Yes'},
+  placed:false,             // has a pole been committed to the map yet
+  acc:{tech:true,other:true,gen:true,maint:true,img:true,feed:true},
+  toast:true,
+};
+function go(v){ S.hist.push(S.view); S.view=v; render(); }
+function back(){ if(S.hist.length) S.view=S.hist.pop(); render(); }
+
+/* ===========================================================================
+   Chrome
+   =========================================================================== */
+function statusbar(){
+  return `<div class="statusbar">
+    <div class="t">9:41</div>
+    <div class="r">${I.sig()}${I.wifi()}${I.batt()}</div>
+  </div>`;
+}
+function appbar(title, opts={}){
+  const sub = opts.sub ? `<div class="sub">${opts.sub}</div>` : '';
+  const right = opts.info ? `<div class="ic">${I.info()}</div>` : '';
+  return `<div class="head">${statusbar()}
+    <div class="appbar">
+      <button class="ic" data-act="back" aria-label="Back">${I.back()}</button>
+      <div class="ttl">${title}${sub}</div>
+      ${right}
+    </div>
+  </div>`;
+}
+function botbar(...buttons){ return `<div class="botbar">${buttons.join('')}</div>`; }
+function primary(label, act, dis){
+  return `<button class="btn" ${dis?'disabled':''} ${dis?'':`data-act="${act}"`}>${label}</button>`;
+}
+function ghost(label, act){ return `<button class="btn ghost" data-act="${act}">${label}</button>`; }
+
+/* ===========================================================================
+   Map A — the feeder as the Figma draws it, screenshot plus vector overlay.
+   Every coordinate below is the one the Figma frame carries.
+   =========================================================================== */
+/* The map is a full-frame layer: in the Figma every marker is placed against
+   the frame's own top-left, not against the gap left between the bars. So the
+   map goes behind the chrome and the chrome floats over it. */
+function frame(map, {bar='', top='', bottom='', sheet=''}){
+  return `${map}
+    <div style="position:relative;z-index:5;display:flex;flex-direction:column;height:100%;pointer-events:none">
+      <div style="pointer-events:auto">${bar}${top}</div>
+      <div style="flex:1;min-height:0"></div>
+      <div style="pointer-events:auto">${bottom}</div>
+    </div>${sheet}`;
+}
+
+function mapA(opts={}){
+  const dash = opts.dash ? `
+    <svg style="position:absolute;inset:0;pointer-events:none" width="360" height="800">
+      <line x1="${opts.dash[0]}" y1="${opts.dash[1]}" x2="${opts.dash[2]}" y2="${opts.dash[3]}"
+            stroke="#2970FF" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/>
+    </svg>` : '';
+  const pin = opts.pin ? `<div style="position:absolute;left:284px;top:171px">${I.pinBlue()}</div>` : '';
+  const gps = opts.gps !== false ? `
+    <div class="halo" style="left:${opts.gpsX-66}px;top:${opts.gpsY-66}px;width:132px;height:132px"></div>
+    <div class="gps" style="left:${opts.gpsX-8}px;top:${opts.gpsY-8}px"></div>` : '';
+  const nodes = (opts.nodes||[
+      {x:216,y:410,n:'HVP/33/A_324'},
+      {x:163,y:592,n:'HVP/33/A_323'},
+    ]).map(d=>`<div class="node ${d.last?'last':''}" style="left:${d.x}px;top:${d.y}px">
+        <div class="ring"></div><div class="nm">${d.n}</div></div>`).join('');
+  const span = opts.span ? `<img class="ov" src="${IMG}map-span.svg" alt=""
+      style="left:128px;top:206px;width:169px;height:20.5px">` : '';
+  return `<div class="map">
+    <div style="position:absolute;left:-55px;top:-42px;width:483px;height:857px;overflow:hidden">
+      <img class="bg" src="${IMG}map-bg.jpg" alt=""
+           style="left:-143.31%;top:-215.25%;width:516.01%;height:351.52%">
+    </div>
+    <img class="ov" src="${IMG}map-roads.svg" alt="" style="left:137px;top:-113px;width:362px;height:986px">
+    <img class="ov" src="${IMG}map-feeder.svg" alt="" style="left:122px;top:234.5px;width:137px;height:601px">
+    ${span}${gps}${dash}
+    <div class="mkr-sub" style="left:78px;top:220px">
+      <div class="disc">${I.sub()}</div>
+      <div class="nm">Adarsh Nagar Substation</div>
+    </div>
+    <div class="flabel" style="left:172px;top:277px;transform:rotate(53.02deg)">Adarsh Nagar 33kV feeder 1A</div>
+    ${nodes}${pin}${opts.extra||''}
+  </div>`;
+}
+
+/* Map B — the same screenshot, zoomed out, once poles have been committed. */
+function mapB(opts={}){
+  const poles = (opts.poles||[
+      {x:145,y:432,n:'HVP/33/324'},{x:125,y:500,n:'HVP/33/323'},
+      {x:101,y:570,n:'HVP/33/322'},{x:67,y:672,n:'HVP/33/322'},
+    ]).map(p=>`<div class="pole-sm" style="left:${p.x}px;top:${p.y}px">
+        <div class="d">${I.pinSm()}</div><div class="nm">${p.n}</div></div>`).join('');
+  const sel = opts.sel;
+  return `<div class="map">
+    <img class="bg" src="${IMG}map-bg.jpg" alt=""
+         style="left:-198px;top:-445px;width:956px;height:1155px;object-fit:cover">
+    <img class="ov" src="${IMG}m2-road.svg" alt="" style="left:52px;top:175px;width:244.5px;height:724px">
+    <img class="ov" src="${IMG}m2-seg1.svg" alt="" style="left:136px;top:356.5px;width:75px;height:148.5px">
+    <img class="ov" src="${IMG}m2-seg2.svg" alt="" style="left:145.5px;top:509px;width:21.5px;height:65.5px">
+    <img class="ov" src="${IMG}m2-seg3.svg" alt="" style="left:113px;top:581px;width:31px;height:92px">
+    <div class="halo" style="left:177px;top:240px;width:108px;height:108px"></div>
+    <div class="gps" style="left:223px;top:286px"></div>
+    <svg style="position:absolute;inset:0;pointer-events:none" width="360" height="800">
+      <line x1="210" y1="353" x2="231" y2="294" stroke="#2970FF" stroke-width="3"
+            stroke-dasharray="7 6" stroke-linecap="round"/>
+    </svg>
+    <div style="position:absolute;left:95px;top:358px;width:82px;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div class="disc-dk">${I.pinW()}</div>
+      <div style="font-size:12px;line-height:18px;font-weight:500;color:#000;text-align:center">Adarsh Nagar Substation</div>
+    </div>
+    <div class="badge3" style="left:141px;top:351px">3</div>
+    ${poles}
+    <button data-act="${opts.selAct||''}" style="position:absolute;left:170px;top:342px;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div style="width:22px;height:22px;border-radius:999px;background:${sel&&sel.blue?'#2970FF':'#344054'};
+                  filter:drop-shadow(var(--sh-xs));display:flex;align-items:center;justify-content:center">
+        ${I.pause()}
+      </div>
+      <div style="font-size:12px;line-height:18px;font-weight:700;color:#000;text-align:center;white-space:nowrap">
+        ${sel?sel.n:'MVP/33/B_001'}
+      </div>
+    </button>
+  </div>`;
+}
+
+/* ===========================================================================
+   Views
+   =========================================================================== */
+
+/* 3123 / 3125 — Add Asset, with the Active Sessions drawer shut or open */
+function vSessions(){
+  const open = S.sessionsOpen;
+  const feeders = [
+    ['Ahinsa Circle Feeder','From Aditya Rajput',true],
+    ['Govindapura Feeder','Not started yet',false],
+    ['LBS College Feeder','Not started yet',false],
+    ['Katputali Nagar  Feeder','From Rohit Verma',false],
+  ];
+  const list = feeders.map(([n,s,on])=>`
+    <button class="srow" data-act="feeder:${n}">
+      <div><div class="nm">${n}</div><div class="sb">${s}</div></div>
+      <span class="pill ${on?'on':''}"><b></b>${on?'Online':'Offline'}</span>
+    </button>`).join('');
+
+  const drawer = open ? `
+      <div style="background:#fff;padding:16px;display:flex;flex-direction:column;gap:16px;
+                  box-shadow:var(--sh-sm)">
+        <button style="display:flex;align-items:center;gap:12px" data-act="sessions:0">
+          <span class="sect">Active Sessions</span><span class="count">04</span>
+        </button>
+        ${list}
+        <div style="width:52px;height:4px;border-radius:999px;background:var(--g200);margin:0 auto"></div>
+      </div>`
+    : `<button style="width:100%;background:#fff;padding:16px;display:flex;align-items:center;
+                      justify-content:space-between;box-shadow:var(--sh-sm)" data-act="sessions:1">
+         <span style="display:flex;align-items:center;gap:12px">
+           <span class="sect">Active Sessions</span><span class="count">04</span>
+         </span>
+         ${I.chevD()}
+       </button>`;
+
+  return frame(mapA({gpsX:205,gpsY:248}), {
+    bar: appbar(open?'Adarsh Nagar Substation':'Add Asset'),
+    top: drawer,
+    bottom: botbar(primary('Add Next Asset','feeder:'+S.feeder)),
+  });
+}
+
+/* 3124 — a feeder is open; pick an open node to start adding from */
+function vFeederOpen(){
+  const toast = S.toast ? `<div class="toast" style="top:604px">
+      <p>Select open node and start adding next assets</p>
+      <button data-act="toast:0" aria-label="Dismiss">${I.x()}</button>
+    </div>` : '';
+  return frame(mapA({gpsX:205,gpsY:248,extra:toast}), {
+    bar: appbar(S.feeder),
+    sheet: `<div class="sheet" style="max-height:120px">
+        <div class="sheet-h">
+          <button data-act="back" aria-label="Back">${I.back()}</button>
+          <div class="t">Open Nodes</div><span class="count">01</span>
+        </div>
+        <div class="sheet-b" style="padding-top:0;gap:0">
+          <div class="rule"></div>
+          <button class="nrow" data-act="go:map-add">
+            <span class="tile">${I.cam()}<i>1</i></span>
+            <span class="nm">HV/33/A_00</span>
+          </button>
+        </div>
+      </div>`,
+  });
+}
+
+/* 3118 — standing away from the last node, ready to add or to stop */
+function vMapAdd(){
+  return frame(mapA({gpsX:177,gpsY:183,dash:[177,183,122,231]}), {
+    bar: appbar(S.feeder),
+    bottom: botbar(primary('Add Next Asset','go:location'),
+                   ghost('Submit and Exit','go:sessions')),
+  });
+}
+
+/* 3119 — drop the pin, confirm how far it sits from where you stand */
+function vLocation(){
+  const extra = `
+    <div style="position:absolute;left:304px;top:186px;width:10px;height:34px">
+      <div style="width:10px;height:10px;border-radius:999px;background:#344054"></div>
+      <div style="width:1.5px;height:24px;background:#344054;margin-left:4px"></div>
+    </div>
+    <div class="toast" style="top:464px">
+      <p>To capture asset's location correctly, place pin at right spot</p>
+      <button data-act="toast:0" aria-label="Dismiss">${I.x()}</button>
+    </div>`;
+  return frame(mapA({gpsX:290,gpsY:228,span:1,
+                     nodes:[{x:216,y:410,n:'HVP/33/A_324'}],extra}), {
+    bar: appbar(S.feeder),
+    sheet: `<div class="sheet" style="max-height:244px">
+        <div class="sheet-b" style="gap:12px;padding-bottom:4px">
+          <div class="sect">Add Location</div>
+          <div class="fld">
+            <div class="lbl">Location (Latitude / Longitude)</div>
+            <div class="inp"><span class="v mono">53.339688, -6.236688.</span></div>
+          </div>
+          <p class="ok">The selected location is 0.1 meters from your<br>current position.</p>
+        </div>
+        ${botbar(primary('Next','go:asset-type'))}
+      </div>`,
+  });
+}
+
+/* 3120 — what is being added */
+function vAssetType(){
+  const rows = [
+    ['Substation','at-substation'],
+    ['Distribution Substation','at-dist-substation'],
+    ['DRE','at-dre'],
+    ['Pole','at-pole'],
+    ['BESS','at-bess'],
+  ].map(([n,f])=>`
+    <button class="arow" data-act="${n==='Pole'?'go:pole-tpl':''}">
+      <img class="im" src="${IMG}${f}.png" alt="">
+      <span class="nm">${n}</span>${I.chevR()}
+    </button>`).join('');
+  return frame(mapA({gps:false,span:1,pin:true,nodes:[]}), {
+    bar: appbar(S.feeder),
+    sheet: `<div class="sheet" style="max-height:486px">
+        <div class="sheet-h">
+          <button data-act="back" aria-label="Back">${I.back()}</button>
+          <div class="t">Asset type</div>
+        </div>
+        <div class="sheet-b" style="padding-top:0">${rows}</div>
+      </div>`,
+  });
+}
+
+/* 3121 — start the pole from the last one, or from a stored template */
+function vPoleTpl(){
+  const card = (n,chips)=>`<button class="tpl" data-act="go:pole-tech">
+      <span class="nm">${n}</span>
+      <span class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</span>
+    </button>`;
+  const pin = `<div style="position:absolute;left:284px;top:171px;display:flex;
+                           flex-direction:column;align-items:center">
+      ${I.pinBlue()}
+      <div style="font-size:12px;line-height:18px;font-weight:700;color:#000">Pole</div>
+    </div>`;
+  return frame(mapA({gps:false,span:1,nodes:[],extra:pin}), {
+    bar: appbar('Pole'),
+    sheet: `<div class="sheet" style="max-height:625px">
+        <div class="sheet-h">
+          <button data-act="back" aria-label="Back">${I.back()}</button>
+          <div class="t">Pole Details</div>
+        </div>
+        <div class="sheet-b" style="padding-top:0;gap:12px">
+          <div class="grp">Same as Previous</div>
+          ${card('Double Pole',['PCC','12 Mtr'])}
+          <div class="rule" style="margin:8px 0"></div>
+          <div class="grp">Other Templates</div>
+          ${card('Four Pole',['PCC','12 Mtr'])}
+          ${card('Four Pole',['Rail Pole','12 Mtr'])}
+          ${card('Double Pole',['PCC','8 Mtr'])}
+          ${card('Double Pole',['Rail Pole','8 Mtr'])}
+          <button class="btn ghost" data-act="go:pole-tech">+&nbsp; Create Custom</button>
+        </div>
+      </div>`,
+  });
+}
+
+/* ---- the pole form, four steps ---- */
+function dd(label, value, opts={}){
+  return `<button class="fld" style="width:100%" data-act="">
+    <span class="lbl">${label}${opts.req?' <span class="req">*</span>':''}</span>
+    <span class="inp ${opts.pre?'pre':''}">
+      <span class="v ${value?'':'ph'}">${value||'Select'}</span>${I.chevD()}
+    </span>
+  </button>`;
+}
+function txt(label, value, opts={}){
+  const tag = opts.defer?' <span class="defer">Deferred</span>':'';
+  return `<div class="fld">
+    <div class="lblrow"><span class="lbl">${label}${opts.req?' <span class="req">*</span>':''}</span>${tag}</div>
+    <div class="inp">${opts.cal?I.cal():''}<span class="v ${value?'':'ph'}">${value||opts.ph||''}</span></div>
+  </div>`;
+}
+function stepper(label, key, value){
+  return `<div class="steprow">
+    <span class="k">${label} <span class="req">*</span></span>
+    <span class="step">
+      <button data-act="dec:${key}" ${value<=0?'disabled':''}>${I.minus()}</button>
+      <span class="n mono">${String(value).padStart(2,'0')}</span>
+      <button data-act="inc:${key}">${I.plus()}</button>
+    </span>
+  </div>`;
+}
+
+function vPoleTech(){
+  return `${appbar('Pole')}
+    <div class="scroll"><div class="page">
+      <div class="sect">Tech Specifications</div>
+      <div class="fld"><div class="lbl">Voltage Level</div><div class="ro">11 kV</div></div>
+      ${dd('Pole Type','Double Pole',{req:1,pre:1})}
+      ${dd('Pole Material','PCC',{req:1,pre:1})}
+      ${dd('Pole Height','12 Mtr',{req:1,pre:1})}
+      ${dd('Circuit Type','Single Circuit',{req:1})}
+      ${stepper('Outgoing Feeder','outgoing',S.outgoing)}
+    </div></div>
+    ${botbar(primary('Next','go:pole-other'))}`;
+}
+
+function vPoleOther(){
+  return `${appbar('Pole')}
+    <div class="scroll"><div class="page">
+      <div class="sect">Other Details</div>
+      ${dd('Bracket','11 kV V Cross Arm',{req:1})}
+      ${dd('Clamp','None',{req:1})}
+      ${dd('Pole Support','Stay',{req:1})}
+      ${dd('Stay Type','Bow Stay',{req:1})}
+      ${dd('Stay Size','1800 X 16mm',{req:1})}
+      ${stepper('No. of Stay','stays',S.stays)}
+      ${dd('Disc Insulator','None',{req:1})}
+      ${stepper('No. of Disc Insulator','disc',S.disc)}
+      ${stepper('No. of Pin Insulator','pin',S.pin)}
+      ${stepper('No. of Shackle Insulator ','shackle',S.shackle)}
+      ${stepper('No. of Strain (guy) Insulator','strain',S.strain)}
+      ${dd('Light Fixture','None',{req:1})}
+    </div></div>
+    ${botbar(primary('Next','go:pole-maint'))}`;
+}
+
+function vPoleMaint(){
+  const f = S.maintFilled;
+  return `${appbar('Pole')}
+    <div class="scroll"><div class="page">
+      <div class="sect">Maintenance</div>
+      ${txt('TN No.', f?'SVC/1234/001':'', {defer:1, ph:'Enter 10 digit serial no.'})}
+      ${txt('Manufacturing Year', f?'2021':'', {defer:1, ph:'Enter year YYYY'})}
+      ${txt('Guarantee Due Date', f?'21 June 2025':'', {defer:1, cal:1, ph:'Enter date'})}
+      ${dd('Pole Condition','Repaired',{req:1})}
+      ${f?'':`<button class="btn ghost sm" style="width:100%" data-act="fill:maint">Fill this step</button>`}
+    </div></div>
+    ${botbar(primary('Next','go:pole-photos'))}`;
+}
+
+function vPolePhotos(){
+  const shot = n => `<div class="thumb">
+      <img src="${IMG}photo.jpg" alt="">
+      <button class="x" data-act="rmphoto">${I.xs()}</button>
+    </div>`;
+  const has = S.photos > 0;
+  const grid = has
+    ? `<div class="thumbs">${Array.from({length:S.photos},(_,i)=>shot(i)).join('')}</div>`
+    : '';
+  const well = `<div class="well">
+      ${I.file()}
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+        <div class="t">Click Photo</div>
+        <div class="s">Click asset image and submit</div>
+      </div>
+    </div>`;
+  return `${appbar('Pole')}
+    <div class="scroll"><div class="page" style="gap:20px">
+      <div class="sect">Add Photos</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="lbl sb">Instructions</div>
+        <div class="inst"><span class="ic">${I.maximize()}</span><p>Align the structure with the guide.</p></div>
+        <div class="inst"><span class="ic">${I.sun()}</span><p>Ensure even lighting</p></div>
+        <div class="inst"><span class="ic">${I.stand()}</span><p>Keep your phone steady for sharp details.</p></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:13px">
+        <div class="lb lbl sb">Images <span class="req">*</span></div>
+        ${grid}
+      </div>
+      ${has?`<div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12px;line-height:18px;font-weight:600;color:var(--g700)">Add More Photos</div>
+        ${well}</div>`:well}
+    </div></div>
+    ${botbar(has
+      ? primary('Next','go:pole-summary')
+      : primary('Open Camera','go:camera'))}`;
+}
+
+function vCamera(){
+  return `${appbar('Pole')}
+    <div style="flex:1;min-height:0;position:relative">
+      <div class="cam"><img src="${IMG}photo.jpg" alt="Camera viewfinder"></div>
+      <button class="shutter" data-act="shoot" aria-label="Take photo"></button>
+    </div>`;
+}
+
+/* 3126 — read the pole back before the span is drawn */
+function accordion(key, icon, title, body, editAct){
+  const open = S.acc[key];
+  return `<div class="sc card" style="padding:16px;gap:16px">
+    <button class="sc-h" style="width:100%" data-act="acc:${key}">
+      <span class="ic">${icon}</span><span class="t">${title}</span>
+      ${open?I.chevU():I.chevD()}
+    </button>
+    ${open?`<div style="display:flex;flex-direction:column;gap:16px">
+      ${body}
+      ${editAct?`<button class="btn ghost" data-act="${editAct}">Edit</button>`:''}
+    </div>`:''}
+  </div>`;
+}
+const pair = (k,v)=>`<div class="pair"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+
+function vPoleSummary(){
+  const thumbs = `<div class="thumbs" style="gap:8px">${
+    Array.from({length:4},(_,i)=>`<div class="thumb" style="width:72px;height:56px">
+      <img src="${IMG}photo.jpg" alt="">
+      <button class="x" style="top:4px;right:4px">${I.xs(10)}</button></div>`).join('')}</div>`;
+  return `${appbar('Pole',{info:1})}
+    <div class="scroll" style="background:var(--g50)">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+        ${accordion('tech',I.tech(),'Tech',
+          pair('Voltage Level','11 kV')+pair('Pole Type','Double Pole')+
+          pair('Pole Material','PCC')+pair('Pole Height','12 Mtr')+
+          pair('Outgoing Feeders',String(S.outgoing).padStart(2,'0')),'go:pole-tech')}
+        ${accordion('other',I.tech(),'Other Details',
+          pair('Bracket','11 kV V Cross Arm')+pair('Clamp Type','None')+
+          pair('Stay Type','Bow stay')+pair('Stay Size','1800 X 16mm')+
+          pair('No. of Stay',String(S.stays).padStart(2,'0'))+pair('Disc Insulator','None')+
+          pair('No. of Disc Insulator',String(S.disc).padStart(2,'0'))+
+          pair('No. of Pin Insulator',String(S.pin).padStart(2,'0'))+
+          pair('No. of Shackle Insulator',String(S.shackle).padStart(2,'0'))+
+          pair('No. of Strain (Guy) Insulator',String(S.strain).padStart(2,'0'))+
+          pair('Light Fixture','None'),'go:pole-other')}
+        ${accordion('gen',I.list(),'General',
+          pair('Asset ID','MVP/11/A/001')+pair('Incoming Asset','Adarsh Nagar 33kV feeder 1A')+
+          pair('Incoming Asset','MVP/11/000'),'')}
+        ${accordion('maint',I.wrench(),'Maintenance',
+          pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2024')+
+          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Titled'),'go:pole-maint')}
+        ${accordion('img',I.image(),'Images',thumbs,'go:pole-photos')}
+      </div>
+    </div>
+    ${botbar(primary('Next','go:feeder-tpl'))}`;
+}
+
+/* 3122 — the span leaving this pole */
+function vFeederTpl(){
+  const card = (n,chips)=>`<button class="tpl" data-act="go:feeder-form">
+      <span class="nm">${n}</span>
+      <span class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</span>
+    </button>`;
+  const pin = `<div style="position:absolute;left:284px;top:171px;display:flex;
+                           flex-direction:column;align-items:center">
+      ${I.pinBlue()}
+      <div style="font-size:12px;line-height:18px;font-weight:700;color:#000">Pole</div>
+    </div>`;
+  return frame(mapA({gps:false,span:1,nodes:[],extra:pin}), {
+    bar: appbar('Feeder',{sub:S.feeder}),
+    sheet: `<div class="sheet" style="max-height:588px">
+        <div class="sheet-h">
+          <button data-act="back" aria-label="Back">${I.back()}</button>
+          <div class="t">Feeder Details</div>
+        </div>
+        <div class="sheet-b" style="padding-top:0;gap:12px">
+          <div class="grp">Templates</div>
+          ${card('Weasel',['33 kV','3 Phase','4 Wires'])}
+          ${card('Rabbit',['33 kV','3 Phase','4 Wires'])}
+          ${card('Insulated Rabbit',['33 kV','3 Phase','4 Wires'])}
+          ${card('Racoon',['33 kV','3 Phase','3 Wires'])}
+          <button class="btn ghost" data-act="go:feeder-form">+&nbsp; Create custom</button>
+        </div>
+      </div>`,
+  });
+}
+
+/* 3136 / 3137 — the span's own form; View Summary stays shut until it is whole */
+function radios(label, name, options, value, req){
+  return `<div class="fld">
+    <div class="lbl">${label}${req?' <span class="req">*</span>':''}</div>
+    <div class="radios">${options.map(o=>`
+      <button class="rrow ${o===value?'on':''}" data-act="pick:${name}:${o}">
+        <span class="dot"></span><span>${o}</span>
+      </button>`).join('')}</div>
+  </div>`;
+}
+function vFeederForm(){
+  const f = S.feederFilled;
+  const sec = (icon,title,body)=>`<div class="sc card">
+      <div class="sc-h"><span class="ic">${icon}</span><span class="t">${title}</span></div>
+      ${body}</div>`;
+  return `${appbar('Feeder',{sub:S.feeder})}
+    <div class="scroll" style="background:var(--g50)">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+        ${sec(I.tech(),'Tech',`
+          <div class="fld"><div class="lbl">Voltage</div><div class="ro">${f?'33 kV':'11 kV'}</div></div>
+          ${radios('Line Between Poles','line',['Overhead','Underground'],S.r.line,!f)}
+          ${dd('Conductor Type','Rabbit',{req:1,pre:1})}
+          ${dd('Phase','3 Phase',{req:1,pre:1})}
+          ${dd('Wire','3 Wire',{req:1,pre:1})}
+          ${dd('Configuration', f?'Horizontal':'', {req:1})}
+          ${radios('Earthing Wire','earth',['Yes','No'],S.r.earth)}
+          ${radios('Line Earthing','learth',['Yes','No'],S.r.learth)}
+        `)}
+        ${sec(I.list(),'General',`
+          <div class="fld"><div class="lbl">Incoming Feeder</div><div class="ro">${S.feeder}</div></div>
+          <div class="fld">
+            <div class="lbl">Asset ID <span class="req">*</span></div>
+            <div class="splitid">
+              <span class="pfx">MV/11/A</span>
+              <span class="tail"><span>020</span>${I.refresh()}</span>
+            </div>
+          </div>
+          <div class="fld"><div class="lbl">Incoming Asset</div><div class="ro">MVP/11/000</div></div>
+        `)}
+        ${sec(I.wrench(),'Maintenance',`
+          ${txt('TN No.', f?'SVC/1234/001':'', {defer:1, ph:'Enter 10 digit serial no.'})}
+          ${txt('Serial No.', f?'SVC/1234/001':'', {defer:1, ph:'Enter 10 digit serial no.'})}
+          ${txt('Make', f?'ABC':'', {defer:1, ph:'Enter name'})}
+          ${txt('Manufacturing Year','', {defer:1, ph:'Enter year YYYY'})}
+          ${txt('Guarantee Due Date', f?'21 June 2025':'', {defer:1, cal:1, ph:'Enter date'})}
+          ${dd('Repair Status', f?'Repaired':'', {req:1})}
+          ${dd('Crossing','No Crossing',{req:1})}
+          ${dd('Ground Clearance','Normal',{req:1})}
+          ${radios('Joint','joint',['Yes','No'],S.r.joint,1)}
+        `)}
+        ${f?'':`<button class="btn ghost" data-act="fill:feeder">Fill the rest of this form</button>`}
+      </div>
+    </div>
+    ${botbar(primary('View Summary','go:feeder-summary', !f))}`;
+}
+
+/* 3135 — read the span back, then commit it */
+function vFeederSummary(){
+  return `${appbar('Feeder',{sub:S.feeder})}
+    <div class="scroll" style="background:var(--g50)">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+        <button class="card sm" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:left">
+          <span style="flex:1">
+            <span style="display:block;font-size:16px;line-height:24px;font-weight:600;color:var(--g900)">MVP/11/A/001</span>
+            <span style="display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--g600);margin:2px 0 8px">Double Pole</span>
+            <span class="chips"><span class="chip">PCC</span><span class="chip">12 Mtr</span></span>
+          </span>
+          ${I.chevR()}
+        </button>
+        ${accordion('tech',I.tech(),'Tech',
+          pair('Voltage','11 kV')+pair('Line Between Poles','Overhead')+
+          pair('Feeder Type','Squirrel')+pair('Phase and Wire','3 phase')+
+          pair('Wire','3 Wire')+pair('Configuration','Horizontal')+
+          pair('Earthing Wire','Yes')+pair('Line Earthing','No'),'')}
+        ${accordion('gen',I.list(),'General',
+          pair('Asset name',S.feeder)+pair('Asset ID','MV/11/A_020')+
+          pair('Incoming Asset','MVP/11/000'),'')}
+        ${accordion('maint',I.wrench(),'Maintenance',
+          pair('TN No.','SVC/1234/001')+pair('Serial No.','SVC/1234/001')+
+          pair('Make','ABC')+pair('Manufacturing Year','2024')+
+          pair('Guarantee Due Date','21 June 2025')+pair('Repair Status','Repaired')+
+          pair('Crossing','No Crossing')+pair('Ground Clearance','Normal')+
+          pair('Joint','Yes'),'')}
+      </div>
+    </div>
+    ${botbar(primary('Submit','submit'), ghost('Edit','go:feeder-form'))}`;
+}
+
+/* 3138 — back on the map, the pole now standing */
+function vMapDone(){
+  return frame(mapB({sel:{n:'MVP/11/A/001'},selAct:'go:node-actions'}), {
+    bar: appbar(S.feeder),
+    bottom: botbar(primary('Add Next Asset','go:location'),
+                   ghost('Submit and Exit','go:sessions')),
+  });
+}
+
+/* 3139 — what you can do with a node already on the map */
+function vNodeActions(){
+  return frame(mapB({sel:{n:'MVP/33/B_001',blue:1},poles:[{x:145,y:432,n:'HVP/33/324'}]}), {
+    bar: appbar(S.feeder),
+    sheet: `<div class="sheet" style="max-height:292px">
+        <div class="sheet-h" style="box-shadow:var(--sh-xs)">
+          <button data-act="back" aria-label="Back">${I.back()}</button>
+          <div class="t">MVP/33/B_001</div>
+        </div>
+        <div class="sheet-b" style="gap:8px">
+          ${ghost('View details','go:pole-view')}
+          ${ghost('Link asset','')}
+          ${ghost('Navigate','')}
+          ${primary('Start Session','go:map-add')}
+        </div>
+      </div>`,
+  });
+}
+
+/* 3127 — the full record of a pole that is already standing */
+function vPoleView(){
+  const thumbs = `<div class="thumbs" style="gap:8px">${
+    Array.from({length:4},(_,i)=>`<div class="thumb" style="width:72px;height:56px">
+      <img src="${IMG}photo.jpg" alt="">
+      <button class="x" style="top:4px;right:4px">${I.xs(10)}</button></div>`).join('')}</div>`;
+  const feed = (n,id,t,chips)=>`<button style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:4px 0">
+      <span style="flex:1">
+        <span style="display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--g900)">
+          ${n} <span style="font-weight:500;color:var(--g600)">${id}</span></span>
+        <span style="display:block;font-size:12px;line-height:18px;color:var(--g500);margin:2px 0 6px">${t}</span>
+        <span class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</span>
+      </span>${I.chevR()}
+    </button>`;
+  return `${appbar('Pole',{info:1})}
+    <div class="scroll" style="background:var(--g50)">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+        ${accordion('gen',I.list(),'General',
+          pair('Asset ID','MVP/11/A/001')+pair('Incoming Asset','Adarsh Nagar 33kV feeder 1A')+
+          pair('Incoming Asset','MVP/11/000'),'go:pole-tech')}
+        ${accordion('tech',I.tech(),'Tech',
+          pair('Voltage Level','11 kV')+pair('Pole Type','Double Pole')+
+          pair('Pole Material','PCC')+pair('Pole Height','12 Mtr')+
+          pair('Total Incoming Feeders','03')+pair('Incoming Feeders to Substation','02'),'go:pole-tech')}
+        ${accordion('other',I.tech(),'Other Details',
+          pair('Bracket','11 kV V Cross Arm')+pair('Clamp Type','None')+
+          pair('Stay Type','Bow stay')+pair('Stay Size','1800 X 16mm')+
+          pair('No. of Stay','02')+pair('Disc Insulator','None')+
+          pair('No. of Disc Insulator','00')+pair('No. of Pin Insulator','03')+
+          pair('No. of Shackle Insulator','00')+pair('No. of Strain (Guy) Insulator','00')+
+          pair('Light Fixture','None'),'go:pole-other')}
+        ${accordion('maint',I.wrench(),'Maintenance',
+          pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2024')+
+          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Titled'),'go:pole-maint')}
+        ${accordion('img',I.image(),'Images',thumbs,'go:pole-photos')}
+        ${accordion('feed',I.feeder(),'Feeder Details',
+          feed('Ahinsa Circle Feeder','MV/11/A/001','Squirrel',['11 kV','3 Phase','4 Wires'])+
+          `<div class="rule"></div>`+
+          feed('Adarsh Nagar 33kV Feeder','HV/11/A/001','Rabbit',['33 kV','3 Phase','4 Wires']),
+          'go:feeder-form')}
+      </div>
+    </div>
+    ${botbar(primary('Next','go:map-done'))}`;
+}
+
+/* ===========================================================================
+   Render + events
+   =========================================================================== */
+const VIEWS = {
+  'sessions':vSessions, 'feeder-open':vFeederOpen, 'map-add':vMapAdd,
+  'location':vLocation, 'asset-type':vAssetType, 'pole-tpl':vPoleTpl,
+  'pole-tech':vPoleTech, 'pole-other':vPoleOther, 'pole-maint':vPoleMaint,
+  'pole-photos':vPolePhotos, 'camera':vCamera, 'pole-summary':vPoleSummary,
+  'feeder-tpl':vFeederTpl, 'feeder-form':vFeederForm, 'feeder-summary':vFeederSummary,
+  'map-done':vMapDone, 'node-actions':vNodeActions, 'pole-view':vPoleView,
+};
+function render(){
+  document.getElementById('app').innerHTML = (VIEWS[S.view]||vSessions)();
+}
+
+document.getElementById('app').addEventListener('click', e=>{
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.getAttribute('data-act');
+  if(!act) return;
+  const [verb, a, b] = act.split(':');
+
+  if(verb==='back'){ back(); return; }
+  if(verb==='go'){ go(a); return; }
+  if(verb==='sessions'){ S.sessionsOpen = a==='1'; render(); return; }
+  if(verb==='toast'){ S.toast = false; render(); return; }
+  if(verb==='acc'){ S.acc[a] = !S.acc[a]; render(); return; }
+  if(verb==='inc'){ S[a]++; render(); return; }
+  if(verb==='dec'){ if(S[a]>0) S[a]--; render(); return; }
+  if(verb==='fill'){
+    if(a==='maint') S.maintFilled = true;
+    if(a==='feeder'){ S.feederFilled = true; S.r.learth = 'No'; }
+    render(); return;
+  }
+  if(verb==='feeder'){ S.feeder = a; S.toast = true; go('feeder-open'); return; }
+  if(verb==='shoot'){ S.photos = Math.min(S.photos+3, 6); back(); return; }
+  if(verb==='rmphoto'){ S.photos = Math.max(S.photos-1, 0); render(); return; }
+  if(verb==='pick'){ S.r[a] = b; render(); return; }
+  if(verb==='submit'){ S.placed = true; go('map-done'); return; }
+});
+
+render();
+</script>
+</body>
+</html>
