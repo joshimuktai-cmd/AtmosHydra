@@ -1920,8 +1920,8 @@
       '<button type="button" data-act="juris-close" class="w-6 h-6 rounded border border-gray-300 bg-white text-gray-500 grid place-items-center">✕</button></div>' +
       '<div class="px-4 py-3 flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto">' + fields + '</div>' +
       '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 shrink-0">' +
-      '<button type="button" data-act="juris-clear" class="h-9 px-3.5 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100">Clear</button>' +
-      '<button type="button" data-act="juris-close" class="h-9 px-3.5 rounded bg-gray-900 text-white text-sm font-semibold">Apply</button>' +
+      '<button type="button" data-act="juris-clear" class="h-9 px-4 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100">Clear</button>' +
+      '<button type="button" data-act="juris-close" class="h-9 px-4 rounded bg-gray-900 text-white text-sm font-semibold">Apply</button>' +
       '</div></div>';
   }
 
@@ -2920,8 +2920,12 @@
                : hr < 0 ? Math.abs(hr).toFixed(1) + '% past the limit already'
                         : hr.toFixed(1) + '% headroom';
       return '<button type="button" data-act="pick-pole:' + c.pole.id + '" ' +
-        'class="w-full text-left bg-white rounded border border-gray-100 shadow-sm px-4 py-3.5 ' +
-        'hover:border-indigo-300 hover:shadow transition-all">' +
+        'class="w-full text-left bg-white rounded border border-gray-100 shadow-sm px-4 py-4 ' +
+        /* transition-all was the one place in the module that animated every
+           property instead of the ones that change. This is a [data-act]
+           button, so the global rule already gives it 140ms on border-color
+           and box-shadow -- exactly what its hover moves. */
+        'hover:border-indigo-300 hover:shadow">' +
         '<div class="flex items-start gap-3">' + radio(ci, far) +
         '<div class="min-w-0 flex-1">' +
         '<div class="flex flex-wrap items-baseline gap-x-2">' +
@@ -3175,7 +3179,7 @@
       '<text x="' + (barPx / 2).toFixed(1) + '" y="-6" text-anchor="middle" font-size="10" font-weight="600" fill="' +
       MAPINK.ink + '">' + barM + ' m</text></g></svg>' +
       (c.crossing
-        ? '<div class="px-4 py-2.5 text-xs font-medium" style="color:#B54708">Crosses ' +
+        ? '<div class="px-4 py-3 text-xs font-medium" style="color:#B54708">Crosses ' +
           esc(c.crossing) + '</div>'
         : '') +
       '</div>';
@@ -4559,7 +4563,7 @@
         '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-900">' + num(r.cuts) + '</td>' +
         '<td class="px-4 py-3 text-right whitespace-nowrap">' +
         '<button type="button" data-act="report-detail:' + r.feeder.id + '" ' +
-        'class="h-7 px-2.5 rounded border text-xs font-medium whitespace-nowrap ' +
+        'class="h-7 px-3 rounded border text-xs font-medium whitespace-nowrap ' +
         (reportDetail === r.feeder.id
           ? 'border-gray-900 bg-gray-900 text-white'
           : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">View details</button></td>' +
@@ -4876,12 +4880,12 @@
           : e.c.kind === 'add' ? CHANGE_INK.added : CHANGE_INK.moved;
         var parts = changeLine(e.c);
         return '<tr class="border-t border-gray-100">' +
-          '<td class="px-4 py-2.5 align-top w-10">' +
+          '<td class="px-4 py-3 align-top w-10">' +
           '<span class="w-5 h-5 rounded grid place-items-center text-[11px] font-semibold" ' +
           'style="color:' + ink + ';background:' + ink + '1A">' + (k + 1) + '</span></td>' +
-          '<td class="px-4 py-2.5 align-top text-sm font-semibold text-gray-900 whitespace-nowrap">' +
+          '<td class="px-4 py-3 align-top text-sm font-semibold text-gray-900 whitespace-nowrap">' +
           esc(parts[0]) + '</td>' +
-          '<td class="px-4 py-2.5 align-top text-sm text-gray-600">' + esc(parts[1]) + '</td></tr>';
+          '<td class="px-4 py-3 align-top text-sm text-gray-600">' + esc(parts[1]) + '</td></tr>';
       }).join('');
       return '<tbody><tr class="bg-gray-50 border-t border-gray-200">' +
         '<td colspan="3" class="px-4 py-2">' +
@@ -4906,7 +4910,7 @@
            own colour rather than a filled circle, the kind and the detail sit on
            one line, and Undo is a ghost button that only comes forward on hover
            -- so the row reads as a record, not as a row of buttons. */
-        return '<div class="group px-4 py-2.5 border-t border-gray-100 flex items-center gap-3 hover:bg-gray-25 transition-colors">' +
+        return '<div class="group px-4 py-3 border-t border-gray-100 flex items-center gap-3 hover:bg-gray-25 transition-colors">' +
           '<span class="shrink-0 w-5 h-5 rounded grid place-items-center text-[11px] font-semibold" ' +
           'style="color:' + ink + ';background:' + ink + '1A">' + (k + 1) + '</span>' +
           '<div class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2">' +
@@ -5264,7 +5268,7 @@
       var cov = coverageFor(fids, day, sl);
       var dead = cov.withData === 0;
       return '<button type="button" ' + (dead ? 'disabled ' : 'data-act="lf-slot:' + sl + '" ') +
-        'class="h-8 px-2.5 rounded border text-sm font-medium ' +
+        'class="h-8 px-3 rounded border text-sm font-medium ' +
         (dead ? 'border-gray-200 bg-gray-50 text-gray-300 cursor-not-allowed'
               : lfSlot === sl ? 'border-indigo-500 bg-indigo-25 text-indigo-500'
               : 'border-gray-300 text-gray-700 hover:bg-gray-100') + '">' + sl +
@@ -5316,7 +5320,7 @@
         (runSkipped() ? '<br><span class="text-warn-700">' + esc(runSkipped()) + '</span>' : '') +
         (runStale() ? '<br><span class="text-warn-700">Changed since this run \u00b7 run it again</span>' : '') +
         '</span>' +
-        '<button type="button" data-act="run-clear" class="h-8 px-2.5 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Clear</button></div>' : '') +
+        '<button type="button" data-act="run-clear" class="h-8 px-3 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Clear</button></div>' : '') +
       '</div></div>',
       /* live's analytic popover has no fixed width: the left rail is w-fit and
          the right pane min-w-[350px], so the card sizes to its content */
@@ -5372,7 +5376,7 @@
         : esc(label);
       var btn = '<div ' + (state === 'disabled' ? '' : 'data-act="' + act + '" ') +
         'class="cursor-pointer rounded size-10 grid place-items-center relative group ' + cls + '">' +
-        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 text-center opacity-0 transition-opacity duration-150 pointer-events-none group-hover:opacity-100">' +
+        '<span class="absolute left-1/2 -translate-x-1/2 -top-2 -translate-y-full whitespace-nowrap rounded bg-gray-900 text-white text-xs leading-4 px-2 py-1 text-center opacity-0 transition-opacity duration-[140ms] pointer-events-none group-hover:opacity-100">' +
         tip + '</span>' + glyph(icon) + '</div>';
       return menu ? '<div class="relative inline-block">' + btn + menu + '</div>' : btn;
     };
