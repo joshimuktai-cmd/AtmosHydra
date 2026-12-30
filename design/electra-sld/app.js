@@ -5619,11 +5619,15 @@
         /* the conductor most of its own poles carry, not a new draw */
         field('Wire', n.conductor || trunkConductor(n)) + field('Travel', routeKm(n))
       : isPole
+        /* live's pole Tech Specification is these THREE and no more. Wire and
+           Span Length were two rows live does not have -- the same fault the
+           DT panel had on 30 Dec with its metering rows and Consumer Class.
+           Nothing is lost: finding 10 (no conductor type or length) is
+           answered by the Summary's "Conductor and span" row, which is where
+           the DT keeps its "Service drop" too. */
         ? field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Power Rating', rating) +
-          field('Phase', n.phase ? n.phase + ' Phase' : null) +
-          field('Wire', n.conductor) +
-          field('Span Length', n.span_length ? n.span_length + ' m' : null)
+          field('Phase', n.phase ? n.phase + ' Phase' : null)
         : field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Outgoing Voltage', volt(n.outgoing_voltage)) +
           field('Power Rating', rating) +

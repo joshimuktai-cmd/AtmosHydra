@@ -1398,15 +1398,22 @@ to see.
 Each of these is marked in the interface itself rather than left to look
 authoritative:
 
-- **Consumer class.** Live has the field. No capture records its values, so
-  the list is empty with a note. Filling it would put invented consumer
-  classes in front of a planner.
-- **Load level.** 10% and 110% are live's, recorded in the Edit Mode section
-  above. The middle three (35, 60, 85) are evenly spaced and flagged as
-  derived. The form also states that this build's analysis does not read load
-  level, so a run will not move because of it.
-- **Configure.** Drawn as the second of live's five icons and disabled, with
-  its reason given: nothing records what it opens.
+> **Three of these four were overtaken on 30 Dec 2026** and are struck through
+> below. Left in place, not deleted: this section was cited while the gaps were
+> real, and a reader who meets it needs to know it has moved on. Checked
+> against the build on 30 Dec.
+
+- ~~**Consumer class.** The list is empty with a note.~~ **Superseded:** the
+  nine Rajasthan tariff categories are in the edit form, and the panel row live
+  does not have is gone. See "Dummy data" and "The panel had five rows live
+  does not have".
+- ~~**Load level.** 10% and 110% are live's; the middle three (35, 60, 85) are
+  evenly spaced and flagged as derived.~~ **Superseded:** live's own five are
+  in the build -- 10 Very Low, 50 Moderate, 90 Very High, 100 Peak,
+  110 Overload. The guess is gone, and so is the disclaimer that went with it.
+- ~~**Configure.** Drawn as the second of live's five icons and disabled.~~
+  **Superseded:** Configure opens the load level form, which is what live puts
+  behind it.
 - **The pole picker's map.** It does not claim to be live's From/To picker.
   It answers where the candidate poles are, using the same projection as the
   mini map. Matching live's picker is still open.
@@ -2170,11 +2177,18 @@ and recorded, not the output of a comparison.
 ### C. Data that is not live's, and is marked as such
 
 Consumer class (nine Rajasthan tariff categories), phase connection, commission
-year, DT mounting / type / ownership, the three middle load levels (35, 60, 85
-— 10 and 110 are live's), and the twelve panel fields filled on 30 Dec. Ruled
+year, DT mounting / type / ownership, and the twelve panel fields filled on
+30 Dec. Ruled
 on 30 Dec: the prototype should look real, reversing this file's earlier
 position that nothing should be invented. Phase Configuration and Travel are
 **derived** from `phase` and `span_length` rather than generated.
+
+**The load levels are NOT in this group.** The first version of this list said
+they were, repeating a figure that had been superseded hours earlier in this
+same file. All five are live's own: 10 Very Low, 50 Moderate, 90 Very High,
+100 Peak, 110 Overload. The list was assembled by reading the file rather than
+the build — the precise mistake the standing check exists to prevent, made
+while writing the list of departures.
 
 ### D. Not decided — simply never read
 
