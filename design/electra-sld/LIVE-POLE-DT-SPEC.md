@@ -2111,11 +2111,21 @@ Three parts, all three fixed:
 over the drawing. A prototype that traps you behind a modal before you have
 seen anything is worse than one that asks beside the work.
 
-**An ambiguity, left visible rather than papered over.** The page says only
-"Edit Mode asks for a name and description" — it does not say whether live
-puts that in a modal or beside the work. There was no live session to check
-against, so the side panel is a reading, not a transcription. If live uses a
-modal, this is the one thing in flow 6 to change.
+**That ambiguity is settled: live uses a modal.** The page said only "Edit
+Mode asks for a name and description", so this was first built in the side
+panel, flagged as a reading rather than a transcription. Confirmed against the
+product on 30 Dec, and it is now a modal — the one thing flow 6 had left.
+
+The shell is `reportModal()`'s, not a second one invented beside it: the same
+overlay, the same `role="dialog" aria-modal="true"`, the same backdrop, so the
+two dialogs in this build cannot drift apart. The name field takes focus with
+its value selected, because the field is the whole point of the dialog.
+
+**The backdrop and Escape SKIP rather than save**, which is what dismissing a
+question means; a scenario nobody names keeps live's own "Untitled
+Simulation". Verified: Escape leaves the name at the default, the backdrop
+does the same, and neither asks again. A skipped scenario can still be named
+afterwards — the change log carries both fields whenever Edit Mode is on.
 
 ### Flow 9, worth stating so it is not re-raised
 

@@ -2634,6 +2634,7 @@
      Edit Mode off and on again does not keep asking. */
   var SCENARIO_DESC = '';
   var SCENARIO_ASKED = false;
+  var NAMEMODAL = false;     // live asks in a modal, confirmed 30 Dec
   var SPANSEL = null;        // C22: the line the user has selected
   var pickFor = null;        // a DT waiting for its new pole
 
@@ -4880,32 +4881,43 @@
       '</div></aside>';
   }
 
-  /* M9: the step live opens Edit Mode with. Name and description, and a way
-     past it -- the description is live's field, not an extra of ours, and it
-     rides along to the report. */
-  function namePanel() {
-    return '<aside class="w-[480px] shrink-0 bg-white flex flex-col min-h-0 relative z-10 ' +
-      'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]">' +
-      sidePanelHead('Name this simulation',
-        'Give the scenario a name you will recognise in the report.', '') +
-      '<div class="flex-1 min-h-0 overflow-auto p-4">' +
+  /* M9: the step live opens Edit Mode with -- a MODAL, confirmed against the
+     product on 30 Dec. It was built in the side panel first, on the reading
+     that the comparison page only said "Edit Mode asks"; it says modal, so
+     this is a modal.
+
+     The shell is reportModal's, not a second one invented beside it: same
+     overlay, same role="dialog" aria-modal, same backdrop. The backdrop and
+     Escape SKIP rather than save, which is what dismissing a question means;
+     a scenario nobody names keeps live's own "Untitled Simulation". */
+  function nameModal() {
+    return '<div class="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" ' +
+      'aria-modal="true" aria-labelledby="sim-ask-h">' +
+      '<div data-act="simname-skip" class="absolute inset-0 bg-gray-900/40"></div>' +
+      '<div class="relative w-full max-w-[520px] bg-white rounded border border-gray-200 ' +
+      'shadow-[0_24px_48px_-12px_rgba(112,121,143,0.36)] flex flex-col overflow-hidden">' +
+      '<div class="shrink-0 px-6 py-4 border-b border-gray-200">' +
+      '<h1 id="sim-ask-h" class="text-xl font-semibold tracking-tight text-gray-900">Name this simulation</h1>' +
+      '<div class="mt-0.5 text-sm text-gray-500">Give the scenario a name you will recognise in the report.</div>' +
+      '</div>' +
+      '<div class="px-6 py-5">' +
       '<div class="mb-4"><label for="sim-name-ask" class="block text-sm font-medium text-gray-700 mb-1.5">' +
       'Simulation name</label>' +
       '<input id="sim-name-ask" autocomplete="off" value="' + esc(SCENARIO_NAME) + '" ' +
       'placeholder="Untitled Simulation" ' +
       'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>' +
-      '<div class="mb-5"><label for="sim-desc-ask" class="block text-sm font-medium text-gray-700 mb-1.5">' +
+      '<div><label for="sim-desc-ask" class="block text-sm font-medium text-gray-700 mb-1.5">' +
       'Description</label>' +
       '<textarea id="sim-desc-ask" rows="3" ' +
       'placeholder="What this scenario tries, and why" ' +
       'class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
-      esc(SCENARIO_DESC) + '</textarea></div>' +
-      '<div class="flex gap-2">' +
-      '<button type="button" data-act="simname-save" ' +
-      'class="h-10 px-4 rounded bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save</button>' +
+      esc(SCENARIO_DESC) + '</textarea></div></div>' +
+      '<div class="shrink-0 px-6 py-4 border-t border-gray-200 flex justify-end gap-2">' +
       '<button type="button" data-act="simname-skip" ' +
       'class="h-10 px-4 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-100">Skip</button>' +
-      '</div></div></aside>';
+      '<button type="button" data-act="simname-save" ' +
+      'class="h-10 px-4 rounded bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save</button>' +
+      '</div></div></div>';
   }
 
   /* Atmos's own Layers panel, ported from
@@ -5770,9 +5782,9 @@
       /* the camera bar is a row of the dock's column on every view now */
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
       (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel()
-        : barTab === 'simname' ? namePanel() : barTab ? '' : panel())
+        : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
-      '</div></div>' + (reportOpen ? reportModal() : '');
+      '</div></div>' + (reportOpen ? reportModal() : '') + (NAMEMODAL ? nameModal() : '');
     sizeGrid();
     applyCam();
     if (focusId) { centreOn(focusId); focusId = null; }
@@ -5990,6 +6002,11 @@
 
   /* Escape closes the report, as it should close any dialog */
   document.addEventListener('keydown', function (e) {
+    /* the naming modal sits over everything, so it answers Escape first --
+       as a skip, which is what dismissing a question means */
+    if (e.key === 'Escape' && NAMEMODAL) {
+      SCENARIO_ASKED = true; NAMEMODAL = false; render(); return;
+    }
     if (e.key === 'Escape' && view === 'report') {
       view = reportFrom || 'sld'; reportFrom = null; reportList = null; render();
     }
@@ -6157,23 +6174,22 @@
       }
       else if (a === 'bar-edit') {
         EDIT = !EDIT; pickFor = null;
-        if (!EDIT && (barTab === 'changes' || barTab === 'simname')) barTab = null;
-        /* M9: this is the moment live asks. Asked once per scenario, and in
-           the side panel rather than over the drawing -- a prototype that
-           traps you behind a modal before you have seen anything is worse
-           than one that asks beside the work. Skip is a real answer: the
-           scenario keeps live's own "Untitled Simulation". */
-        if (EDIT && !SCENARIO_ASKED) barTab = 'simname';
+        if (!EDIT && barTab === 'changes') barTab = null;
+        /* M9: this is the moment live asks, and live asks in a modal. Once
+           per scenario; Skip is a real answer, and keeps live's own
+           "Untitled Simulation". */
+        if (EDIT && !SCENARIO_ASKED) NAMEMODAL = true;
         render();
+        if (NAMEMODAL) { var f = document.getElementById('sim-name-ask'); if (f) { f.focus(); f.select(); } }
       }
       else if (a === 'simname-save') {
         var sn = document.getElementById('sim-name-ask');
         var sd = document.getElementById('sim-desc-ask');
         if (sn) SCENARIO_NAME = sn.value.trim() || 'Untitled Simulation';
         if (sd) SCENARIO_DESC = sd.value.trim();
-        SCENARIO_ASKED = true; barTab = null; render();
+        SCENARIO_ASKED = true; NAMEMODAL = false; render();
       }
-      else if (a === 'simname-skip') { SCENARIO_ASKED = true; barTab = null; render(); }
+      else if (a === 'simname-skip') { SCENARIO_ASKED = true; NAMEMODAL = false; render(); }
       /* picking a mode opens its window step; the run happens from there */
       /* C15: "Voltage Regulation runs in one click." Picking the mode used
          to open a day-and-time step with its own Run analysis button, so the
