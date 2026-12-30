@@ -26,13 +26,25 @@
      - Photos within 10 m of each other are flagged, not merged. The phone
        cannot tell one pole shot twice from two poles a stride apart, so it
        asks, and asks which of the two joins the line first.
+     - A batch arrives three ways: the camera roll, a folder, or a zip sent
+       over from another phone. A folder and a zip each get their own picker
+       and name what was found in them; a zip is the one source that can fail
+       outright, so opening it is shown, and so is each way it goes wrong.
      - The demo batch is 7 photos: 1 with no location, 2 that are close. Kept
        as one that makes 5 assets, kept apart it makes 6.
+     - The whole feeder stays above whatever panel sits over the map, because
+       an asset hidden behind one cannot be checked before it is submitted.
+     - Submitting puts the feeder on the map. A pole added by hand after that
+       joins it rather than standing on its own.
+
+   EVERY ASSET CARRIES ITS OWN PHOTO, position, minute and GPS accuracy, and
+   they are one tap from every step of the walk: the lineman is no longer
+   standing at the pole when he fills the form in.
 
    SCREENS CARRYING "Same as existing screen" are the shipped app's, copied
    here so the bulk walk has somewhere to land. Whoever builds this should take
    the existing ones rather than rebuild them from these. SAME_AS_EXISTING
-   holds the list.
+   holds the list, and every screen in it carries the flag.
 
    RADIUS AND TYPE FOLLOW THE SHIPPED APP, NOT THIS FIGMA. The Figma draws 8px
    and 12px corners and a 16px primary size; Electra's own screens use 4px
@@ -355,6 +367,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
   display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh-sm);text-align:left;
 }
 .tpl .nm{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+.tpl.on{border-color:var(--g900);background:var(--g25)}
 .grp{font-size:12px;line-height:18px;font-weight:500;color:var(--g700)}
 .rule{height:1px;background:var(--g200)}
 
@@ -464,7 +477,7 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
    be aimed: the pin sits at 284,171 and the substation at 78,220, and this puts
    both in view. Full bleed, because a map inset in a card reads as a thumbnail. */
 .refmap{position:relative;height:200px;overflow:hidden;background:var(--g100);margin:0 -16px}
-.refmap .map{position:absolute;inset:auto;left:0;top:-110px;width:360px;height:800px}
+.refmap.fig .map{position:absolute;inset:auto;left:0;top:-110px;width:360px;height:800px}
 
 /* 4 — the other two ways a batch arrives */
 .orrow{display:flex;align-items:center;gap:12px}
@@ -587,6 +600,7 @@ const S = {
   hist:[],
   sessionsOpen:true,    // 1 — open on the substation, with its feeders listed       // the Active Sessions drawer on the first map
   feeder:'Ahinsa Circle Feeder',
+  tpl:0,                    // 4 — which pole template the form opened from
   outgoing:1,
   stays:2,
   pin:3, shackle:0, disc:0, strain:0,
@@ -614,22 +628,50 @@ const S = {
     confirm:null,     // the row waiting on a delete confirmation
     pairOne:true,     // the close pair is one asset until the lineman says otherwise
     pairFirst:0,      // if two, which of them joins the previous asset first
+    src:null,         // 1 — where the batch came from: photos, a folder, a zip
+    opening:0,        // a zip takes a moment to open; this is how far it got
+    zipErr:null,      // 'damaged' | 'empty' — the two ways opening one fails
+    zipI:-1,          // which zip is being opened
+    submitted:false,  // 7 — the feeder has been handed in; the map shows it
   },
 };
 const BULK_SHOTS = 7, BULK_NOLOC = 1, BULK_MERGED = 1, BULK_RADIUS_M = 10,
       BULK_PAIR_M = 6, BULK_PAIR_I = 2;
+/* 2 — Every asset came off its own photo, so it carries its own position and
+   its own minute. They run down the feeder in the order the chain does. */
+const BULK_BASE = {lat:26.912400, lon:75.787300};
 function bulkMake(){
   const located = BULK_SHOTS - BULK_NOLOC;
   const n = located - (S.bulk.pairOne ? BULK_MERGED : 0);
   S.bulk.shots  = BULK_SHOTS;
   S.bulk.noloc  = BULK_NOLOC;
-  S.bulk.merged = BULK_MERGED;
+  S.bulk.merged = S.bulk.pairOne ? BULK_MERGED : 0;   // 5 — nothing merged if they are two
   S.bulk.assets = Array.from({length:n},(_,k)=>({
     id:'MVP/11/A/'+String(k+1).padStart(3,'0'), type:'Pole', done:false,
     shots: (S.bulk.pairOne && k===BULK_PAIR_I) ? 2 : 1,  // the pair, while it is one
+    lat: BULK_BASE.lat - k*0.000412,
+    lon: BULK_BASE.lon - k*0.000237,
+    min: 42 + k*3,                       // minutes past ten, the walk's own clock
+    acc: [4,6,3,5,4,3,5,4,6,3][k % 10],  // metres the phone was sure of
   }));
   S.bulk.i = -1; S.bulk.menu = null; S.bulk.confirm = null;
+  S.bulk.submitted = false;
 }
+/* A pole added by hand onto a feeder that is already on the map joins it. */
+function bulkAdd(){
+  const k = S.bulk.assets.length;
+  S.bulk.assets.push({
+    id:'MVP/11/A/'+String(k+1).padStart(3,'0'), type:'Pole', done:true,
+    tplName: poleTpl().name || 'Pole', shots: Math.max(S.photos, 1),
+    lat: BULK_BASE.lat - k*0.000412, lon: BULK_BASE.lon - k*0.000237,
+    min: 42 + k*3, acc: 4,
+  });
+}
+const pad2 = v => String(v).padStart(2,'0');
+const clock = m => `${pad2(10 + Math.floor(m/60))}:${pad2(m%60)}`;
+const shotAt   = (a,k=0) => `12 Dec 2026, ${clock(a.min + k)}`;
+const shotTime = (a,k=0) => `Taken 12 Dec, ${clock(a.min + k)}`;
+const shotLL   = a => `${a.lat.toFixed(6)}° N, ${a.lon.toFixed(6)}° E`;
 const bulkShots = ()=> S.bulk.assets.reduce((t,a)=>t+a.shots, 0);
 const bulkDone = ()=> S.bulk.assets.filter(a=>a.done).length;
 const bulkNext = ()=> S.bulk.assets.findIndex(a=>!a.done);
@@ -680,7 +722,7 @@ function refStrip(){
   return `<button class="ref" data-act="go:asset-ref">
       <img src="${IMG}photo.jpg" alt="">
       <span class="bd"><span class="nm">Photo and location</span>
-        <span class="st">${a.shots>1?a.shots+' photos · ':''}Taken 12 Dec, 10:42</span></span>
+        <span class="st">${a.shots>1?a.shots+' photos · ':''}${shotTime(a)}</span></span>
       ${I.chevR()}
     </button>`;
 }
@@ -742,7 +784,8 @@ function mapA(opts={}){
       <line x1="${opts.dash[0]}" y1="${opts.dash[1]}" x2="${opts.dash[2]}" y2="${opts.dash[3]}"
             stroke="#2970FF" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/>
     </svg>` : '';
-  const pin = opts.pin ? `<div style="position:absolute;left:284px;top:171px">${I.pinBlue()}</div>` : '';
+  const pin = opts.pin ? `<div style="position:absolute;left:${opts.pinX||284}px;
+                                      top:${opts.pinY||171}px">${I.pinBlue()}</div>` : '';
   const gps = opts.gps !== false ? `
     <div class="halo" style="left:${opts.gpsX-54}px;top:${opts.gpsY-54}px;width:108px;height:108px"></div>
     <div class="gps" style="left:${opts.gpsX-8}px;top:${opts.gpsY-8}px"></div>` : '';
@@ -859,7 +902,7 @@ function vSessions(){
 
   return frame(mapA({gpsX:205,gpsY:248}), {
     bar: appbar(open?'Adarsh Nagar Substation':'Add Asset'),
-    top: drawer,
+    top: sameStrip() + drawer,
     bottom: floatbar({bottom:24}, left
       ? primary(`Resume · ${left} Assets Left`,'bulk:resume')
       : primary('Add Next Asset','feeder:'+S.feeder)),
@@ -874,6 +917,7 @@ function vFeederOpen(){
     </div>` : '';
   return frame(mapA({gpsX:205,gpsY:248,extra:toast}), {
     bar: appbar(S.feeder),
+    top: sameStrip(),
     sheet: `<div class="sheet" style="max-height:120px">
         <div class="sheet-h">
           <button data-act="back" aria-label="Back">${I.back()}</button>
@@ -894,7 +938,8 @@ function vFeederOpen(){
 function vMapAdd(){
   return frame(mapA({gpsX:177,gpsY:183,dash:[177,183,122,231]}), {
     bar: appbar(S.feeder),
-    bottom: bulkStrip() + botbar(primary('Add Next Asset','go:location'),
+    top: sameStrip(),
+    bottom: bulkStrip() + botbar(primary('Add Next Asset','new:asset'),
                    bulkPending() ? '' : ghost('Upload Images in Bulk','bulk:start'),
                    exitBtn()),
   });
@@ -936,6 +981,7 @@ function vBulk(){
       </div>
       ${n ? `
         <div style="display:flex;flex-direction:column;gap:12px">
+          ${srcCard()}
           <div class="lblrow">
             <span class="lbl sb">Selected</span>
             <span class="chip">${n} photos</span>
@@ -953,7 +999,7 @@ function vBulk(){
       ` : `
         <div style="display:flex;flex-direction:column;gap:8px">
           <div class="lbl sb">Images <span class="req">*</span></div>
-          <button class="well" data-act="bulk:pick">
+          <button class="well" data-act="bulk:src:photos">
             ${I.file()}
             <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
               <div class="t">Select Photos</div>
@@ -961,13 +1007,13 @@ function vBulk(){
             </div>
           </button>
           <div class="orrow"><span class="rule"></span><span>or</span><span class="rule"></span></div>
-          <button class="src" data-act="bulk:pick">
+          <button class="src" data-act="go:bulk-folder">
             <span class="ic">${I.folder(20)}</span>
             <span class="bd"><span class="nm">Select a Folder</span>
               <span class="st">A day's captures kept together on the phone</span></span>
             ${I.chevR()}
           </button>
-          <button class="src" data-act="bulk:pick">
+          <button class="src" data-act="go:bulk-zip">
             <span class="ic">${I.zip(20)}</span>
             <span class="bd"><span class="nm">Upload a Zip File</span>
               <span class="st">A batch sent over from another phone</span></span>
@@ -977,6 +1023,129 @@ function vBulk(){
       `}
     </div></div>
     ${botbar(primary(n?`Digitise ${good} Photos`:'Digitise Photos','bulk:run', !n))}`;
+}
+
+/* 1 — A folder and a zip are not the camera roll: the lineman has to pick
+   which one, see what was found in it, and be told plainly when a zip will
+   not open. Each source gets its own screen rather than borrowing the
+   photo picker's. */
+const BULK_FOLDERS = [
+  {name:'DCIM/Camera',           sub:'Today, 11:58',  n:BULK_SHOTS},
+  {name:'Electra/Ahinsa 12 Dec', sub:'12 Dec, 10:42', n:BULK_SHOTS},
+  {name:'Downloads',             sub:'10 Dec, 18:20', n:0},
+];
+const BULK_ZIPS = [
+  {name:'Ahinsa-12Dec.zip', sub:'12 Dec · 18.4 MB', n:BULK_SHOTS},
+  {name:'Nov-backup.zip',   sub:'28 Nov · 12.1 MB', err:'damaged'},
+  {name:'Forms.zip',        sub:'09 Dec · 2.3 MB',  err:'empty'},
+];
+const ZIP_ERRS = {
+  damaged:{
+    t:'could not be opened',
+    p:`The file is damaged, or only part of it arrived. Ask for it to be sent
+       again, or pick another file.`,
+  },
+  empty:{
+    t:'holds no photos',
+    p:`There are 14 files inside it and none of them is an image. Pick the file
+       that holds the day's captures.`,
+  },
+};
+
+/* Where the batch came from, said once, where the batch is shown. */
+function srcCard(){
+  const c = S.bulk.src; if(!c) return '';
+  const ic = c.kind==='folder' ? I.folder(20) : c.kind==='zip' ? I.zip(20) : I.image(20);
+  return `<div class="src" style="align-items:center">
+      <span class="ic" style="margin-top:0">${ic}</span>
+      <span class="bd"><span class="nm">${c.name}</span>
+        <span class="st">${c.sub}</span></span>
+      <button class="btn ghost sm" style="flex:none" data-act="bulk:clear">Change</button>
+    </div>`;
+}
+
+function vBulkFolder(){
+  const rows = BULK_FOLDERS.map((f,k)=>{
+    const ok = f.n > 0;
+    return `<button class="src" ${ok?`data-act="bulk:folder:${k}"`:'disabled'}
+                    style="${ok?'':'opacity:.55'}">
+      <span class="ic">${I.folder(20)}</span>
+      <span class="bd"><span class="nm">${f.name}</span>
+        <span class="st">${f.sub} · ${ok?`${f.n} photos`:'No photos'}</span></span>
+      ${ok?I.chevR():''}
+    </button>`;
+  }).join('');
+  return `${appbar('Select a Folder',{sub:S.feeder})}
+    <div class="scroll"><div class="page" style="gap:20px">
+      <div class="sect">Folders on this phone</div>
+      <div style="display:flex;flex-direction:column;gap:8px">${rows}</div>
+      <div class="note">${I.geo(14)}
+        <p>The whole folder is read. Photos in it without a location cannot be
+        placed, and are counted out before the feeder is drawn.</p></div>
+    </div></div>`;
+}
+
+function vBulkZip(){
+  const rows = BULK_ZIPS.map((z,k)=>`
+    <button class="src" data-act="bulk:zip:${k}">
+      <span class="ic">${I.zip(20)}</span>
+      <span class="bd"><span class="nm">${z.name}</span>
+        <span class="st">${z.sub}</span></span>
+      ${I.chevR()}
+    </button>`).join('');
+  return `${appbar('Upload a Zip File',{sub:S.feeder})}
+    <div class="scroll"><div class="page" style="gap:20px">
+      <div class="sect">Zip files on this phone</div>
+      <div style="display:flex;flex-direction:column;gap:8px">${rows}</div>
+      <div class="note">${I.stack(14)}
+        <p>A zip is opened on the phone before anything is read from it. Only
+        the photos inside it are used; everything else is left alone.</p></div>
+    </div></div>
+    ${zipOpening()}${zipError()}`;
+}
+
+/* Opening one takes long enough to need saying so. */
+function zipOpening(){
+  if(!S.bulk.opening || S.bulk.zipErr) return '';
+  const z = BULK_ZIPS[S.bulk.zipI] || BULK_ZIPS[0];
+  const steps = [
+    ['Opening the file',       z.sub.split(' · ')[1] || ''],
+    ['Reading what is inside', z.n ? `${z.n} photos` : ''],
+    ['Checking locations',     z.n ? `${z.n - BULK_NOLOC} of ${z.n}` : ''],
+  ];
+  const rows = steps.map(([t,d],k)=>{
+    const done = k < S.bulk.opening - 1, now = k === S.bulk.opening - 1;
+    return `<div class="runstep">
+      ${done ? `<span class="tick">${I.check()}</span>`
+        : now ? `<span class="spin"></span>`
+              : `<span class="pending"></span>`}
+      <span class="s${done||now?'':' wait'}">${t}</span>
+      ${done && d ? `<span class="r">${d}</span>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="scrim"></div>
+    <div class="sheet" style="z-index:7">
+      <div style="padding:16px 16px 4px"><span class="sect">${z.name}</span></div>
+      <div style="padding:0 16px">${rows}</div>
+      <div style="padding:8px 16px 16px">
+        <p class="hint" style="text-align:left">Opened on the phone. No connection needed.</p>
+      </div>
+    </div>`;
+}
+
+/* And when it will not open, say which file and what to do about it. */
+function zipError(){
+  const e = ZIP_ERRS[S.bulk.zipErr]; if(!e) return '';
+  const z = BULK_ZIPS[S.bulk.zipI] || BULK_ZIPS[0];
+  return `<div class="scrim" data-act="bulk:zipclose"></div>
+    <div class="sheet" style="z-index:7">
+      <span class="grab"></span>
+      <div class="sheet-b" style="gap:12px;padding-top:8px">
+        <div class="warn">${I.alert()}
+          <p><strong>${z.name} ${e.t}.</strong> ${e.p}</p></div>
+        ${primary('Choose Another File','bulk:zipclose')}
+      </div>
+    </div>`;
 }
 
 /* Reading the batch. It takes a moment, not a screen: the upload page stays
@@ -1013,35 +1182,74 @@ function vBulkRun(){
 /* The digitised feeder itself. The assets land where their photos were taken,
    so the chain is laid along the line rather than scattered; a phone cannot
    carry 11 labels at this zoom, so only the next one up is named. */
+const BULK_P = [[196,318],[112,470],[78,648]];   // the run the road takes
+/* 6 — A sheet sits over the foot of the map, and an asset hidden behind it
+   cannot be checked. The curve stays the road's; this only says how far down
+   it the feeder is allowed to run, which is the last y that stays in view. */
+const BULK_MAP_MAXY = 560;   // the taller of the two panels that sit over it
+function bulkTmax(){
+  const [y0,y1,y2] = [BULK_P[0][1], BULK_P[1][1], BULK_P[2][1]];
+  const a = y0 - 2*y1 + y2, b = 2*(y1 - y0), c = y0 - BULK_MAP_MAXY;
+  const t = Math.abs(a) < 1e-6 ? -c/b
+          : (-b + Math.sqrt(Math.max(b*b - 4*a*c, 0))) / (2*a);
+  return Math.min(1, Math.max(0, t));
+}
 function bulkPts(n){
-  const P0=[196,318], P1=[112,470], P2=[78,648];  // the run the road takes
+  const [P0,P1,P2] = BULK_P, tm = bulkTmax();
   return Array.from({length:n},(_,k)=>{
-    const t = n>1 ? k/(n-1) : 0, u = 1-t;
+    const t = (n>1 ? k/(n-1) : 0) * tm, u = 1-t;
     return {x: u*u*P0[0] + 2*u*t*P1[0] + t*t*P2[0],
             y: u*u*P0[1] + 2*u*t*P1[1] + t*t*P2[1]};
   });
 }
-function vBulkMap(){
+/* The feeder itself, drawn once and borrowed three times: whole on the bulk
+   map, as a 200px window on one asset's reference, and all-green after the
+   batch is submitted. dx/dy slide the whole drawing inside its frame. */
+function bulkFeederMap({dx=0, dy=0, live=true, allDone=false, mode='next', self=-1}={}){
   const pts = bulkPts(S.bulk.assets.length);
   const nx = bulkNext();
   const path = pts.map((p,i)=>`${i?'L':'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   const marks = pts.map((p,k)=>{
-    const a = S.bulk.assets[k], on = k===nx;
-    return `<button data-act="bulk:open:${k}"
-      style="position:absolute;left:${(p.x-9).toFixed(1)}px;top:${(p.y-9).toFixed(1)}px;
+    const a = S.bulk.assets[k], done = allDone || a.done;
+    const on = mode==='self' ? k===self : k===nx;
+    const named = mode==='self' ? k===self
+                : mode==='ends' ? (k===0 || k===pts.length-1)
+                : k===nx;
+    const dot = `style="position:absolute;left:${(p.x-9).toFixed(1)}px;top:${(p.y-9).toFixed(1)}px;
              width:18px;height:18px;border-radius:999px;padding:0;
-             background:${a.done?'#067647':on?'#101828':'#fff'};
-             border:2px solid ${a.done?'#067647':'#101828'};
-             filter:drop-shadow(var(--sh-xs));display:flex;align-items:center;justify-content:center">
-      ${a.done?I.check(10):''}</button>
-      ${on?`<div style="position:absolute;left:${(p.x+14).toFixed(1)}px;top:${(p.y-9).toFixed(1)}px;
-             font-size:12px;line-height:18px;font-weight:700;color:#000;white-space:nowrap">${a.id}</div>`:''}`;
+             background:${done?'#067647':on?'#101828':'#fff'};
+             border:2px solid ${done?'#067647':'#101828'};
+             filter:drop-shadow(var(--sh-xs));display:flex;align-items:center;justify-content:center"`;
+    const body = done ? I.check(10) : '';
+    return (live ? `<button data-act="bulk:open:${k}" ${dot}>${body}</button>`
+                 : `<div ${dot}>${body}</div>`)
+      + (named?`<div style="position:absolute;left:${(p.x+14).toFixed(1)}px;top:${(p.y-9).toFixed(1)}px;
+             font-size:12px;line-height:18px;font-weight:700;color:#000;white-space:nowrap">${a.id}</div>`:'');
   }).join('');
-  const done = bulkDone(), total = pts.length;
+  return `<div class="map">
+      <div style="position:absolute;left:${dx.toFixed(1)}px;top:${dy.toFixed(1)}px;width:360px;height:800px">
+        <img class="bg" src="${IMG}map-bg.jpg" alt=""
+             style="left:-198px;top:-445px;width:956px;height:1155px;object-fit:cover">
+        <img class="ov" src="${IMG}m2-road.svg" alt="" style="left:52px;top:175px;width:244.5px;height:724px">
+        <svg style="position:absolute;inset:0;pointer-events:none" width="360" height="800">
+          <path d="${path}" fill="none" stroke="#344054" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div style="position:absolute;left:92px;top:244px;width:92px;display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div class="disc-dk">${I.pinW()}</div>
+          <div style="font-size:12px;line-height:18px;font-weight:500;color:#000;text-align:center">Adarsh Nagar Substation</div>
+        </div>
+        ${marks}
+      </div>
+    </div>`;
+}
+
+function vBulkMap(){
+  const done = bulkDone(), total = S.bulk.assets.length;
   const sheet = `<div style="background:#fff;border-radius:4px 4px 0 0;box-shadow:var(--sh-sheet);padding:16px;display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:center;justify-content:space-between">
         <span class="sect" style="padding:0">Feeder digitised</span>
-        <span class="chip">${total} assets · ${total-1} spans</span>
+        <span class="chip">${total} assets · ${Math.max(total-1,0)} spans</span>
       </div>
       <div class="prog"><i style="width:${total?Math.round(done/total*100):0}%"></i></div>
       <span class="lbl">${total? `${done} of ${total} detailed` : 'No assets left'}</span>
@@ -1049,20 +1257,7 @@ function vBulkMap(){
         : done===total ? primary('Review and Submit','go:bulk-summary')
         : primary(done?`Continue · ${total-done} left`:'Add Asset Details','go:bulk-review')}
     </div>`;
-  return `<div class="map">
-      <img class="bg" src="${IMG}map-bg.jpg" alt=""
-           style="left:-198px;top:-445px;width:956px;height:1155px;object-fit:cover">
-      <img class="ov" src="${IMG}m2-road.svg" alt="" style="left:52px;top:175px;width:244.5px;height:724px">
-      <svg style="position:absolute;inset:0;pointer-events:none" width="360" height="800">
-        <path d="${path}" fill="none" stroke="#344054" stroke-width="2.5"
-              stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div style="position:absolute;left:92px;top:244px;width:92px;display:flex;flex-direction:column;align-items:center;gap:4px">
-        <div class="disc-dk">${I.pinW()}</div>
-        <div style="font-size:12px;line-height:18px;font-weight:500;color:#000;text-align:center">Adarsh Nagar Substation</div>
-      </div>
-      ${marks}
-    </div>
+  return `${bulkFeederMap()}
     <div style="position:relative;z-index:5;display:flex;flex-direction:column;height:100%;pointer-events:none">
       <div style="pointer-events:auto">${appbar('Bulk Upload',{sub:S.feeder})}</div>
       <div style="flex:1;min-height:0"></div>
@@ -1072,22 +1267,33 @@ function vBulkMap(){
 
 /* 6 — What the photo and the map can tell him that the form cannot. */
 function vAssetRef(){
-  const b = S.bulk, a = (b.i >= 0 && b.assets[b.i]) || {id:'MVP/11/A/001', shots:1};
-  const shots = Array.from({length:a.shots||1},(_,k)=>`
+  const b = S.bulk, live = b.i >= 0 && b.assets[b.i] ? b.assets[b.i] : null;
+  const a = live || {id:'MVP/11/A/001', shots:1,
+                     lat:BULK_BASE.lat, lon:BULK_BASE.lon, min:42, acc:4};
+  const n = a.shots || 1;
+  const shots = Array.from({length:n},(_,k)=>`
     <div class="refshot"><img src="${IMG}photo.jpg" alt="">
-      ${(a.shots||1)>1?`<span class="n">${k+1} of ${a.shots}</span>`:''}</div>`).join('');
+      ${n>1?`<span class="n">${k+1} of ${n}</span>`:''}</div>`).join('');
+  // 2 — the window follows the asset: it is centred on where this one landed
+  const p = live ? bulkPts(b.assets.length)[b.i] : null;
+  const win = p
+    ? `<div class="refmap">${bulkFeederMap({dx:180-p.x, dy:100-p.y,
+                                            live:false, mode:'self', self:b.i})}</div>`
+    : `<div class="refmap fig">${mapA({gps:false,span:1,pin:true,nodes:[]})}</div>`;
   return `${appbar(a.id,{sub:'Photo and location'})}
     <div class="scroll"><div class="page" style="gap:20px">
       <div style="display:flex;flex-direction:column;gap:8px">
-        <div class="lbl sb">${(a.shots||1)>1?'Photos':'Photo'}</div>
+        <div class="lbl sb">${n>1?'Photos':'Photo'}</div>
         ${shots}
+        ${n>1?`<p class="hint" style="text-align:left">Both were taken within
+          ${BULK_PAIR_M} m of each other, ${clock(a.min)} and ${clock(a.min+1)}.</p>`:''}
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
         <div class="lbl sb">Where it was taken</div>
-        <div class="refmap">${mapA({gps:false,span:1,pin:true,nodes:[]})}</div>
-        ${pair('Coordinates','26.9124° N, 75.7873° E')}
-        ${pair('Captured','12 Dec 2026, 10:42')}
-        ${pair('Accuracy','4 m')}
+        ${win}
+        ${pair('Coordinates',shotLL(a))}
+        ${pair('Captured',shotAt(a))}
+        ${pair('Accuracy',a.acc+' m')}
       </div>
     </div></div>
     ${botbar(primary('Back to Details','back'))}`;
@@ -1151,7 +1357,7 @@ function bulkMenu(){
         <img src="${IMG}photo.jpg" alt="">
         <span class="bd">
           <span class="nm">${a.id}</span>
-          <span class="st">${a.done ? (a.type||'Pole')+' · Details added' : 'Details pending'}
+          <span class="st">${a.done ? (a.tplName||a.type||'Pole')+' · Details added' : 'Details pending'}
             ${a.shots>1?` · ${a.shots} photos`:''}</span>
         </span>
       </div>
@@ -1196,7 +1402,7 @@ function vBulkReview(){
         <img src="${IMG}photo.jpg" alt="">
         <span class="bd">
           <span class="nm">${a.id}${a.shots>1?`<span class="chip sm">${a.shots} photos</span>`:''}</span>
-          <span class="st">${a.done ? (a.type||'Pole')+' · Details added' : 'Details pending'}</span>
+          <span class="st">${a.done ? (a.tplName||a.type||'Pole')+' · Details added' : 'Details pending'}</span>
         </span>
         ${a.done?`<span class="tick">${I.check()}</span>`:I.chevR()}
       </button>
@@ -1215,8 +1421,10 @@ function vBulkReview(){
             <span class="lbl">${total? `${done} of ${total} detailed` : 'No assets left'}</span>
             <span class="chip">${Math.max(total-1,0)} spans</span>
           </div>
-          ${S.bulk.merged?`<p class="hint" style="text-align:left">${bulkShots()} photos across
-            ${total} assets — ${S.bulk.merged} was a second angle on a pole already in.</p>`:''}
+          ${total?`<p class="hint" style="text-align:left">${bulkShots()} photos across
+            ${total} assets${S.bulk.merged
+              ? ` — ${S.bulk.merged} was a second angle on a pole already in`
+              : ' — one photo each'}.</p>`:''}
           ${left?`<p class="hint" style="text-align:left">Every asset needs a type and its
             details before this feeder can be submitted.</p>`
             :`<p class="ok">All assets detailed. Ready to submit.</p>`}
@@ -1247,7 +1455,7 @@ function vBulkSummary(){
         <img src="${IMG}photo.jpg" alt="">
         <span class="bd">
           <span class="nm">${a.id}${a.shots>1?`<span class="chip sm">${a.shots} photos</span>`:''}</span>
-          <span class="st">${a.type||'Pole'} · Details added</span>
+          <span class="st">${a.tplName||a.type||'Pole'} · Details added</span>
         </span>
         <span class="tick">${I.check()}</span>
       </span>
@@ -1284,6 +1492,7 @@ function vLocation(){
   return frame(mapA({gpsX:290,gpsY:228,span:1,
                      nodes:[{x:216,y:410,n:'HVP/33/A_324'}],extra}), {
     bar: appbar(S.feeder),
+    top: sameStrip(),
     sheet: `<div class="sheet" style="max-height:244px">
         <div class="sheet-b" style="gap:12px;padding-bottom:4px">
           <div class="sect">Add Location</div>
@@ -1311,8 +1520,10 @@ function vAssetType(){
       <img class="im" src="${IMG}${f}.png" alt="">
       <span class="nm">${n}</span>${I.chevR()}
     </button>`).join('');
-  return frame(mapA({gps:false,span:1,pin:true,nodes:[]}), {
+  return frame(mapA({gps:false,span:1,pin:true,nodes:[],
+                     pinY: S.bulk.active ? 244 : 171}), {
     bar: S.bulk.active ? assetBar(S.feeder) : appbar(S.feeder),
+    top: sameStrip() + refStrip(),
     sheet: `<div class="sheet" style="max-height:486px">
         <div class="sheet-h">
           <button data-act="back" aria-label="Back">${I.back()}</button>
@@ -1323,36 +1534,50 @@ function vAssetType(){
   });
 }
 
+/* 4 — The template is where the form starts, so the row the lineman taps is
+   the row the next screen opens with. The list is data rather than markup, so
+   the form and the summary can read the same template back. */
+const POLE_TPLS = [
+  {name:'Double Pole', mat:'PCC',       ht:'12 Mtr'},   // 0 — same as previous
+  {name:'Single Pole', mat:'PCC',       ht:'9 Mtr'},
+  {name:'Single Pole', mat:'Rail Pole', ht:'9 Mtr'},
+  {name:'Four Pole',   mat:'PCC',       ht:'12 Mtr'},
+  {name:'Four Pole',   mat:'Rail Pole', ht:'12 Mtr'},
+  {name:'Double Pole', mat:'PCC',       ht:'8 Mtr'},
+  {name:'Double Pole', mat:'Rail Pole', ht:'8 Mtr'},
+];
+const poleTpl = ()=> POLE_TPLS[S.tpl] || {name:'', mat:'', ht:''};
+
 /* 3121 — start the pole from the last one, or from a stored template */
 function vPoleTpl(){
-  const card = (n,chips)=>`<button class="tpl" data-act="go:pole-tech">
-      <span class="nm">${n}</span>
-      <span class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</span>
+  const card = (k)=>{
+    const t = POLE_TPLS[k];
+    return `<button class="tpl ${S.tpl===k?'on':''}" data-act="tpl:${k}">
+      <span class="nm">${t.name}</span>
+      <span class="chips"><span class="chip">${t.mat}</span><span class="chip">${t.ht}</span></span>
     </button>`;
-  const pin = `<div style="position:absolute;left:284px;top:171px;display:flex;
-                           flex-direction:column;align-items:center">
+  };
+  const pin = `<div style="position:absolute;left:284px;top:${S.bulk.active?192:171}px;
+                           display:flex;flex-direction:column;align-items:center">
       ${I.pinBlue()}
       <div style="font-size:12px;line-height:18px;font-weight:700;color:#000">Pole</div>
     </div>`;
+  // the two strips take 80px off the top, so the sheet gives the same back
   return frame(mapA({gps:false,span:1,nodes:[],extra:pin}), {
     bar: assetBar('Pole'),
-    sheet: `<div class="sheet" style="max-height:625px">
+    top: sameStrip() + refStrip(),
+    sheet: `<div class="sheet" style="max-height:${S.bulk.active?552:625}px">
         <div class="sheet-h">
           <button data-act="back" aria-label="Back">${I.back()}</button>
           <div class="t">Pole Details</div>
         </div>
         <div class="sheet-b" style="padding-top:0;gap:12px">
           <div class="grp">Same as Previous</div>
-          ${card('Double Pole',['PCC','12 Mtr'])}
+          ${card(0)}
           <div class="rule" style="margin:8px 0"></div>
           <div class="grp">Other Templates</div>
-          ${card('Single Pole',['PCC','9 Mtr'])}
-          ${card('Single Pole',['Rail Pole','9 Mtr'])}
-          ${card('Four Pole',['PCC','12 Mtr'])}
-          ${card('Four Pole',['Rail Pole','12 Mtr'])}
-          ${card('Double Pole',['PCC','8 Mtr'])}
-          ${card('Double Pole',['Rail Pole','8 Mtr'])}
-          <button class="btn ghost" data-act="go:pole-tech">+&nbsp; Create Custom</button>
+          ${POLE_TPLS.slice(1).map((_,i)=>card(i+1)).join('')}
+          <button class="btn ghost" data-act="tpl:custom">+&nbsp; Create Custom</button>
         </div>
       </div>`,
   });
@@ -1386,13 +1611,14 @@ function stepper(label, key, value){
 }
 
 function vPoleTech(){
+  const t = poleTpl();   // 4 — opened from the template the lineman chose
   return `${assetBar('Pole')}${sameStrip()}${refStrip()}
     <div class="scroll"><div class="page">
       <div class="sect">Tech Specifications</div>
       <div class="fld"><div class="lbl">Voltage Level</div><div class="ro">11 kV</div></div>
-      ${dd('Pole Type','Double Pole',{req:1,pre:1})}
-      ${dd('Pole Material','PCC',{req:1,pre:1})}
-      ${dd('Pole Height','12 Mtr',{req:1,pre:1})}
+      ${dd('Pole Type',t.name,{req:1,pre:!!POLE_TPLS[S.tpl]})}
+      ${dd('Pole Material',t.mat,{req:1,pre:!!POLE_TPLS[S.tpl]})}
+      ${dd('Pole Height',t.ht,{req:1,pre:!!POLE_TPLS[S.tpl]})}
       ${dd('Circuit Type','Single Circuit',{req:1})}
       ${stepper('Outgoing Feeder','outgoing',S.outgoing)}
     </div></div>
@@ -1449,7 +1675,7 @@ function vPolePhotos(){
         <div class="s">Click asset image and submit</div>
       </div>
     </div>`;
-  return `${assetBar('Pole')}
+  return `${assetBar('Pole')}${sameStrip()}${refStrip()}
     <div class="scroll"><div class="page" style="gap:20px">
       <div class="sect">Add Photos</div>
       <div style="display:flex;flex-direction:column;gap:6px">
@@ -1476,7 +1702,7 @@ function vPolePhotos(){
 }
 
 function vCamera(){
-  return `${assetBar('Pole')}
+  return `${assetBar('Pole')}${sameStrip()}
     <div style="flex:1;min-height:0;position:relative">
       <div class="cam"><img src="${IMG}photo.jpg" alt="Camera viewfinder"></div>
       <button class="shutter" data-act="shoot" aria-label="Take photo"></button>
@@ -1500,16 +1726,17 @@ function accordion(key, icon, title, body, editAct){
 const pair = (k,v)=>`<div class="pair"><div class="k">${k}</div><div class="v">${v}</div></div>`;
 
 function vPoleSummary(){
+  const t = poleTpl();
   const thumbs = `<div class="thumbs" style="gap:8px">${
     Array.from({length:4},(_,i)=>`<div class="thumb" style="width:72px;height:56px">
       <img src="${IMG}photo.jpg" alt="">
       <button class="x" style="top:4px;right:4px">${I.xs(10)}</button></div>`).join('')}</div>`;
-  return `${assetBar('Pole',{info:1})}${sameStrip()}
+  return `${assetBar('Pole',{info:1})}${sameStrip()}${refStrip()}
     <div class="scroll" style="background:var(--g50)">
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         ${accordion('tech',I.tech(),'Tech',
-          pair('Voltage Level','11 kV')+pair('Pole Type','Double Pole')+
-          pair('Pole Material','PCC')+pair('Pole Height','12 Mtr')+
+          pair('Voltage Level','11 kV')+pair('Pole Type',t.name||'Not set')+
+          pair('Pole Material',t.mat||'Not set')+pair('Pole Height',t.ht||'Not set')+
           pair('Outgoing Feeders',String(S.outgoing).padStart(2,'0')),'go:pole-tech')}
         ${accordion('other',I.tech(),'Other Details',
           pair('Bracket','11 kV V Cross Arm')+pair('Clamp Type','None')+
@@ -1547,6 +1774,7 @@ function vFeederTpl(){
     </div>`;
   return frame(mapA({gps:false,span:1,nodes:[],extra:pin}), {
     bar: appbar('Feeder',{sub:S.feeder}),
+    top: sameStrip(),
     sheet: `<div class="sheet" style="max-height:588px">
         <div class="sheet-h">
           <button data-act="back" aria-label="Back">${I.back()}</button>
@@ -1579,7 +1807,7 @@ function vFeederForm(){
   const sec = (icon,title,body)=>`<div class="sc card">
       <div class="sc-h"><span class="ic">${icon}</span><span class="t">${title}</span></div>
       ${body}</div>`;
-  return `${appbar('Feeder',{sub:S.feeder})}
+  return `${appbar('Feeder',{sub:S.feeder})}${sameStrip()}
     <div class="scroll" style="background:var(--g50)">
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         ${sec(I.tech(),'Tech',`
@@ -1622,7 +1850,7 @@ function vFeederForm(){
 
 /* 3135 — read the span back, then commit it */
 function vFeederSummary(){
-  return `${appbar('Feeder',{sub:S.feeder})}
+  return `${appbar('Feeder',{sub:S.feeder})}${sameStrip()}
     <div class="scroll" style="background:var(--g50)">
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         <button class="card sm" style="padding:16px;display:flex;align-items:center;gap:12px;width:100%;text-align:left">
@@ -1652,11 +1880,35 @@ function vFeederSummary(){
     ${botbar(primary('Submit','submit'), ghost('Edit','go:feeder-form'))}`;
 }
 
+/* 7 — A batch that has just been submitted IS the feeder, so the map that
+   follows Submit carries all of it. 3138 draws one pole because one pole is
+   what the single-asset flow put there; after a bulk submit that is a lie. */
+function vMapDoneBulk(){
+  const total = S.bulk.assets.length;
+  return `${bulkFeederMap({allDone:true, live:false, mode:'ends'})}
+    <div style="position:relative;z-index:5;display:flex;flex-direction:column;height:100%;pointer-events:none">
+      <div style="pointer-events:auto">${appbar(S.feeder)}${sameStrip()}</div>
+      <div style="flex:1;min-height:0"></div>
+      <div style="pointer-events:auto">
+        <div style="padding:0 16px 8px">
+          <div class="note" style="background:#fff;box-shadow:var(--sh-sm);align-items:flex-start">
+            <span class="tick">${I.check()}</span>
+            <p><strong>Feeder submitted.</strong> ${total} assets and
+            ${Math.max(total-1,0)} spans are on the map, and go up at the next sync.
+            </p></div></div>
+        ${floatbar({gap:16}, primary('Add Next Asset','new:asset'),
+                             ghost('Back to Substation','go:sessions'))}
+      </div>
+    </div>`;
+}
+
 /* 3138 — back on the map, the pole now standing */
 function vMapDone(){
+  if(S.bulk.submitted && S.bulk.assets.length) return vMapDoneBulk();
   return frame(mapB({sel:{n:'MVP/11/A/001'},selAct:'go:node-actions'}), {
     bar: appbar(S.feeder),
-    bottom: bulkStrip() + floatbar({gap:16}, primary('Add Next Asset','go:location'), exitBtn()),
+    top: sameStrip(),
+    bottom: bulkStrip() + floatbar({gap:16}, primary('Add Next Asset','new:asset'), exitBtn()),
   });
 }
 
@@ -1664,6 +1916,7 @@ function vMapDone(){
 function vNodeActions(){
   return frame(mapB({sel:{n:'MVP/33/B_001',blue:1},poles:[{x:145,y:432,n:'HVP/33/324'}]}), {
     bar: appbar(S.feeder),
+    top: sameStrip(),
     sheet: `<div class="sheet" style="max-height:292px">
         <div class="sheet-h" style="box-shadow:var(--sh-xs)">
           <button data-act="back" aria-label="Back">${I.back()}</button>
@@ -1693,7 +1946,7 @@ function vPoleView(){
         <span class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</span>
       </span>${I.chevR()}
     </button>`;
-  return `${appbar('Pole',{info:1})}
+  return `${appbar('Pole',{info:1})}${sameStrip()}
     <div class="scroll" style="background:var(--g50)">
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         ${accordion('gen',I.list(),'General',
@@ -1736,6 +1989,7 @@ const VIEWS = {
   'map-done':vMapDone, 'node-actions':vNodeActions, 'pole-view':vPoleView,
   'bulk':vBulk, 'bulk-run':vBulkRun, 'bulk-map':vBulkMap, 'bulk-review':vBulkReview,
   'bulk-pairs':vBulkPairs, 'asset-ref':vAssetRef, 'bulk-summary':vBulkSummary,
+  'bulk-folder':vBulkFolder, 'bulk-zip':vBulkZip,
 };
 function render(){
   document.getElementById('app').innerHTML = (VIEWS[S.view]||vSessions)();
@@ -1764,12 +2018,63 @@ document.getElementById('app').addEventListener('click', e=>{
   if(verb==='shoot'){ S.photos = Math.min(S.photos+3, 6); back(); return; }
   if(verb==='rmphoto'){ S.photos = Math.max(S.photos-1, 0); render(); return; }
   if(verb==='pick'){ S.r[a] = b; render(); return; }
-  if(verb==='submit'){ S.placed = true; go('map-done'); return; }
+  if(verb==='tpl'){ S.tpl = (a==='custom') ? -1 : Number(a); go('pole-tech'); return; }
+  // Starting an asset by hand clears what the last one left behind. One set of
+  // fields stands in for every asset here, so without this the next pole opens
+  // carrying the previous pole's photos and template.
+  if(verb==='new'){ S.photos = 0; S.maintFilled = false; S.tpl = 0; go('location'); return; }
+  if(verb==='submit'){
+    S.placed = true;
+    // once a feeder is on the map, a pole added by hand joins it rather than
+    // standing alone, so the map after this Submit still tells the truth
+    if(S.bulk.submitted) bulkAdd();
+    go('map-done'); return;
+  }
 
   if(verb==='bulk'){
-    if(a==='start'){ S.bulk.shots = 0; S.bulk.active = false; go('bulk'); return; }
-    if(a==='pick'){ S.bulk.shots = BULK_SHOTS; S.bulk.noloc = BULK_NOLOC; render(); return; }
-    if(a==='clear'){ S.bulk.shots = 0; S.bulk.assets = []; render(); return; }
+    if(a==='start'){
+      S.bulk.shots = 0; S.bulk.active = false; S.bulk.submitted = false;
+      S.bulk.src = null; S.bulk.zipErr = null; S.bulk.opening = 0;
+      go('bulk'); return;
+    }
+    if(a==='src'){
+      S.bulk.src = {kind:'photos', name:'Camera roll',
+                    sub:`Today's captures · ${BULK_SHOTS} photos`};
+      S.bulk.shots = BULK_SHOTS; S.bulk.noloc = BULK_NOLOC; render(); return;
+    }
+    if(a==='clear'){
+      S.bulk.shots = 0; S.bulk.assets = []; S.bulk.src = null; render(); return;
+    }
+    if(a==='folder'){
+      const f = BULK_FOLDERS[Number(b)]; if(!f || !f.n) return;
+      S.bulk.src = {kind:'folder', name:f.name, sub:`Folder · ${f.n} photos found`};
+      S.bulk.shots = f.n; S.bulk.noloc = BULK_NOLOC;
+      back(); return;                       // straight back to the batch, now full
+    }
+    if(a==='zip'){
+      const k = Number(b), z = BULK_ZIPS[k]; if(!z) return;
+      // a zip has to be opened before anything is known about it, and that is
+      // the one place this flow can fail outright
+      const failAt = z.err === 'damaged' ? 1 : z.err === 'empty' ? 2 : 0;
+      S.bulk.zipI = k; S.bulk.zipErr = null; S.bulk.opening = 1; render();
+      const tick = ()=>{
+        if(S.view !== 'bulk-zip' || S.bulk.zipErr) return;
+        S.bulk.opening++;
+        if(failAt && S.bulk.opening > failAt){
+          S.bulk.opening = 0; S.bulk.zipErr = z.err; render(); return;
+        }
+        if(S.bulk.opening > 3){
+          S.bulk.opening = 0;
+          S.bulk.src = {kind:'zip', name:z.name, sub:`Zip file · ${z.n} photos found`};
+          S.bulk.shots = z.n; S.bulk.noloc = BULK_NOLOC;
+          back(); return;
+        }
+        render(); setTimeout(tick, 600);
+      };
+      setTimeout(tick, 600);
+      return;
+    }
+    if(a==='zipclose'){ S.bulk.zipErr = null; S.bulk.opening = 0; render(); return; }
 
     if(a==='run'){
       // walk the three reading steps, then show what came out
@@ -1789,7 +2094,7 @@ document.getElementById('app').addEventListener('click', e=>{
       S.bulk.menu = null;
       S.bulk.i = Number(b); S.bulk.active = true;
       S.photos = S.bulk.assets[S.bulk.i].shots;   // one, or the merged pair
-      S.maintFilled = false;
+      S.tpl = 0; S.maintFilled = false;           // 4 — a fresh template each asset
       S.hist = ['bulk-review'];
       S.view = 'asset-type'; render(); return;   // 3120, the type step
     }
@@ -1798,7 +2103,7 @@ document.getElementById('app').addEventListener('click', e=>{
       // the next asset is marked there, so the lineman picks it rather than
       // being dropped into a form with no sense of where he is.
       const asset = S.bulk.assets[S.bulk.i];
-      if(asset) asset.done = true;
+      if(asset){ asset.done = true; asset.tplName = poleTpl().name || 'Pole'; }
       S.bulk.active = false; S.bulk.i = -1;
       S.hist = ['bulk-map']; S.view = 'bulk-review';
       render(); return;
@@ -1823,6 +2128,7 @@ document.getElementById('app').addEventListener('click', e=>{
                       S.hist = [S.view]; S.view = 'bulk-review'; render(); return; }
     if(a==='submit'){
       S.placed = true; S.bulk.active = false; S.bulk.i = -1;
+      S.bulk.submitted = true;          // 7 — the map after this shows them all
       S.hist = []; go('map-done'); return;
     }
   }
