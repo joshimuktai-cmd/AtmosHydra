@@ -1096,7 +1096,7 @@
     var vb = [BOUNDS.x0 - pad, BOUNDS.y0 - 50, (BOUNDS.x1 - BOUNDS.x0) + pad * 2, (BOUNDS.y1 - BOUNDS.y0) + 120];
     var paths = EDGES.map(function (e) {
       var fid = feederOf(e.to.node);
-      var ink = feederInk(fid);
+      var ink = 'var(--sld-conductor)';
       var p = '<path d="' + edgePath(e) + '" class="sld-edge" style="stroke:' + ink + '"></path>';
       if (LAYERS.fnames && fid && NODES[fid]) {
         // the name sits on the drop into the asset, clear of the bus
@@ -1405,7 +1405,7 @@
       var out = '<g><foreignObject id="' + n.id + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '">' + inner + '</foreignObject>';
       if (it.toggle && n.type !== 'substation' && n.type !== 'pole' && LAYERS.expand) {
         out += '<path d="M' + it.cx + ',' + (it.y + it.h) + ' L' + it.cx + ',' + it.toggle.y +
-          '" class="sld-edge" style="stroke:' + feederInk(feederOf(n)) + '"></path>' +
+          '" class="sld-edge"></path>' +
           '<foreignObject x="' + it.toggle.x + '" y="' + it.toggle.y + '" width="' + G.toggle + '" height="' + G.toggle + '">' + toggleBtn(n.id) + '</foreignObject>';
       }
       return out + '</g>';
@@ -2168,31 +2168,30 @@
   /* LAYERS state. Every row is a real switch: hiding a feeder or an asset
      type drops it and everything under it out of kidsOf, so it leaves the
      layout as well as the drawing. */
-  /* M6: "No separate colour for every 33 kV feeder. Keep lines grey." The
-     build had a Colour by feeder mode in Layers > Styling, giving each feeder
-     its own ink off FEEDER_INK. The control is gone and the flag is pinned
-     off: telling feeders apart is done by naming them on their trunk and on
-     pole hover, and by letting the feeders a scenario touches stand out while
-     the rest recede. */
-  var LAYERS = { feeder: {}, type: {}, badge: true, expand: true, byFeeder: false, fnames: false, spans: false };
+  /* M6: "No separate colour for every 33 kV feeder. Keep lines grey."
+     The build had a Colour by feeder mode in Layers > Styling, giving each
+     feeder its own ink off FEEDER_INK. Removing the ROW was not enough --
+     the Styling card's master switch still set the flag, which is exactly
+     what "the Styling switch brings the colours back" reported. A flag that
+     nothing is supposed to turn on is a trap for whoever touches the group
+     toggles next, so the flag, FEEDER_INK and feederInk are gone outright
+     and the lines read the one grey token.
 
-  /* review, design task (High): "All lines on the map are the same magenta with
-     no feeder names ... the user cannot tell which feeder a pole belongs to."
-     Suggested fix: colour each feeder differently, label feeder names on the
-     lines, and show the feeder in the pole's tooltip. Live draws one grey, so
-     both of these are Layers switches and both start off. */
-  var FEEDER_INK = ['#6172F3', '#17B26A', '#F79009', '#F04438', '#7839EE',
-                    '#0BA5EC', '#EE46BC', '#4E5BA6', '#CA8504', '#15B79E'];
+     Telling feeders apart is done by naming them on their trunk and on pole
+     hover, and by letting the feeders in play stand out while the rest
+     recede -- see feedersInPlay. */
+  var LAYERS = { feeder: {}, type: {}, badge: true, expand: true, fnames: false, spans: false };
+
+  /* review, design task (High): "All lines on the map are the same magenta
+     with no feeder names ... the user cannot tell which feeder a pole belongs
+     to." The review suggested colouring each feeder differently. M6 overruled
+     that half -- live draws one grey and should stay that way -- so what
+     answers the review is the feeder NAME on the trunk and on pole hover,
+     plus the in-play highlight. The palette is not here any more. */
   function feederOf(n) {
     if (!n) return null;
     if (n.type === 'feeder') return n.id;
     return n.feeder || null;
-  }
-  function feederInk(fid) {
-    if (!LAYERS.byFeeder || !fid) return 'var(--sld-conductor)';
-    var list = kidsAll(NODES[PROPS.substation_id]).filter(function (n) { return n.type === 'feeder'; });
-    var i = list.map(function (n) { return n.id; }).indexOf(fid);
-    return i < 0 ? 'var(--sld-conductor)' : FEEDER_INK[i % FEEDER_INK.length];
   }
   var layerQ = '';
 
@@ -2214,7 +2213,7 @@
     LAYERS.feeder = {};
     LAYERS.type = { pole: p.pole, dist_substation: p.dt };
     LAYERS.badge = p.badge; LAYERS.expand = p.expand;
-    LAYERS.byFeeder = false; LAYERS.fnames = !!p.fn;   // M6: never on
+    LAYERS.fnames = !!p.fn;
   }
   function presetOn(p) {
     var allF = kidsAll(NODES[PROPS.substation_id])
@@ -2933,6 +2932,14 @@
         reserve({ x: (pt[0] + pd[0]) / 2 - 26, y: (pt[1] + pd[1]) / 2 - 11, w: 52, h: 22 });
       }
       reserve({ x: 8, y: H - 34, w: barPx + 20, h: 30 });
+      /* Both ends are often called "Pole-1" -- each feeder numbers its own
+         poles from 1. Qualifying them here was tried and taken out again:
+         this label box wraps at 14 characters and truncates at 16, so
+         "Pole-1 (Ramnagar_1027431)" came out as "Pole-1 (Ramnagar_10274...",
+         losing the closing bracket, and a second line on two more labels
+         crowds a map this small. The ends are already told apart by the
+         chips -- "Before . <feeder>" on the grey dashed line, "After .
+         <feeder>" on the solid blue one -- which is what M5 asked for. */
       /* the DT carries the longest name, so it is placed first */
       return name(pd, dt.name, true) + name(pt, to.name) + name(pf, from.name);
     }
@@ -3180,6 +3187,17 @@
      scenario touches -- moved from, moved to, cut, or edited. With no
      changes this is empty and every conductor is drawn exactly as before,
      so a resting canvas is untouched. */
+  /* M6: "Highlight only the selected feeder, or the two feeders in a move."
+     Only the second half was built -- a scenario lifted the feeders it
+     touched and let the rest recede, but selecting an asset did nothing.
+
+     Both halves are the same gesture, so this is one set: the feeders in
+     play. They are the union, not a choice between the two. Clicking an
+     asset elsewhere must not drop the feeders a move is comparing out of the
+     highlight -- the move is still the thing on screen.
+
+     A selected FEEDER counts as itself, which is what makes picking one in
+     Layers or on its trunk read as "show me this feeder". */
   function feedersInPlay() {
     var out = {};
     CHANGES.forEach(function (c) {
@@ -3188,6 +3206,13 @@
       var n = NODES[c.dt || c.at];
       if (n && feederOf(n)) out[feederOf(n)] = 1;
     });
+    var sel = selected && NODES[selected];
+    if (sel) {
+      var sf = sel.type === 'feeder' ? sel.id : feederOf(sel);
+      if (sf) out[sf] = 1;
+    }
+    /* the substation is every feeder's parent, so selecting it would light
+       them all and dim nothing -- the same as no highlight, but slower */
     return out;
   }
 
@@ -4801,7 +4826,7 @@
       .filter(function (n) { return n && keep(n.name); })
       .map(function (n) {
         return row(esc(n.name), fOn(n.id), 'lyr-f:' + n.id,
-          '<span style="width:14px;height:3px;border-radius:999px;background:' + feederInk(n.id) + '"></span>');
+          '<span style="width:14px;height:3px;border-radius:999px;background:var(--sld-conductor)"></span>');
       }).join('');
     var anyFeeder = fids.some(function (id) { return fOn(id); });
 
@@ -5931,8 +5956,10 @@
           var anyA = tOn('pole') || tOn('dist_substation');
           LAYERS.type.pole = !anyA; LAYERS.type.dist_substation = !anyA;
         } else if (grp === 'styling') {
+          /* M6: this is the "Styling switch" that brought the feeder colours
+             back. It set byFeeder alongside the two rows it actually owns. */
           var anyS = LAYERS.fnames || LAYERS.spans;
-          LAYERS.byFeeder = !anyS; LAYERS.fnames = !anyS; LAYERS.spans = !anyS;
+          LAYERS.fnames = !anyS; LAYERS.spans = !anyS;
         } else if (grp === 'labels') {
           var anyL = LAYERS.badge || LAYERS.expand;
           LAYERS.badge = !anyL; LAYERS.expand = !anyL;
@@ -5949,10 +5976,6 @@
       else if (a === 'lyr-expand-all') { expandAll(false); render(); fitSoon(); }
       else if (a === 'lyr-fn') { LAYERS.fnames = !LAYERS.fnames; render(); }
       else if (a === 'lyr-spans') { LAYERS.spans = !LAYERS.spans; render(); }
-      else if (a === 'lyr-all-s') {
-        var sOn = LAYERS.byFeeder && LAYERS.fnames;
-        LAYERS.byFeeder = !sOn; LAYERS.fnames = !sOn; render();
-      }
       else if (a === 'lyr-badge') { LAYERS.badge = !LAYERS.badge; render(); }
       else if (a === 'lyr-expand') { LAYERS.expand = !LAYERS.expand; render(); }
       else if (a === 'lyr-all-f') {

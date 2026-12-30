@@ -1875,3 +1875,63 @@ like it is at present?" That is a design decision for the team, not a defect.
 The two faults are fixed and the page still behaves the way live's does; a
 174-card panning surface may still be the wrong shape for a first screen, and
 this build does not pretend to have settled it.
+
+## Feeder colour and the before/after map — 30 Dec 2026
+
+### M6: the Styling switch brought the colours back
+
+"Keep lines grey. Highlight only the selected feeder, or the two feeders in a
+move." · "The Styling switch in Layers still gives every feeder its own
+colour."
+
+The earlier work removed the **Colour by feeder row** and left a comment
+saying the flag was "pinned off". It was not. Two group-level handlers still
+set it:
+
+- `lyr-m:styling`, the Styling card's master switch — the one the comment
+  reports — set `byFeeder` alongside the two rows it actually owns.
+- `lyr-all-s`, a second all-styling action that nothing rendered any more.
+
+A flag that nothing is *supposed* to turn on is a trap for whoever touches the
+group toggles next, which is exactly how this survived. So `LAYERS.byFeeder`,
+`FEEDER_INK` and `feederInk()` are **gone outright** rather than pinned, and
+the three call sites read the one grey conductor token. Measured with Styling
+switched on: **one stroke colour across all 42 lines.**
+
+### M6's other half was never built
+
+"Highlight only the selected feeder, **or** the two feeders in a move."
+
+Only the move half existed — `feedersInPlay()` read `CHANGES`, so a scenario
+lifted the feeders it touched and let the rest recede, but selecting an asset
+did nothing at all.
+
+Both halves are the same gesture, so they are now one set, and a **union**
+rather than a choice: clicking an asset elsewhere must not drop the feeders a
+move is comparing out of the highlight, because the move is still the thing on
+screen. Measured with two feeders open: selecting a DT dims **26 of 71** lines;
+selecting nothing dims none.
+
+Selecting the **substation** dims nothing, by design — it is every feeder's
+parent, so lighting them all is the same as no highlight.
+
+### M5 was already met, and one attempt at improving it was withdrawn
+
+Checked in the running build before changing anything. "Before" is grey
+(`#98A2B3`), "After" is blue (`#2B57E8`), and the feeders are named: on the
+chips for a cross-feeder move ("Before · 33 kva Holawas", "After · HAMIRPUR"),
+and on the map's own lines in every case. On a **same-feeder** move the chips
+drop the name deliberately — naming one feeder twice adds nothing — and the
+line labels still carry it, so the map is never unnamed.
+
+**One thing was tried and taken out again.** Each feeder numbers its own poles
+from 1, so a cross-feeder move labels both ends "Pole-1". Qualifying them by
+feeder — the rule the change log already uses — rendered as
+`Pole-1 (Ramnagar_10274…`: the map's label box wraps at 14 characters and
+truncates at 16, so long feeder names lost their closing bracket, and a second
+line on two more labels crowds a map this small.
+
+It is out because the ends are **already** told apart by the chips, each on
+its own coloured line — which is what M5 asked for. The ambiguity is recorded
+here rather than paid for with a worse map, and the comment in the code says
+it was tried, so nobody rebuilds it.
