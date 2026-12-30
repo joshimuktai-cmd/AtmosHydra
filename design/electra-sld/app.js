@@ -982,7 +982,11 @@
       (scmp ? ' flex-1 justify-center"' : '"') + '>' +
       (scmp ? compactStatRows(n) : statRows(n)) + '</div>' +
       '</div>' +
-      '<button type="button" data-toggle="' + n.id + '" class="px-5 py-4 flex flex-col justify-center items-center focus:outline-none' +
+      /* Same reason the landing card's Show carries one: the visible word
+         alone does not say which substation it acts on. */
+      '<button type="button" data-toggle="' + n.id + '"' +
+      ' aria-label="' + (isShown(n.id) ? 'Hide ' : 'Show ') + esc(n.name || 'this substation') + '"' +
+      ' class="px-5 py-4 flex flex-col justify-center items-center focus:outline-none' +
       '">' +
       '<div class="text-slate-600 font-semibold' +
       (scmp ? '" style="font-size:26px"' : ' text-lg"') + '>' +
@@ -1153,8 +1157,15 @@
       tag + '</div>' : '') + '</div>';
   }
 
+  /* This announced nothing but "button", and there is one on every
+     expandable node, so the drawing was full of them. The name says what it
+     does and to what, and which way it goes, since the glyph alone carries
+     that. */
   function toggleBtn(nid) {
-    return '<button type="button" data-toggle="' + nid + '" class="border-2 border-gray-400 rounded p-1 w-8 h-8 flex justify-center items-center bg-white">' +
+    var tn = NODES[nid] || {};
+    var tlabel = (isShown(nid) ? 'Collapse ' : 'Expand ') + (tn.name || 'this asset');
+    return '<button type="button" data-toggle="' + nid + '" aria-label="' + esc(tlabel) + '"' +
+      ' class="border-2 border-gray-400 rounded p-1 w-8 h-8 flex justify-center items-center bg-white">' +
       (isShown(nid) ? glyph('minus') : glyph('plus')) + '</button>';
   }
 
@@ -2096,7 +2107,13 @@
   function sidebar() {
     var slots = RAIL.map(function (g, i) {
       var active = i === RAIL_ACTIVE;
-      return '<button type="button"' + (active ? ' data-act="to-network" title="Network View"' : ' disabled') +
+      /* The other eight are DECORATION: disabled stand-ins for a product nav
+         this prototype does not implement. They are hidden from the
+         accessibility tree rather than named, because any name would invent a
+         section that does not exist -- and being disabled they take no focus,
+         so nothing is made unreachable by hiding them. */
+      return '<button type="button"' +
+        (active ? ' data-act="to-network" title="Network View"' : ' disabled aria-hidden="true"') +
         ' class="w-10 h-10 rounded grid place-items-center ' +
         (active ? 'bg-indigo-25 text-indigo-500' : 'text-gray-400') + '">' + glyph(g) + '</button>';
     }).join('');

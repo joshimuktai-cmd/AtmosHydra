@@ -2564,3 +2564,28 @@ Two notes, neither fixed:
   which is the recorded house value for dots and pills, and `9999px` from nine
   `rounded-full` utilities. Both exceed any half-height, so they render
   identically. Recorded rather than churned.
+
+### Every control now announces itself — 30 Dec 2026
+
+The sixteen are done, but two of them were not what I said they were when I
+reported them. **The camera bar was never nameless**: `CAM_GROUPS` carries a
+label per button and `cameraBar()` already emits it as both `title` and
+`aria-label` — Pan up, Pan down, Zoom in, Reset view and the rest. I had
+grouped eight buttons by their CSS class and assumed. The eight were
+`toggleBtn`, the expand control that sits on **every expandable node**, which
+is why there were so many.
+
+| was | now |
+|---|---|
+| `toggleBtn`, one per expandable node | `Expand <name>` / `Collapse <name>`, following its own state |
+| the substation's `Show` / `Hide` | `Show <name>` / `Hide <name>`, as the landing card's Show already did |
+| the 8 disabled rail icons | `aria-hidden="true"` |
+
+**The rail is hidden rather than named, deliberately.** Those eight are
+disabled stand-ins for a product nav this prototype does not implement. Any
+name would invent a section that does not exist — the same objection that kept
+the pole's Power Rating at NA — and being disabled they take no focus, so
+hiding them makes nothing unreachable.
+
+Audited across landing, line view, layers open and directory open: **zero
+nameless interactive elements**, 185 checked on the landing page alone.
