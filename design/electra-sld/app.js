@@ -218,15 +218,20 @@
     return Math.sqrt(dx * dx + dy * dy);
   }
 
-  function layGeography() {
-    setLL(GSS, ORIGIN.lon, ORIGIN.lat);
-    var feeders = GSS.children.filter(function (k) { return NODES[k] && NODES[k].type === 'feeder'; });
+  /* M7: every substation the search lists can be opened, so this has to lay
+     out whichever one is being built -- it was written against the one
+     hardcoded GSS and its one origin. */
+  function layGeography(root, origin) {
+    root = root || GSS;
+    origin = origin || ORIGIN;
+    setLL(root, origin.lon, origin.lat);
+    var feeders = root.children.filter(function (k) { return NODES[k] && NODES[k].type === 'feeder'; });
 
     feeders.forEach(function (fid, i) {
       // fan the feeders around the station, with enough jitter that two of
       // them can wander towards each other and cross
       var bearing = (360 / feeders.length) * i + (rnd() - 0.5) * 22;
-      walkFeeder(NODES[fid], ORIGIN.lon, ORIGIN.lat, bearing);
+      walkFeeder(NODES[fid], origin.lon, origin.lat, bearing);
     });
 
     function step(lon, lat, bearing, metres) {
@@ -273,7 +278,7 @@
       }
     }
   }
-  layGeography();
+  layGeography(GSS, ORIGIN);
 
   /* --- conductor sizing -------------------------------------------------
      `mkPole` used to pick a conductor at RANDOM from the five, with no regard
@@ -366,6 +371,92 @@
     if (NODES[k].type === 'substation') countUnder(NODES[k]);
   });
 
+  /* ===================================================================
+     M7: "Search now lists every substation, but only Bansur opens. The
+     others say 'No network modelled'."
+
+     Only Bansur had a network, and the Show button on every other card did
+     nothing. Modelling all 174 up front would be ~200k nodes for a fixture;
+     instead a substation's network is built the first time it is OPENED, and
+     kept. The seed comes from the substation's own NAME, so the same station
+     gives the same network every time -- a planner who opens Chopanki twice
+     must not find two different grids.
+     =================================================================== */
+  var BUILT = {};                      // substation name -> node id
+
+  function seedFor(name) {
+    var h = 2166136261;
+    for (var i = 0; i < name.length; i++) {
+      h ^= name.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  /* a feeder with a chain of poles under it, and DTs hanging off the poles --
+     the same shape the 33 kV feeders in the Bansur fixture already have */
+  function growFeeder(f, root, want) {
+    var prev = f.id, p = 1, made = 0;
+    while (made < want) {
+      var pole = mkPole('Pole-' + p, prev, f.id);
+      (prev === f.id ? f : NODES[prev]).children.push(pole.id);
+      prev = pole.id; p++;
+      var n = Math.min(want - made, 1 + Math.floor(rnd() * 4));
+      for (var d = 0; d < n; d++) {
+        var nm = DT_NAMES[made % DT_NAMES.length] +
+          (made >= DT_NAMES.length ? ' ' + (1 + Math.floor(made / DT_NAMES.length)) : '');
+        pole.children.push(mkDT(nm, pole.id, f.id).id);
+        made++;
+      }
+    }
+  }
+
+  /* M7: open any substation -- building its network the first time, then
+     landing on its drawing. Everything that scopes to "the substation we are
+     looking at" reads PROPS.substation_id, so switching it is the whole move;
+     the view state that described the OLD tree is reset with it. */
+  function openSubstation(name) {
+    var meta = null;
+    allSubstations().some(function (m) { if (m.name === name) { meta = m; return true; } });
+    if (!meta) return;
+    var rootId = meta.live ? GSS.id : buildSubstation(meta);
+    if (!rootId) return;
+    PROPS.substation_id = rootId;
+    PROPS.shown_nodes = [rootId];
+    selected = null; SPANSEL = null; pickFor = null; DTFORM = null; ADDFLOW = null;
+    l2Id = null; reportList = null; cutConfirm = null;
+    findOpen = false; findQ = ''; findAll = null;
+    /* a run describes the grid it was made on, and this is a different grid */
+    RUN = null; metricMode = 'off'; compareOn = false;
+    goto('sld');
+  }
+
+  function buildSubstation(meta) {
+    if (BUILT[meta.name]) return BUILT[meta.name];
+    var wasSeed = seed;
+    seed = seedFor(meta.name);
+    try {
+      var hv = Number(meta.kv) * 1000;
+      var ss2 = mkSubstation(meta.name, null, hv, 33000, Number(meta.mva) || 100);
+      /* bigger stations carry more feeders, which is the one thing the
+         jurisdiction list actually tells us about them */
+      var nf = Math.max(3, Math.min(9, Math.round((Number(meta.mva) || 100) / 32) + 2));
+      for (var i = 0; i < nf; i++) {
+        var f = mkFeeder('33 kV Feeder ' + (i + 1), ss2.id, 33000, ss2.id);
+        ss2.children.push(f.id);
+        growFeeder(f, ss2.id, 10 + Math.floor(rnd() * 26));
+      }
+      /* its own patch of Rajasthan, so two stations never sit on each other
+         and a distance taken inside one stays true within it */
+      layGeography(ss2, { lon: 75.4 + (seedFor(meta.name) % 3000) / 1000,
+                          lat: 26.2 + (seedFor(meta.name + 'x') % 2600) / 1000 });
+      sizeConductors();
+      countUnder(ss2);
+      BUILT[meta.name] = ss2.id;
+      return ss2.id;
+    } finally { seed = wasSeed; }
+  }
+
   var PROPS = {
     timestamp: new Date().toISOString(),
     network_id: 1,
@@ -399,6 +490,9 @@
     var roots = [], at = {};
     JURIS_SRC.split('\n').forEach(function (line) {
       var p = line.split('|'), k = p[0];
+      /* M7: every substation can be opened now, so `live` no longer gates
+         the Show button -- it marks the ONE station whose network is the
+         hand-built Bansur fixture rather than one grown on demand. */
       if (k === 'A') { at.S.items.push(ss(p[1], Number(p[2]), Number(p[3]), p[1] === "VSS@[132 KV GSS BANSUR]")); return; }
       var node = { name: p[1], kind: KINDS[k], children: [], items: [] };
       if (k === 'Z') roots.push(node);
@@ -1669,17 +1763,25 @@
   }
 
   function networkCard(s) {
-    var g = s.live ? NODES[PROPS.substation_id] : null;
+    /* M7: a card reads the counts of the station it opens. Bansur's are the
+       fixture's; one that has been opened before reads its own; one never
+       opened yet has none to read, and says so rather than borrowing
+       Bansur's figures. */
+    /* the card reads the counts of the station it opens -- Bansur's are
+       always the fixture's, never "whichever one happens to be open now" */
+    var built = s.live ? GSS : (BUILT[s.name] ? NODES[BUILT[s.name]] : null);
+    var here = NODES[PROPS.substation_id] && NODES[PROPS.substation_id].name === s.name;
     return '<div class="w-96 bg-white rounded flex flex-col shadow-lg border-4 ' +
-      (s.live ? 'border-indigo-500' : 'border-transparent') + '">' +
+      (here ? 'border-indigo-500' : 'border-transparent') + '">' +
       '<div class="px-5 py-4 flex gap-6 justify-between items-center"><div class="flex flex-col gap-2">' +
       '<div class="text-black text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[275px]" title="' + esc(s.name) + '">' + esc(s.name) + '</div>' +
       '<div class="text-black text-lg font-normal">' + s.kv + ' kV • ' + s.mva + ' MVA</div></div>' +
       '<div>' + glyph('dots') + '</div></div>' +
-      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' + statRows(g || GSS, !!s.live) + '</div>' +
-      (s.live
-        ? '<button type="button" data-open-sld="1" class="px-5 py-4 flex flex-col justify-center items-center"><div class="text-slate-600 text-lg font-semibold">Show</div></button>'
-        : '<div class="px-5 py-4 flex flex-col justify-center items-center"><div class="text-gray-300 text-lg font-semibold">Show</div></div>') +
+      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' +
+      statRows(built || GSS, !!built) + '</div>' +
+      '<button type="button" data-open-ss="' + esc(s.name) + '" ' +
+      'class="px-5 py-4 flex flex-col justify-center items-center hover:bg-gray-50">' +
+      '<div class="text-slate-600 text-lg font-semibold">Show</div></button>' +
       '</div>';
   }
 
@@ -1743,11 +1845,12 @@
     if (!roots.length) {
       return '<div class="px-6 pb-6 pt-24"><div class="text-md text-gray-500">No substation in this jurisdiction.</div></div>';
     }
-    /* 152px, not pb-6: the dock's column is 56 (tools) + 8 + 52 (camera) and
-       sits 20 off the bottom, so 136 of the canvas is spoken for. The extra 16
-       is the gap a card keeps from it. This is the reason the Network View had
-       no dock before -- a card's Show footer ended underneath it. */
-    return '<div class="flex flex-wrap gap-6 px-6 pt-24" style="padding-bottom:152px">' +
+    /* This used to carry 152px of padding to hold the dock off the last card.
+       The pan is bounded by the content now (clampGrid), and that bound
+       already counts the dock in -- so the padding was reserving the same
+       space a second time, and scrolling to the end landed on a screenful of
+       nothing. 24px is the gap a card keeps, and no more. */
+    return '<div class="flex flex-wrap gap-6 px-6 pt-24" style="padding-bottom:24px">' +
       roots.map(function (z) { return jurisFrame(z, 0); }).join('') + '</div>';
   }
 
@@ -1923,15 +2026,15 @@
   function findRow(n) {
     /* a substation from the jurisdiction tree, not from this drawing */
     if (n.juris) {
-      var openable = !!n.live;
-      return '<' + (openable ? 'button type="button" data-act="open-juris-ss"' : 'div') +
-        ' class="w-full px-3 py-2 flex items-center gap-3 text-left' +
-        (openable ? ' hover:bg-gray-100' : ' opacity-60') + '">' +
+      /* M7: "All are listed. Only Bansur opens." Every one opens now, so the
+         row is always a button and the right-hand column always says what the
+         station is rather than apologising for not having it. */
+      return '<button type="button" data-open-ss="' + esc(n.name) + '" ' +
+        'class="w-full px-3 py-2 flex items-center gap-3 text-left hover:bg-gray-100">' +
         '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
         '<span class="block text-xs text-gray-500 truncate">' + esc(n.path) + '</span></span>' +
-        '<span class="shrink-0 text-xs tabular-nums ' + (openable ? 'text-gray-500' : 'text-gray-400') + '">' +
-        (openable ? n.kv + ' kV' : 'Network data not loaded') + '</span>' +
-        '</' + (openable ? 'button' : 'div') + '>';
+        '<span class="shrink-0 text-xs tabular-nums text-gray-500">' + n.kv + ' kV</span>' +
+        '</button>';
     }
     return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
       '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
@@ -5522,12 +5625,49 @@
   function camTransform() {
     return 'translate(' + cam.x + 'px,' + cam.y + 'px) scale(' + cam.k + ')';
   }
+  /* M8: "It can still be dragged until the screen is empty" and "the two
+     toolbars now cover part of the cards".
+
+     Both are the same defect. The landing page is a page of CARDS, and it was
+     panned by the rule written for the DIAGRAM -- keep 80px of it on screen
+     and otherwise let it go anywhere. So the cards could be dragged almost
+     off, and dragging up slid them under the dock, which the resting layout
+     had carefully reserved room for.
+
+     The diagram keeps the loose rule: it is bigger than any screen and the
+     user is navigating inside it. The card page is bounded by its own
+     CONTENT: pan inside it when it overflows, and stay put when it does not.
+     The bottom bound counts the dock in, so no card can hide beneath it. */
+  var DOCK_RESERVE = 136;            // tools 56 + gap 8 + camera 52 + 20 off the floor
+
+  var GRID_TOP = 24;                 // the inset recenter() rests the grid at
+
+  function clampGrid(el, c) {
+    var cw = c.clientWidth, ch = c.clientHeight;
+    var w = el.scrollWidth * cam.k, h = el.scrollHeight * cam.k;
+    var minX, maxX, minY, maxY;
+    if (w <= cw) {
+      /* narrower than the canvas: it sits centred, where recenter() puts it,
+         and there is nothing to pan to */
+      minX = maxX = Math.max(0, (cw - w) / 2);
+    } else { minX = cw - w; maxX = 0; }
+    if (h <= ch - DOCK_RESERVE) { minY = maxY = GRID_TOP; }
+    else { minY = ch - DOCK_RESERVE - h; maxY = GRID_TOP; }
+    var nx = Math.max(minX, Math.min(maxX, cam.x));
+    var ny = Math.max(minY, Math.min(maxY, cam.y));
+    if (nx !== cam.x || ny !== cam.y) { cam.x = nx; cam.y = ny; return true; }
+    return false;
+  }
+
   function applyCam() {
     var el = document.getElementById('pz');
     if (el) {
       el.style.transform = camTransform();
       var c = document.getElementById('canvas');
       if (c && c.clientWidth) {
+        if (view === 'network') {
+          if (clampGrid(el, c)) el.style.transform = camTransform();
+        } else {
         var r = el.getBoundingClientRect(), cr = c.getBoundingClientRect(), K = KEEP_ON_SCREEN;
         var dx = 0, dy = 0;
         if (r.width && r.height) {
@@ -5537,6 +5677,7 @@
           else if (r.top > cr.bottom - K) dy = (cr.bottom - K) - r.top;
         }
         if (dx || dy) { cam.x += dx; cam.y += dy; el.style.transform = camTransform(); }
+        }
       }
     }
     var z = document.getElementById('zoomLbl');
@@ -5683,7 +5824,10 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target;
-    if (t.closest('[data-open-sld]')) { goto('sld'); return; }
+    /* M7: Show opens whichever substation the card is for. It used to be one
+       flag with no name on it, so every card that had it opened Bansur. */
+    var oss = t.closest('[data-open-ss]');
+    if (oss) { openSubstation(oss.getAttribute('data-open-ss')); return; }
     /* C22: live selects the line itself and detaches from there. The span is
        named by its far end, so selecting it also selects that asset, and the
        Line card above the panel carries From, To and Detach. */
@@ -5771,10 +5915,6 @@
       else if (a === 'l2-back') { view = 'sld'; l2Id = null; render(); fitSoon(); }
       else if (a === 'find-open') { findOpen = true; render(); var fq = document.getElementById('find-q'); if (fq) fq.focus(); }
       else if (a === 'find-close') { findOpen = false; findQ = ''; findAll = null; render(); }
-      else if (a === 'open-juris-ss') {
-        findOpen = false; findQ = ''; findAll = null;
-        goto('sld');
-      }
       else if (a.indexOf('find-all:') === 0) { findAll = a.slice(9) || null; render(); }
       else if (a === 'recenter') recenter();
       else if (a === 'bar-move') { barTab = barTab === 'move' ? null : 'move'; render(); }
@@ -6036,14 +6176,32 @@
       return;
     }
     var fd = t.closest('[data-find]');
-    if (fd) { revealNode(fd.getAttribute('data-find')); render(); return; }
+    if (fd) {
+      /* C1 / C25: "On the first page, picking a DT still does not open
+         anything." revealNode opened it on the DRAWING, and the first page is
+         not the drawing -- so the asset was revealed on a view nobody was
+         looking at. Picking a result goes to the line view. */
+      var fid2 = fd.getAttribute('data-find');
+      findOpen = false; findQ = ''; findAll = null;
+      /* goto() resets shown_nodes and the selection -- that is its job, it is
+         entering a view fresh -- so the reveal has to happen AFTER it, or the
+         asset the user picked is closed again on the way in. */
+      if (view !== 'sld') goto('sld');
+      revealNode(fid2);
+      selected = fid2;
+      render(); fitSoon(); return;
+    }
     var nd = t.closest('[data-id]');
     if (nd) {
       var hit = nd.getAttribute('data-id');
-      // in edit mode, the next pole you click is the DT's new home
+      /* In edit mode the next pole you click is the DT's new home -- and it
+         goes through the SAME new-line form the list does. Relinking straight
+         from the canvas was a second, quieter version of live's flow that
+         skipped the conductor and phase the form asks for. */
       if (pickFor && NODES[hit] && NODES[hit].type === 'pole') {
-        doRelink(pickFor, hit);
-        selected = pickFor; pickFor = null; barTab = null;
+        selected = pickFor;
+        DTFORM = lineFormOpen(pickFor, hit);
+        barTab = null;
         render(); return;
       }
       selected = hit;

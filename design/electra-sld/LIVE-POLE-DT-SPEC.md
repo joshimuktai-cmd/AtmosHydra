@@ -1791,3 +1791,87 @@ is no variable to pick, nothing to compare and no report to open.
 **A change is not a drop, so it is not read in the three voltage bands.**
 Worse is red, better is green, no change is grey. Painting a 0.1% improvement
 in the green band would call it healthy on a feeder already over its limit.
+
+## Search, the landing page, and the Network Directory — 30 Dec 2026
+
+### M3 was already done
+
+"Use the existing Network Directory. It opens from the right, with TRANSCO
+Substation."
+
+Checked in the running build before changing anything: the drawer **is** on the
+right, 420px, titled **Network Directory**, and its five fields are Zone,
+Circle, Division, Subdivision and **TRANSCO Substation**. That work landed
+earlier and the comparison page's own note says so. Nothing was changed for
+M3 — a second version of a panel that already matches would be a regression
+dressed as progress.
+
+### M7: every substation opens
+
+"Search now lists every substation, but only Bansur opens. The others say
+'No network modelled'."
+
+Two separate faults sat behind that:
+
+1. **Show carried no name.** Every card's button was the same flag, so
+   whichever card you pressed, Bansur opened. It now carries the substation it
+   is for, and so does every search result.
+2. **Only Bansur had a network.** Modelling all 174 up front would be roughly
+   200,000 nodes in a fixture. A substation's network is instead **built the
+   first time it is opened**, and kept — a cold open measured at **20 ms**.
+
+The seed comes from the substation's **own name**, so the same station gives
+the same network every time. A planner who opens Chopanki twice must not find
+two different grids. Feeder count follows the MVA the jurisdiction list
+already records: 3 at the small end, 9 at the large.
+
+Each station is laid out on **its own patch of Rajasthan**, so two of them
+never sit on top of each other and a distance taken inside one stays true
+within it — the same rule the Bansur geography already follows.
+
+**A card that has never been opened shows dashes, not figures.** It would be
+easy to build all 174 on first paint to fill them in; that costs about three
+and a half seconds of work nobody asked for, to populate cards most people
+never look at. Bansur's card always reads the fixture's own counts, never
+"whichever station happens to be open".
+
+### C1 / C25: picking a DT from the first page
+
+"On the first page, picking a DT still does not open anything."
+
+It called `revealNode`, which opens an asset on the **drawing** — and the
+first page is not the drawing, so the asset was revealed on a view nobody was
+looking at. Picking any result now goes to the line view.
+
+The order matters, and the first attempt got it wrong: `goto()` resets
+`shown_nodes` and the selection, because entering a view fresh is its job. The
+reveal has to happen **after** it, or the asset the user picked is closed
+again on the way in.
+
+### M8: the landing page
+
+"It can still be dragged until the screen is empty." · "The two toolbars now
+cover part of the cards."
+
+Both are the same defect. The landing page is a page of **cards**, and it was
+being panned by the rule written for the **diagram**: keep 80px of it on
+screen and otherwise let it go anywhere. So the cards could be dragged almost
+off, and dragging up slid them under the dock — which the resting layout had
+carefully reserved room for.
+
+The diagram keeps the loose rule: it is bigger than any screen and the user is
+navigating inside it. The card page is now bounded by its **own content** —
+pan inside it where it overflows, stay put where it does not — and the bottom
+bound counts the dock in. Measured: the content stops exactly at the dock's
+floor, with **no card underneath it**.
+
+The 152px of padding that used to hold the dock off the last card is gone. The
+bound already reserves that space, so the padding was reserving it twice, and
+scrolling to the end landed on a screenful of nothing.
+
+**The open question is not answered.** M8 also asks "think of a better way to
+show the landing page — if we go with the existing one, should it be movable
+like it is at present?" That is a design decision for the team, not a defect.
+The two faults are fixed and the page still behaves the way live's does; a
+174-card panning surface may still be the wrong shape for a first screen, and
+this build does not pretend to have settled it.
