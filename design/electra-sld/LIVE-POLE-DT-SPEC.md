@@ -2292,3 +2292,45 @@ so it inherits `Load Percentage`, `Type of Area`, `Phase Configuration` and the
 rest of a DT's Tech Specification. Giving a substation its own branch needs
 live's substation panel first, which is not on the capture list yet and should
 be.
+
+### Filling the rest: derived where possible, stored only where it is identity — 30 Dec 2026
+
+The six remaining NAs on a pole and a feeder are filled. Three were **derived**
+rather than invented, because the model already held what they are made of.
+
+| field | asset | how |
+|---|---|---|
+| Incoming Voltage | pole | its feeder's voltage, **stated at display** |
+| Phase | pole | its feeder's phase, else `3 Phase`, **stated at display** |
+| Power Rating | feeder | √3 × line voltage × the trunk conductor's ampacity |
+| Code | pole | `3310450000 +` the last 4 digits of its own `internal_id`, mod 1000 |
+| Commission Year | pole | `2004 +` the same digits, mod 19 |
+
+**Stated, not stored, and that distinction is the point.** Adding a DT reads
+`pole.incoming_voltage` and falls back to `'11000'`. Writing the feeder's
+33 kV onto the pole would have made every newly added DT inherit 33 kV instead
+of the 11 kV a DT steps down from. So the pole's voltage and phase are read off
+the feeder where they are shown, which is exactly what the feeder's own Tech
+Specification already does with its phase, for the same reason. Verified by
+adding a DT on Pole-1 after the change: it reads **11kV / 415V**.
+
+**The seeded stream is untouched.** `mkPole` keeps a dead `rnd()` call so the
+fixture stays reproducible, so the two stored fields are derived from the
+pole's own `internal_id` instead of taking new draws. Checked against known
+values after the change: Rating 25 kVA, Service drop `Squirrel · 18 m`, Feeder
+`33 kva Holawas`, Parent Pole `Pole-1` — all unchanged.
+
+| panel | NA originally | now |
+|---|---|---|
+| DT | 0 | 0 |
+| Feeder | 5 | **0** |
+| Pole | 9 | **2** |
+| Substation | 10 | 9 |
+
+The pole's two are deliberate. **Parent Pole** is honest: the first pole on a
+feeder hangs off the feeder, not off a pole. **Power Rating** is left NA
+because nothing says what live means by a pole's rating — the span's thermal
+capacity, the structure, or nothing at all. The feeder's rating was derivable
+because a feeder's capacity IS its trunk conductor's; a pole's is not the same
+claim. Inventing a reading would be worse than the NA, so it goes on the
+capture list with the substation panel.

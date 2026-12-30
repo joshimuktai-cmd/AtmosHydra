@@ -348,6 +348,25 @@
   }
   sizeConductors();
 
+  /* A pole's panel showed Code and Commission Year as NA. Live's pole panel
+     has both, so they are rows this fixture never filled rather than rows to
+     drop. They are drawn from the pole's OWN internal_id, not from rnd():
+     mkPole keeps a dead rnd() call precisely so the seeded stream stays put,
+     and taking new draws here would shift every name, rating and span length
+     after it. Same input, same output, and the rest of the fixture untouched.
+     The other three NAs on a pole are derived where they are shown, because
+     the model already holds what they are made of; see the panel. */
+  function fillPoleIdentity() {
+    Object.keys(NODES).forEach(function (k) {
+      var n = NODES[k];
+      if (n.type !== 'pole') return;
+      var tail = Number(String(n.internal_id || '').replace(/\D/g, '').slice(-4) || 0);
+      if (n.asset_code == null) n.asset_code = String(3310450000 + (tail % 1000));
+      if (n.commission_year == null) n.commission_year = 2004 + (tail % 19);
+    });
+  }
+  fillPoleIdentity();
+
   /* Every headline count on a substation card, taken off the tree rather than
      asserted beside it. Walks children directly: kidsAll() is defined with the
      canvas, far below, and reads the same links. */
@@ -5504,6 +5523,17 @@
   /* The conductor the feeder's run is mostly built from. sizeConductors()
      already set one per pole from the load it carries, so this reads that
      rather than inventing a feeder-level wire that could contradict it. */
+  /* A feeder's Power Rating was NA. It is not a figure to invent beside the
+     conductor that decides it: this is the run's thermal capacity, root-3 x
+     line voltage x the trunk conductor's ampacity, so it cannot contradict
+     the Wire row directly above it. */
+  function lineCapacity(n, cond) {
+    var kv = Number(n.voltage || n.incoming_voltage || 0);
+    var amp = (CONDUCTORS.filter(function (c) { return c[0] === cond; })[0] || [])[1];
+    if (!kv || !amp) return null;
+    return Math.round(Math.sqrt(3) * kv * amp / 1000) * 1000;
+  }
+
   function trunkConductor(f) {
     var tally = {}, best = null;
     (function walk(x) {
@@ -5695,7 +5725,8 @@
 
     var techFields = isF
       ? field('Voltage', volt(n.voltage || n.incoming_voltage)) +
-        field('Power Rating', rating) + field('Feeder Type', n.feeder_type) +
+        field('Power Rating', rating || kva(lineCapacity(n, trunkConductor(n)))) +
+        field('Feeder Type', n.feeder_type) +
         /* An HT distribution feeder is three-phase; the model records phase on
            the DT, not the feeder, so this is stated rather than stored. */
         field('Phase', n.phase ? n.phase + ' Phase' : '3 Phase') +
@@ -5708,9 +5739,22 @@
            Nothing is lost: finding 10 (no conductor type or length) is
            answered by the Summary's "Conductor and span" row, which is where
            the DT keeps its "Service drop" too. */
-        ? field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
+        /* A pole carries its feeder's voltage and its phase; neither is
+           stored on the pole, and neither should be written there -- adding a
+           DT reads pole.incoming_voltage and would inherit 33 kV instead of
+           the 11 kV a DT steps down from. So both are STATED from the feeder
+           here, which is exactly what the feeder's own branch above does with
+           its phase and for the same reason.
+           Power Rating is left as it is. The other four were either the
+           feeder's to lend or the pole's own identity; this one depends on
+           what live means by a pole's rating -- the span's thermal capacity,
+           the structure, or nothing -- and no capture says which. Inventing a
+           reading would be worse than the NA. */
+        ? field('Incoming Voltage',
+            volt(n.incoming_voltage || n.voltage || (fdr ? (fdr.voltage || fdr.incoming_voltage) : null))) +
           field('Power Rating', rating) +
-          field('Phase', n.phase ? n.phase + ' Phase' : null)
+          field('Phase', n.phase ? n.phase + ' Phase'
+            : (fdr && fdr.phase ? fdr.phase + ' Phase' : '3 Phase'))
         : field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Outgoing Voltage', volt(n.outgoing_voltage)) +
           field('Power Rating', rating) +
