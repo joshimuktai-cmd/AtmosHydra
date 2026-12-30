@@ -2375,3 +2375,40 @@ the first pole on a feeder having no Parent Pole.
 > plainly did not apply. Every VALUE is the fixture's own; nothing here is
 > invented. If a capture shows live's substation Tech Specification, that
 > wins, and this table is the first thing to reconcile against it.
+
+### The landing page, checked — 30 Dec 2026
+
+Measured, not assumed. What it got right, so nobody re-opens it:
+
+- **Type and spacing.** Fonts 16 / 14 / 18 / 12 / 8, all on scale. Radii 4px,
+  one 9999px. Every transition 140ms. No black shadows.
+- **The 1,740 "off-scale" paddings are one element.** All of them are the card's
+  count chip, `w-20 h-8 px-2.5` — 870 chips, two sides each. `px-2.5` is 10px
+  and it is **live's own**, the same exception already recorded for the badge in
+  the analysis popover. Not a defect.
+- **Responsive.** Card is a fixed 384px: two per row at 768, three at 1280, no
+  horizontal overflow at either.
+- **Focus.** `:focus { outline: none }` with a 4px `rgba(97,114,243,.24)` ring on
+  `:focus-visible` — the EDGE token, and the correct modern pairing. Cards are
+  real `<button type="button">`, so they are keyboard-reachable already.
+
+**The headline counts are true of the thing you can open.** This was plan gap 3,
+and it now verifies both ways:
+
+| | card | checked against |
+|---|---|---|
+| Feeders | 08 × 33 kV + 11 × 11 kV = 19 | substation panel reads `Outgoing Feeders 19`; 19 feeders draw |
+| DTs | 1,212 | 1,698 `asset:` nodes − 483 pole rects = 1,215, which is the 1,212 DTs plus the GSS and its child substation |
+
+The 11 kV feeders are not missing from the line view — they hang off the GSS's
+one 33 kV substation child, which is why the card shows `33 kV Substations 01`.
+
+**One real fault, fixed.** All 174 cards carry the same visible word, so every
+button on the page had the accessible name **"Show"** and nothing said which
+substation it opened. Each now has `aria-label="Show <name>"` — 174 cards, 174
+distinct names. The visible text is live's and is untouched. The search
+results never had this problem: each of those buttons already contains its own
+substation name as text.
+
+**The 173 empty cards stay**, as ruled. Their 865 em dashes are 173 × 5 chips —
+placeholders, not a copy defect.

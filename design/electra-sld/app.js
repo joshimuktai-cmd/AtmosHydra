@@ -1980,7 +1980,11 @@
       '<div>' + glyph('dots') + '</div></div>' +
       '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' +
       statRows(built || GSS, !!built) + '</div>' +
+      /* All 174 cards carry the same visible word, so without a label every
+         button on this page has the accessible name "Show" and nothing says
+         which substation it opens. The visible text is live's and stays. */
       '<button type="button" data-open-ss="' + esc(s.name) + '" ' +
+      'aria-label="Show ' + esc(s.name) + '" ' +
       'class="px-5 py-4 flex flex-col justify-center items-center hover:bg-gray-50">' +
       '<div class="text-slate-600 text-lg font-semibold">Show</div></button>' +
       '</div>';
