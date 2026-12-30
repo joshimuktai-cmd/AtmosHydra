@@ -2066,3 +2066,59 @@ build whose `text-xl` is 18px it also set the type 2px too large. The card
 grew to 422 and pushed Hide 11px clear of the box. The full card keeps its
 classes; only the compact one is styled inline. [[electra-type-scale]] says
 check classes, not pixels — this is why.
+
+## M9: the eleven flows — 30 Dec 2026
+
+"Improve the existing flows, do not replace them." The comparison page's tally
+— three close to live, three partly back, five still changed — was taken on
+**26 December**, before this week's work. Rather than trust it either way, all
+eleven were walked in the running build.
+
+| # | Flow | Checked |
+|---|---|---|
+| 1 | Edit a DT | 5 icons; two-step form; consumer class in step 1; load level in step 2 |
+| 2 | Edit a pole | Edit, Add and Detach present; form carries conductor and length |
+| 3 | Search | Results grouped; picking a DT lands on the drawing |
+| 4 | Set the load level | Opens from Configure; all five of live's levels |
+| 5 | Add a DT, pole or solar rooftop | All three kinds offered, with the map pick |
+| 6 | **Name the simulation** | **Was the one real gap. Built this pass.** |
+| 7 | Link a DT | Detach turns the icon to Link; pole list; new-line form |
+| 8 | Unlink a line | A line is selectable; its card carries Detach |
+| 9 | Undo and change log | Undo in the toolbar; Redo appears after an undo; log inside the report |
+| 10 | Report | Grid Change Log, Share and Download all present |
+| 11 | Run an analysis | Voltage Regulation runs in one click, with no day step first |
+
+### Flow 6, the one still missing
+
+Live's Edit Mode **asks for a name and a description**. This build had the
+name only, offered in the change log, and only once a first change existed —
+so at the one moment live asks, nothing was asked, and the scenario could not
+be named until it had already been changed. That is the wrong way round.
+
+Three parts, all three fixed:
+
+- **Edit Mode asks.** Turning it on opens a "Name this simulation" step with
+  the name and the description, once per scenario (`SCENARIO_ASKED`), so
+  toggling Edit Mode off and on does not nag.
+- **There is a description.** `SCENARIO_DESC` sits beside `SCENARIO_NAME` and
+  rides to the report header and the CSV. A description nobody ever reads is
+  not a field, it is a form.
+- **The change log's box is no longer gated** on `CHANGES.length`. It stands
+  whenever Edit Mode is on and now carries both fields, so either place edits
+  either one.
+
+**Skip is a real answer**, and the step sits in the side panel rather than
+over the drawing. A prototype that traps you behind a modal before you have
+seen anything is worse than one that asks beside the work.
+
+**An ambiguity, left visible rather than papered over.** The page says only
+"Edit Mode asks for a name and description" — it does not say whether live
+puts that in a modal or beside the work. There was no live session to check
+against, so the side panel is a reading, not a transcription. If live uses a
+modal, this is the one thing in flow 6 to change.
+
+### Flow 9, worth stating so it is not re-raised
+
+Redo renders only after an undo, and goes away once the redo is spent. That is
+the behaviour, not a missing button: checked before an undo (absent), after
+one (present), after redoing (absent again).

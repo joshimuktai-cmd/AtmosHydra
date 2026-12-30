@@ -2627,6 +2627,13 @@
   /* live names a new scenario "Untitled Simulation"; it is live's own
      wording, not a name invented here */
   var SCENARIO_NAME = 'Untitled Simulation';
+  /* M9, "Name the simulation": live's Edit Mode asks for a name AND a
+     description. This build had the name only, and only offered to change it
+     once a first change existed -- so the one moment live asks, nothing was
+     asked. SCENARIO_ASKED records that the question has been put, so turning
+     Edit Mode off and on again does not keep asking. */
+  var SCENARIO_DESC = '';
+  var SCENARIO_ASKED = false;
   var SPANSEL = null;        // C22: the line the user has selected
   var pickFor = null;        // a DT waiting for its new pole
 
@@ -4332,6 +4339,10 @@
          it, and carry the name the simulation was given. */
       '<div><h1 class="text-xl font-semibold tracking-tight text-gray-900">Simulations Report</h1>' +
       '<div class="mt-0.5 text-base font-medium text-gray-700">' + esc(SCENARIO_NAME) + '</div>' +
+      /* M9: a description nobody ever reads is not a field, it is a form. It
+         shows here, under the name it belongs to. */
+      (SCENARIO_DESC
+        ? '<div class="mt-0.5 text-sm text-gray-600">' + esc(SCENARIO_DESC) + '</div>' : '') +
       '<div class="mt-0.5 text-sm text-gray-500">Every feeder this scenario touches, worst first. ' +
       'Click any count to see the assets behind it. Voltage drop comes from the analysis run in ' +
       'Analytic Tools, not from this page.</div>' +
@@ -4390,6 +4401,7 @@
     var line = function (a) { return a.map(q).join(','); };
     var out = [];
     out.push(line(['Simulations Report', SCENARIO_NAME]));
+    if (SCENARIO_DESC) out.push(line(['Description', SCENARIO_DESC]));
     out.push(line(['Analysis', RUN ? runShort() : 'No analysis has been run']));
     if (runStale()) out.push(line(['Warning', 'the scenario has changed since this run']));
     out.push('');
@@ -4850,14 +4862,50 @@
          the title card over the canvas. What was missing is any way to CHANGE
          it. This box edits that same name; it does not introduce a second
          one, and the title card and the report both follow it. */
-      (CHANGES.length
-        ? '<div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-1.5">Simulation name</label>' +
+      /* M9: this was gated on CHANGES.length, so the scenario could not be
+         named until it had already been changed -- the wrong way round. It
+         stands whenever Edit Mode is on, and carries the description too, so
+         either place can edit either field. */
+      (EDIT
+        ? '<div class="mb-4"><label for="sim-name" class="block text-sm font-medium text-gray-700 mb-1.5">Simulation name</label>' +
           '<input id="sim-name" autocomplete="off" value="' + esc(SCENARIO_NAME) + '" ' +
           'placeholder="Untitled Simulation" ' +
-          'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>'
+          'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>' +
+          '<div class="mb-4"><label for="sim-desc" class="block text-sm font-medium text-gray-700 mb-1.5">Description</label>' +
+          '<textarea id="sim-desc" rows="2" placeholder="What this scenario tries, and why" ' +
+          'class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
+          esc(SCENARIO_DESC) + '</textarea></div>'
         : '') +
       (groups || '<div class="text-sm text-gray-400">Turn on Edit Mode, pick a DT, then move, unlink or reconfigure it.</div>') +
       '</div></aside>';
+  }
+
+  /* M9: the step live opens Edit Mode with. Name and description, and a way
+     past it -- the description is live's field, not an extra of ours, and it
+     rides along to the report. */
+  function namePanel() {
+    return '<aside class="w-[480px] shrink-0 bg-white flex flex-col min-h-0 relative z-10 ' +
+      'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]">' +
+      sidePanelHead('Name this simulation',
+        'Give the scenario a name you will recognise in the report.', '') +
+      '<div class="flex-1 min-h-0 overflow-auto p-4">' +
+      '<div class="mb-4"><label for="sim-name-ask" class="block text-sm font-medium text-gray-700 mb-1.5">' +
+      'Simulation name</label>' +
+      '<input id="sim-name-ask" autocomplete="off" value="' + esc(SCENARIO_NAME) + '" ' +
+      'placeholder="Untitled Simulation" ' +
+      'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900"></div>' +
+      '<div class="mb-5"><label for="sim-desc-ask" class="block text-sm font-medium text-gray-700 mb-1.5">' +
+      'Description</label>' +
+      '<textarea id="sim-desc-ask" rows="3" ' +
+      'placeholder="What this scenario tries, and why" ' +
+      'class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-sm text-gray-900">' +
+      esc(SCENARIO_DESC) + '</textarea></div>' +
+      '<div class="flex gap-2">' +
+      '<button type="button" data-act="simname-save" ' +
+      'class="h-10 px-4 rounded bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save</button>' +
+      '<button type="button" data-act="simname-skip" ' +
+      'class="h-10 px-4 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-100">Skip</button>' +
+      '</div></div></aside>';
   }
 
   /* Atmos's own Layers panel, ported from
@@ -5721,7 +5769,8 @@
       (under === 'l2' ? renderL2() : isSld ? renderCanvas() : networkGrid()) + '</div>' +
       /* the camera bar is a row of the dock's column on every view now */
       (under === 'l2' ? l2TitleCard() : isSld ? simChip() : '') + toolbar() + '</div>' +
-      (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel() : barTab ? '' : panel())
+      (isSld ? (barTab === 'layers' ? layersPanel() : barTab === 'changes' ? changesPanel()
+        : barTab === 'simname' ? namePanel() : barTab ? '' : panel())
         : under === 'l2' ? panel() : '') +
       '</div></div>' + (reportOpen ? reportModal() : '');
     sizeGrid();
@@ -6106,7 +6155,25 @@
         var lOn = LAYERS.badge && LAYERS.expand;
         LAYERS.badge = !lOn; LAYERS.expand = !lOn; render();
       }
-      else if (a === 'bar-edit') { EDIT = !EDIT; pickFor = null; if (!EDIT && barTab === 'changes') barTab = null; render(); }
+      else if (a === 'bar-edit') {
+        EDIT = !EDIT; pickFor = null;
+        if (!EDIT && (barTab === 'changes' || barTab === 'simname')) barTab = null;
+        /* M9: this is the moment live asks. Asked once per scenario, and in
+           the side panel rather than over the drawing -- a prototype that
+           traps you behind a modal before you have seen anything is worse
+           than one that asks beside the work. Skip is a real answer: the
+           scenario keeps live's own "Untitled Simulation". */
+        if (EDIT && !SCENARIO_ASKED) barTab = 'simname';
+        render();
+      }
+      else if (a === 'simname-save') {
+        var sn = document.getElementById('sim-name-ask');
+        var sd = document.getElementById('sim-desc-ask');
+        if (sn) SCENARIO_NAME = sn.value.trim() || 'Untitled Simulation';
+        if (sd) SCENARIO_DESC = sd.value.trim();
+        SCENARIO_ASKED = true; barTab = null; render();
+      }
+      else if (a === 'simname-skip') { SCENARIO_ASKED = true; barTab = null; render(); }
       /* picking a mode opens its window step; the run happens from there */
       /* C15: "Voltage Regulation runs in one click." Picking the mode used
          to open a day-and-time step with its own Run analysis button, so the
@@ -6378,6 +6445,8 @@
       if (card) { card.textContent = SCENARIO_NAME; card.title = SCENARIO_NAME; }
       return;        // no render: it would take the caret with it
     }
+    /* same rule as the name: keep the value, never re-render under the caret */
+    if (e.target && e.target.id === 'sim-desc') { SCENARIO_DESC = e.target.value; return; }
     if (e.target && e.target.id === 'find-q') {
       findQ = e.target.value; findOpen = true; findAll = null;
       render();
