@@ -251,7 +251,8 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
   display:flex;align-items:center;justify-content:center;
 }
 .pole-sm{
-  position:absolute;width:83px;display:flex;flex-direction:column;align-items:center;gap:1px;
+  position:absolute;width:83px;display:flex;flex-direction:column;align-items:center;
+  gap:7px;padding-top:1px;   /* 1 + 12 + 7 + 18 = the Figma's 38 */
 }
 .pole-sm .d{
   width:12px;height:12px;border-radius:999px;background:var(--g600);
@@ -525,6 +526,11 @@ function assetBar(title, opts={}){
   }
   return appbar(title, opts);
 }
+/* Some map screens carry no bottom bar at all — the Figma floats the button
+   straight on the map, 24px off the bottom. 3123 is one. */
+function floatbar({gap=8, bottom=16}={}, ...buttons){
+  return `<div style="padding:0 16px ${bottom}px;display:flex;flex-direction:column;gap:${gap}px">${buttons.join('')}</div>`;
+}
 function botbar(...buttons){ return `<div class="botbar">${buttons.join('')}</div>`; }
 /* An open bulk batch holds the exit shut. "Forced asset by asset" is only true
    if the way out of the map is closed too, not just the button on the review. */
@@ -570,11 +576,11 @@ function mapA(opts={}){
     </svg>` : '';
   const pin = opts.pin ? `<div style="position:absolute;left:284px;top:171px">${I.pinBlue()}</div>` : '';
   const gps = opts.gps !== false ? `
-    <div class="halo" style="left:${opts.gpsX-66}px;top:${opts.gpsY-66}px;width:132px;height:132px"></div>
+    <div class="halo" style="left:${opts.gpsX-54}px;top:${opts.gpsY-54}px;width:108px;height:108px"></div>
     <div class="gps" style="left:${opts.gpsX-8}px;top:${opts.gpsY-8}px"></div>` : '';
   const nodes = (opts.nodes||[
-      {x:216,y:410,n:'HVP/33/A_324'},
-      {x:163,y:592,n:'HVP/33/A_323'},
+      {x:210,y:402,n:'HVP/33/A_324'},    // Frame 1000009250
+      {x:170,y:562,n:'HVP/33/A_323'},    // Frame 1000009240
     ]).map(d=>`<div class="node ${d.last?'last':''}" style="left:${d.x}px;top:${d.y}px">
         <div class="ring"></div><div class="nm">${d.n}</div></div>`).join('');
   const span = opts.span ? `<img class="ov" src="${IMG}map-span.svg" alt=""
@@ -585,13 +591,13 @@ function mapA(opts={}){
            style="left:-143.31%;top:-215.25%;width:516.01%;height:351.52%">
     </div>
     <img class="ov" src="${IMG}map-roads.svg" alt="" style="left:137px;top:-113px;width:362px;height:986px">
-    <img class="ov" src="${IMG}map-feeder.svg" alt="" style="left:122px;top:234.5px;width:137px;height:601px">
+    <img class="ov" src="${IMG}map-feeder.svg" alt="" style="left:122px;top:234.5px;width:130px;height:601px">
     ${span}${gps}${dash}
     <div class="mkr-sub" style="left:78px;top:220px">
       <div class="disc">${I.sub()}</div>
       <div class="nm">Adarsh Nagar Substation</div>
     </div>
-    <div class="flabel" style="left:172px;top:277px;transform:rotate(53.02deg)">Adarsh Nagar 33kV feeder 1A</div>
+    <div class="flabel" style="left:224.5px;top:334.8px;transform:translate(-50%,-50%) rotate(53.02deg)">Adarsh Nagar 33kV feeder 1A</div>
     ${nodes}${pin}${opts.extra||''}
   </div>`;
 }
@@ -611,10 +617,10 @@ function mapB(opts={}){
     <img class="ov" src="${IMG}m2-seg1.svg" alt="" style="left:136px;top:356.5px;width:75px;height:148.5px">
     <img class="ov" src="${IMG}m2-seg2.svg" alt="" style="left:145.5px;top:509px;width:21.5px;height:65.5px">
     <img class="ov" src="${IMG}m2-seg3.svg" alt="" style="left:113px;top:581px;width:31px;height:92px">
-    <div class="halo" style="left:177px;top:240px;width:108px;height:108px"></div>
-    <div class="gps" style="left:223px;top:286px"></div>
+    <div class="halo" style="left:194px;top:194px;width:108px;height:108px"></div>
+    <div class="gps" style="left:240px;top:240px"></div>
     <svg style="position:absolute;inset:0;pointer-events:none" width="360" height="800">
-      <line x1="210" y1="353" x2="231" y2="294" stroke="#2970FF" stroke-width="3"
+      <line x1="245" y1="258" x2="215" y2="344" stroke="#2970FF" stroke-width="3"
             stroke-dasharray="7 6" stroke-linecap="round"/>
     </svg>
     <div style="position:absolute;left:95px;top:358px;width:82px;display:flex;flex-direction:column;align-items:center;gap:4px">
@@ -623,8 +629,8 @@ function mapB(opts={}){
     </div>
     <div class="badge3" style="left:141px;top:351px">3</div>
     ${poles}
-    <button data-act="${opts.selAct||''}" style="position:absolute;left:170px;top:342px;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px">
-      <div style="width:22px;height:22px;border-radius:999px;background:${sel&&sel.blue?'#2970FF':'#344054'};
+    <button data-act="${opts.selAct||''}" style="position:absolute;left:170px;top:342px;width:83px;display:flex;flex-direction:column;align-items:center;gap:2px">
+      <div style="width:24px;height:24px;border-radius:999px;background:${sel&&sel.blue?'#2970FF':'#344054'};
                   filter:drop-shadow(var(--sh-xs));display:flex;align-items:center;justify-content:center">
         ${I.pause()}
       </div>
@@ -655,7 +661,7 @@ function vSessions(){
     </button>`).join('');
 
   const drawer = open ? `
-      <div style="background:#fff;padding:16px;display:flex;flex-direction:column;gap:16px;
+      <div style="background:#fff;padding:16px 24px;display:flex;flex-direction:column;gap:16px;
                   box-shadow:var(--sh-sm)">
         <button style="display:flex;align-items:center;gap:12px" data-act="sessions:0">
           <span class="sect">Active Sessions</span><span class="count">04</span>
@@ -663,7 +669,7 @@ function vSessions(){
         ${list}
         <div style="width:52px;height:4px;border-radius:999px;background:var(--g200);margin:0 auto"></div>
       </div>`
-    : `<button style="width:100%;background:#fff;padding:16px;display:flex;align-items:center;
+    : `<button style="width:100%;background:#fff;padding:16px 24px;display:flex;align-items:center;
                       justify-content:space-between;box-shadow:var(--sh-sm)" data-act="sessions:1">
          <span style="display:flex;align-items:center;gap:12px">
            <span class="sect">Active Sessions</span><span class="count">04</span>
@@ -674,7 +680,7 @@ function vSessions(){
   return frame(mapA({gpsX:205,gpsY:248}), {
     bar: appbar(open?'Adarsh Nagar Substation':'Add Asset'),
     top: drawer,
-    bottom: botbar(primary('Add Next Asset','feeder:'+S.feeder)),
+    bottom: floatbar({bottom:24}, primary('Add Next Asset','feeder:'+S.feeder)),
   });
 }
 
@@ -1306,7 +1312,7 @@ function vFeederSummary(){
 function vMapDone(){
   return frame(mapB({sel:{n:'MVP/11/A/001'},selAct:'go:node-actions'}), {
     bar: appbar(S.feeder),
-    bottom: bulkStrip() + botbar(primary('Add Next Asset','go:location'), exitBtn()),
+    bottom: bulkStrip() + floatbar({gap:16}, primary('Add Next Asset','go:location'), exitBtn()),
   });
 }
 
