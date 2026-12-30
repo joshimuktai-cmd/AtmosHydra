@@ -1079,10 +1079,10 @@
              change at all is grey -- a band colour here would call a 0.1%
              change "healthy" on a feeder already over its limit. */
           (fig && fig.delta
-            ? (run.vr > 0.0005 ? '#F044381F;color:#F04438'
-               : run.vr < -0.0005 ? '#17B26A1F;color:#17B26A'
+            ? (run.vr > 0.0005 ? '#F044381F;color:#B42318'
+               : run.vr < -0.0005 ? '#17B26A1F;color:#067647'
                : '#F2F4F7;color:#667085')
-            : heatOf(run.vr) + '1F;color:' + heatOf(run.vr)) +
+            : heatOf(run.vr) + '1F;color:' + inkOf(run.vr)) +
           '">' + (fig && fig.delta && run.vr > 0.0005 ? '+' : '') + pctText(run.vr) + '</span>'
         : '<div class="text-gray-900 shrink-0">' + glyph('dots') + '</div>') +
       '</div></div>';
@@ -1499,14 +1499,17 @@
              own x, well left of this. Left edge aligned with the name, 7px of
              air between the two. The NAME keeps live's x; only the badge
              moved. */
-          var pInk = pDelta
+          var pTint = pDelta
             ? (pvr > 0.0005 ? '#F04438' : pvr < -0.0005 ? '#17B26A' : '#667085')
             : heatOf(pvr);
+          var pInk = pDelta
+            ? (pvr > 0.0005 ? '#B42318' : pvr < -0.0005 ? '#067647' : '#667085')
+            : inkOf(pvr);
           var pt = (pDelta && pvr > 0.0005 ? '+' : '') + pctText(pvr),
               pw = 16 + pt.length * 9.5,
               px = it.x + 24, py = it.y - 46;
           pbadge = '<g><rect x="' + px + '" y="' + py + '" width="' + pw + '" height="24" rx="4" ' +
-            'fill="' + pInk + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
+            'fill="' + pTint + '1F"/><text x="' + (px + pw / 2) + '" y="' + (py + 17) +
             '" text-anchor="middle" font-size="15" font-weight="700" fill="' + pInk +
             '">' + pt + '</text></g>';
         }
@@ -2436,6 +2439,12 @@
      as a breach in the report. These are now live's two figures, and every
      band, badge, legend and headroom figure derives from them, so one
      vocabulary runs through the whole module. */
+  /* These two set the bands, the badge colours, the legend and the pole
+     panel's headroom field, all of which read them. Live's report does not:
+     its rows are headed "Count of DTs with VR > 8%" and "> 6%" verbatim, so
+     those strings stay literal. Change a number here and that wording has to
+     change with it, or the report will count by one threshold and name
+     another. */
   var VR_WARN = 6, VR_BAD = 8;
 
   /* The merged app only ever analysed 11 kV feeders because that was the only
@@ -2577,6 +2586,15 @@
   var lfDay = null, lfSlot = SLOTS[2];
 
   function heatOf(v) { return v == null ? null : v > VR_BAD ? '#F04438' : v > VR_WARN ? '#F79009' : '#17B26A'; }
+
+  /* heatOf is the BAND, and the badges painted their text in it over a 12%
+     wash of itself. Measured, that reads at 2.45 : 1 for green, 2.12 for
+     amber and 3.20 for red, against the 4.5 small text needs -- amber worst,
+     which is the band a reader most needs to catch. inkOf is the same three
+     bands at their 700, which takes them to 5.06, 4.91 and 5.60. The wash
+     still comes from heatOf, so the badges keep their colour language and
+     only the figure inside them darkens. */
+  function inkOf(v) { return v == null ? null : v > VR_BAD ? '#B42318' : v > VR_WARN ? '#B54708' : '#067647'; }
 
   /* Every voltage-drop figure went through toFixed(2), which on a 33 kV
      feeder is not enough to say anything: 8-15 DTs totalling a few hundred
