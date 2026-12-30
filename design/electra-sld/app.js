@@ -1911,7 +1911,12 @@
   function searchSelect(key, label, value) {
     var opts = optionsFor(key);
     var open = jsOpen === key;
+    /* Five of these sit in one column and each reads "Select…", so without a
+       label every one of them has the same accessible name and nothing says
+       which level it sets. The level name is drawn beside the button, but a
+       button takes no <label>, so it has to be stated here. */
     var trigger = '<button type="button" data-js="' + key + '" ' +
+      'aria-label="' + esc(label) + (value ? ': ' + esc(value) : '') + '" ' +
       'class="w-full h-11 px-3 rounded border bg-white flex items-center justify-between gap-2 text-left ' +
       (open ? 'border-gray-400 shadow-ring-gray' : 'border-gray-300 shadow-xs') + '">' +
       '<span class="truncate text-md ' + (value ? 'text-gray-900' : 'text-gray-500') + '">' + esc(value || 'Select…') + '</span>' +
@@ -1950,12 +1955,17 @@
        from the right." It is a right-hand drawer now, and it is called what
        live calls it. One column: at 420px a two-up grid cut the substation
        names in half, and these names run long. */
-    return '<div class="fixed right-0 top-0 bottom-0 z-40 w-[420px] bg-white border-l border-gray-200 ' +
+    /* role without aria-modal on purpose: nothing traps focus here, so
+       claiming modality would tell a screen reader the rest of the page is
+       unreachable when Tab still leaves. The report dialog has the focus
+       behaviour to back the stronger claim; this panel does not. */
+    return '<div role="dialog" aria-label="Network Directory" ' +
+      'class="fixed right-0 top-0 bottom-0 z-40 w-[420px] bg-white border-l border-gray-200 ' +
       'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)] flex flex-col">' +
       '<div class="px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-3 shrink-0">' +
       '<div class="flex flex-col gap-0.5"><span class="text-sm font-bold text-gray-900">Network Directory</span>' +
       '<span class="text-xs text-gray-500">Set the area this network view covers</span></div>' +
-      '<button type="button" data-act="juris-close" class="w-6 h-6 rounded border border-gray-300 bg-white text-gray-500 grid place-items-center">✕</button></div>' +
+      '<button type="button" data-act="juris-close" aria-label="Close Network Directory" class="w-6 h-6 rounded border border-gray-300 bg-white text-gray-500 grid place-items-center">✕</button></div>' +
       '<div class="px-4 py-3 flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto">' + fields + '</div>' +
       '<div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 shrink-0">' +
       '<button type="button" data-act="juris-clear" class="h-9 px-4 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100">Clear</button>' +
@@ -2154,16 +2164,28 @@
     var q = findQ.trim().toLowerCase();
     if (!q) return [];
     var qn = q.replace(/[^a-z0-9]/g, '');
-    var out = [];
+    var out = [], seenSub = {};
+    function subKey(nm) { return String(nm || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
     if (qn) {
       allSubstations().forEach(function (ss2) {
-        if (findHay(ss2).indexOf(qn) >= 0) out.push(ss2);
+        if (findHay(ss2).indexOf(qn) >= 0) { out.push(ss2); seenSub[subKey(ss2.name)] = 1; }
       });
     }
     (function walk(n) {
       if (!n) return;
-      if (String(n.name || '').toLowerCase().indexOf(q) >= 0 ||
-          String(n.asset_code || '').toLowerCase().indexOf(q) >= 0) out.push(n);
+      var hit = String(n.name || '').toLowerCase().indexOf(q) >= 0 ||
+        String(n.asset_code || '').toLowerCase().indexOf(q) >= 0;
+      /* The walk starts AT the open substation, which allSubstations() has
+         already listed off the jurisdiction tree. They are two different
+         objects for one station -- the jurisdiction entry is synthesised from
+         JURIS_ROOTS and carries a breadcrumb but no id, the tree node carries
+         an id -- so no id-based check would have caught it, and the station
+         was offered twice under one heading and counted twice in the heading's
+         total. The jurisdiction entry is the one kept: it shows the same
+         breadcrumb every other substation result shows. A substation reached
+         only by the walk, such as this GSS's 33 kV child, is not in that list
+         and is still pushed. */
+      if (hit && !(n.type === 'substation' && seenSub[subKey(n.name)])) out.push(n);
       (n.children || []).forEach(function (k) { walk(NODES[k]); });
     })(NODES[PROPS.substation_id]);
     return out;
@@ -2306,6 +2328,7 @@
       '<input id="find-q" type="search" value="' + esc(findQ) + '" placeholder="Find a substation, feeder, pole or DT" ' +
       'class="h-11 w-full pl-10 pr-10 bg-white rounded text-sm outline-none">' +
       '<button type="button" data-act="find-close" title="Close search" ' +
+      'aria-label="Close search" ' +
       'class="absolute right-2 w-7 h-7 grid place-items-center text-gray-500 hover:text-gray-900">\u2715</button></div>' +
       list + '</div>';
   }

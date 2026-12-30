@@ -2412,3 +2412,55 @@ substation name as text.
 
 **The 173 empty cards stay**, as ruled. Their 865 em dashes are 173 × 5 chips —
 placeholders, not a copy defect.
+
+### Search and the Network Directory, checked — 30 Dec 2026
+
+**One real bug in search: a substation could be listed twice.** `findMatches`
+collects from two places — `allSubstations()`, which synthesises an entry per
+station off `JURIS_ROOTS` with a breadcrumb and **no id**, and a walk that
+starts at `NODES[PROPS.substation_id]` and pushes real tree nodes. The walk
+starts *at the open substation*, so when the query matched its name it was
+pushed by both: one station, two objects, offered twice under one heading and
+counted twice in that heading's total ("SUBSTATION 3" for two stations).
+
+No id-based check would have caught this, because the jurisdiction entry has no
+id. De-duplicated **by name**, keeping the jurisdiction entry, which shows the
+same breadcrumb every other substation result shows. A substation reached only
+by the walk still appears: searching `Bas Dayal` returns this GSS's 33 kV
+child, with its code and no breadcrumb, because it is not in `JURIS_ROOTS`.
+
+My own fix of 30 Dec made the second row more visible than it had been — once a
+substation had an `asset_code` the duplicate rendered that code where it used
+to render nothing.
+
+Everything else in search behaves:
+
+- Opening focuses the field. Placeholder: `Find a substation, feeder, pole or DT`.
+- `Pole-1` → 128 poles, five shown, then `See all 128 poles`. `GSS` → 92
+  substations capped the same way.
+- No match reads `Nothing matches that.`
+- Picking a result closes the search, opens the asset's panel and reveals it on
+  the drawing — bug B5's fix, still holding.
+
+**The Network Directory works end to end.** It is a fixed 420px right-hand
+panel, not a popover. Zone → Circle → Division cascade, each level scoped to
+the one above, and the card grid filters live as you choose: 174 → 119 (zone)
+→ 17 (circle) → 5 (division). `Apply` and `✕` are the same action because the
+selection has already applied; `Clear` restores 174 and the pill returns to
+`All jurisdictions`. The pill shows the deepest level chosen. Zero off-scale
+spacing, type 12 / 14 / 16, radii 4px.
+
+**Accessibility, same fault class as the landing cards.** Three controls
+announced nothing useful and now carry labels:
+
+| control | was | now |
+|---|---|---|
+| search ✕ | `✕` | `Close search` |
+| directory ✕ | `✕` | `Close Network Directory` |
+| the five level buttons | `Select…` ×5 | `Zone`, `Circle`, … and `Zone: JAIPUR_ZONE` once set |
+
+The panel is `role="dialog"` with a label but **deliberately no
+`aria-modal`**: nothing traps focus in it, so claiming modality would tell a
+screen reader the rest of the page is unreachable while Tab still leaves it.
+The report dialog has the focus behaviour to back the stronger claim; this
+panel does not.
