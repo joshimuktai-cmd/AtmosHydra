@@ -2853,26 +2853,40 @@
           return '<g><circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) +
             '" r="8" fill="#fff" stroke="' + MAPINK.was + '" stroke-width="2.5"/>' +
             '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] - 14).toFixed(1) +
-            '" text-anchor="middle" font-size="10" font-weight="700" fill="' + MAPINK.was +
+            '" text-anchor="middle" font-size="12" font-weight="700" fill="' + MAPINK.was +
             '" paint-order="stroke" stroke="#fff" stroke-width="3">NOW</text></g>';
         })()
       : '';
 
-    /* each candidate is the button, numbered to match its row in the list */
-    var pins = cands.map(function (c, i) {
+    /* Each candidate is the button, numbered to match its row in the list.
+       Drawn in three passes rather than one group per pin, because pins sit
+       where the poles are: with one group each, a later pin's disc landed on
+       an earlier pin's distance, and on this fixture one did. Discs first,
+       then every distance, then every number. So a distance is never hidden
+       under a disc, and the number -- the one thing that ties a pin to its
+       row -- is never hidden under anything. The later passes do not take the
+       click; it falls through to the disc, which is what you aim at. */
+    var pinSeat = cands.map(function (c) {
       var q = px(localXY(c.pole));
-      var far = c.m > LONG_SPAN;
       return '<g class="cursor-pointer" data-act="pick-pole:' + c.pole.id + '">' +
         '<title>' + esc(c.pole.name) + ' \u00b7 ' + esc(metres(c.m)) + '</title>' +
         '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="13" fill="#fff" stroke="' +
-        (far ? '#F79009' : MAPINK.work) + '" stroke-width="2.5"/>' +
-        '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) +
-        '" text-anchor="middle" font-size="12" font-weight="700" fill="' +
-        (far ? '#B54708' : MAPINK.work) + '">' + (i + 1) + '</text>' +
-        '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 26).toFixed(1) +
-        '" text-anchor="middle" font-size="10" font-weight="600" fill="#667085" ' +
-        'paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(metres(c.m)) + '</text></g>';
+        (c.m > LONG_SPAN ? '#F79009' : MAPINK.work) + '" stroke-width="2.5"/></g>';
     }).join('');
+    var pinDist = cands.map(function (c) {
+      var q = px(localXY(c.pole));
+      return '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 26).toFixed(1) +
+        '" text-anchor="middle" font-size="12" font-weight="600" fill="#667085" ' +
+        'pointer-events="none" paint-order="stroke" stroke="#fff" stroke-width="3">' +
+        esc(metres(c.m)) + '</text>';
+    }).join('');
+    var pinNum = cands.map(function (c, i) {
+      var q = px(localXY(c.pole));
+      return '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) +
+        '" text-anchor="middle" font-size="12" font-weight="700" pointer-events="none" fill="' +
+        (c.m > LONG_SPAN ? '#B54708' : MAPINK.work) + '">' + (i + 1) + '</text>';
+    }).join('');
+    var pins = pinSeat + pinDist + pinNum;
 
     var dtPin = '<g transform="translate(' + pdt[0].toFixed(1) + ',' + pdt[1].toFixed(1) + ')">' +
       '<circle r="7" fill="#fff" stroke="' + MAPINK.ink + '" stroke-width="2.5"/>' +
@@ -3049,7 +3063,7 @@
       return '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
         '<rect x="' + (-w / 2).toFixed(1) + '" y="-9" width="' + w.toFixed(1) +
         '" height="18" rx="4" fill="#fff" stroke="' + ink + '" stroke-width="1.5"/>' +
-        '<text y="4" text-anchor="middle" font-size="10" font-weight="700" letter-spacing=".04em" fill="' +
+        '<text y="4" text-anchor="middle" font-size="12" font-weight="700" letter-spacing=".04em" fill="' +
         ink + '">' + esc(word) + '</text></g>';
     }
 
@@ -3176,7 +3190,7 @@
         : '') +
       '<g transform="translate(14,' + (H - 16) + ')">' +
       '<line x1="0" y1="0" x2="' + barPx.toFixed(1) + '" y2="0" stroke="' + MAPINK.ink + '" stroke-width="2"/>' +
-      '<text x="' + (barPx / 2).toFixed(1) + '" y="-6" text-anchor="middle" font-size="10" font-weight="600" fill="' +
+      '<text x="' + (barPx / 2).toFixed(1) + '" y="-6" text-anchor="middle" font-size="12" font-weight="600" fill="' +
       MAPINK.ink + '">' + barM + ' m</text></g></svg>' +
       (c.crossing
         ? '<div class="px-4 py-3 text-xs font-medium" style="color:#B54708">Crosses ' +
