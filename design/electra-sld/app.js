@@ -2207,6 +2207,11 @@
      10 card / 6 button: 4px is this build's rule throughout
      and active fill. Atmos's rotate / tilt / altitude pairs are left out --
      this canvas is a flat diagram, so they would be dead controls. */
+  /* review, design task 14 (Medium): "No zoom in / out buttons and no legend
+     for line colours." The legend is the Layers panel; the buttons are these,
+     here with the camera rather than in Move Tools, because live keeps Recenter
+     here and Move Tools is live's own two rows -- Move and Recenter View. The
+     audit described them as living in Move Tools until 30 Dec 2026. */
   var CAM_GROUPS = [
     [['cam-down', 'cbDown', 'Pan down'], ['cam-up', 'cbUp', 'Pan up']],
     [['cam-left', 'cbLeft', 'Pan left'], ['cam-right', 'cbRight', 'Pan right']],
@@ -5122,18 +5127,6 @@
       (on ? 'bg-indigo-50' : 'hover:bg-gray-50') + '">' +
       '<div class="flex h-10 w-10 items-center justify-center text-gray-700 [&>svg]:size-5">' + glyph(icon) + '</div>' +
       '<div class="flex flex-col"><span class="text-sm font-semibold text-slate-900">' + label + '</span></div></button>';
-  }
-
-  function moveMenuUnused() {
-    var item = function (act, icon, label) { return menuRow(label, icon, false, act); };
-    var rule = '<div class="h-px w-full bg-slate-100"></div>';
-    /* review, design task (Medium): "No zoom in / out buttons and no legend for
-       line colours." The legend is the Layers panel; the buttons belong with the
-       camera, which is where live already keeps Recenter. */
-    /* Zoom moved to the Atmos camera bar, so this is live's own menu again:
-       Move and Recenter View, nothing else. */
-    return popover(menuRow('Move', 'navigate', true) + rule +
-      item('recenter', 'crosshair', 'Recenter View'));
   }
 
   /* Live's share menu is NOT the move menu's row: no divider, no 40px icon
