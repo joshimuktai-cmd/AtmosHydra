@@ -1,0 +1,50 @@
+#!/bin/sh
+# Refuse a commit that changes the Electra SLD build without saying which
+# review findings it touches.
+#
+# Why: REVIEW-AUDIT.md's claims go stale silently. A "match live" change can
+# undo a review fix with nobody deciding to -- finding 6 took a month to
+# surface and had to be reconstructed. The reason is cheap to write down while
+# you still know it.
+#
+# Scoped deliberately to the one file the audit makes claims about, so it stays
+# quiet on every other commit in this repo.
+#
+# To bypass for a commit that genuinely touches no finding, write the line with
+# "none", which is the point -- it costs a line and leaves a record:
+#     Review findings: none
+# git commit --no-verify also skips it, as it skips any hook.
+
+GUARDED='design/electra-sld/app.js'
+MSG_FILE="$1"
+
+# a merge, revert, squash or fixup carries a message nobody wrote by hand
+if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then exit 0; fi
+if grep -qE '^(Merge|Revert|fixup!|squash!) ' "$MSG_FILE"; then exit 0; fi
+
+if ! git diff --cached --name-only | grep -qxF "$GUARDED"; then exit 0; fi
+
+# comments are stripped before the message is stored, so ignore them here too
+if grep -v '^#' "$MSG_FILE" | grep -qiE '^Review findings'; then exit 0; fi
+
+cat >&2 <<'MSGEOF'
+
+This commit changes design/electra-sld/app.js, which design/electra-sld/REVIEW-AUDIT.md
+makes claims about, so the message must say which review findings it touches.
+
+Grep the audit for the control names, menu locations and counts you changed:
+
+    grep -n "<the control you touched>" design/electra-sld/REVIEW-AUDIT.md
+
+Then add a line to the message saying whether the change keeps, moves or
+reverses each finding it hits. For example:
+
+    Review findings: 6 -- the Colour by feeder toggle is removed, because live
+    draws one grey. Selecting an asset now lights its feeder instead.
+
+If it touches none, say so. That is a record, not a formality:
+
+    Review findings: none
+
+MSGEOF
+exit 1

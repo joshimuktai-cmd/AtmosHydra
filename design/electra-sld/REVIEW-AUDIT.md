@@ -12,6 +12,10 @@ published base, each "done" item re-checked in the running build, not assumed.
 > reconstruct later: finding 6 took a month to surface and would have cost one
 > line in `29bcac9`.
 >
+> Part one is **enforced by a commit hook** (`.githooks/commit-msg`): a commit
+> touching `app.js` without a `Review findings:` line is refused. Each clone opts
+> in once with `git config core.hooksPath .githooks` — see `.githooks/README.md`.
+>
 > **Standing check, part two — after the pass.** Grep this file's
 > concrete claims (control names, menu locations, counts) against `app.js` and the
 > running build. Do not re-read the prose: on 30 Dec two rows had gone false and
