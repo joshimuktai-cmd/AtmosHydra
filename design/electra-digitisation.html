@@ -17,6 +17,14 @@
    it is a hover or a component-variant swap — so the order below is the
    section's own left-to-right layout, and the wiring is ours.
 
+   BULK UPLOAD is new design; nothing in the Figma covers it. Two standing
+   assumptions in it, both the client's:
+     - Every photo in a batch is a pole, so the pole form is the only one the
+       walk needs. Asset type (3120) still stands in front of each asset,
+       because that is where the type is chosen in the real product.
+     - One photo per asset here. Production will let a user post several
+       pictures of the same asset; this prototype does not.
+
    RADIUS AND TYPE FOLLOW THE SHIPPED APP, NOT THIS FIGMA. The Figma draws 8px
    and 12px corners and a 16px primary size; Electra's own screens use 4px
    everywhere and a two-size scale. The house scale wins, so the product reads
@@ -385,9 +393,12 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 }
 .phg .c.bad img{opacity:.45;filter:grayscale(1)}
 .phg .c.bad .f{background:var(--warn800)}
-.runstep{display:flex;align-items:center;gap:10px;padding:10px 0}
-.runstep .s{flex:1;font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
-.runstep.wait .s{color:var(--g400)}
+.runstep{display:flex;align-items:center;gap:10px;height:40px}
+.runstep .s{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:500;color:var(--g700)}
+.runstep .s.wait{color:var(--g400)}
+.runstep .r{flex:none;font-size:12px;line-height:18px;font-weight:500;color:var(--g500)}
+.runstep .pending{flex:none;width:18px;height:18px;border-radius:999px;border:2px solid var(--g200)}
+.scrim{position:absolute;inset:0;background:rgba(16,24,40,.2);z-index:6}
 .spin{
   flex:none;width:18px;height:18px;border-radius:999px;border:2px solid var(--g200);
   border-top-color:var(--g900);animation:sp .7s linear infinite;
@@ -744,7 +755,7 @@ function vBulk(){
         <div class="inst"><span class="ic">${I.stack(16)}</span>
           <p>Capture order sets the order of the feeder.</p></div>
         <div class="inst"><span class="ic">${I.maximize()}</span>
-          <p>One photo per asset. You can add more while detailing.</p></div>
+          <p>One photo per asset. That photo becomes the asset's image.</p></div>
       </div>
       ${n ? `
         <div style="display:flex;flex-direction:column;gap:12px">
@@ -775,29 +786,35 @@ function vBulk(){
     ${botbar(primary(n?`Digitise ${good} Assets`:'Digitise Assets','bulk:run', !n))}`;
 }
 
-/* Reading the batch. Three steps, because each can fail for its own reason. */
+/* Reading the batch. It takes a moment, not a screen: the upload page stays
+   where it was and this comes up over it. Each step can fail for its own
+   reason, so each still names itself. */
 function vBulkRun(){
+  const good = S.bulk.shots - S.bulk.noloc;
   const steps = [
-    ['Reading locations from '+S.bulk.shots+' photos', (S.bulk.shots-S.bulk.noloc)+' placed, '+S.bulk.noloc+' without'],
-    ['Placing assets along the feeder', (S.bulk.shots-S.bulk.noloc)+' assets created'],
-    ['Drawing the span between them', (S.bulk.shots-S.bulk.noloc-1)+' spans drawn'],
+    ['Reading locations', `${good} of ${S.bulk.shots}`],
+    ['Placing assets',    `${good} placed`],
+    ['Drawing spans',     `${good-1} spans`],
   ];
   const rows = steps.map(([t,d],k)=>{
-    const state = k < S.bulk.step ? 'done' : k === S.bulk.step ? 'now' : 'wait';
-    return `<div class="runstep ${state==='wait'?'wait':''}">
-      ${state==='done'?`<span class="tick">${I.check()}</span>`
-        : state==='now'?`<span class="spin"></span>`
-        : `<span style="width:18px;height:18px;border-radius:999px;border:2px solid var(--g200)"></span>`}
-      <span class="s">${t}</span>
-      ${state==='done'?`<span class="chip">${d}</span>`:''}
+    const done = k < S.bulk.step, now = k === S.bulk.step;
+    return `<div class="runstep">
+      ${done ? `<span class="tick">${I.check()}</span>`
+        : now ? `<span class="spin"></span>`
+              : `<span class="pending"></span>`}
+      <span class="s${done||now?'':' wait'}">${t}</span>
+      ${done ? `<span class="r">${d}</span>` : ''}
     </div>`;
   }).join('');
-  return `${appbar('Bulk Upload',{sub:S.feeder})}
-    <div class="scroll"><div class="page" style="gap:16px">
-      <div class="sect">Digitising the feeder</div>
-      <div style="display:flex;flex-direction:column">${rows}</div>
-      <p class="hint">This runs on the phone. It does not need a connection.</p>
-    </div></div>`;
+  return `${vBulk()}
+    <div class="scrim"></div>
+    <div class="sheet" style="z-index:7">
+      <div style="padding:16px 16px 4px"><span class="sect">Digitising the feeder</span></div>
+      <div style="padding:0 16px">${rows}</div>
+      <div style="padding:8px 16px 16px">
+        <p class="hint" style="text-align:left">Runs on the phone. No connection needed.</p>
+      </div>
+    </div>`;
 }
 
 /* The digitised feeder itself. The assets land where their photos were taken,
@@ -974,7 +991,7 @@ function vAssetType(){
       <span class="nm">${n}</span>${I.chevR()}
     </button>`).join('');
   return frame(mapA({gps:false,span:1,pin:true,nodes:[]}), {
-    bar: appbar(S.feeder),
+    bar: S.bulk.active ? assetBar(S.feeder) : appbar(S.feeder),
     sheet: `<div class="sheet" style="max-height:486px">
         <div class="sheet-h">
           <button data-act="back" aria-label="Back">${I.back()}</button>
@@ -1122,9 +1139,13 @@ function vPolePhotos(){
         <div class="lb lbl sb">Images <span class="req">*</span></div>
         ${grid}
       </div>
-      ${has?`<div style="display:flex;flex-direction:column;gap:8px">
-        <div style="font-size:12px;line-height:18px;font-weight:600;color:var(--g700)">Add More Photos</div>
-        ${well}</div>`:well}
+      ${S.bulk.active
+        ? ''                      /* the batch supplied this asset's photo */
+        : has
+          ? `<div style="display:flex;flex-direction:column;gap:8px">
+              <div style="font-size:12px;line-height:18px;font-weight:600;color:var(--g700)">Add More Photos</div>
+              ${well}</div>`
+          : well}
     </div></div>
     ${botbar(has
       ? primary('Next','go:pole-summary')
@@ -1446,16 +1467,16 @@ document.getElementById('app').addEventListener('click', e=>{
       S.photos = 1;                     // the bulk photo is already attached
       S.maintFilled = false;
       S.hist = ['bulk-review'];
-      S.view = 'pole-tpl'; render(); return;
+      S.view = 'asset-type'; render(); return;   // 3120, the type step
     }
     if(a==='save'){
+      // Saving always returns to the list: it is where progress lives, and
+      // the next asset is marked there, so the lineman picks it rather than
+      // being dropped into a form with no sense of where he is.
       const asset = S.bulk.assets[S.bulk.i];
       if(asset) asset.done = true;
-      const nx = bulkNext();
-      if(nx === -1){ S.bulk.active = false; S.bulk.i = -1;
-                     S.hist = ['bulk-map']; S.view = 'bulk-review'; }
-      else { S.bulk.i = nx; S.photos = 1; S.maintFilled = false;
-             S.hist = ['bulk-review']; S.view = 'pole-tpl'; }
+      S.bulk.active = false; S.bulk.i = -1;
+      S.hist = ['bulk-map']; S.view = 'bulk-review';
       render(); return;
     }
     if(a==='submit'){
