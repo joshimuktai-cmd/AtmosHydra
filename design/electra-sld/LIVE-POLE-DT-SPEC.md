@@ -2334,3 +2334,44 @@ capacity, the structure, or nothing at all. The feeder's rating was derivable
 because a feeder's capacity IS its trunk conductor's; a pole's is not the same
 claim. Inventing a reading would be worse than the NA, so it goes on the
 capture list with the substation panel.
+
+### The substation panel: its own Tech Specification — 30 Dec 2026
+
+`techFields` branched for a feeder and for a pole, and a **substation fell
+through to the DT's branch**. So it read NA for `Phase`, `Phase Configuration`,
+`Type of Area` and `Load Percentage` — four rows a substation cannot have —
+while `mkSubstation`'s own fields, the busbars and the fencing and the feeder
+counts, were never shown at all. The panel was answering the wrong questions
+and ignoring the data it had.
+
+A substation now has its own branch:
+
+| row | source |
+|---|---|
+| Incoming Voltage | `incoming_voltage` |
+| Outgoing Voltage | `outgoing_voltage` |
+| Power Rating | `power_rating` |
+| Busbars | `num_busbars` |
+| Incoming Feeders | `num_incoming_feeders` |
+| Outgoing Feeders | `num_33kv_feeder + num_11kv_feeder` |
+| Fencing | `fencing`, as Yes / No |
+
+The feeder counts are **read off the node, not recomputed**. `countUnder()`
+already runs over every substation when the tree is built and writes its
+results back onto the node, so calling it from the panel would put a mutation
+inside a render — and passing it an id rather than a node, as a first attempt
+did, throws.
+
+`internal_id`, `asset_code` and `commission_year` were absent from
+`mkSubstation` entirely. They are derived from the substation's own **name**,
+which is stable and takes no draw from the seeded stream.
+
+**9 NA to 2.** The two left are honest and should stay: this is the top GSS,
+so it has no `Incoming Asset` and no upstream `Substation`. The same shape as
+the first pole on a feeder having no Parent Pole.
+
+> **No capture of live covers this panel.** The seven ROWS above are ours —
+> chosen because the fixture already held those values and the DT's rows
+> plainly did not apply. Every VALUE is the fixture's own; nothing here is
+> invented. If a capture shows live's substation Tech Specification, that
+> wins, and this table is the first thing to reconcile against it.

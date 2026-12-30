@@ -367,6 +367,22 @@
   }
   fillPoleIdentity();
 
+  /* A substation had no internal_id, no asset_code and no commission year, so
+     its panel read NA for all three. Derived from its own NAME, which is
+     stable and takes no draw from the seeded stream. */
+  function fillSubstationIdentity() {
+    Object.keys(NODES).forEach(function (k) {
+      var n = NODES[k];
+      if (n.type !== 'substation') return;
+      var h = 0, nm = String(n.name || '');
+      for (var i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) >>> 0;
+      if (n.internal_id == null) n.internal_id = '2-9-1-1-' + (10 + h % 90);
+      if (n.asset_code == null) n.asset_code = String(4410000 + (h % 1000));
+      if (n.commission_year == null) n.commission_year = 1996 + (h % 25);
+    });
+  }
+  fillSubstationIdentity();
+
   /* Every headline count on a substation card, taken off the tree rather than
      asserted beside it. Walks children directly: kidsAll() is defined with the
      canvas, far below, and reads the same links. */
@@ -5755,6 +5771,27 @@
           field('Power Rating', rating) +
           field('Phase', n.phase ? n.phase + ' Phase'
             : (fdr && fdr.phase ? fdr.phase + ' Phase' : '3 Phase'))
+        : n.type === 'substation'
+        /* A substation was falling through to the DT's branch, so it read NA
+           for Phase, Phase Configuration, Type of Area and Load Percentage --
+           four rows a substation cannot have -- while the fixture's own
+           substation fields, the busbars and the fencing and the feeder
+           counts, were never shown at all. This branch states what a
+           substation IS. The feeder counts are READ off the node, not
+           recomputed: countUnder() already ran over every substation when the
+           tree was built, and it writes its results back onto the node, so
+           calling it again here would put a mutation inside a render.
+           No capture of live covers this panel, so the ROWS here are ours;
+           every VALUE is the fixture's own. That is recorded in the spec. */
+        ? field('Incoming Voltage', volt(n.incoming_voltage)) +
+          field('Outgoing Voltage', volt(n.outgoing_voltage)) +
+          field('Power Rating', rating) +
+          field('Busbars', n.num_busbars) +
+          field('Incoming Feeders', n.num_incoming_feeders) +
+          field('Outgoing Feeders',
+            (n.num_33kv_feeder == null && n.num_11kv_feeder == null)
+              ? null : (n.num_33kv_feeder || 0) + (n.num_11kv_feeder || 0)) +
+          field('Fencing', n.fencing == null ? null : (n.fencing ? 'Yes' : 'No'))
         : field('Incoming Voltage', volt(n.incoming_voltage || n.voltage)) +
           field('Outgoing Voltage', volt(n.outgoing_voltage)) +
           field('Power Rating', rating) +
