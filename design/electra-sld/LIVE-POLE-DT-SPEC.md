@@ -1425,6 +1425,25 @@ authoritative:
 hues collided with the voltage bands. The toggle, its handler and its URL
 parameter are gone; lines stay grey.
 
+### Pure black is live's, and EDGE forbids it — 30 Dec 2026
+
+EDGE's rule is "never pure black" for text. Live uses `text-black` throughout:
+the DT card name, the panel's values, the substation card title and subtitle,
+the share rows, the feeder count. 59 elements render `#000000` on the landing
+page alone.
+
+**Live wins.** The whole point of this build is to mirror live, and the review
+never raised black text. Recorded here so nobody "fixes" it against the design
+library without knowing it is a deliberate match — the same situation as the
+4px radius, where the shipped app and both Figma files disagree.
+
+Everything else came back on-token when checked on 30 Dec: every text,
+background and border colour on the landing page, the line view and the asset
+panel is in the declared ramps, and every shadow is blue-grey. Three things
+were corrected to get there — two inline bar shadows that used
+`rgba(0,0,0,0.12)`, the `slate` ramp that was never declared and so fell
+through to stock Tailwind, and the focus ring at 3px where EDGE specifies 4px.
+
 ### Still unread, and why
 
 **Two of the six below are now answered** — what Configure opens (the load

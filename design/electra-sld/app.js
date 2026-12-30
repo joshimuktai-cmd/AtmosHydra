@@ -2300,7 +2300,7 @@
        tool bar, floats it on its own. */
     var card = '<div class="flex items-center bg-white" ' +
       'style="gap:8px;border-radius:4px;padding:6px;' +
-      'box-shadow:0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' + body + '</div>';
+      'box-shadow:0 12px 28px rgba(108,116,137,0.12), 0 0 0 1px rgba(16,24,40,0.04)">' + body + '</div>';
     return floating
       ? '<div class="absolute left-1/2 -translate-x-1/2 z-30" style="bottom:20px">' + card + '</div>'
       : card;
@@ -5413,7 +5413,7 @@
       (lit === 'move' ? cameraBar(false) : '') +
       '<div class="inline-flex justify-center items-center bg-white" ' +
       'style="gap:8px;border-radius:4px;padding:8px;' +
-      'box-shadow:0 4px 24px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04)">' +
+      'box-shadow:0 12px 28px rgba(108,116,137,0.12), 0 0 0 1px rgba(16,24,40,0.04)">' +
       tools + '</div></div>';
   }
 
