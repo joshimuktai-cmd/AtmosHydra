@@ -1481,7 +1481,52 @@ Report is laid out, what its From/To picker looks like, what Configure opens,
 which consumer classes exist and what its three middle load levels are, are all
 facts to be read off a screen.
 
-What *is* decided is the build's conduct in the meantime: each stays empty,
-derived-and-flagged, or disabled-with-a-reason, exactly as it is now. Nothing
-gets filled in with a plausible value to make the prototype look complete.
-These block the Electra team, not design.
+### Dummy data, ruled 30 Dec 2026 — the prototype should look real
+
+**This reverses what the first version of this section said.** It held that
+nothing should be filled in with a plausible value. The call was the user's and
+it went the other way: this is a prototype, it is shown to people, and a form
+full of empty pickers and amber apologies reads as broken rather than as
+careful. Blanks were costing more than they were protecting.
+
+So the gaps are now filled with plausible values, and **the product no longer
+hedges in its own interface**. What was added:
+
+| | |
+|---|---|
+| Consumer class | The nine tariff categories a Rajasthan DISCOM bills under — Domestic, Non-Domestic, Agricultural, three Industrial, Street Lighting, Water Works, Mixed Load |
+| Metering | CT ratio, PT ratio, meter make and serial, behind the Configure icon, and shown on the panel |
+| Phase connection | Every 1-phase DT in the fixture now carries R-N, Y-N or B-N |
+| Commission year | 2004–2024 |
+
+**Configure is wired.** It was drawn-and-disabled with "what this opens on
+live is not recorded". It now opens a one-step metering form — no step dots, no
+Back — and its fields go through `doConfigure` like every other edit, so each
+lands in the change log with its own Undo.
+
+**Load level now drives the analysis**, which is the one change here that is
+not cosmetic. It was recorded and undoable but the sweep ignored it, so the
+form had to admit that a run would not move. `effLoadPct(n)` now prefers a
+DT's `load_level` over the fixture's metered `load_pct`, and both the carried
+rollup and `computeFeeder` read it, so the two agree. Verified: a 5 kVA DT
+taken from 46% to 110% moved its downstream poles 0.0048% → 0.0049%, and
+nothing upstream of it moved. Small, because 5 kVA at +64% is ~3 kVA on a
+feeder carrying far more — but real, and in the right direction. The panel's
+Load Percentage reads the same figure as the form.
+
+### What this does not change
+
+The honest record stays **here**, in this file. The prototype looks real; the
+spec still says which of its figures are invented, and everything in the table
+above is invented. None of it was read off live.
+
+The six live-only items are still unread. Dummy values make the prototype
+demonstrable; they do not make them known. Anyone building the real screen
+takes the list from this file, not from the prototype's pickers.
+
+**One consequence worth recording.** The fixture now draws more random values
+per DT, which shifts the seeded sequence, so every DT's rating, load and
+geography differs from the figures recorded in earlier sections. The physics is
+untouched — only the numbers fed into it moved. Earlier recorded runs (the
+1,152-DT sweep, peak 12.23%, median 1.26%) will not reproduce, and that is
+expected rather than a regression.

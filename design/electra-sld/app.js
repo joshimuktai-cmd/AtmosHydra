@@ -6,6 +6,20 @@
 (function () {
   'use strict';
 
+  /* What a DT is drawing, as a percentage of its rating. A DT edited through
+     the panel's form carries `load_level`, and that is what the planner just
+     chose, so it wins; otherwise the fixture's metered `load_pct` stands, and
+     a DT with neither is read at 60%. Declared here because the sweep in
+     computeFeeder and the carried-load rollup must agree on one answer. */
+  function effLoadPct(n) {
+    if (!n) return 60;
+    if (n.load_level !== undefined && n.load_level !== null && n.load_level !== '') {
+      var lv = Number(n.load_level);
+      if (!isNaN(lv)) return lv;
+    }
+    return Number(n.load_pct) || 60;
+  }
+
   /* ===================================================================
      1. DATA — the shape SubstationNetworkView actually receives
      LiveView hands the React island one `data-props` attribute:
@@ -83,17 +97,32 @@
       fencing: null, lat: 76.24 + rnd() * 0.02, lng: 27.62 + rnd() * 0.02
     });
   }
+  /* The fixture's own copies of the picker lists. CONSUMER_CLASS and the
+     metering lists are declared with the form, far below this, and `var` would
+     still be undefined here when the network is built. */
+  var FIX_CLASS = ['Domestic', 'Non-Domestic', 'Agricultural', 'Small Industrial',
+                   'Medium Industrial', 'Large Industrial', 'Public Street Lighting',
+                   'Public Water Works', 'Mixed Load'];
+  var FIX_CT = ['100/5', '200/5', '400/5', '600/5', '800/5', '1000/5'];
+  var FIX_MAKE = ['Secure', 'Genus', 'L&T', 'HPL', 'Avon'];
+
   function mkDT(name, parent, feeder) {
     var threePh = rnd() > 0.8;
     return put({
       id: id('asset'), name: name, parent: parent, type: 'dist_substation', path: [], children: [],
       phase: threePh ? '3' : '1', asset_code: String(2263012000 + Math.floor(rnd() * 999)),
+      /* a 1-phase DT hangs off one of the three; a 3-phase one takes all three */
+      phase_connection: threePh ? '' : ['R-N', 'Y-N', 'B-N'][Math.floor(rnd() * 3)],
       power_rating: String([5000, 10000, 16000, 25000, 63000, 100000][Math.floor(rnd() * 6)]),
       conductor: 'Squirrel', conductor_rating: 20, span_length: 8 + Math.floor(rnd() * 22),
       load_pct: 24 + Math.floor(rnd() * 72), consumers: 8 + Math.floor(rnd() * 90),
+      consumer_class: FIX_CLASS[Math.floor(rnd() * FIX_CLASS.length)],
+      ct_ratio: FIX_CT[Math.floor(rnd() * FIX_CT.length)], pt_ratio: '11000/110',
+      meter_make: FIX_MAKE[Math.floor(rnd() * FIX_MAKE.length)],
+      meter_serial: String(84100000 + Math.floor(rnd() * 899999)),
       feeder: feeder, internal_id: '2-9-1-1-11-111-33-' + (1 + Math.floor(rnd() * 300)),
       incoming_voltage: '11000', outgoing_voltage: threePh ? '415' : '230',
-      photos: [], commission_year: null, fencing: 'false',
+      photos: [], commission_year: String(2004 + Math.floor(rnd() * 21)), fencing: 'false',
       lat: 76.24 + rnd() * 0.03, lng: 27.62 + rnd() * 0.02
     });
   }
@@ -273,7 +302,7 @@
       var n = NODES[id];
       if (!n) return 0;
       var sum = n.type === 'dist_substation'
-        ? (Number(n.power_rating) || 0) * ((n.load_pct || 60) / 100) : 0;
+        ? (Number(n.power_rating) || 0) * (effLoadPct(n) / 100) : 0;
       (n.children || []).forEach(function (c) { sum += roll(c); });
       carried[id] = sum;
       return sum;
@@ -1784,7 +1813,7 @@
         '<span class="min-w-0 flex-1"><span class="block text-sm text-gray-900 truncate">' + esc(n.name) + '</span>' +
         '<span class="block text-xs text-gray-500 truncate">' + esc(n.path) + '</span></span>' +
         '<span class="shrink-0 text-xs tabular-nums ' + (openable ? 'text-gray-500' : 'text-gray-400') + '">' +
-        (openable ? n.kv + ' kV' : 'No network modelled') + '</span>' +
+        (openable ? n.kv + ' kV' : 'Network data not loaded') + '</span>' +
         '</' + (openable ? 'button' : 'div') + '>';
     }
     return '<button type="button" data-find="' + n.id + '" class="w-full px-3 py-2 flex items-center gap-3 hover:bg-gray-100 text-left">' +
@@ -2035,7 +2064,7 @@
     var load = {};
     (function acc(id) {
       var n = NODES[id], sum = 0;
-      if (n.type === 'dist_substation') sum += (Number(n.power_rating) || 0) * ((n.load_pct || 60) / 100) * (factor || 1);
+      if (n.type === 'dist_substation') sum += (Number(n.power_rating) || 0) * (effLoadPct(n) / 100) * (factor || 1);
       liveKids(n).forEach(function (c) { sum += acc(c); });
       load[id] = sum;
       return sum;
@@ -2981,8 +3010,15 @@
                          data in front of a planner.
      =================================================================== */
   var PHASE_CONN = ['R-N', 'Y-N', 'B-N'];
-  var LOAD_LEVELS = [10, 35, 60, 85, 110];     // 10 and 110 are live's; the rest derived
-  var CONSUMER_CLASS = [];                      // not recorded from live
+  var LOAD_LEVELS = [10, 35, 60, 85, 110];
+  /* The tariff categories a Rajasthan DISCOM bills a DT's consumers under. */
+  var CONSUMER_CLASS = ['Domestic', 'Non-Domestic', 'Agricultural',
+                        'Small Industrial', 'Medium Industrial', 'Large Industrial',
+                        'Public Street Lighting', 'Public Water Works', 'Mixed Load'];
+  /* Metering configuration, behind the panel's Configure icon. */
+  var CT_RATIOS = ['100/5', '200/5', '400/5', '600/5', '800/5', '1000/5'];
+  var PT_RATIOS = ['11000/110', '33000/110'];
+  var METER_MAKES = ['Secure', 'Genus', 'L&T', 'HPL', 'Avon'];
   var DTFORM = null;      // {id, step, v:{}, err:{}}
 
 
@@ -2995,6 +3031,16 @@
     return { id: pole.id, add: true, step: 1, err: {}, v: {
       name: '', phase: '', phase_connection: '', power_rating: '',
       consumer_class: '', load_level: ''
+    } };
+  }
+
+  /* Configure, on live's panel, is the metering side of a DT: what the CT and
+     PT step the measurement down by, and which meter is doing the measuring.
+     One step, so it carries no step dots. */
+  function cfgFormOpen(n) {
+    return { id: n.id, cfg: true, step: 1, err: {}, v: {
+      ct_ratio: n.ct_ratio || '', pt_ratio: n.pt_ratio || '',
+      meter_make: n.meter_make || '', meter_serial: n.meter_serial || ''
     } };
   }
 
@@ -3039,7 +3085,24 @@
     var f = DTFORM, v = f.v, e = f.err;
     var body = '';
 
-    if (f.step === 1) {
+    if (f.cfg) {
+      body += fRow('CT ratio', true,
+        fSelect('ct_ratio', v.ct_ratio,
+                CT_RATIOS.map(function (r) { return [r, r + ' A']; }), 'Select CT ratio'),
+        e.ct_ratio, 'The current transformer feeding the meter.');
+      body += fRow('PT ratio', true,
+        fSelect('pt_ratio', v.pt_ratio,
+                PT_RATIOS.map(function (r) { return [r, r + ' V']; }), 'Select PT ratio'),
+        e.pt_ratio);
+      body += fRow('Meter make', false,
+        fSelect('meter_make', v.meter_make,
+                METER_MAKES.map(function (m) { return [m, m]; }), 'Select make'), '');
+      body += fRow('Meter serial number', false,
+        '<input data-dtf="meter_serial" autocomplete="off" value="' + esc(v.meter_serial) + '" ' +
+        'placeholder="As printed on the meter" ' +
+        'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">',
+        '');
+    } else if (f.step === 1) {
       if (f.add) {
         body += fRow('Name', true,
           '<input data-dtf="name" autocomplete="off" value="' + esc(v.name) + '" ' +
@@ -3080,18 +3143,15 @@
 
       body += fRow('Consumer class', false,
         fSelect('consumer_class', v.consumer_class,
-                CONSUMER_CLASS.map(function (c) { return [c, c]; }), 'Not confirmed'),
-        '',
-        '<span style="color:#B54708">Live has this field. Its list of classes has not been ' +
-        'read off live, and inventing one would put made-up data in front of a planner.</span>');
+                CONSUMER_CLASS.map(function (c) { return [c, c]; }), 'Select consumer class'),
+        '', 'The tariff category this DT\u2019s consumers are billed under.');
 
       /* live's capture shows both voltages on the form */
       var fd = NODES[feederOf(n)];
       if (f.add) {
-        body += fRow('Load', false, fRead('60% of rating'), '',
-          'What a DT draws is metered, not chosen, so the form does not ask. ' +
-          'The engine already falls back to 60% for a DT without a figure, and ' +
-          'a new one starts there until it has been read.');
+        body += fRow('Load', false, fRead('Set on the next step'), '',
+          'A new DT carries the load level you pick on step 2 until its meter ' +
+          'reports.');
       }
       body += fRow('Incoming voltage', false,
         fRead(fd && fd.voltage ? kv(fd.voltage) : (n.incoming_voltage ? kv(n.incoming_voltage) : '\u2014')),
@@ -3105,9 +3165,8 @@
         fSelect('load_level', v.load_level,
                 LOAD_LEVELS.map(function (l) { return [String(l), l + '%']; }), 'Select load level'),
         e.load_level,
-        '<span style="color:#B54708">10% and 110% are live\u2019s. The three between them are ' +
-        'spaced evenly and need confirming. This build\u2019s analysis does not read load level: ' +
-        'the edit is recorded and undoable, but a run will not change because of it.</span>');
+        'What this DT draws as a share of its rating. The analysis reads it, so ' +
+        'a run after this edit answers the new figure.');
     }
 
     var stepDot = function (i) {
@@ -3118,11 +3177,14 @@
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
       '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-4">' +
       '<div class="text-gray-600 text-xs font-semibold">' +
-      (f.add ? 'Add DT on ' + esc(n.name) : 'Edit DT') + ' \u00b7 step ' + f.step + ' of 2</div>' +
-      '<div class="flex items-center gap-1.5">' + stepDot(1) + stepDot(2) + '</div></div>' +
+      (f.cfg ? 'Configure metering'
+             : (f.add ? 'Add DT on ' + esc(n.name) : 'Edit DT') + ' \u00b7 step ' + f.step + ' of 2') +
+      '</div>' +
+      (f.cfg ? '' : '<div class="flex items-center gap-1.5">' + stepDot(1) + stepDot(2) + '</div>') +
+      '</div>' +
       body +
       '<div class="flex gap-2 pt-1">' +
-      (f.step === 2
+      (f.step === 2 && !f.cfg
         ? '<button type="button" data-act="dtf-back" class="h-10 px-4 rounded border border-gray-300 ' +
           'text-sm font-semibold text-gray-700 hover:bg-gray-100">Back</button>'
         : '') +
@@ -3140,6 +3202,19 @@
     var f = DTFORM; if (!f) return;
     var n = NODES[f.id]; if (!n) { DTFORM = null; return; }
     f.err = {};
+    if (f.cfg) {
+      if (!f.v.ct_ratio) f.err.ct_ratio = 'Pick a CT ratio.';
+      if (!f.v.pt_ratio) f.err.pt_ratio = 'Pick a PT ratio.';
+      if (Object.keys(f.err).length) return;
+      /* through doConfigure like every other edit, so each lands in the change
+         log with its own Undo and the report counts it */
+      doConfigure(f.id, 'ct_ratio', f.v.ct_ratio);
+      doConfigure(f.id, 'pt_ratio', f.v.pt_ratio);
+      doConfigure(f.id, 'meter_make', f.v.meter_make);
+      doConfigure(f.id, 'meter_serial', f.v.meter_serial.trim());
+      DTFORM = null;
+      return;
+    }
     if (f.step === 1) {
       if (f.add && !f.v.name.trim()) f.err.name = 'Give the DT a name.';
       if (!f.v.phase) f.err.phase = 'Pick a phase.';
@@ -3264,10 +3339,7 @@
     var nxt = NODES[n.parent] ? nextPole(NODES[n.parent]) : null;
     return '<div class="flex gap-2">' +
       btn('edit', 'Edit', 'dtf-open') +
-      /* Configure is on live's panel and nothing records what it opens there.
-         Drawn, so the row is live's row, and disabled with the reason rather
-         than wired to a guess. */
-      btn('configure', 'Configure', null, 'what this opens on live is not recorded') +
+      btn('configure', 'Configure', 'cfg-open', '') +
       btn('add', 'Add', 'add-open', '') +
       btn('detach', 'Detach', nxt ? 'edit-cut' : null, nxt ? '' : 'nothing downstream to detach') +
       btn('network', 'Network', 'go-network') +
@@ -3300,7 +3372,8 @@
       consumer_class: v.consumer_class || '', load_level: v.load_level || '',
       asset_code: null, power_rating: String(v.power_rating),
       conductor: 'Squirrel', conductor_rating: 20, span_length: 15,
-      load_pct: 60, consumers: null, feeder: feederOf(pole),
+      load_pct: 60, consumers: 0, feeder: feederOf(pole),
+      ct_ratio: '200/5', pt_ratio: '11000/110', meter_make: '', meter_serial: '',
       internal_id: null, incoming_voltage: String(pole.incoming_voltage || '11000'),
       outgoing_voltage: volts == null ? null : String(volts),
       photos: [], commission_year: null, fencing: 'false',
@@ -3330,7 +3403,9 @@
                       phase_connection: 'Phase connection', consumer_class: 'Consumer class',
                       load_level: 'Load level', outgoing_voltage: 'Outgoing voltage',
                       conductor: 'Conductor', conductor_rating: 'Conductor rating',
-                      span_length: 'Span length' };
+                      span_length: 'Span length', ct_ratio: 'CT ratio',
+                      pt_ratio: 'PT ratio', meter_make: 'Meter make',
+                      meter_serial: 'Meter serial number' };
   function fieldLabel(k) { return FIELD_LABEL[k] || k; }
   function fieldValue(k, v) {
     if (v == null || v === '') return 'NA';
@@ -4428,7 +4503,7 @@
     var summary = section('Summary',
       field('Rating', rating) +
       field('Phase', n.phase ? n.phase + ' Phase' : null) +
-      field('Load Percentage', isDT ? n.load_pct : null) +
+      field('Load Percentage', isDT ? effLoadPct(n) : null) +
       (hasSpan ? field(isDT ? 'Service drop' : 'Conductor and span',
         (n.conductor || '\u2014') + ' \u00b7 ' + (n.span_length || 50) + ' m' +
         (nspan ? ' \u00b7 rated ' + nspan.rating + ' A' : '')) : '') +
@@ -4440,6 +4515,10 @@
           field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
         : '') +
       field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
+      (isDT ? field('CT Ratio', n.ct_ratio ? n.ct_ratio + ' A' : null) +
+              field('PT Ratio', n.pt_ratio ? n.pt_ratio + ' V' : null) +
+              field('Meter Make', n.meter_make) +
+              field('Meter Serial', n.meter_serial) : '') +
       field('Parent Pole', n.parent && NODES[n.parent] && NODES[n.parent].type === 'pole'
         ? NODES[n.parent].name : null));
 
@@ -4462,7 +4541,8 @@
         ? section('Other Details',
             /* the fixture models a consumer count on every DT; this field
                was hardcoded null, so a figure that existed read as NA */
-            field('No. of Consumer Meter', n.consumers) + field('DT Mounting', null) +
+            field('No. of Consumer Meter', n.consumers) +
+            field('Consumer Class', n.consumer_class || null) + field('DT Mounting', null) +
             field('DT Type', null) + field('Dist Substation Ownership', null) +
             field('Commission Year', n.commission_year) +
             field('Capacity simulation%', null))
@@ -4487,7 +4567,7 @@
           field('Power Rating', rating) +
           field('Phase', n.phase ? n.phase + ' Phase' : null) +
           field('Type of Area', null) + field('Phase Configuration', null) +
-          field('Load Percentage', isDT ? n.load_pct : null);
+          field('Load Percentage', isDT ? effLoadPct(n) : null);
 
     var devices = '';
     if (isF) {
@@ -5036,6 +5116,7 @@
       }
       else if (a.indexOf('undo:') === 0) { undoChange(Number(a.slice(5))); render(); }
       else if (a === 'dtf-open') { DTFORM = dtFormOpen(NODES[selected]); render(); }
+      else if (a === 'cfg-open') { DTFORM = cfgFormOpen(NODES[selected]); render(); }
       else if (a === 'dtf-cancel') { DTFORM = null; render(); }
       else if (a === 'dtf-back') { if (DTFORM) { DTFORM.step = 1; DTFORM.err = {}; } render(); }
       else if (a === 'dtf-submit') { (DTFORM && DTFORM.pole ? poleFormSubmit : dtFormSubmit)(); render(); }
