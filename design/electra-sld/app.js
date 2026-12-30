@@ -821,7 +821,35 @@
      + 32 a row + 16 between + footer 56 = 172 + 48 a row. The old fixed 396 / 345
      were shorter than the content, so the foreignObject clipped the Show / Hide
      footer off the bottom — which is why it looked as if there were none. */
-  function cardHeight(n) { return 172 + 48 * Math.max(1, statList(n).length); }
+  /* 174, not 172. The header is 92 in this build, not the 90 above: text-xl
+     is 18/26 here and text-lg 16/24, not Tailwind's stock 20/28 and 18/28.
+     The card therefore stood 414 in a 412 box and the foreignObject clipped
+     2px off the bottom of the Show / Hide footer -- the same failure the note
+     above describes, two pixels deep instead of a whole row, which is why it
+     survived. Measured, not guessed: 414 at five rows, before and after. */
+  function cardHeight(n) { return 174 + 48 * Math.max(1, statList(n).length); }
+
+  /* P2: the compact card keeps TWO of the five counts, at a size that can be
+     read. Which two is not a guess -- the 33 kV feeder count and the DT count
+     are what the drawing below the card is made of, so they are the pair that
+     says what you are about to open. The other three (11 kV feeders, 33 kV
+     substations, DREs) are reference figures you zoom in for.
+
+     Two also happens to be what the box holds: 412 less a 117 header, a 68
+     footer and 42 of rule and padding leaves 185, and two 40px rows with a
+     16px gap come to 96. Three would fit at 152; four would not. */
+  var COMPACT_STATS = ['num_33kv_feeder', 'num_dist_substation'];
+
+  function compactStatRows(n) {
+    return STAT_ROWS.filter(function (r) {
+      return COMPACT_STATS.indexOf(r[1]) >= 0 && n[r[1]] !== null && n[r[1]] !== undefined;
+    }).map(function (r) {
+      return '<div class="flex gap-3 items-center" style="height:40px">' +
+        '<div class="flex grow text-black font-normal" style="font-size:26px">' + r[0] + '</div>' +
+        '<div class="shrink-0 px-3 py-1 rounded border border-gray-300 text-black font-semibold tabular-nums" ' +
+        'style="font-size:26px">' + stat(n[r[1]]) + '</div></div>';
+    }).join('');
+  }
 
   function statRows(n, live) {
     return statList(n).map(function (r) {
@@ -842,17 +870,43 @@
       esc(n.name + ', ' + (KIND[n.type] || 'Asset')) + '"';
   }
 
+  /* P2, the last card. At the two-feeder fit this card's 20px title renders
+     at 6.7px, like everything else did. It takes the same treatment as the DT
+     card: the name and the rating, large; the five counts, not drawn. The
+     counts are reference data you zoom in for -- at this scale the card's job
+     is to say which substation this is, and to open or shut it.
+
+     The BOX is untouched, as it is everywhere else in this rule, and that
+     matters more here than anywhere. cardHeight() feeds place(), and the bus
+     every feeder hangs from drops from `top + b.h`: shortening the card would
+     leave that bus starting below it in mid-air. Worse, a card whose height
+     moved with the zoom could change the fit that decides the zoom, which is
+     a loop. So the compact card FILLS the same box -- h-full, with the button
+     pushed to the bottom edge where the full card already leaves it. */
   function substationCard(n, selected) {
+    var scmp = compactNow();
     return '<div data-id="' + n.id + '"' + navAttrs(n) + ' class="bg-white border border-gray-300 rounded flex flex-col cursor-pointer shadow-lg' +
+      (scmp ? ' h-full justify-between' : '') +
       (selected ? ' ring-4 ring-indigo-200 border-indigo-500' : '') + '">' +
       '<div><div class="px-5 py-4 flex gap-6 justify-between items-center">' +
-      '<div class="flex flex-col gap-2">' +
-      '<div class="text-black text-xl font-semibold text-ellipsis overflow-hidden whitespace-nowrap w-[275px]" title="' + esc(n.name) + '">' + esc(n.name) + '</div>' +
-      '<div class="text-black text-lg font-normal">' + kv(n.incoming_voltage) + ' • ' + mva(n.power_rating) + '</div></div>' +
-      '<div>' + glyph('dots') + '</div></div>' +
-      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' + statRows(n) + '</div></div>' +
-      '<button type="button" data-toggle="' + n.id + '" class="px-5 py-4 flex flex-col justify-center items-center focus:outline-none">' +
-      '<div class="text-slate-600 text-lg font-semibold">' + (isShown(n.id) ? 'Hide' : 'Show') + '</div></button></div>';
+      '<div class="flex flex-col gap-2 min-w-0">' +
+      '<div class="text-black font-semibold text-ellipsis overflow-hidden whitespace-nowrap' +
+      (scmp ? '" style="font-size:' + compactFont() + 'px;line-height:1.2"'
+            : ' text-xl w-[275px]"') +
+      ' title="' + esc(n.name) + '">' + esc(n.name) + '</div>' +
+      '<div class="text-black font-normal' + (scmp ? '" style="font-size:26px"' : ' text-lg"') + '>' +
+      kv(n.incoming_voltage) + ' • ' + mva(n.power_rating) + '</div></div>' +
+      /* the kebab is a 24px glyph: 9px at this scale, and it opens nothing
+         here. It goes with the rows. */
+      (scmp ? '' : '<div>' + glyph('dots') + '</div>') + '</div>' +
+      '<div class="border-y border-gray-300 p-5 flex flex-col gap-4">' +
+      (scmp ? compactStatRows(n) : statRows(n)) + '</div>' +
+      '</div>' +
+      '<button type="button" data-toggle="' + n.id + '" class="px-5 py-4 flex flex-col justify-center items-center focus:outline-none' +
+      '">' +
+      '<div class="text-slate-600 font-semibold' +
+      (scmp ? '" style="font-size:26px"' : ' text-lg"') + '>' +
+      (isShown(n.id) ? 'Hide' : 'Show') + '</div></button></div>';
   }
 
   /* live's DT: a 276 x 116 card with the name, the voltage pair and a kebab */

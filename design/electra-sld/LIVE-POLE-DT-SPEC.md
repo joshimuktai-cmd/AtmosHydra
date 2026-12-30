@@ -2013,3 +2013,56 @@ risks pushing the Show button out of the box — a worse regression than small
 text on one card. It is also a single card at the top of the tree, always in
 view, rather than one of the many you scan during a move. Worth doing with the
 card's height maths in hand; not worth guessing at.
+
+### P2, the last card: the substation card — 30 Dec 2026
+
+The previous pass left this one alone, on the grounds that its height is
+computed and its foreignObject clips. That was the right caution and the wrong
+conclusion: the maths is four lines long and reading it settles the question.
+
+**Compact form.** Below the same `COMPACT_K = 0.55`, the card shows its name
+at 34px, its kV/MVA at 26px, **two** of the five counts at 26px, and Show /
+Hide at 26px. The title now renders at 12.6px, up from 6.7.
+
+**Which two is not a guess.** The 33 kV feeder count and the DT count are what
+the drawing below the card is made of, so they are the pair that says what you
+are about to open. 11 kV feeders, 33 kV substations and DREs are reference
+figures you zoom in for. Two is also what the box holds: 414 less a 92 header,
+a 56 footer and 42 of rule and padding leaves 224, and two 40px rows with a
+16px gap come to 96. Three would fit at 152; four would not.
+
+**The box is untouched, and here that matters most.** `cardHeight()` feeds
+`place()`, and the bus every feeder hangs from drops from `top + b.h`.
+Shortening the card would leave that bus starting below it in mid-air. Worse,
+a card whose height moved with the zoom could change the fit that decides the
+zoom — a loop. So the compact card fills the same box: `h-full`, button pushed
+to the bottom edge where the full card already leaves it. Measured: 414 in a
+414 box, zero overflow, in both forms.
+
+**First attempt was dropped, second was measured.** Dropping all five rows
+left a 250px hole of white in the middle of the card. The two big rows fill it
+and say something.
+
+### A two-pixel clip, found on the way and fixed
+
+`cardHeight()` returned `172 + 48 * rows`, and the note above it works that
+out as "Header 90 + rule 2 + block padding 40 + 32 a row + 16 between +
+footer 56". **The header is 92 in this build, not 90.** This build's type
+scale is not Tailwind's stock: `text-xl` is 18/26 here, not 20/28, and
+`text-lg` is 16/24, not 18/28.
+
+So the card stood 414 in a 412 box and the foreignObject clipped 2px off the
+bottom of the Show / Hide footer — the same failure the note itself describes
+from the old fixed 396/345, two pixels deep instead of a whole row, which is
+why it survived. `cardHeight()` returns `174 + 48 * rows` now.
+
+Verified against the previous commit before changing it: 26069a7 rendered the
+same 414-in-412 overflow with the button out of the box, so this predates
+today and is not something the compact work introduced.
+
+**One mistake of mine on the way, worth recording.** Writing `font-size:20px`
+inline in place of `text-xl` dropped the class's LINE-HEIGHT with it, and in a
+build whose `text-xl` is 18px it also set the type 2px too large. The card
+grew to 422 and pushed Hide 11px clear of the box. The full card keeps its
+classes; only the compact one is styled inline. [[electra-type-scale]] says
+check classes, not pixels — this is why.
