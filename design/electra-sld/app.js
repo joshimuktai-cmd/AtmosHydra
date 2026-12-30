@@ -1760,7 +1760,7 @@
       '<circle cx="' + txCol + '" cy="' + (ty + 22) + '" r="24" fill="none" stroke="' + L2.ink + '" stroke-width="2"/>' +
       '<line x1="' + txCol + '" y1="' + (ty + 46) + '" x2="' + txCol + '" y2="' + L2.busLV + '" stroke="' + L2.ink + '" stroke-width="2"/>' +
       '<text x="' + (txCol + 40) + '" y="' + (ty - 6) + '" font-size="12" fill="' + L2.ink + '">PT/' + l2Code(n.name.length) + '</text>' +
-      '<text x="' + (txCol + 40) + '" y="' + (ty + 14) + '" font-size="11" fill="#667085">' +
+      '<text x="' + (txCol + 40) + '" y="' + (ty + 14) + '" font-size="12" fill="#667085">' +
       kv(n.incoming_voltage) + '/' + kv(n.outgoing_voltage) + ' · ' + mva(n.power_rating) + '</text>';
 
     // LV busbar and a bay per outgoing feeder
@@ -3061,7 +3061,7 @@
       if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
       var mx = (bst.a[0] + bst.b[0]) / 2, my = (bst.a[1] + bst.b[1]) / 2;
       return '<g transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')">' +
-        '<text y="-8" text-anchor="middle" font-size="11" font-weight="600" letter-spacing=".04em" fill="' +
+        '<text y="-8" text-anchor="middle" font-size="12" font-weight="600" letter-spacing=".04em" fill="' +
         MAPINK.feeder + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(fn) + '</text></g>';
     }).join('');
 
@@ -3203,7 +3203,7 @@
       (c.m != null
         ? '<g transform="translate(' + ((pt[0] + pd[0]) / 2).toFixed(1) + ',' + ((pt[1] + pd[1]) / 2).toFixed(1) + ')">' +
           '<rect x="-25" y="-10" width="50" height="20" rx="4" fill="#fff" stroke="' + MAPINK.work + '" stroke-width="1.5"/>' +
-          '<text y="4" text-anchor="middle" font-size="11" font-weight="600" fill="' + MAPINK.work + '">' +
+          '<text y="4" text-anchor="middle" font-size="12" font-weight="600" fill="' + MAPINK.work + '">' +
           esc(metres(c.m)) + '</text></g>'
         : '') +
       '<g transform="translate(14,' + (H - 16) + ')">' +
