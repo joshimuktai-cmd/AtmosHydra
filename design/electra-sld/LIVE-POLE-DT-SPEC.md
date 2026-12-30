@@ -1494,8 +1494,7 @@ hedges in its own interface**. What was added:
 
 | | |
 |---|---|
-| Consumer class | The nine tariff categories a Rajasthan DISCOM bills under — Domestic, Non-Domestic, Agricultural, three Industrial, Street Lighting, Water Works, Mixed Load |
-| Metering | CT ratio, PT ratio, meter make and serial, behind the Configure icon, and shown on the panel |
+| Consumer class | The nine tariff categories a Rajasthan DISCOM bills under — Domestic, Non-Domestic, Agricultural, three Industrial, Street Lighting, Water Works, Mixed Load. In the edit form only; live's panel has no such row |
 | Phase connection | Every 1-phase DT in the fixture now carries R-N, Y-N or B-N |
 | Commission year | 2004–2024 |
 | DT mounting / type / ownership | Plinth, Pole, Platform / Conventional, CSP, Compact / DISCOM, Consumer, REC |
@@ -1547,3 +1546,54 @@ geography differs from the figures recorded in earlier sections. The physics is
 untouched — only the numbers fed into it moved. Earlier recorded runs (the
 1,152-DT sweep, peak 12.23%, median 1.26%) will not reproduce, and that is
 expected rather than a regression.
+
+## Live's own values, read at last — 30 Dec 2026
+
+The comparison page was re-read in full (fetched as text rather than through
+screenshots, so nothing was missed this time). It answers two of the six items
+the "Still unread" list above had open, and it contradicts two things this
+build had invented.
+
+### Configure is the load level, not metering
+
+The 24 Dec note said "nothing records what Configure opens on live", and on
+30 Dec this build put a **metering form** behind it — CT ratio, PT ratio, meter
+make and serial — with four matching rows added to the panel's Summary.
+
+**All of that was invented, and it is gone.** The page states plainly that
+live's five load levels sit "under Configure and in the DT edit form". So
+Configure sets the load level, and that is what it now does here. The metering
+fields have been removed from the fixture, the form, the field labels and the
+panel.
+
+### Live's five load levels, with live's own names
+
+| | |
+|---|---|
+| **Live** | 10% Very Low, 50% Moderate, 90% Very High, 100% Peak, 110% Overload |
+| **This build, until 30 Dec** | 10, 35, 60, 85, 110, unnamed |
+
+Only 10 and 110 were ever live's; the middle three were evenly spaced because
+nothing recorded them, and all three were wrong. The guess is gone.
+
+### The panel had five rows live does not have
+
+Four metering rows in Summary and a **Consumer Class** row in Other Details.
+The field-by-field list read off live on 1 Dec, above, carries neither. Both
+are removed; the DT panel is live's list again, exactly:
+
+- Summary: Rating, Phase, Load Percentage, Service drop, Feeder, Parent Pole
+- General: Geo, Asset ID, DT Code, Incoming Asset, Incoming Feeder
+- Other Details: No. of Consumer Meter, DT Mounting, DT Type, Dist Substation
+  Ownership, Commission Year, Capacity simulation%
+- Tech Specification: Incoming Voltage, Outgoing Voltage, Power Rating, Phase,
+  Type of Area, Phase Configuration, Load Percentage
+
+Consumer class is still collected in the edit form, because live's step 1 asks
+for it. It just has no panel row.
+
+**The lesson worth keeping.** Both inventions came from filling a gap rather
+than leaving it open. "Nothing records what Configure opens" was true, and the
+honest response was to leave it disabled — which is what it was until the gap
+got filled with a guess that looked plausible and was wrong. A blank is
+recoverable; a confident wrong answer gets built on.

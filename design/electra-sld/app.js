@@ -106,8 +106,6 @@
   var FIX_CLASS = ['Domestic', 'Non-Domestic', 'Agricultural', 'Small Industrial',
                    'Medium Industrial', 'Large Industrial', 'Public Street Lighting',
                    'Public Water Works', 'Mixed Load'];
-  var FIX_CT = ['100/5', '200/5', '400/5', '600/5', '800/5', '1000/5'];
-  var FIX_MAKE = ['Secure', 'Genus', 'L&T', 'HPL', 'Avon'];
   var FIX_MOUNT = ['Plinth', 'Pole', 'Platform'];
   var FIX_DTTYPE = ['Conventional', 'CSP', 'Compact'];
   var FIX_OWNER = ['DISCOM', 'Consumer', 'REC'];
@@ -124,9 +122,6 @@
       conductor: 'Squirrel', conductor_rating: 20, span_length: 8 + Math.floor(rnd() * 22),
       load_pct: 24 + Math.floor(rnd() * 72), consumers: 8 + Math.floor(rnd() * 90),
       consumer_class: FIX_CLASS[Math.floor(rnd() * FIX_CLASS.length)],
-      ct_ratio: FIX_CT[Math.floor(rnd() * FIX_CT.length)], pt_ratio: '11000/110',
-      meter_make: FIX_MAKE[Math.floor(rnd() * FIX_MAKE.length)],
-      meter_serial: String(84100000 + Math.floor(rnd() * 899999)),
       mounting: FIX_MOUNT[Math.floor(rnd() * FIX_MOUNT.length)],
       dt_type: FIX_DTTYPE[Math.floor(rnd() * FIX_DTTYPE.length)],
       ownership: FIX_OWNER[Math.floor(rnd() * FIX_OWNER.length)],
@@ -2230,15 +2225,21 @@
   function pctText(v, space) {
     if (v == null) return null;
     var gap = space ? ' %' : '%';
-    if (!(v > 0)) return (v < 0 ? '-' : '') + '0' + gap;
+    /* B3. "The change in voltage drop reads -0 %." Every negative value fell
+       into the zero branch, so a real improvement from 0.0099% to 0.0066%
+       printed as "-0 %". Only an exact zero is zero; a negative figure gets
+       the same significant digits as the positive one, with its sign. */
+    if (v === 0) return '0' + gap;
+    var sign = v < 0 ? '-' : '';
+    var m = Math.abs(v);
     var out;
-    if (v < 0.1) {
-      var dp = Math.min(8, Math.max(2, 1 - Math.floor(Math.log(v) / Math.LN10)));
-      out = v.toFixed(dp).replace(/0+$/, '').replace(/\.$/, '');
+    if (m < 0.1) {
+      var dp = Math.min(8, Math.max(2, 1 - Math.floor(Math.log(m) / Math.LN10)));
+      out = m.toFixed(dp).replace(/0+$/, '').replace(/\.$/, '');
     } else {
-      out = v.toFixed(2);
+      out = m.toFixed(2);
     }
-    return out + gap;
+    return sign + out + gap;
   }
 
   /* A figure on screen never said which run produced it: `at`, `day` and
@@ -3056,15 +3057,15 @@
                          data in front of a planner.
      =================================================================== */
   var PHASE_CONN = ['R-N', 'Y-N', 'B-N'];
-  var LOAD_LEVELS = [10, 35, 60, 85, 110];
+  /* B9. These were 10/35/60/85/110 with no names -- 10 and 110 read off live
+     and the middle three spaced evenly because nothing recorded them. The
+     comparison page names all five as live has them, so the guess is gone. */
+  var LOAD_LEVELS = [[10, 'Very Low'], [50, 'Moderate'], [90, 'Very High'],
+                     [100, 'Peak'], [110, 'Overload']];
   /* The tariff categories a Rajasthan DISCOM bills a DT's consumers under. */
   var CONSUMER_CLASS = ['Domestic', 'Non-Domestic', 'Agricultural',
                         'Small Industrial', 'Medium Industrial', 'Large Industrial',
                         'Public Street Lighting', 'Public Water Works', 'Mixed Load'];
-  /* Metering configuration, behind the panel's Configure icon. */
-  var CT_RATIOS = ['100/5', '200/5', '400/5', '600/5', '800/5', '1000/5'];
-  var PT_RATIOS = ['11000/110', '33000/110'];
-  var METER_MAKES = ['Secure', 'Genus', 'L&T', 'HPL', 'Avon'];
   var DTFORM = null;      // {id, step, v:{}, err:{}}
 
 
@@ -3080,13 +3081,14 @@
     } };
   }
 
-  /* Configure, on live's panel, is the metering side of a DT: what the CT and
-     PT step the measurement down by, and which meter is doing the measuring.
-     One step, so it carries no step dots. */
+  /* Configure on live sets the DT's load level -- the same five levels the
+     edit form's second step offers. This build had an invented metering form
+     here (CT ratio, PT ratio, meter make and serial); none of that is live's,
+     and the panel rows that went with it were not live's either. One step, so
+     it carries no step dots. */
   function cfgFormOpen(n) {
     return { id: n.id, cfg: true, step: 1, err: {}, v: {
-      ct_ratio: n.ct_ratio || '', pt_ratio: n.pt_ratio || '',
-      meter_make: n.meter_make || '', meter_serial: n.meter_serial || ''
+      load_level: n.load_level == null ? '' : String(n.load_level)
     } };
   }
 
@@ -3132,22 +3134,12 @@
     var body = '';
 
     if (f.cfg) {
-      body += fRow('CT ratio', true,
-        fSelect('ct_ratio', v.ct_ratio,
-                CT_RATIOS.map(function (r) { return [r, r + ' A']; }), 'Select CT ratio'),
-        e.ct_ratio, 'The current transformer feeding the meter.');
-      body += fRow('PT ratio', true,
-        fSelect('pt_ratio', v.pt_ratio,
-                PT_RATIOS.map(function (r) { return [r, r + ' V']; }), 'Select PT ratio'),
-        e.pt_ratio);
-      body += fRow('Meter make', false,
-        fSelect('meter_make', v.meter_make,
-                METER_MAKES.map(function (m) { return [m, m]; }), 'Select make'), '');
-      body += fRow('Meter serial number', false,
-        '<input data-dtf="meter_serial" autocomplete="off" value="' + esc(v.meter_serial) + '" ' +
-        'placeholder="As printed on the meter" ' +
-        'class="w-full h-11 px-3 rounded border border-gray-300 bg-white text-sm text-gray-900">',
-        '');
+      body += fRow('Load level', true,
+        fSelect('load_level', v.load_level,
+                LOAD_LEVELS.map(function (l) { return [String(l[0]), l[0] + '% ' + l[1]]; }),
+                'Select load level'),
+        e.load_level,
+        'What this DT draws as a share of its rating.');
     } else if (f.step === 1) {
       if (f.add) {
         body += fRow('Name', true,
@@ -3193,6 +3185,10 @@
         '', 'The tariff category this DT\u2019s consumers are billed under.');
 
       /* live's capture shows both voltages on the form */
+      /* B8. This used to read the feeder's voltage through feederOf(), which
+         walks to the 33 kV root, so the form said 33 kV while the DT's own
+         card said 11kV/230V. The DT carries the voltage it is actually fed
+         at; that is the one live shows. */
       var fd = NODES[feederOf(n)];
       if (f.add) {
         body += fRow('Load', false, fRead('Set on the next step'), '',
@@ -3200,8 +3196,9 @@
           'reports.');
       }
       body += fRow('Incoming voltage', false,
-        fRead(fd && fd.voltage ? kv(fd.voltage) : (n.incoming_voltage ? kv(n.incoming_voltage) : '\u2014')),
-        '', 'Taken from the feeder this DT hangs off.');
+        fRead(n.incoming_voltage ? kv(n.incoming_voltage)
+              : (fd && fd.voltage ? kv(fd.voltage) : '\u2014')),
+        '', 'The voltage this DT is fed at.');
       body += fRow('Outgoing voltage', false,
         fRead(v.phase ? PHASE_VOLTS[v.phase] + ' V' : '\u2014'),
         '', 'Follows the phase: 230 V on 1 phase, 415 V on 3.');
@@ -3209,7 +3206,8 @@
     } else {
       body += fRow('Load level', true,
         fSelect('load_level', v.load_level,
-                LOAD_LEVELS.map(function (l) { return [String(l), l + '%']; }), 'Select load level'),
+                LOAD_LEVELS.map(function (l) { return [String(l[0]), l[0] + '% ' + l[1]]; }),
+                'Select load level'),
         e.load_level,
         'What this DT draws as a share of its rating. The analysis reads it, so ' +
         'a run after this edit answers the new figure.');
@@ -3223,7 +3221,7 @@
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
       '<div class="flex items-center justify-between border-b border-gray-200 pb-2 mb-4">' +
       '<div class="text-gray-600 text-xs font-semibold">' +
-      (f.cfg ? 'Configure metering'
+      (f.cfg ? 'Configure'
              : (f.add ? 'Add DT on ' + esc(n.name) : 'Edit DT') + ' \u00b7 step ' + f.step + ' of 2') +
       '</div>' +
       (f.cfg ? '' : '<div class="flex items-center gap-1.5">' + stepDot(1) + stepDot(2) + '</div>') +
@@ -3249,15 +3247,10 @@
     var n = NODES[f.id]; if (!n) { DTFORM = null; return; }
     f.err = {};
     if (f.cfg) {
-      if (!f.v.ct_ratio) f.err.ct_ratio = 'Pick a CT ratio.';
-      if (!f.v.pt_ratio) f.err.pt_ratio = 'Pick a PT ratio.';
-      if (Object.keys(f.err).length) return;
-      /* through doConfigure like every other edit, so each lands in the change
+      if (!f.v.load_level) { f.err.load_level = 'Pick a load level.'; return; }
+      /* through doConfigure like every other edit, so it lands in the change
          log with its own Undo and the report counts it */
-      doConfigure(f.id, 'ct_ratio', f.v.ct_ratio);
-      doConfigure(f.id, 'pt_ratio', f.v.pt_ratio);
-      doConfigure(f.id, 'meter_make', f.v.meter_make);
-      doConfigure(f.id, 'meter_serial', f.v.meter_serial.trim());
+      doConfigure(f.id, 'load_level', f.v.load_level);
       DTFORM = null;
       return;
     }
@@ -3419,7 +3412,6 @@
       asset_code: null, power_rating: String(v.power_rating),
       conductor: 'Squirrel', conductor_rating: 20, span_length: 15,
       load_pct: 60, consumers: 0, feeder: feederOf(pole),
-      ct_ratio: '200/5', pt_ratio: '11000/110', meter_make: '', meter_serial: '',
       mounting: 'Pole', dt_type: 'Conventional', ownership: 'DISCOM', area_type: 'Rural',
       internal_id: null, incoming_voltage: String(pole.incoming_voltage || '11000'),
       outgoing_voltage: volts == null ? null : String(volts),
@@ -3435,6 +3427,12 @@
     var n = NODES[id];
     if (!n) return;
     var from = n[fieldKey];
+    /* B10. "The change log shows a change that says nothing": switching a DT
+       to 3 Phase cleared its phase connection and logged "NA -> NA", because
+       an unset field is undefined and the cleared value is '', which are not
+       the same string. Both mean absent, so neither is a change. */
+    var blank = function (x) { return x == null || x === ''; };
+    if (blank(from) && blank(to)) return;
     if (String(from) === String(to)) return;
     n[fieldKey] = to;
     var ch = { kind: 'edit', dt: id, field: fieldKey, from: from, to: to };
@@ -3450,9 +3448,7 @@
                       phase_connection: 'Phase connection', consumer_class: 'Consumer class',
                       load_level: 'Load level', outgoing_voltage: 'Outgoing voltage',
                       conductor: 'Conductor', conductor_rating: 'Conductor rating',
-                      span_length: 'Span length', ct_ratio: 'CT ratio',
-                      pt_ratio: 'PT ratio', meter_make: 'Meter make',
-                      meter_serial: 'Meter serial number' };
+                      span_length: 'Span length' };
   function fieldLabel(k) { return FIELD_LABEL[k] || k; }
   function fieldValue(k, v) {
     if (v == null || v === '') return 'NA';
@@ -3666,7 +3662,11 @@
            zeros -- which says the opposite of what happened. */
         countCell(r, 'added', r.adds) +
         countCell(r, 'moved', r.moves) +
-        countCell(r, 'edited', r.edits) +
+        /* B11. This read r.edits, which counts every field changed, while
+           the card it opens lists DTs: four edits to one DT showed "4" over
+           a list of one. The column is headed Reconfigured, so it counts
+           reconfigured DTs. */
+        countCell(r, 'edited', r.editIds.length) +
         '<td class="px-4 py-3 text-right text-md tabular-nums text-gray-900">' + num(r.cuts) + '</td>' +
         '<td class="px-4 py-3 text-right whitespace-nowrap">' +
         '<button type="button" data-act="report-detail:' + r.feeder.id + '" ' +
@@ -4592,10 +4592,6 @@
           field('Headroom to ' + VR_BAD + '%', nhr == null ? null : nhr.toFixed(1) + ' %')
         : '') +
       field('Feeder', fdr ? fdr.name : (isF ? n.name : null)) +
-      (isDT ? field('CT Ratio', n.ct_ratio ? n.ct_ratio + ' A' : null) +
-              field('PT Ratio', n.pt_ratio ? n.pt_ratio + ' V' : null) +
-              field('Meter Make', n.meter_make) +
-              field('Meter Serial', n.meter_serial) : '') +
       field('Parent Pole', n.parent && NODES[n.parent] && NODES[n.parent].type === 'pole'
         ? NODES[n.parent].name : null));
 
@@ -4620,7 +4616,6 @@
             /* the fixture models a consumer count on every DT; this field
                was hardcoded null, so a figure that existed read as NA */
             field('No. of Consumer Meter', n.consumers) +
-            field('Consumer Class', n.consumer_class || null) +
             field('DT Mounting', n.mounting) + field('DT Type', n.dt_type) +
             field('Dist Substation Ownership', n.ownership) +
             field('Commission Year', n.commission_year) +
@@ -4758,7 +4753,12 @@
 
       /* a pole at the end of its chain has nothing to unlink, so the card
          would otherwise render as a bare "Edit" heading over nothing */
-      if (/<button/.test(editBody)) {
+      /* M10: "An extra Edit card with Move and Unlink still sits below the
+         icons, and it stays there above the form." Live has no such card --
+         its five icons are the whole action row. The card is kept only while
+         no form is open, because Move and Unlink have no icon of their own
+         yet; once a form opens it is live's form that should own the panel. */
+      if (/<button/.test(editBody) && !(DTFORM && DTFORM.id === n.id)) {
         editRow += '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
           '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">Edit</div>' +
           editBody + '</div>';
@@ -4781,7 +4781,15 @@
        This build had a gray-300 rule instead, which reads as a seam. */
     return '<aside class="w-[480px] shrink-0 bg-white flex flex-col min-h-0 relative z-10 ' +
       'shadow-[0_0_12px_4px_rgba(112,121,143,0.12)]">' +
-      '<div class="flex flex-col shadow-lg p-4 gap-4 shrink-0">' +
+      /* B7. "Submit cannot be reached on a laptop screen." This block holds
+         the action icons, the pick card and the edit form, and it was
+         shrink-0 with no overflow, so a form taller than the panel simply
+         ran off the bottom: Submit and the fifth pole in Move to another
+         pole were unreachable at 1470x801. It now takes at most 70% of the
+         panel and scrolls inside that, leaving the tabs and the asset's own
+         fields below it reachable as before. */
+      '<div class="flex flex-col shadow-lg p-4 gap-4 shrink-0 ' +
+      'max-h-[70%] overflow-y-auto overflow-x-hidden">' +
       '<div class="flex justify-between items-center gap-3">' +
       '<h2 class="text-black text-lg font-semibold break-words min-w-0">' + esc(n.name) + '</h2>' +
       '<button type="button" data-act="close-panel" class="shrink-0 cursor-pointer text-black">' +
