@@ -2589,3 +2589,48 @@ hiding them makes nothing unreachable.
 
 Audited across landing, line view, layers open and directory open: **zero
 nameless interactive elements**, 185 checked on the landing page alone.
+
+### Camera bar and Move Tools, checked — 30 Dec 2026
+
+**Move Tools had no menu.** This spec's own table lists three of the five tools
+as popovers and gives Move Tools' row shape exactly — `min-w-[200px]`, rows
+`flex w-full items-center gap-3 p-2`, a 40px icon box at `size-5`, label
+`text-sm font-semibold text-slate-900`, active `bg-indigo-50`, rule
+`h-px w-full bg-slate-100`, **two rows only: Move, Recenter View**. The build
+passed no menu at all, so `bar-move` lit the tool and opened nothing. Built to
+that spec and measured against it: 200px wide, 40×40 icon box, two rows, Move
+marked active, zero off-scale.
+
+Move is the resting mode rather than an action, so its row shows which mode is
+current and clicking it closes the menu. That is not a dead row — `bar-move`
+toggles the menu shut. Recenter View does what the camera bar's Reset view
+does, which is live's arrangement: live keeps Recenter in both places.
+
+**The camera bar needed nothing.** It was already fully named — `CAM_GROUPS`
+carries a label per button, emitted as both `title` and `aria-label`. 40×40
+buttons, 4px radius, 8px gaps, 6px padding, 140ms, all on scale.
+
+Measured, and identical to the run before the last eight commits, so no drift:
+
+| | |
+|---|---|
+| fit scale | 0.3 |
+| zoom-in clamp | exactly 2.0 |
+| zoom-out clamp | exactly 0.04 |
+| recenter | restores 0.3 |
+| pan right then left | returns to the same pixel |
+| pan down then up | returns to the same pixel |
+
+The horizontal pan step is ~73px against ~144px vertical, which is the handler
+taking a fraction of each viewport dimension rather than a fixed distance.
+
+Two things left as questions rather than decided:
+
+- **`CAM_GROUPS` pairs Down before Up.** Live has no camera bar, so this is
+  ours and nothing is being matched. It reads slightly wrong for a pan
+  control, but it is written explicitly and is purely cosmetic, so it is not
+  being flipped on my own judgement.
+- **Recenter View leaves the menu open.** The share menu does the same, and
+  there it has a reason — the fallback link needs reading. Recenter has no such
+  reason, but closing on action is behaviour no capture records, so it goes
+  with the outside-click question rather than being invented.

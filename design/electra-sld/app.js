@@ -5342,6 +5342,30 @@
      box. It is `flex flex-col py-2` holding `px-4 py-2 gap-6` rows with a
      16px icon, a text-sm font-medium gray-700 label -- and Print Line View
      disabled, at opacity-50 / cursor-not-allowed in gray-400. */
+  /* LIVE-POLE-DT-SPEC records Move Tools as a POPOVER of two rows, Move and
+     Recenter View, with this exact row shape -- and the build had no menu at
+     all: bar-move lit the tool and opened nothing. The spec's own table lists
+     three of the five tools as popovers and this was the missing one.
+     Move is the resting mode rather than an action, so its row shows which
+     mode is current and clicking it closes the menu, confirming it. It is not
+     a dead row: bar-move toggles the menu shut. Recenter View does the same
+     thing the camera bar's Reset view does, which is live's arrangement --
+     live keeps Recenter in both places. */
+  function moveMenu() {
+    var row = function (label, icon, act, active) {
+      return '<button type="button" data-act="' + act + '" ' +
+        'class="flex w-full items-center gap-3 p-2 text-left transition-colors ' +
+        (active ? 'bg-indigo-50' : 'hover:bg-gray-50') + '">' +
+        '<span class="shrink-0 w-10 h-10 grid place-items-center [&>svg]:size-5 text-slate-900">' +
+        glyph(icon) + '</span>' +
+        '<span class="text-sm font-semibold text-slate-900">' + label + '</span></button>';
+    };
+    return popover('<div class="flex flex-col">' +
+      row('Move', 'navigate', 'bar-move', !EDIT) +
+      '<div class="h-px w-full bg-slate-100"></div>' +
+      row('Recenter View', 'cbReset', 'recenter', false) + '</div>');
+  }
+
   function shareMenu() {
     /* These were clickable <div>s, so neither row could be reached by keyboard
        at all -- not a styling nicety but the difference between the menu
@@ -5545,7 +5569,8 @@
     /* the one reason all six share on the jurisdiction page */
     var shallow = deep ? '' : 'Open a substation first';
     var tools =
-      tool('Move Tools', 'bar-move', 'navigate', on('move')) +
+      tool('Move Tools', 'bar-move', 'navigate', on('move'),
+           barTab === 'move' ? moveMenu() : '') +
       tool('Share Line View', 'bar-share', 'share', dim(on('share')), deep && barTab === 'share' ? shareMenu() : '', shallow) +
       tool('Line View', '', 'dataflow', 'disabled', '', 'You are already on it') + rule +
       tool('Edit Mode', 'bar-edit', 'bezier', dim(on('edit')), '', shallow) +
