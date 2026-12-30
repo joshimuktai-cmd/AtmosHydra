@@ -5731,15 +5731,26 @@
           : (n.parent && NODES[n.parent] ? NODES[n.parent].name : null)) +
         field('DRE', fdr && fdr.dre ? fdr.dre : (n.dre ? n.dre : 'None'))));
 
+    /* This strip looks like tabs and is not. Live's panel puts all three
+       sections in ONE scrolling body and the strip scrolls to them with
+       scrollspy, which this build matches. The markup said otherwise: each
+       item was a <button role="tab" aria-controls="..."> wrapped in an <a>,
+       so a screen reader was promised three tab panels that do not exist --
+       the sections are real elements but all three are on screen at once,
+       which is the one thing a tabpanel cannot be. Nesting a button inside an
+       anchor is also not valid HTML, and tabindex="-1" on that anchor took
+       the wrong element out of the tab order.
+       It is what it behaves like now: links to sections, in a nav, with
+       aria-current on the one you are at. Same look, same scrollspy. */
     var tabs = TABS.map(function (t) {
       var on = panelTab === t[0];
-      return '<a href="#sld-asset-' + t[1] + '" data-tab="' + t[0] + '" class="w-full" tabindex="-1">' +
-        '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') +
-        '" aria-controls="sld-asset-' + t[1] +
-        '" class="w-full h-9 px-3 py-2 rounded text-sm font-semibold transition-colors ' +
+      return '<a href="#sld-asset-' + t[1] + '" data-tab="' + t[0] + '"' +
+        (on ? ' aria-current="true"' : '') +
+        ' class="w-full h-9 px-3 py-2 rounded text-sm font-semibold transition-colors ' +
+        'flex items-center justify-center no-underline ' +
         (on ? 'text-gray-900' : 'text-gray-500 hover:bg-gray-50') + '" style="background:#fff' +
         (on ? ';box-shadow:0 1px 2px rgba(16,24,40,0.06), 0 2px 8px rgba(112,121,143,0.16)' : '') +
-        '">' + t[0] + '</button></a>';
+        '">' + t[0] + '</a>';
     }).join('');
 
     /* review, Medium: "The preview does not say what will be cut off: no count
@@ -5852,7 +5863,7 @@
          reads as a grey band. The ACTIVE tab carries the only mark, and it is
          inline rather than an arbitrary Tailwind class so it cannot silently
          fail to generate. */
-      '<nav role="tablist" aria-label="Asset details" ' +
+      '<nav aria-label="Asset details" ' +
       'class="flex flex-row p-1 rounded gap-1" style="background:#fff">' +
       tabs + '</nav></div>' +
       '<div id="sld-asset-panel-content" class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-4 py-6 flex flex-col gap-6">' +
