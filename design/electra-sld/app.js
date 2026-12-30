@@ -2904,8 +2904,8 @@
        candidate at a glance; it still reads as the thing you choose */
     function radio(i, far) {
       return '<span class="shrink-0 mt-0.5 w-5 h-5 rounded-full border-2 grid place-items-center ' +
-        'text-[10px] font-bold" style="border-color:' + (far ? '#F79009' : '#2B57E8') +
-        ';color:' + (far ? '#B54708' : '#2B57E8') + '">' + (i + 1) + '</span>';
+        'text-xs font-bold" style="border-color:' + (far ? '#F79009' : MAPINK.work) +
+        ';color:' + (far ? '#B54708' : MAPINK.work) + '">' + (i + 1) + '</span>';
     }
 
     var rows = cands.map(function (c, ci) {
@@ -3614,7 +3614,7 @@
         return '<label class="flex items-center gap-2 cursor-pointer">' +
           '<span class="grid place-items-center size-5 rounded-full border-2 ' +
           (on ? 'border-indigo-500' : 'border-gray-300') + '">' +
-          (on ? '<span class="size-2.5 rounded-full" style="background:#6938EF"></span>' : '') + '</span>' +
+          (on ? '<span class="size-2.5 rounded-full bg-indigo-500"></span>' : '') + '</span>' +
           '<input type="radio" name="dtf-phase" data-dtf="phase" value="' + ph + '" class="sr-only"' +
           (on ? ' checked' : '') + '>' +
           '<span class="text-sm text-gray-900">' + ph + ' Phase</span></label>';
@@ -3675,7 +3675,7 @@
 
     var stepDot = function (i) {
       var on = f.step === i;
-      return '<span class="size-2 rounded-full" style="background:' + (on ? '#6938EF' : '#D0D5DD') + '"></span>';
+      return '<span class="size-2 rounded-full" style="background:' + (on ? '#6172F3' : '#D0D5DD') + '"></span>';
     };
 
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
@@ -3795,7 +3795,7 @@
 
     return '<div class="rounded border border-gray-200 bg-white px-4 py-4">' +
       '<div class="border-b border-gray-200 pb-2 mb-4 text-gray-600 text-xs font-semibold">' +
-      (f.add ? 'Add pole after ' + esc(n.name) : 'Edit pole') + '</div>' +
+      (f.add ? 'Add pole after ' + esc(n.name) : 'Edit Pole') + '</div>' +
       body +
       '<div class="flex gap-2 pt-1">' +
       '<button type="button" data-act="dtf-submit" class="h-10 px-4 rounded text-sm font-semibold text-white" ' +
@@ -3976,7 +3976,8 @@
         'class="w-full text-left px-3 py-2 rounded border border-gray-200 hover:bg-gray-50 mb-2 ' +
         'flex items-center gap-2">' +
         '<span class="shrink-0 w-5 h-5 rounded-full border-2 grid place-items-center ' +
-        'text-[10px] font-bold" style="border-color:#2B57E8;color:#2B57E8">' + (i + 1) + '</span>' +
+        'text-xs font-bold" style="border-color:' + MAPINK.work + ';color:' + MAPINK.work + '">' +
+        (i + 1) + '</span>' +
         '<span class="min-w-0"><span class="block text-sm font-medium text-gray-900 truncate">' +
         esc(c.pole.name) + (c.m === 0 ? ' \u00b7 this pole' : '') + '</span>' +
         '<span class="block text-xs text-gray-500 truncate">' + esc(fdr) +
