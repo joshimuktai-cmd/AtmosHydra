@@ -21,11 +21,12 @@
      - Every photo in a batch is a pole, so the pole form is the only one the
        walk needs. Asset type (3120) still stands in front of each asset,
        because that is where the type is chosen in the real product.
-     - Distance sets the order of the feeder, not the order the photos were
-       taken in. Each asset joins the one nearest to it.
+     - The line is drawn in the order the photos were taken, which is the
+       order he walked. That is a guess, and at a fork it is the wrong one,
+       which is why the links can be edited at all.
      - Photos within 10 m of each other are flagged, not merged. The phone
        cannot tell one pole shot twice from two poles a stride apart, so it
-       asks, and asks which of the two joins the line first.
+       asks, and asks which of the two comes first on the line.
      - A batch arrives three ways: the camera roll, a folder, or a zip sent
        over from another phone. A folder and a zip each get their own picker
        and name what was found in them; a zip is the one source that can fail
@@ -879,7 +880,7 @@ function mapA(opts={}){
 function mapB(opts={}){
   const poles = (opts.poles||[
       {x:145,y:432,n:'HVP/33/324'},{x:125,y:500,n:'HVP/33/323'},
-      {x:101,y:570,n:'HVP/33/322'},{x:67,y:672,n:'HVP/33/322'},
+      {x:101,y:570,n:'HVP/33/322'},{x:67,y:672,n:'HVP/33/321'},
     ]).map(p=>`<div class="pole-sm" style="left:${p.x}px;top:${p.y}px">
         <div class="d">${I.pinSm()}</div><div class="nm">${p.n}</div></div>`).join('');
   const sel = opts.sel;
@@ -1035,8 +1036,9 @@ function vBulk(){
         <div class="inst"><span class="ic">${I.geo(16)}</span>
           <p>Each photo is placed by the location saved with it.</p></div>
         <div class="inst"><span class="ic">${I.stack(16)}</span>
-          <p>Each asset joins the one nearest to it. Distance sets the order of the
-          feeder, not the order the photos were taken in.</p></div>
+          <p>The line is drawn in the order the photos were taken, which is the order
+          you walked. Where a feeder splits, the walk doubles back and the line has to
+          be corrected on the map.</p></div>
         <div class="inst"><span class="ic">${I.maximize()}</span>
           <p>Photos taken within ${BULK_RADIUS_M} m of each other are flagged. You decide
           whether they are one asset or two.</p></div>
@@ -1387,6 +1389,28 @@ function bulkFeederMap({dx=0, dy=0, live=true, allDone=false, mode='next', self=
 /* 9 — The reader is not certain, so it says so and lets the lineman settle it.
    Both paths hold the same assets in the same places; only the order the line
    joins them in differs, which is the one thing photographs cannot settle. */
+/* An asset holding two spans can go and the line closes over it. One holding
+   a fork cannot: the legs come apart, and he should be told before he taps,
+   not left to find it at the summary. */
+function assetEffect(k){
+  const n = S.bulk.assets.length;
+  const nb = S.bulk.links.filter(([i,j])=> i===k || j===k).map(([i,j])=> i===k ? j : i);
+  if(nb.length === 2) return ' The spans either side will join up.';
+  if(nb.length < 2) return '';
+  const adj = Array.from({length:n},()=>[]);
+  S.bulk.links.forEach(([a,b])=>{ if(a!==k && b!==k && adj[a] && adj[b]){ adj[a].push(b); adj[b].push(a); } });
+  const seen = new Set([k]); let pieces = 0;
+  for(let v=0; v<n; v++){
+    if(seen.has(v)) continue;
+    pieces++; const q=[v]; seen.add(v);
+    while(q.length){ const x=q.pop();
+      adj[x].forEach(y=>{ if(!seen.has(y)){ seen.add(y); q.push(y); } }); }
+  }
+  return pieces > 1
+    ? ` It holds ${nb.length} spans, so the feeder will be left in ${pieces} pieces.`
+    : '';
+}
+
 /* The web's Delete Feeder Segment panel, in the container a phone has for it.
    Its shape is kept exactly — the red trash tile, the title, a sentence naming
    both assets and what the cut costs, then Discard and Delete Segment. Only
@@ -1523,7 +1547,7 @@ function vBulkPairs(){
       <span class="rd"></span>
       <img src="${IMG}photo.jpg" alt="">
       <span class="bd"><span class="nm">Photo ${k+1}</span>
-        <span class="st">joins ${prev} first</span></span>
+        <span class="st">joins ${prev}, then Photo ${k===0?2:1}</span></span>
     </button>`;
   return `${appbar('Close Photos',{sub:S.feeder})}
     <div class="scroll"><div class="page" style="gap:20px">
@@ -1539,9 +1563,10 @@ function vBulkPairs(){
         ${choice(false,'Two assets','They are different poles')}
       </div>
       ${!one ? `<div style="display:flex;flex-direction:column;gap:8px">
-        <div class="lbl sb">Which joins the feeder first</div>
-        <p class="hint" style="text-align:left">Distance decides the rest of the
-        order. These two are the same distance away, so this one is yours.</p>
+        <div class="lbl sb">Which comes first on the line</div>
+        <p class="hint" style="text-align:left">The rest of the line follows the order
+        the photos were taken. These two were taken moments apart, so that order
+        cannot settle it and this one is yours.</p>
         ${order(0)}${order(1)}
       </div>` : ''}
     </div></div>
@@ -1580,8 +1605,6 @@ function bulkMenu(){
 function bulkConfirm(){
   const k = S.bulk.confirm; if(k === null || !S.bulk.assets[k]) return '';
   const a = S.bulk.assets[k];
-  // true of an asset with a link on each side, however the links were edited
-  const mid = S.bulk.links.filter(([i,j])=> i===k || j===k).length === 2;
   // the same panel the web gives a segment, since both deletes sit in one flow
   return `<div class="scrim" data-act="bulk:cancel"></div>
     <div class="sheet" style="z-index:7">
@@ -1591,7 +1614,7 @@ function bulkConfirm(){
         <div class="sect" style="text-align:center">Delete Asset</div>
         <p class="hint">You're about to delete
           <strong style="color:var(--g900)">${a.id}</strong> and
-          ${a.shots>1?`its ${a.shots} photos`:'its photo'}.${mid?' The spans either side will join up.':''}
+          ${a.shots>1?`its ${a.shots} photos`:'its photo'}.${assetEffect(k)}
           This one cannot be undone.</p>
       </div>
       <div style="border-top:1px solid var(--g200);padding:16px;display:flex;gap:16px">
@@ -1638,6 +1661,12 @@ function vBulkReview(){
             details before this feeder can be submitted.</p>`
             :`<p class="ok">All assets detailed. Ready to submit.</p>`}
         </div>
+        ${bulkPieces()>1?`<div class="errbox">${I.alert(16,'#D92D20')}
+          <span style="flex:1;min-width:0">
+            <span class="t">Feeder Not Connected</span>
+            <span class="d">It is in ${bulkPieces()} pieces. Open it on the map and link
+            them back into one. A feeder goes up whole or not at all.</span>
+          </span></div>`:''}
         ${S.bulk.noloc?`<div class="warn">${I.alert()}
           <p><strong>${S.bulk.noloc} photo was not placed.</strong> It carried no location.
           Add that asset by hand from the map, or drop the photo.</p></div>`:''}
@@ -1713,9 +1742,9 @@ function vLocation(){
           <div class="sect">Add Location</div>
           <div class="fld">
             <div class="lbl">Location (Latitude / Longitude)</div>
-            <div class="inp"><span class="v mono">53.339688, -6.236688.</span></div>
+            <div class="inp"><span class="v mono">26.912400, 75.787300</span></div>
           </div>
-          <p class="ok">The selected location is 0.1 meters from your<br>current position.</p>
+          <p class="ok">The selected location is 0.1 m from your<br>current position.</p>
         </div>
         ${botbar(primary('Next','go:asset-type'))}
       </div>`,
@@ -1955,7 +1984,7 @@ function vPoleSummary(){
           pair('Outgoing Feeders',String(S.outgoing).padStart(2,'0')),'go:pole-tech')}
         ${accordion('other',I.tech(),'Other Details',
           pair('Bracket','11 kV V Cross Arm')+pair('Clamp Type','None')+
-          pair('Stay Type','Bow stay')+pair('Stay Size','1800 X 16mm')+
+          pair('Stay Type','Bow Stay')+pair('Stay Size','1800 X 16mm')+
           pair('No. of Stay',String(S.stays).padStart(2,'0'))+pair('Disc Insulator','None')+
           pair('No. of Disc Insulator',String(S.disc).padStart(2,'0'))+
           pair('No. of Pin Insulator',String(S.pin).padStart(2,'0'))+
@@ -1966,8 +1995,8 @@ function vPoleSummary(){
           pair('Asset ID','MVP/11/A/001')+pair('Incoming Asset','Adarsh Nagar 33kV feeder 1A')+
           pair('Incoming Asset','MVP/11/000'),'')}
         ${accordion('maint',I.wrench(),'Maintenance',
-          pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2024')+
-          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Titled'),'go:pole-maint')}
+          pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2021')+
+          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Repaired'),'go:pole-maint')}
         ${accordion('img',I.image(),'Images',thumbs,'go:pole-photos')}
       </div>
     </div>
@@ -1997,10 +2026,10 @@ function vFeederTpl(){
         </div>
         <div class="sheet-b" style="padding-top:0;gap:12px">
           <div class="grp">Templates</div>
-          ${card('Weasel',['33 kV','3 Phase','4 Wires'])}
-          ${card('Rabbit',['33 kV','3 Phase','4 Wires'])}
-          ${card('Insulated Rabbit',['33 kV','3 Phase','4 Wires'])}
-          ${card('Racoon',['33 kV','3 Phase','3 Wires'])}
+          ${card('Weasel',['11 kV','3 Phase','4 Wires'])}
+          ${card('Rabbit',['11 kV','3 Phase','4 Wires'])}
+          ${card('Insulated Rabbit',['11 kV','3 Phase','4 Wires'])}
+          ${card('Racoon',['11 kV','3 Phase','3 Wires'])}
           <button class="btn ghost" data-act="go:feeder-form">+&nbsp; Create custom</button>
         </div>
       </div>`,
@@ -2026,7 +2055,7 @@ function vFeederForm(){
     <div class="scroll" style="background:var(--g50)">
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         ${sec(I.tech(),'Tech',`
-          <div class="fld"><div class="lbl">Voltage</div><div class="ro">${f?'33 kV':'11 kV'}</div></div>
+          <div class="fld"><div class="lbl">Voltage</div><div class="ro">11 kV</div></div>
           ${radios('Line Between Poles','line',['Overhead','Underground'],S.r.line,!f)}
           ${dd('Conductor Type','Rabbit',{req:1,pre:1})}
           ${dd('Phase','3 Phase',{req:1,pre:1})}
@@ -2050,7 +2079,7 @@ function vFeederForm(){
           ${txt('TN No.', f?'SVC/1234/001':'', {defer:1, ph:'Enter 10 digit serial no.'})}
           ${txt('Serial No.', f?'SVC/1234/001':'', {defer:1, ph:'Enter 10 digit serial no.'})}
           ${txt('Make', f?'ABC':'', {defer:1, ph:'Enter name'})}
-          ${txt('Manufacturing Year','', {defer:1, ph:'Enter year YYYY'})}
+          ${txt('Manufacturing Year', f?'2021':'', {defer:1, ph:'Enter year YYYY'})}
           ${txt('Guarantee Due Date', f?'21 June 2025':'', {defer:1, cal:1, ph:'Enter date'})}
           ${dd('Repair Status', f?'Repaired':'', {req:1})}
           ${dd('Crossing','No Crossing',{req:1})}
@@ -2078,7 +2107,7 @@ function vFeederSummary(){
         </button>
         ${accordion('tech',I.tech(),'Tech',
           pair('Voltage','11 kV')+pair('Line Between Poles','Overhead')+
-          pair('Feeder Type','Squirrel')+pair('Phase and Wire','3 phase')+
+          pair('Conductor Type','Rabbit')+pair('Phase','3 Phase')+
           pair('Wire','3 Wire')+pair('Configuration','Horizontal')+
           pair('Earthing Wire','Yes')+pair('Line Earthing','No'),'')}
         ${accordion('gen',I.list(),'General',
@@ -2086,7 +2115,7 @@ function vFeederSummary(){
           pair('Incoming Asset','MVP/11/000'),'')}
         ${accordion('maint',I.wrench(),'Maintenance',
           pair('TN No.','SVC/1234/001')+pair('Serial No.','SVC/1234/001')+
-          pair('Make','ABC')+pair('Manufacturing Year','2024')+
+          pair('Make','ABC')+pair('Manufacturing Year','2021')+
           pair('Guarantee Due Date','21 June 2025')+pair('Repair Status','Repaired')+
           pair('Crossing','No Crossing')+pair('Ground Clearance','Normal')+
           pair('Joint','Yes'),'')}
@@ -2236,17 +2265,17 @@ function vPoleView(){
           pair('Total Incoming Feeders','03')+pair('Incoming Feeders to Substation','02'),'go:pole-tech')}
         ${accordion('other',I.tech(),'Other Details',
           pair('Bracket','11 kV V Cross Arm')+pair('Clamp Type','None')+
-          pair('Stay Type','Bow stay')+pair('Stay Size','1800 X 16mm')+
+          pair('Stay Type','Bow Stay')+pair('Stay Size','1800 X 16mm')+
           pair('No. of Stay','02')+pair('Disc Insulator','None')+
           pair('No. of Disc Insulator','00')+pair('No. of Pin Insulator','03')+
           pair('No. of Shackle Insulator','00')+pair('No. of Strain (Guy) Insulator','00')+
           pair('Light Fixture','None'),'go:pole-other')}
         ${accordion('maint',I.wrench(),'Maintenance',
-          pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2024')+
-          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Titled'),'go:pole-maint')}
+          pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2021')+
+          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Repaired'),'go:pole-maint')}
         ${accordion('img',I.image(),'Images',thumbs,'go:pole-photos')}
         ${accordion('feed',I.feeder(),'Feeder Details',
-          feed('Ahinsa Circle Feeder','MV/11/A/001','Squirrel',['11 kV','3 Phase','4 Wires'])+
+          feed('Ahinsa Circle Feeder','MV/11/A/001','Rabbit',['11 kV','3 Phase','4 Wires'])+
           `<div class="rule"></div>`+
           feed('Adarsh Nagar 33kV Feeder','HV/11/A/001','Rabbit',['33 kV','3 Phase','4 Wires']),
           'go:feeder-form')}
