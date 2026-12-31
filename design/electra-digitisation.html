@@ -679,6 +679,7 @@ const S = {
        the lineman is the one who knows which is the real feeder */
     /* 10 — the chain is a list of links rather than an implied run, so one
        can be cut or drawn in. Everything that counts spans reads this. */
+    legA:2,           // assets on the branch leg; the rest of the batch is the road leg
     links:[], linkMode:false, linkFrom:-1, span:-1, linkNote:'',
   },
 };
@@ -701,6 +702,7 @@ function bulkMake(){
     min: 42 + k*3,                       // minutes past ten, the walk's own clock
     acc: [4,6,3,5,4,3,5,4,6,3][k % 10],  // metres the phone was sure of
   }));
+  S.bulk.legA = bulkLegA(n);        // which photos fell on the branch
   S.bulk.i = -1; S.bulk.menu = null; S.bulk.confirm = null;
   S.bulk.submitted = false;
   // 9/10 — the reader's first suggestion, and the links it implies
@@ -1233,38 +1235,45 @@ function vBulkRun(){
 /* The digitised feeder itself. The assets land where their photos were taken,
    so the chain is laid along the line rather than scattered; a phone cannot
    carry 11 labels at this zoom, so only the next one up is named. */
-const BULK_P = [[196,318],[112,470],[78,648]];   // the run the road takes
-/* 6 — A sheet sits over the foot of the map, and an asset hidden behind it
-   cannot be checked. The curve stays the road's; this only says how far down
-   it the feeder is allowed to run. It is the baseline the shortest panel
-   needs; anything taller is handled by fitMap, which measures. */
-const BULK_MAP_MAXY = 560;
 const BULK_MAP_TOP = 116;    // 104 of status bar and app bar, and 12 of air
-function bulkTmax(){
-  const [y0,y1,y2] = [BULK_P[0][1], BULK_P[1][1], BULK_P[2][1]];
-  const a = y0 - 2*y1 + y2, b = 2*(y1 - y0), c = y0 - BULK_MAP_MAXY;
-  const t = Math.abs(a) < 1e-6 ? -c/b
-          : (-b + Math.sqrt(Math.max(b*b - 4*a*c, 0))) / (2*a);
-  return Math.min(1, Math.max(0, t));
-}
-/* Poles do not stand on a drawn curve. They follow the road at the distance
-   the ground allowed, so each sits a little off it — which is also what makes
-   one chain through them look different from another. */
-const BULK_OFF = [0, 13, -11, 15, -8, 11, -14, 9, -6, 12];
+
+/* THE DEMO WALK IS A SPLIT FEEDER. Two poles come down from the substation to
+   a fork; from there the road leg carries on down the hill and a branch turns
+   off east. The FI walked the road leg first, then came back and walked the
+   branch, and the photos came home in one batch — so the reader, which joins
+   them in the order it read them, runs a span off the bottom of the road leg
+   and onto the head of the branch. That span is wrong on the day the
+   prototype opens. Correcting it is the whole of Edit Links: delete it, then
+   join the branch's head to the fork it really hangs off.
+
+   Poles do not stand on a drawn curve, so these are the positions the ground
+   gave, not points off a spline. A label runs about 92px to the right of its
+   dot, which is why none of them sits past x=254. */
+const BULK_FORK    = 1;      // the asset both legs hang off
+const BULK_LEG_A_N = 2;      // the road leg's own length, which does not grow
+const BULK_TRUNK = [[204,322],[168,392]];
+const BULK_LEG_A = [[112,472],[ 88,546],[ 72,614]];   // the road leg, on down the hill
+const BULK_LEG_B = [[226,476],[250,546],[254,612]];   // the branch, east off the fork
+const at = (tbl,i) => tbl[Math.min(Math.max(i,0), tbl.length-1)];
+/* How the photos divided between the two legs is settled when the batch is
+   read and then left alone, so a pole added later extends the road leg rather
+   than moving one that is already standing. */
+const bulkLegA = n => Math.min(Math.ceil((n - BULK_FORK - 1) / 2), BULK_LEG_A_N);
 function bulkPts(n){
-  const [P0,P1,P2] = BULK_P, tm = bulkTmax();
+  const na = S.bulk.legA;
   return Array.from({length:n},(_,k)=>{
-    const t = (n>1 ? k/(n-1) : 0) * tm, u = 1-t;
-    return {x: u*u*P0[0] + 2*u*t*P1[0] + t*t*P2[0] + BULK_OFF[k % BULK_OFF.length],
-            y: u*u*P0[1] + 2*u*t*P1[1] + t*t*P2[1]};
+    const j = k - BULK_FORK - 1;
+    const t = k <= BULK_FORK ? at(BULK_TRUNK, k)
+            : j < na         ? at(BULK_LEG_A, j)
+            :                  at(BULK_LEG_B, j - na);
+    return {x:t[0], y:t[1]};
   });
 }
 
-/* The reader joins the assets in the order it read them, which is a guess.
-   Where a feeder splits, the photos of two legs come in mixed and that guess
-   runs the line across the fork. The assets themselves never move — a photo
-   says where its asset is — so the only thing to correct is which asset joins
-   which, and that is all the map lets him do. */
+/* The reader joins the assets in the order it read them. Nothing here makes
+   that wrong on purpose — the fork above does, because read order walks off
+   one leg and onto the other. The assets themselves never move, a photo says
+   where its asset is, so the only thing to correct is which joins which. */
 const bulkChain = n => Array.from({length:n-1},(_,i)=>[i, i+1]);
 const bulkSpans = ()=> S.bulk.links.length;
 const linkAt = (i,j)=> S.bulk.links.findIndex(([x,y])=>
