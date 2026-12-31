@@ -731,6 +731,12 @@ const bulkNext = ()=> S.bulk.assets.findIndex(a=>!a.done);
 const bulkLast = ()=> S.bulk.assets.filter(a=>!a.done).length <= 1;
 function go(v){ S.hist.push(S.view); S.view=v; render(); }
 function back(){ if(S.hist.length) S.view=S.hist.pop(); render(); }
+/* Some screens are not a step in anything: the session list he starts from,
+   the map once a feeder has gone up, the map once a batch has been read. The
+   way on from them is a button that says where it goes, so they close the
+   history behind them and the app bar then draws no back arrow at all —
+   rather than one that would walk him back into work already finished. */
+function land(v){ S.hist = []; S.view = v; render(); }
 
 /* ===========================================================================
    Chrome
@@ -744,9 +750,12 @@ function statusbar(){
 function appbar(title, opts={}){
   const sub = opts.sub ? `<div class="sub">${opts.sub}</div>` : '';
   const right = opts.info ? `<div class="ic">${I.info()}</div>` : '';
+  // no arrow where there is nothing behind it
+  const arrow = S.hist.length
+    ? `<button class="ic" data-act="back" aria-label="Back">${I.back()}</button>` : '';
   return `<div class="head">${statusbar()}
     <div class="appbar">
-      <button class="ic" data-act="back" aria-label="Back">${I.back()}</button>
+      ${arrow}
       <div class="ttl">${title}${sub}</div>
       ${right}
     </div>
@@ -801,7 +810,7 @@ const bulkPending = ()=> S.bulk.assets.length ? S.bulk.assets.filter(a=>!a.done)
 function exitBtn(){
   const n = bulkPending();
   return n ? ghost(`Finish ${n} Pending Assets`,'go:bulk-map')
-           : ghost('Submit and Exit','go:sessions');
+           : ghost('Submit and Exit','land:sessions');
 }
 function bulkStrip(){
   const n = bulkPending();
@@ -2166,7 +2175,7 @@ function vMapDoneBulk(){
             ${bulkSpans()} spans are on the map, and go up at the next sync.
             </p></div></div>
         ${floatbar({gap:16}, primary('Add Next Asset','new:asset'),
-                             ghost('Back to Substation','go:sessions'))}
+                             ghost('Back to Substation','land:sessions'))}
       </div>
     </div>`;
 }
@@ -2301,6 +2310,7 @@ document.getElementById('app').addEventListener('click', e=>{
 
   if(verb==='back'){ back(); return; }
   if(verb==='go'){ go(a); return; }
+  if(verb==='land'){ land(a); return; }   // a way out, not a step back
   if(verb==='gap'){ S.gap = a; go('missing'); return; }   // 8 — name what is not drawn
   if(verb==='sessions'){ S.sessionsOpen = a==='1'; render(); return; }
   if(verb==='toast'){ S.toast = false; render(); return; }
@@ -2326,7 +2336,7 @@ document.getElementById('app').addEventListener('click', e=>{
     // once a feeder is on the map, a pole added by hand joins it rather than
     // standing alone, so the map after this Submit still tells the truth
     if(S.bulk.submitted) bulkAdd();
-    go('map-done'); return;
+    land('map-done'); return;    // submitted is done; there is no stepping back in
   }
 
   if(verb==='bulk'){
@@ -2378,6 +2388,7 @@ document.getElementById('app').addEventListener('click', e=>{
       // walk the three reading steps, then show what came out
       S.bulk.step = 0; go('bulk-run');
       const tick = ()=>{
+        if(S.view !== 'bulk-run') return;   // he backed out; the read lets him go
         S.bulk.step++;
         if(S.bulk.step > 3){ S.hist = ['bulk']; S.view = 'bulk-pairs'; render(); return; }
         render(); setTimeout(tick, 650);
@@ -2402,7 +2413,7 @@ document.getElementById('app').addEventListener('click', e=>{
       // rather than jumping straight back to the list.
       const asset = S.bulk.assets[S.bulk.i];
       if(asset){ asset.done = true; asset.tplName = poleTpl().name || 'Pole'; }
-      S.gap = 'span'; S.view = 'missing'; render(); return;
+      S.gap = 'span'; go('missing'); return;   // back from here is the summary
     }
     if(a==='saved'){
       // Saving always returns to the list: it is where progress lives, and
@@ -2459,7 +2470,7 @@ document.getElementById('app').addEventListener('click', e=>{
     if(a==='first'){ S.bulk.pairFirst = Number(b); render(); return; }
     if(a==='pairdone'){
       // only now is the asset count known, so this is where the batch is built
-      bulkMake(); S.hist = []; S.view = 'bulk-map'; render(); return;
+      bulkMake(); land('bulk-map'); return;
     }
     if(a==='menu'){ S.bulk.menu = (b==='close') ? null : Number(b); render(); return; }
     if(a==='ask'){ S.bulk.menu = null; S.bulk.confirm = Number(b); render(); return; }
@@ -2485,7 +2496,7 @@ document.getElementById('app').addEventListener('click', e=>{
     if(a==='submit'){
       S.placed = true; S.bulk.active = false; S.bulk.i = -1;
       S.bulk.submitted = true;          // 7 — the map after this shows them all
-      S.hist = []; go('map-done'); return;
+      land('map-done'); return;         // and the review screen is behind him for good
     }
   }
 });
