@@ -1,0 +1,284 @@
+[
+ {
+  "slug": "01-hub",
+  "title": "Assets hub",
+  "role": "Shared",
+  "note": "The entry point for both roles. DT Indexing is the first task row."
+ },
+ {
+  "slug": "10-fi-open",
+  "title": "Task list \u00b7 Open",
+  "role": "FI",
+  "note": "The FI's working queue. No Assignee row, because every task in it is already theirs."
+ },
+ {
+  "slug": "11-fi-pending",
+  "title": "Task list \u00b7 Pending Approval",
+  "role": "FI",
+  "note": "Submitted and waiting on the JEN. Nothing here is editable."
+ },
+ {
+  "slug": "12-fi-rework",
+  "title": "Task list \u00b7 Rework",
+  "role": "FI",
+  "note": "Sent back by the approver. This is the only tab that generates new work."
+ },
+ {
+  "slug": "13-fi-completed",
+  "title": "Task list \u00b7 Completed",
+  "role": "FI",
+  "note": "Closed and done. Read-only."
+ },
+ {
+  "slug": "14-fi-empty-chips",
+  "title": "Task list \u00b7 no filter chips",
+  "role": "FI",
+  "note": "The same queue with the filter chips cleared \u2014 the chip bar disappears rather than sitting empty."
+ },
+ {
+  "slug": "15-fi-filter",
+  "title": "Filter sheet",
+  "role": "FI",
+  "note": "Four groups: Feeder, Due In, Distance, Validation. The FI has no Lineman group \u2014 every task is theirs."
+ },
+ {
+  "slug": "16-fi-filter-end",
+  "title": "Filter sheet \u00b7 scrolled",
+  "role": "FI",
+  "note": "The Validation group at the foot of the sheet \u2014 the one group that is not in the Figma."
+ },
+ {
+  "slug": "17-fi-sort",
+  "title": "Sort sheet",
+  "role": "FI",
+  "note": "Single select. Distance sorts are the FI default."
+ },
+ {
+  "slug": "18-fi-map",
+  "title": "Map view",
+  "role": "FI",
+  "note": "Schematic, not satellite. The Task Details sheet is part of the view, not an overlay."
+ },
+ {
+  "slug": "20-fi-search",
+  "title": "DT search \u00b7 before searching",
+  "role": "FI",
+  "note": "Pick what to search by, type, then Search. Nothing is listed until you do."
+ },
+ {
+  "slug": "21-fi-searchby",
+  "title": "Search By sheet",
+  "role": "FI",
+  "note": "The FI searches by Name, DT Code or Feeder Name."
+ },
+ {
+  "slug": "22-fi-search-hits",
+  "title": "DT search \u00b7 results",
+  "role": "FI",
+  "note": "Two candidate DTs, each expandable to the consumers sitting on it. The match is highlighted."
+ },
+ {
+  "slug": "23-fi-search-hits-b",
+  "title": "DT search \u00b7 results, scrolled",
+  "role": "FI",
+  "note": "The foot of the results, where Add New DT sits for when none of them is right."
+ },
+ {
+  "slug": "24-fi-add-empty",
+  "title": "Add DT Details \u00b7 empty",
+  "role": "FI",
+  "note": "The feeder is fixed and supplies the first seven digits. Save is held until the form is complete."
+ },
+ {
+  "slug": "25-fi-add-partial",
+  "title": "Add DT Details \u00b7 half-typed serial",
+  "role": "FI",
+  "note": "A half-typed serial is \"no code yet\", not a format breach \u2014 a different check from a wrong one."
+ },
+ {
+  "slug": "26-fi-add-checks",
+  "title": "Add DT Details \u00b7 three checks firing",
+  "role": "FI",
+  "note": "A rejected serial, a single-phase DT with no leg, and an unusual rating. Two block, one only reviews."
+ },
+ {
+  "slug": "27-fi-add-kva",
+  "title": "Rating picker",
+  "role": "FI",
+  "note": "Only the standard list for the chosen phase is offered. An unusual one is allowed but badged."
+ },
+ {
+  "slug": "28-fi-add-valid",
+  "title": "Add DT Details \u00b7 complete",
+  "role": "FI",
+  "note": "Everything clear, Save live. This is the only path that creates a DT."
+ },
+ {
+  "slug": "29-fi-add-three",
+  "title": "Add DT Details \u00b7 three phase",
+  "role": "FI",
+  "note": "Three phase asks for no connected leg, and offers the longer rating list."
+ },
+ {
+  "slug": "30-fi-task-open",
+  "title": "Task detail \u00b7 Open",
+  "role": "FI",
+  "note": "Not started. No DT code yet, and the only action is Start."
+ },
+ {
+  "slug": "31-fi-task-rework",
+  "title": "Task detail \u00b7 Rework, two blocks",
+  "role": "FI",
+  "note": "Sent back with two blocking checks. Submit is unavailable and the gate names both."
+ },
+ {
+  "slug": "32-fi-task-rework-clear",
+  "title": "Task detail \u00b7 Rework, clear",
+  "role": "FI",
+  "note": "The same task with the checks cleared. Submit is live and says what happens next."
+ },
+ {
+  "slug": "33-fi-task-review",
+  "title": "Task detail \u00b7 Rework, review only",
+  "role": "FI",
+  "note": "Reviews do not hold the task. It submits, and travels with the findings attached."
+ },
+ {
+  "slug": "34-fi-task-pending",
+  "title": "Task detail \u00b7 Pending Approval",
+  "role": "FI",
+  "note": "With the approver. The FI can look but has no action."
+ },
+ {
+  "slug": "35-fi-task-done",
+  "title": "Task detail \u00b7 Completed",
+  "role": "FI",
+  "note": "Closed. The badge is kept here because no tab states it."
+ },
+ {
+  "slug": "40-jen-pending",
+  "title": "Task list \u00b7 Pending Approval",
+  "role": "JEN",
+  "note": "The approver's queue. Every card carries an Assignee row the FI's does not."
+ },
+ {
+  "slug": "41-jen-rework",
+  "title": "Task list \u00b7 Rework",
+  "role": "JEN",
+  "note": "What this approver has sent back, still open."
+ },
+ {
+  "slug": "42-jen-closed",
+  "title": "Task list \u00b7 Closed",
+  "role": "JEN",
+  "note": "The one queue that mixes two outcomes, so the status badge is kept on every card."
+ },
+ {
+  "slug": "43-jen-filter",
+  "title": "Filter sheet",
+  "role": "JEN",
+  "note": "The approver gets a fifth group, Lineman, to filter by who did the work."
+ },
+ {
+  "slug": "44-jen-sort",
+  "title": "Sort sheet",
+  "role": "JEN",
+  "note": "Same control, approver's defaults."
+ },
+ {
+  "slug": "45-jen-map",
+  "title": "Map view",
+  "role": "JEN",
+  "note": "The approver's map, with the Task Details sheet showing a submitted task."
+ },
+ {
+  "slug": "46-jen-search",
+  "title": "Task search \u00b7 before searching",
+  "role": "JEN",
+  "note": "The approver searches by Task ID, DT Name or Feeder Name \u2014 not by consumer."
+ },
+ {
+  "slug": "47-jen-search-hits",
+  "title": "Task search \u00b7 results",
+  "role": "JEN",
+  "note": "Matching tasks, each carrying its status badge because no tab states it here."
+ },
+ {
+  "slug": "50-jen-block",
+  "title": "Task detail \u00b7 Block",
+  "role": "JEN",
+  "note": "Approve is disabled and the gate names the check. Reject stays live \u2014 it is the way out."
+ },
+ {
+  "slug": "51-jen-review",
+  "title": "Task detail \u00b7 Review",
+  "role": "JEN",
+  "note": "Amber. Approve is live \u2014 this is precisely what the approver is weighing."
+ },
+ {
+  "slug": "52-jen-track",
+  "title": "Task detail \u00b7 Track",
+  "role": "JEN",
+  "note": "Grey. Counted and reported, nothing stopped."
+ },
+ {
+  "slug": "53-jen-mixed",
+  "title": "Task detail \u00b7 all three levels",
+  "role": "JEN",
+  "note": "One of each on a single record, sorted worst first. The reference screen for the whole layer."
+ },
+ {
+  "slug": "54-jen-clear",
+  "title": "Task detail \u00b7 nothing open",
+  "role": "JEN",
+  "note": "The Validation section still renders. An absent section would read as \"not checked\"."
+ },
+ {
+  "slug": "55-jen-two-blocks",
+  "title": "Task detail \u00b7 two blocks",
+  "role": "JEN",
+  "note": "More than one blocking check. Both are named on the gate, not just the first."
+ },
+ {
+  "slug": "56-jen-reject",
+  "title": "Reject sheet",
+  "role": "JEN",
+  "note": "Sending a task back. The approver picks a reason rather than typing one."
+ },
+ {
+  "slug": "57-jen-approved",
+  "title": "Task detail \u00b7 Approved",
+  "role": "JEN",
+  "note": "Closed as approved. No actions remain."
+ },
+ {
+  "slug": "58-jen-rejected",
+  "title": "Task detail \u00b7 Rejected",
+  "role": "JEN",
+  "note": "Closed as rejected \u2014 the other half of the Closed tab."
+ },
+ {
+  "slug": "60-consumers",
+  "title": "Consumers",
+  "role": "Shared",
+  "note": "The consumers sitting on a DT. Reached from the task detail, read-only in both roles."
+ },
+ {
+  "slug": "61-history",
+  "title": "Task History",
+  "role": "Shared",
+  "note": "Every hop, with the role that made it. How an approver sees a task has been round before."
+ },
+ {
+  "slug": "62-levels",
+  "title": "Validation levels",
+  "role": "Shared",
+  "note": "Reachable from the summary pill on any task detail. What the four levels mean, in the product."
+ },
+ {
+  "slug": "63-levels-b",
+  "title": "Validation levels \u00b7 scrolled",
+  "role": "Shared",
+  "note": "The foot of the sheet, which names the source document the rules come from."
+ }
+]

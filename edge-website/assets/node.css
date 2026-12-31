@@ -1,0 +1,136 @@
+/* EDGE · shared styles. Black and white only. Figtree.
+   The language, from the brand file: the block (a square grid), the notch (one small accent), and the Node
+   (logo, product marks, a few quiet placements). Solid and flat. Nothing loops. */
+:root{
+  --k:#000;--w:#fff;--k1:#0A0A0A;--k2:#141414;--k3:#1E1E1E;
+  --fg:#fff;--bg:#000;--mute:rgba(255,255,255,.7);--dim:rgba(255,255,255,.5);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.2);
+  --ease:cubic-bezier(.16,1,.3,1);--pad:clamp(20px,5vw,88px);--tone:#181818;--tone-hi:#272727;
+  --cell:calc((100vw - 2*var(--pad))/12);--grid-line:rgba(255,255,255,.075);--grid-tint:rgba(255,255,255,.045);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#000}
+body{font-family:Figtree,system-ui,sans-serif;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:#fff;color:#000}
+
+/* white section: inverts every token inside it. Sections alternate black and white. */
+.light{--tone:#ededed;--tone-hi:#dedede;--fg:#000;--bg:#fff;--mute:rgba(0,0,0,.7);--dim:rgba(0,0,0,.52);--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--grid-line:rgba(0,0,0,.07);--grid-tint:rgba(0,0,0,.04);background:#fff;color:#000}
+.light .glyph.soft{--fill:#e9e9e9}
+
+/* ---------- Node engine ---------- */
+.glyph{position:relative;aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;transition:transform 1.1s var(--ease);--fill:var(--fg);flex:none}
+.glyph .q{width:calc(100% + 1px);height:calc(100% + 1px);background:var(--fill);transition:clip-path 1.1s var(--ease),transform 1.1s var(--ease),opacity .7s,background .6s}
+.glyph .q:nth-child(1){transform-origin:100% 100%}.glyph .q:nth-child(2){transform-origin:0 100%}
+.glyph .q:nth-child(3){transform-origin:100% 0}.glyph .q:nth-child(4){transform-origin:0 0}
+.glyph.soft{--fill:var(--k2)}
+.glyph.inv{--fill:var(--bg)}
+
+/* SUBTLE: large Nodes are tone-on-tone; only small direction pointers use full white/black */
+.glyph.tone{--fill:var(--tone)}.hov:hover .glyph.tone{--fill:var(--tone-hi)}
+/* direction: the Node points on the diagonal only (NE · SE · SW · NW) */
+.dir{width:12px;display:inline-grid;vertical-align:middle}
+.dir[data-d="se"]{transform:rotate(90deg)}.dir[data-d="sw"]{transform:rotate(180deg)}.dir[data-d="nw"]{transform:rotate(270deg)}
+
+/* ---------- the grid: the block, repeated. 12 square columns between the page margins ---------- */
+.grid{position:relative;isolation:isolate;background:var(--bg)}
+.grid::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(to right,var(--grid-line) 1px,transparent 1px),linear-gradient(to bottom,var(--grid-line) 1px,transparent 1px);
+  background-size:var(--cell) var(--cell);background-position:var(--pad) 0;
+  -webkit-mask-image:var(--grid-mask,radial-gradient(ellipse 95% 95% at 80% 15%,#000 25%,transparent 80%));mask-image:var(--grid-mask,radial-gradient(ellipse 95% 95% at 80% 15%,#000 25%,transparent 80%));
+  animation:gridin 1.6s ease backwards}
+@keyframes gridin{from{opacity:0}}
+/* a tinted cell, snapped to the grid: style="--c:col;--r:row" (and --w, --h to span) */
+.cell{position:absolute;z-index:-1;pointer-events:none;left:calc(var(--pad) + var(--c)*var(--cell));top:calc(var(--r)*var(--cell));
+  width:calc(var(--sp,1)*var(--cell));height:calc(var(--h,1)*var(--cell));background:var(--grid-tint);animation:gridin 1.6s ease .3s backwards}
+/* the notch: the brand's one small accent */
+.notch{display:inline-block;width:10px;height:10px;flex:none}.notch svg{display:block;width:100%;height:100%;fill:currentColor}
+@media (max-width:960px){.cell{display:none}}
+
+/* ---------- the Node as a flat tile, tone on tone: the offset square behind, the front square a shade lighter. No light, no grain. ---------- */
+.fold{position:relative;display:block;aspect-ratio:1;opacity:var(--o,1)}
+.fold::before{content:"";position:absolute;inset:0;clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%);background:var(--tone)}
+.fold::after{content:"";position:absolute;left:25%;top:0;width:75%;height:75%;background:var(--tone-hi)}
+.pattern{display:grid;grid-template-columns:repeat(var(--cols,8),1fr);pointer-events:none}
+
+
+/* ---------- type ---------- */
+.label{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);display:inline-flex;align-items:center;gap:12px}
+.display{font-weight:500;letter-spacing:-.045em;line-height:.94}
+.display em{font-style:italic}
+.h1{font-size:clamp(56px,10vw,184px)}
+.h2{font-size:clamp(40px,6.4vw,112px)}
+.h3{font-size:clamp(28px,3.4vw,52px);font-weight:500;letter-spacing:-.03em;line-height:1.05}
+.lede{font-size:clamp(18px,1.4vw,21px);line-height:1.55;color:var(--mute);max-width:600px}
+.line{display:block;overflow:hidden;padding-bottom:.08em}.line>span{display:block;transform:translateY(110%);transition:transform 1.3s var(--ease)}
+.in .line>span,.line.in>span{transform:none}
+.line:nth-child(2)>span{transition-delay:.1s}.line:nth-child(3)>span{transition-delay:.2s}.line:nth-child(4)>span{transition-delay:.3s}
+
+/* ---------- nav ---------- */
+nav.top{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad);color:#fff;background:#000;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo{display:flex;align-items:center;gap:12px}.logo svg{width:34px;transition:transform .9s var(--ease)}.logo:hover svg{transform:rotate(90deg)}
+.logo .lt{display:flex;flex-direction:column;line-height:1}.logo b{font-weight:500;font-size:18px}.logo small{font-size:9px;letter-spacing:.06em;margin-top:3px}
+.menu{display:flex;gap:36px;font-size:14px}
+.menu a{display:inline-flex;align-items:center;gap:10px;opacity:.6;transition:opacity .3s}
+.menu a .notch{width:0;height:8px;overflow:hidden;transition:width .5s var(--ease)}
+.menu a:hover,.menu a.on{opacity:1}.menu a.on .notch{width:8px}
+
+/* ---------- buttons & links ---------- */
+.btn{display:inline-flex;align-items:center;gap:14px;padding:16px 24px;border:1px solid var(--line2);border-radius:4px;font-size:14px;font-weight:500;position:relative;overflow:hidden;isolation:isolate;transition:color .5s var(--ease),border-color .5s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--fg);z-index:-1;clip-path:polygon(0 0,0 0,0 0,0 0);transition:clip-path .8s var(--ease)}
+.btn:hover{color:var(--bg);border-color:var(--fg)}.btn:hover::before{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.btn .glyph{width:12px}.btn:hover .glyph{--fill:var(--bg);transform:rotate(90deg)}
+.btn.solid{background:var(--fg);color:var(--bg);border-color:var(--fg)}.btn.solid .glyph{--fill:var(--bg)}
+.btn.solid::before{background:var(--bg)}.btn.solid:hover{color:var(--fg)}.btn.solid:hover .glyph{--fill:var(--fg)}
+.arrowlink{display:inline-flex;align-items:center;gap:12px;font-size:15px;border-bottom:1px solid var(--line2);padding-bottom:8px}
+.arrowlink .glyph{width:12px}.arrowlink:hover .glyph{transform:rotate(90deg)}
+
+/* ---------- layout ---------- */
+section{position:relative;padding:clamp(96px,13vw,200px) var(--pad)}
+/* section header: the small label sits above the headline, both on the left edge */
+.head{display:block;margin-bottom:clamp(48px,6vw,88px)}
+.head>.label{display:flex;margin-bottom:28px}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}
+
+/* page hero shell */
+.phero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:64px;overflow:hidden}
+.phero .crumb{position:absolute;top:120px;left:var(--pad)}
+
+/* next-page row: the Node points you onward */
+.next{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:clamp(64px,9vw,140px) var(--pad);border-top:1px solid var(--line);overflow:hidden}
+.next .display{font-size:clamp(48px,9vw,168px);transition:transform 1s var(--ease)}
+.next .glyph{width:clamp(40px,5vw,80px);transition:transform 1.1s var(--ease)}
+.next:hover .display{transform:translateX(24px)}.next:hover .glyph{transform:rotate(90deg)}
+
+/* footer */
+footer{padding:40px var(--pad);border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+footer .flinks{display:flex;gap:24px}footer .flinks a:hover{color:var(--fg)}
+
+.menubtn{display:none;align-items:center;gap:10px;font-size:14px}.menubtn .glyph{width:12px}
+.mmenu{position:fixed;inset:0;z-index:55;background:#000;display:flex;flex-direction:column;justify-content:center;padding:0 var(--pad);gap:8px;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.mmenu a{display:flex;justify-content:space-between;align-items:center;font-size:44px;font-weight:500;letter-spacing:-.03em;padding:12px 0;border-bottom:1px solid var(--line);color:rgba(255,255,255,.5)}
+.mmenu a.on{color:#fff}.mmenu a .glyph{width:16px;--fill:#fff}
+.menu-open .mmenu{opacity:1;pointer-events:auto}.menu-open .menubtn .glyph{transform:rotate(90deg)}
+@media (max-width:960px){.menu,.navcta{display:none}.menubtn{display:inline-flex}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+
+/* product marks: the four pieces assemble on reveal (quarter turn, expo out) */
+.logo-mark{display:block;aspect-ratio:1}
+.pmk{display:block;width:100%;height:100%}
+.pmk .sq{fill:var(--mk-bg,var(--tone-hi))}
+.pmk{overflow:hidden}
+.pmk .p{fill:var(--mk-fg,var(--fg));transition:transform var(--mk-d,1.2s) var(--ease),opacity .5s,fill .5s;transition-delay:calc(var(--i)*var(--mk-s,160ms))}
+/* before arrival each block waits one block upstream, on the mark's own diagonal. No spin, no scale. */
+.pmk.pre .p{opacity:0;transform:translate(var(--mk-x),var(--mk-y))}
+.pmk-indus{--mk-x:60px;--mk-y:-60px;--mk-d:1.4s;--mk-s:200ms}
+.pmk-electra{--mk-x:30px;--mk-y:-30px;--mk-d:.45s;--mk-s:70ms}
+.pmk-atmos{--mk-x:-60px;--mk-y:60px;--mk-d:1.2s;--mk-s:140ms}
+.hov:hover .pmk .sq{fill:var(--fg)}.hov:hover .pmk .p{fill:var(--bg)}
+
+/* page fade: a CSS animation, so the page still shows if the script fails */
+@keyframes pagein{from{opacity:0}to{opacity:1}}
+body{animation:pagein .4s ease backwards;transition:opacity .25s ease}body.leaving{opacity:0}
+/* flat marks used as quiet artwork: no tile behind, tone on tone until hovered */
+.flat .pmk .sq{fill:transparent}
+.flat .pmk .p{fill:var(--mk-fg,var(--tone-hi))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact · EDGE Industries</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 184 184%27%3E%3Cpath d=%27M46 0H184V138L138 184H0V46Z%27/%3E%3Cpath d=%27M70 24H160V112H134V50H70Z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/node.css?v=14">
+<style>
+/* CONTACT. The statement on the left; on the right a quiet block of flat Node tiles, black on black. */
+.c{position:relative;isolation:isolate;background:var(--bg);min-height:max(100vh,640px);display:flex;flex-direction:column;justify-content:space-between;padding-top:132px;padding-bottom:72px;overflow:hidden}
+.c .h1{font-size:clamp(56px,10vw,190px);margin-top:28px}
+.c .pattern{position:absolute;z-index:-1;right:0;top:63px;width:max(42vw,70vh)}
+.mail{display:inline-flex;align-items:center;gap:24px;font-size:clamp(26px,3.4vw,56px);font-weight:500;letter-spacing:-.02em;border-bottom:1px solid var(--line2);padding-bottom:16px;margin-top:32px;transition:border-color .5s}
+.mail .glyph{width:.6em}
+.mail:hover{border-color:var(--fg)}.mail:hover .glyph{transform:rotate(90deg)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.f{background:var(--bg);padding:28px 32px;display:flex;flex-direction:column;gap:10px}
+.f.wide{grid-column:1/-1}
+.f input,.f textarea,.f select{font:inherit;font-size:20px;font-weight:400;color:var(--fg);background:none;border:0;outline:0;padding:4px 0;resize:none}
+.f select{appearance:none}
+.f:focus-within{background:#f2f2f2}
+.topics{display:flex;flex-wrap:wrap;gap:10px}
+.topic{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--line2);border-radius:4px;font-size:14px;transition:all .4s}
+.topic .glyph{width:10px}
+.topic.on{background:var(--fg);color:var(--bg)}.topic.on .glyph{--fill:var(--bg);transform:rotate(90deg)}
+@media (max-width:960px){.form{grid-template-columns:1fr}.c{padding-bottom:84vw}.c .pattern{top:auto;bottom:-26vw;width:78vw}}
+</style>
+</head>
+<body data-page="contact.html">
+<main>
+<section class="c">
+  <div class="pattern" data-pattern="3x4"></div>
+  <div>
+    <span class="label"><i class="notch" data-notch></i>Get in Touch</span>
+    <h1 class="display h1 lines"><span class="line"><span>Talk <em>to us.</em></span></span></h1>
+  </div>
+  <div>
+    <p class="lede reveal" style="max-width:34ch">We work with people who run critical systems.</p>
+    <a class="mail reveal d1" href="mailto:connect@edge.industries" id="mail">connect@edge.industries <span class="glyph" data-glyph="point"></span></a>
+  </div>
+</section>
+
+<section class="light">
+  <div class="head"><h2 class="display h2 reveal">Write to us</h2></div>
+  <form class="form reveal" onsubmit="event.preventDefault();const b=this.querySelector('button');b.lastChild.textContent='Thank you';">
+    <label class="f"><span class="label">Name</span><input required placeholder="Full name"></label>
+    <label class="f"><span class="label">Organisation</span><input placeholder="Institution or company"></label>
+    <div class="f wide"><span class="label">Area</span><div class="topics" id="topics">
+      <button type="button" class="topic">Power</button>
+      <button type="button" class="topic">Water</button>
+      <button type="button" class="topic">Army</button>
+      <button type="button" class="topic">Airspace</button>
+      <button type="button" class="topic">Something else</button></div></div>
+    <label class="f wide"><span class="label">Message</span><textarea rows="4" placeholder="What are you working on?"></textarea></label>
+    <div class="f wide" style="align-items:flex-start"><button class="btn solid" type="submit"><span class="glyph" data-glyph="point"></span>Send</button></div>
+  </form>
+</section>
+</main>
+<script src="assets/node.js?v=14"></script>
+<script>
+document.querySelectorAll('.topic').forEach(t=>t.onclick=()=>t.classList.toggle('on'));
+</script>
+</body>
+</html>

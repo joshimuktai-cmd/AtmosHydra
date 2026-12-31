@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE branding · my understanding, for correction</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<style>
+/* A working document, not a site page. White paper, black ink, Figtree. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Figtree,system-ui,sans-serif;background:#fff;color:#000;-webkit-font-smoothing:antialiased;line-height:1.55;font-size:17px}
+main{max-width:1040px;margin:0 auto;padding:72px 32px 120px}
+h1{font-size:56px;font-weight:800;letter-spacing:-.04em;line-height:1}
+h2{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:88px 0 8px;padding-top:28px;border-top:1px solid #000}
+h3{font-size:18px;font-weight:700;margin:32px 0 8px}
+p{max-width:68ch;margin-top:12px}
+.sub{font-size:20px;color:rgba(0,0,0,.7);margin-top:20px;max-width:60ch}
+.num{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(0,0,0,.55)}
+.key{display:flex;gap:20px;flex-wrap:wrap;margin-top:28px;font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border:1px solid #000;margin-right:8px;vertical-align:2px}
+.tag.f{background:#000;color:#fff}.tag.q{border-style:dashed}
+blockquote{border-left:3px solid #000;padding:4px 0 4px 20px;margin-top:16px;font-size:20px;font-weight:500;max-width:60ch}
+ul{margin:12px 0 0 20px;max-width:68ch}li{margin-top:8px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.row.three{grid-template-columns:repeat(3,1fr)}
+.fig{border:1px solid rgba(0,0,0,.18);padding:20px}
+.fig svg,.fig .mk{display:block;width:100%;aspect-ratio:1}
+.fig b{display:block;font-size:15px;margin-top:16px}.fig span{display:block;font-size:14px;color:rgba(0,0,0,.68);margin-top:4px}
+.fig span.tag{display:inline-block;color:#000;margin:0 8px 0 0}.fig span.tag.f{color:#fff}
+.dark{background:#000;color:#fff;border-color:#000}.dark span{color:rgba(255,255,255,.7)}
+.ask{background:#f3f3f3;padding:24px 28px;margin-top:20px}
+.ask li{margin-top:12px}
+table{border-collapse:collapse;width:100%;margin-top:20px;font-size:15px}
+td,th{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid rgba(0,0,0,.14)}
+th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(0,0,0,.55)}
+/* the lit Node, as the posters build it */
+.fold{position:relative;display:block;aspect-ratio:1}
+.fold::before{content:"";position:absolute;inset:0;clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%);background:conic-gradient(from 90deg at 25% 75%,#fff,#2a2a2a 50%,#9a9a9a 50%,#000)}
+.fold::after{content:"";position:absolute;left:25%;top:0;width:75%;height:75%;background:#1a1a1a}
+.pmk .sq{fill:#000}.pmk .p{fill:#fff}
+@media (max-width:800px){.row,.row.three{grid-template-columns:1fr 1fr}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<main>
+<span class="num">Working document · 10 December 2026</span>
+<h1 style="margin-top:16px">EDGE branding:<br>what I understand.</h1>
+<p class="sub">Written so you can correct it before I build anything else. It covers what the Node is, the story, how it translates, the visual language, and where my website attempts went wrong.</p>
+<div class="key">
+  <span><span class="tag f">File</span>stated in the EDGE Branding Figma file</span>
+  <span><span class="tag">Reading</span>my interpretation</span>
+  <span><span class="tag q">Unsure</span>I do not know; needs your answer</span>
+</div>
+
+<h2>1. What the EDGE Node is</h2>
+<p><span class="tag f">File</span>The Node is the EDGE mark. It is built in three moves, and each move is a line of the brand story.</p>
+<div class="row three">
+  <div class="fig"><svg viewBox="0 0 184 184"><rect x="23" y="23" width="138" height="138"/></svg><b>1 · The block</b><span>A plain black square. The first building block.</span></div>
+  <div class="fig"><svg viewBox="0 0 184 184"><rect x="0" y="46" width="138" height="138" fill="none" stroke="#000" stroke-width="2"/><rect x="46" y="0" width="138" height="138" fill="none" stroke="#000" stroke-width="2"/><path d="M0 46L46 0M138 184L184 138" stroke="#000" stroke-width="2" stroke-dasharray="4 5"/></svg><b>2 · Depth</b><span>A second square, offset on the 45° diagonal. Together they read as a cuboid.</span></div>
+  <div class="fig"><svg viewBox="0 0 184 184"><path d="M46 0H184V138L138 184H0V46Z"/><path d="M70 24H160V112H134V50H70Z" fill="#fff"/></svg><b>3 · The notch</b><span>An L-shaped cut in the top right. This is the "edge".</span></div>
+</div>
+<p><span class="tag f">File</span>Geometry, measured from the logo file: the outline is two equal squares offset by one quarter of the full width, joined on the diagonal. So the two cut corners are each 25% of the side, and every angle is 90° or 45°.</p>
+<p><span class="tag">Reading</span>The Node is therefore not a decorative shape. It is a block with depth and one deliberate cut.</p>
+
+<h2>2. The story</h2>
+<p><span class="tag f">File</span>From the story deck, in order:</p>
+<blockquote>"It started as a black box — empty, foundational, the first building block."</blockquote>
+<blockquote>"Then there were two — a cuboid emerged, gaining dimension, depth, and new angles."</blockquote>
+<blockquote>"So the notch appeared: a sharp cut, a deliberate EDGE."</blockquote>
+<blockquote>"A block that scales, rotates, and transforms… One shape, infinite possibilities."</blockquote>
+<p><span class="tag">Reading</span>The story is a sequence: block, depth, character, transformation. The last line is the important one for any application: the Node is a system that makes other things, not a single picture.</p>
+
+<h2>3. How it translates</h2>
+<h3>Into product marks</h3>
+<p><span class="tag f">File</span>Each product mark is a square tile holding four Node-derived pieces. Names always carry the company name.</p>
+<div class="row three">
+  <div class="fig"><div class="mk" data-m="electra"></div><b>EDGE Electra · Power</b><span><span class="tag f">File</span>The Node struck into a bolt.</span></div>
+  <div class="fig"><div class="mk" data-m="indus"></div><b>EDGE Indus · Water</b><span><span class="tag">Reading</span>Two streams flowing along the diagonal.</span></div>
+  <div class="fig"><div class="mk" data-m="atmos"></div><b>EDGE Atmos · Army</b><span><span class="tag q">Unsure</span>I do not know what the four pieces stand for.</span></div>
+</div>
+<p><span class="tag f">File</span>The deck and board also name other transformations: Pulse (four directions converging), Asphalt (two parallel paths), Ampere, Lumia, Wagon, Aether, Trident.</p>
+<p><span class="tag q">Unsure</span>I do not know whether those are future products, internal teams, or only examples of what the Node can become.</p>
+
+<h3>Into stationery</h3>
+<p><span class="tag f">File</span>Business cards: a faint hairline square grid on white, a few cells lightly tinted, the logo small. Solid, flat black and white.</p>
+
+<h3>Into posters (the ones you shared)</h3>
+<p><span class="tag">Reading</span>This is the part I misread. The posters are not a library of pictures to reuse. They show a method for constructing any picture out of the Node:</p>
+<div class="row">
+  <div class="fig dark"><i class="fold"></i><b>Fold</b><span>The front square stays flat. The offset square becomes a lit face with a gradient, like folded paper.</span></div>
+  <div class="fig dark"><div style="display:grid;grid-template-columns:1fr 1fr"><i class="fold"></i><i class="fold"></i><i class="fold"></i><i class="fold"></i></div><b>Repeat</b><span>The same piece tiled on a grid becomes a pattern (Holi).</span></div>
+  <div class="fig dark"><svg viewBox="-100 -100 200 200"><g fill="none" stroke="#fff" stroke-width="2"><path d="M-30 -60H60V30L30 60H-60V-30Z"/><path d="M-30 -60H60V30L30 60H-60V-30Z" transform="rotate(45)"/><path d="M-30 -60H60V30L30 60H-60V-30Z" transform="rotate(90)"/></g></svg><b>Rotate</b><span>The same piece turned about a centre becomes a radial form (Vaisakhi).</span></div>
+  <div class="fig dark"><svg viewBox="0 0 184 184"><g fill="none" stroke="#fff" stroke-width="2"><path d="M92 20L150 78L92 136L34 78Z"/><path d="M34 78H150L92 170Z"/><path d="M92 20V170"/></g></svg><b>Assemble</b><span>Squares and 45° triangles cut from the Node are joined into a figure (Ganesh).</span></div>
+</div>
+<p><span class="tag">Reading</span>The subject comes from the occasion. A festival poster gets a flower or a deity. The flower belongs to the festival, not to EDGE. My mistake was putting the flower on the website. What carries over is only the method: Node pieces, 45° geometry, lit faces, grain.</p>
+
+<h2>4. The visual language, as rules</h2>
+<table>
+<tr><th style="width:24%">Element</th><th>What I believe is true</th><th style="width:14%">Source</th></tr>
+<tr><td>Shape</td><td>Squares, and the Node made from two of them. Only 90° and 45°. The cut is always a quarter of the side.</td><td><span class="tag f">File</span></td></tr>
+<tr><td>The notch</td><td>The one identifying detail. Belongs to the EDGE mark itself; product marks do not carry it.</td><td><span class="tag">Reading</span></td></tr>
+<tr><td>Transformation</td><td>New marks and pictures are made by scaling, turning, splitting and repeating the Node. Nothing is drawn freehand.</td><td><span class="tag f">File</span></td></tr>
+<tr><td>Colour</td><td>The identity is black and white. Colour appears only in occasion posters. The website stays black and white.</td><td><span class="tag">Reading</span></td></tr>
+<tr><td>Surface</td><td>Identity pieces are flat and solid. Posters add gradient faces and grain.</td><td><span class="tag f">File</span></td></tr>
+<tr><td>Type</td><td>Figtree. Posters set headlines heavy (ExtraBold or Black). On the website headlines stay medium weight; you rejected heavy there.</td><td><span class="tag">Reading</span></td></tr>
+<tr><td>Naming</td><td>The Node is never named or explained to the public. Products are always "EDGE Electra", "EDGE Indus", "EDGE Atmos".</td><td>You told me</td></tr>
+</table>
+
+<h2>5. Where my website attempts went wrong</h2>
+<ul>
+  <li><b>Treated the Node as wallpaper.</b> Boards of mixed shapes, a pixel field, scattered small cubes. None of them say anything.</li>
+  <li><b>Copied a poster subject.</b> The flower. It was made for a festival and has nothing to do with the company.</li>
+  <li><b>No concept in the first fold.</b> I kept decorating the headline instead of giving the fold one idea drawn from EDGE's own world.</li>
+  <li><b>Too timid, then too loud.</b> Thin grey lines and medium type first, then a large ornament. Neither had a reason behind it.</li>
+</ul>
+
+<h2>6. What I need you to correct</h2>
+<div class="ask"><ul>
+  <li><span class="tag q">Unsure</span><b>Is section 3 right?</b> That the posters are a method, and on the website the method should build subjects from EDGE's world (grids, networks, terrain, airspace, the products), never festival imagery.</li>
+  <li><span class="tag q">Unsure</span><b>Flat or lit on the website?</b> The identity is flat black and white. The posters are lit and grained. Which finish should the website use for Node-built pictures, or both in different places?</li>
+  <li><span class="tag q">Unsure</span><b>What should the first fold say?</b> My candidates: (a) one foundation becoming three products, shown with the real marks; (b) the story itself, block to depth to notch, as you scroll; (c) a system (a grid or network) assembled from Node pieces. Or something else you have in mind.</li>
+  <li><span class="tag q">Unsure</span><b>What do the EDGE Atmos pieces represent?</b> And what are Pulse, Asphalt, Ampere, Lumia, Wagon, Aether and Trident?</li>
+  <li><span class="tag q">Unsure</span><b>How large may the EDGE mark itself appear?</b> Only as the logo, or can it be a large graphic?</li>
+</ul></div>
+</main>
+<script src="assets/node.js?v=13"></script>
+<script>
+// node.js adds the site nav and footer; this is a working document, so take them out again
+document.querySelectorAll('nav.top,.mmenu,.next,footer').forEach(e=>e.remove());
+document.querySelectorAll('[data-m]').forEach(el=>{el.innerHTML=markSVG(el.dataset.m);el.firstChild.classList.remove('pre')});
+</script>
+</body>
+</html>

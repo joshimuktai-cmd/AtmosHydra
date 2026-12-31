@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision · EDGE Industries</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 184 184%27%3E%3Cpath d=%27M46 0H184V138L138 184H0V46Z%27/%3E%3Cpath d=%27M70 24H160V112H134V50H70Z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/node.css?v=5">
+<style>
+/* VISION: the Node opens. Four blocks pull apart as you scroll and the manifesto sits in the gap. */
+.open{height:260vh;position:relative;padding:0}
+.open .pin{position:sticky;top:0;height:100vh;display:grid;place-items:center;overflow:hidden}
+.open .blocks{position:absolute;width:min(78vmin,760px);aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.open .blocks div{background:#121212;will-change:transform}
+.open .blocks div:nth-child(1){clip-path:polygon(50% 0,100% 0,100% 100%,0 100%,0 50%)}
+.open .blocks div:nth-child(4){clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 100%)}
+.open .msg{position:relative;text-align:center;z-index:2;mix-blend-mode:difference;color:#fff}
+.open .msg .h1{font-size:clamp(56px,11vw,200px)}
+.open .hint{position:absolute;bottom:40px;left:50%;translate:-50% 0;mix-blend-mode:difference;color:#fff}
+.open .hint .glyph{width:14px;transform:rotate(90deg)}
+
+.mission{display:grid;grid-template-columns:220px 1fr 1fr;gap:40px}
+.mission p{font-size:clamp(20px,2vw,30px);font-weight:300;line-height:1.45;letter-spacing:-.01em}
+
+/* principles: one Node per principle, each turned a different quarter */
+.princ{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.pr{padding:48px 40px 56px;border-right:1px solid var(--line);min-height:520px;display:flex;flex-direction:column;justify-content:space-between}
+.pr:last-child{border-right:0}
+.pr .glyph{width:30%;--fill:var(--tone)}
+.pr h3{font-size:clamp(28px,2.8vw,44px);font-weight:300;letter-spacing:-.04em;line-height:1.05;white-space:nowrap}
+.pr>div:last-child{min-height:150px}
+.pr p{color:var(--mute);line-height:1.6;margin-top:16px;max-width:32ch}
+
+</style>
+</head>
+<body data-page="vision.html">
+<main>
+<section class="open" id="open">
+  <div class="pin">
+    <div class="blocks" id="blocks"><div></div><div></div><div></div><div></div></div>
+    <div class="msg"><span class="label" style="color:#fff">Vision &amp; Mission</span><h1 class="display h1" style="margin-top:24px">We build<br><em>the future.</em></h1></div>
+    <div class="hint label" style="color:#fff"><span class="glyph" data-glyph="point"></span>Scroll</div>
+  </div>
+</section>
+
+<section class="light">
+  <div class="mission">
+    <span class="label"><span class="glyph" data-glyph="node"></span>Mission</span>
+    <p class="reveal">EDGE Industries works on some of the most important problems facing humanity, at a global scale.</p>
+    <p class="reveal d1">We combine domain expertise, emerging technology and product engineering to build intelligent systems for real-world impact.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><span class="label"><span class="glyph" data-glyph="node"></span>Our Approach</span>
+    <h2 class="display h2 reveal">How we<br><em>work.</em></h2></div>
+  <div class="princ">
+    <div class="pr reveal"><div class="glyph" data-glyph="node" data-to="block"></div><div><span class="label">01</span><h3 style="margin-top:16px">Deep by design.</h3><p>Technology built from the domain up, never bolted on.</p></div></div>
+    <div class="pr reveal d1"><div class="glyph" data-glyph="node" data-to="lumia" data-delay="700"></div><div><span class="label">02</span><h3 style="margin-top:16px">Built for scale.</h3><p>Systems that serve whole populations, not just pilots.</p></div></div>
+    <div class="pr reveal d2"><div class="glyph" data-glyph="node" data-to="point" data-delay="900"></div><div><span class="label">03</span><h3 style="margin-top:16px">Focused on impact.</h3><p>Measured by what changes on the ground, not on slides.</p></div></div>
+  </div>
+</section>
+
+</main>
+<script src="assets/node.js?v=5"></script>
+<script>
+// the Node opens: blocks travel out along their own diagonals
+const sec=document.getElementById('open'),bl=[...document.getElementById('blocks').children];
+const dirs=[[-1,-1],[1,-1],[-1,1],[1,1]];
+function draw(){const r=sec.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)));
+  const e=1-Math.pow(1-p,3);bl.forEach((b,i)=>b.style.transform=`translate(${dirs[i][0]*e*70}%,${dirs[i][1]*e*70}%) rotate(${Math.round(e*2)*90*(i%2?1:-1)}deg)`)}
+addEventListener('scroll',draw,{passive:true});draw();
+bl.forEach(b=>b.style.transition='transform .9s cubic-bezier(.16,1,.3,1)');
+</script>
+</body>
+</html>

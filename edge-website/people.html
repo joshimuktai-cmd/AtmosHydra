@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People · EDGE Industries</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 184 184%27%3E%3Cpath d=%27M46 0H184V138L138 184H0V46Z%27/%3E%3Cpath d=%27M70 24H160V112H134V50H70Z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/node.css?v=14">
+<style>
+/* PEOPLE: every portrait is framed by the Node. On hover the cut opens and the frame turns to the point. */
+.phero{min-height:0;display:flex;flex-direction:column;justify-content:flex-end;padding-top:168px;padding-bottom:56px}
+.phero .h1{font-size:clamp(48px,7vw,120px)}
+.grp{display:block}.grp>.label{display:flex;margin-bottom:40px}
+/* every person sits on a black-on-black tile: no rules, no borders. Photo and name on top, record, bio, link. */
+.team{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.team.lead{grid-template-columns:repeat(3,1fr)}
+.p{background:color-mix(in srgb,var(--fg) 7%,var(--bg));padding:40px;display:flex;flex-direction:column;transition:background .6s var(--ease)}
+.p:hover{background:color-mix(in srgb,var(--fg) 11%,var(--bg))}
+.p .topr{display:flex;align-items:center;gap:28px}
+.ph{flex:none;aspect-ratio:1;width:168px;overflow:hidden;background:var(--k2);clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%);transition:clip-path .8s var(--ease)}
+/* on hover the cut corners fill in and the photo becomes a plain rectangle */
+.p:hover .ph{clip-path:polygon(0 0,100% 0,100% 100%,100% 100%,0 100%,0 0)}
+.lead .ph{width:112px}
+.light .ph{background:#eee}
+.ph img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.08)}
+.p h3{font-size:32px;font-weight:500;letter-spacing:-.02em;line-height:1.1}
+.lead .p h3{font-size:22px}
+.p .role{color:var(--fg);font-size:16px;margin-top:8px}
+.lead .p .role{font-size:15px;margin-top:6px}
+.p .edu{font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:12px}
+.p ul{list-style:none;margin-top:32px}
+.p li{padding:5px 0;font-size:16px;color:var(--mute)}
+.lead .p li{font-size:14px;padding:4px 0}
+.p .bio{font-size:16px;color:var(--mute);line-height:1.6;margin:24px 0 32px;max-width:52ch}
+.lead .p .bio{font-size:14px;margin:20px 0 28px}
+.p .lk{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);transition:color .4s}
+.p:hover .lk{color:var(--fg)}
+.p .lk .glyph{width:10px}
+/* leadership stays three across (3 + 3) on any desktop width; the card tightens instead of dropping a column */
+@media (max-width:1200px){.lead .p{padding:28px}.lead .p .topr{gap:20px}.lead .ph{width:88px}.lead .p h3{font-size:20px}}
+@media (max-width:900px){.team.lead{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.team,.team.lead{grid-template-columns:1fr}.p{padding:28px}.ph{width:112px}.p h3{font-size:24px}}
+</style>
+</head>
+<body data-page="people.html">
+<main>
+<section class="phero grid">
+  <h1 class="display h1 lines"><span class="line"><span>People</span></span></h1>
+</section>
+<section style="padding-top:0"><div class="grp"><span class="label">Founders</span><div class="team" id="founders"></div></div></section>
+<section class="light"><div class="grp"><span class="label">Leadership</span><div class="team lead" id="leaders"></div></div></section>
+</main>
+<script src="assets/node.js?v=14"></script>
+<script>
+// Source: the People section of edge.industries
+const IMG='https://www.edge.industries/assets/team/';
+const F=[
+ ['Mayank Kumar','Co-founder · CEO','IIT Kanpur / CS','mayank',['Co-founder & CEO @ GetMega','Head of Growth @ CureFit','Co-founder & CEO @ Opinio'],'Has built and scaled technology businesses across sectors.'],
+ ['Lokesh Jangid','Co-founder · CTO','IIT Kanpur / CS','lokesh',['Co-founder & CTO @ GetMega','Technology Lead @ CureFit','Co-founder & CTO @ Opinio'],'Has built large engineering teams and dependable products.'],
+];
+const L=[
+ ['Rohit Agarwal','Head of Technology','IIT Delhi / CS','rohit',['Technology Lead @ FalconX','Head of Game Studio @ GetMega','Associate @ Goldman Sachs'],'Has built teams and products across finance, consumer platforms and deep technology.'],
+ ['Aakash Verma','Head of Product','IIT Kanpur / CS','aakash',['Head of Product @ SuperShare','Group Product Manager @ GetMega','Co-founder & CTO @ Homigo'],'Has led product and growth for digital platforms.'],
+ ['Muktai Joshi','Head of Design','University of Arts London','muktai',['Head of Design @ Simpl','Head of Product Design @ GetMega','UI Design Head @ Smarton'],'Shapes product systems and brand experiences.'],
+ ['Amit Warrier','Head of Business & Strategy','IIT Madras · IIM Calcutta','amit',['Growth Manager @ PayTM','Head of Strategy @ GetMega','Senior Associate @ BCG'],'Has worked across public policy, technology, consulting and consumer businesses.'],
+ ['Krishna Ghosh','Head of Operations & Finance','IIM Indore · SSBM Geneva','krishna',['Co-founder @ Greensat','VP, Equity & Venture Debt @ Reinforce','Finance @ ABG Cement and IOCL'],'Has built and expanded businesses across international markets.'],
+ ['Kawaljeet Kaur','Head of Human Resources','Galgotias Business School','kawal',['Head of HR @ GetMega','Business Partnerships @ Sheroes','Corporate Sales @ Da Milano'],'Builds teams and company culture.'],
+];
+const card=([n,r,e,img,xp,bio],i)=>`<div class="p reveal d${i%3}">
+  <div class="topr"><div class="ph"><img src="${IMG}${img}.jpg" alt="${n}" loading="lazy" onerror="this.remove()"></div>
+    <div><h3>${n}</h3><div class="role">${r}</div><div class="edu">${e}</div></div></div>
+  <ul>${xp.map(x=>`<li>${x}</li>`).join('')}</ul><p class="bio">${bio}</p>
+  <span class="lk">LinkedIn<span class="glyph" data-glyph="point"></span></span></div>`;
+document.getElementById('founders').innerHTML=F.map(card).join('');
+document.getElementById('leaders').innerHTML=L.map(card).join('');
+document.querySelectorAll('#founders [data-glyph],#leaders [data-glyph]').forEach(g=>setG(g,g.dataset.glyph));
+const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.p').forEach(p=>ro.observe(p));
+</script>
+</body>
+</html>

@@ -17,9 +17,18 @@ tailwind.config = {
       fontFamily: { sans: ['Figtree', 'system-ui', 'sans-serif'] },
       /* The Figma scale is 12 / 14 / 16 / 18 / 20. Everything is stepped down
          about 2px, so the module reads smaller while the steps stay the same. */
+      /* 30 Dec: the two sizes under 12 were off the 4-grid and below a
+         legible floor. 9 -> 8 and 11 -> 12, as asked. xs now shares sm's
+         12px and is told apart by its tighter 16px line, which is what it
+         was already used for -- eyebrows, chips and tool labels. */
+      /* Tailwind's transition utilities default to 150ms, which is how the
+         table rows and the tooltips ended up a step slower than the rest of
+         the module. The interaction rule below is 140; this makes the
+         utilities agree with it rather than fighting it. */
+      transitionDuration: { DEFAULT: '140ms' },
       fontSize: {
-        '2xs': ['9px',  '12px'],
-        xs:  ['11px', '16px'],   // Text xs  · 12
+        '2xs': ['8px',  '12px'],
+        xs:  ['12px', '16px'],   // Text xs  · 12
         sm:  ['12px', '18px'],   // Text sm  · 14
         md:  ['14px', '20px'],   // Text md  · 16
         lg:  ['16px', '24px'],   // Text lg  · 18
@@ -34,12 +43,21 @@ tailwind.config = {
                 300: '#D0D5DD', 400: '#98A2B3', 500: '#667085', 600: '#475467',
                 700: '#344054', 800: '#1D2939', 900: '#101828' },
         brand: { 25: '#FBFAFF', 400: '#A48AFB', 500: '#875BF7', 600: '#7839EE', 700: '#6927DA' },
+        /* text-slate-600 is live's own class, on the "Show" footer, the
+           "33kV · Feeder" subtitle and the bordered badge. It was the one hue
+           this config did not declare, so it fell through to stock Tailwind --
+           the very fault the note above says the ramps were completed to fix.
+           Pinned to the value it was already rendering, so nothing moves. */
+        slate: { 600: '#475569' },
         /* Electra's accent, anchored on the 500 measured off the live app */
         indigo: { 25: '#F5F8FF', 50: '#EEF2FF', 100: '#E0E7FF', 200: '#C7D7FE',
                   300: '#A4BCFD', 500: '#6172F3', 600: '#444CE7', 700: '#3538CD' },
         success: { 50: '#ECFDF3', 200: '#ABEFC6', 500: '#17B26A', 700: '#067647' },
         warn: { 50: '#FFFAEB', 200: '#FEDF89', 300: '#FEC84B', 500: '#F79009', 700: '#B54708' },
-        error: { 50: '#FEF3F2', 200: '#FECDCA', 300: '#FDA29B', 500: '#F04438', 700: '#B42318' },
+        /* 25 and 100 were hardcoded in the report -- the off-supply row tint
+           and its pill -- so they are declared here with the rest. */
+        error: { 25: '#FFFBFA', 50: '#FEF3F2', 100: '#FEE4E2', 200: '#FECDCA',
+                 300: '#FDA29B', 500: '#F04438', 700: '#B42318' },
         'light-indigo': '#F5F8FF'
       },
       /* EDGE elevation is blue-gray tinted, never black */
@@ -68,6 +86,18 @@ tailwind.config = {
   }
   html, body { height: 100%; }
   body { margin: 0; font-family: Figtree, system-ui, sans-serif; overflow: hidden; background: #fff; }
+  /* The shell is h-screen, which is 100vh, and 100vh is the LARGEST the
+     viewport gets -- it ignores a browser's own overlaying chrome and an
+     embedding frame that is shorter than it reports. When the two differ the
+     shell runs past the bottom of what is actually on screen, and because the
+     camera and tool bars are anchored to its bottom edge, the tool bar is the
+     part that disappears. 100dvh is the height actually visible right now.
+     Declared after h-screen's rule so it wins, and only where it is supported,
+     so 100vh stays the fallback. */
+  @supports (height: 100dvh) {
+    html, body { height: 100dvh; }
+    #app.h-screen { height: 100dvh; }
+  }
   /* the one place the real module leaves Tailwind: the SLD conductor */
   /* Round joins turn every orthogonal corner of the chain from a hard mitre
      into a bend, which is how a conductor actually runs. Caps are round too,
@@ -134,7 +164,9 @@ tailwind.config = {
   :focus { outline: none; }
   :focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(97,114,243,.28), 0 1px 2px rgba(16,24,40,.08) !important;
+    /* EDGE's focus ring is 4px. The hue stays Electra's indigo 500 rather
+       than the library's violet, because this module's accent is indigo. */
+    box-shadow: 0 0 0 4px rgba(97,114,243,.24), 0 1px 2px rgba(16,24,40,.08) !important;
     border-radius: 4px;
   }
 

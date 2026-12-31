@@ -1,0 +1,62 @@
+<svg width="56" height="60" viewBox="0 0 56 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Section 2">
+<g id="Database detail Page">
+<rect width="1440" height="2611" transform="translate(-1336 -1891)" fill="white"/>
+<g id="Frame 1707480001">
+<g id="Frame 1707481347">
+<g id="Frame 1707481346">
+<g id="Card" filter="url(#filter0_d_15_1329)">
+<rect x="-1232" y="-179" width="1312" height="610" rx="8" fill="white" shape-rendering="crispEdges"/>
+<g id="Content">
+<g id="Table">
+<mask id="path-4-inside-1_15_1329" fill="white">
+<path d="M-1208 -56C-1208 -58.2091 -1206.21 -60 -1204 -60H52C54.2092 -60 56 -58.2091 56 -56V343C56 345.209 54.2091 347 52 347H-1204C-1206.21 347 -1208 345.209 -1208 343V-56Z"/>
+</mask>
+<path d="M-1208 -56C-1208 -58.2091 -1206.21 -60 -1204 -60H52C54.2092 -60 56 -58.2091 56 -56V343C56 345.209 54.2091 347 52 347H-1204C-1206.21 347 -1208 345.209 -1208 343V-56Z" fill="white"/>
+<path d="M-1208 -60H56H-1208M56 343C56 345.761 53.7615 348 51 348H-1203C-1205.76 348 -1208 345.761 -1208 343C-1208 344.657 -1206.21 346 -1204 346H52C54.2091 346 56 344.657 56 343ZM56 343M-1208 347V-60V347M-1208 347M56 -60V347V-60" fill="#EAECF0" mask="url(#path-4-inside-1_15_1329)"/>
+<g id="Table_2">
+<g clip-path="url(#clip0_15_1329)">
+<rect x="-1208" y="-60" width="1264" height="375" rx="4" fill="white"/>
+<g id="Content_2">
+<g id="Column">
+<g id="Table cell">
+<mask id="path-8-inside-2_15_1329" fill="white">
+<path d="M0 0H60V60H0V0Z"/>
+</mask>
+<path d="M60 60V59H0V60V61H60V60Z" fill="#EAECF0" mask="url(#path-8-inside-2_15_1329)"/>
+<g id="Buttons/Button">
+<g id="marker-pin-01">
+<path id="Icon" d="M32.4997 28.3346C32.4997 29.7153 31.3804 30.8346 29.9997 30.8346C28.619 30.8346 27.4997 29.7153 27.4997 28.3346C27.4997 26.9539 28.619 25.8346 29.9997 25.8346C31.3804 25.8346 32.4997 26.9539 32.4997 28.3346ZM36.6663 28.3346C36.6663 32.0165 33.333 35.0013 29.9997 38.3346C26.6663 35.0013 23.333 32.0165 23.333 28.3346C23.333 24.6527 26.3178 21.668 29.9997 21.668C33.6816 21.668 36.6663 24.6527 36.6663 28.3346Z" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="#475467"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<rect x="-1207.5" y="-59.5" width="1263" height="374" rx="3.5" stroke="#EAECF0"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_15_1329" x="-1250" y="-189" width="1348" height="646" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="2" operator="erode" in="SourceAlpha" result="effect1_dropShadow_15_1329"/>
+<feOffset dy="8"/>
+<feGaussianBlur stdDeviation="10"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.439216 0 0 0 0 0.47451 0 0 0 0 0.560784 0 0 0 0.12 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_15_1329"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_15_1329" result="shape"/>
+</filter>
+<clipPath id="clip0_15_1329">
+<rect x="-1208" y="-60" width="1264" height="375" rx="4" fill="white"/>
+</clipPath>
+</defs>
+</svg>
