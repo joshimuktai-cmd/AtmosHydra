@@ -653,6 +653,9 @@ const S = {
   placed:false,             // has a pole been committed to the map yet
   acc:{tech:true,other:true,gen:true,maint:true,img:true,feed:true},
   toast:true,
+  dd:{},            // what he has picked in a dropdown, by field label
+  ddOpen:null,      // the field whose list is open over the screen
+  gapType:'',       // the asset type whose form this prototype does not draw
   gap:null,                 // 8 — which screen of the existing flow is standing in
 
   /* Bulk upload. Photos carry a location, so the batch places the assets and
@@ -1760,7 +1763,7 @@ function vAssetType(){
     ['Pole','at-pole'],
     ['BESS','at-bess'],
   ].map(([n,f])=>`
-    <button class="arow" data-act="${n==='Pole'?'go:pole-tpl':''}">
+    <button class="arow" data-act="${n==='Pole'?'go:pole-tpl':`type:${n}`}">
       <img class="im" src="${IMG}${f}.png" alt="">
       <span class="nm">${n}</span>${I.chevR()}
     </button>`).join('');
@@ -1828,13 +1831,65 @@ function vPoleTpl(){
 }
 
 /* ---- the pole form, four steps ---- */
+/* What each dropdown holds. The first entry is what the field shows before
+   anything is picked, where it shows something; the list is the catalogue a
+   DISCOM would keep behind it. The label is the key: no two fields in this
+   flow share one. */
+const DD = {
+  'Pole Type':        ['Single Pole','Double Pole','Four Pole','H Pole'],
+  'Pole Material':    ['PCC','RCC','Rail Pole','Tubular Steel','Spun Pole'],
+  'Pole Height':      ['8 Mtr','9 Mtr','11 Mtr','12 Mtr'],
+  'Circuit Type':     ['Single Circuit','Double Circuit','Multi Circuit'],
+  'Bracket':          ['None','11 kV V Cross Arm','11 kV Horizontal Cross Arm',
+                       'LT Bracket','Top Clamp Bracket'],
+  'Clamp':            ['None','Top Clamp','D Clamp','U Clamp'],
+  'Pole Support':     ['None','Stay','Strut','Stay and Strut'],
+  'Stay Type':        ['Bow Stay','Flying Stay','Strut Stay','Pole to Pole Stay'],
+  'Stay Size':        ['1800 X 16mm','1800 X 20mm','2400 X 16mm','2400 X 20mm'],
+  'Disc Insulator':   ['None','11 kV Disc','33 kV Disc'],
+  'Light Fixture':    ['None','LED Street Light','Sodium Vapour','Flood Light'],
+  'Pole Condition':   ['Good','Repaired','Tilted','Damaged','Needs Replacement'],
+  'Conductor Type':   ['Weasel','Rabbit','Insulated Rabbit','Racoon','Squirrel','Dog'],
+  'Phase':            ['1 Phase','3 Phase'],
+  'Wire':             ['2 Wire','3 Wire','4 Wire'],
+  'Configuration':    ['Horizontal','Vertical','Delta','Triangular'],
+  'Repair Status':    ['Not Required','Repaired','Pending','Under Repair'],
+  'Crossing':         ['No Crossing','Road Crossing','Rail Crossing','River Crossing',
+                       'Telecom Crossing'],
+  'Ground Clearance': ['Normal','Low','Critical'],
+};
+// what a field reads now: what he picked, else what the form started with
+const ddv = (label, fallback) => (label in S.dd) ? S.dd[label] : fallback;
+
 function dd(label, value, opts={}){
-  return `<button class="fld" style="width:100%" data-act="">
+  const v = ddv(label, value), open = !!DD[label];
+  return `<button class="fld" style="width:100%" ${open?`data-act="dd:${label}"`:'data-act=""'}>
     <span class="lbl">${label}${opts.req?' <span class="req">*</span>':''}</span>
     <span class="inp ${opts.pre?'pre':''}">
-      <span class="v ${value?'':'ph'}">${value||'Select'}</span>${I.chevD()}
+      <span class="v ${v?'':'ph'}">${v||'Select'}</span>${I.chevD()}
     </span>
   </button>`;
+}
+
+/* The list behind a field, over whatever screen asked for it. One tap picks
+   and closes: a dropdown with its own Done button asks twice for one answer. */
+function ddSheet(){
+  const label = S.ddOpen, list = DD[label]; if(!list) return '';
+  const now = ddv(label, '');
+  const rows = list.map(o=>`
+    <button class="pick ${o===now?'on':''}" data-act="ddpick:${label}:${o}">
+      <span class="rd"></span>
+      <span class="bd"><span class="nm">${o}</span></span>
+    </button>`).join('');
+  return `<div class="scrim" data-act="ddclose"></div>
+    <div class="sheet" style="z-index:7;max-height:70%">
+      <span class="grab"></span>
+      <div class="sheet-h" style="padding-top:0">
+        <div class="t">${label}</div>
+        <button class="ic" data-act="ddclose" aria-label="Close">${I.x()}</button>
+      </div>
+      <div class="sheet-b" style="padding-top:0;gap:8px">${rows}</div>
+    </div>`;
 }
 function txt(label, value, opts={}){
   const tag = opts.defer?' <span class="defer">Deferred</span>':'';
@@ -1979,24 +2034,28 @@ function vPoleSummary(){
     <div class="scroll" style="background:var(--g50)">
       <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
         ${accordion('tech',I.tech(),'Tech',
-          pair('Voltage Level','11 kV')+pair('Pole Type',t.name||'Not set')+
-          pair('Pole Material',t.mat||'Not set')+pair('Pole Height',t.ht||'Not set')+
+          pair('Voltage Level','11 kV')+pair('Pole Type',ddv('Pole Type',t.name)||'Not set')+
+          pair('Pole Material',ddv('Pole Material',t.mat)||'Not set')+
+          pair('Pole Height',ddv('Pole Height',t.ht)||'Not set')+
           pair('Outgoing Feeders',String(S.outgoing).padStart(2,'0')),'go:pole-tech')}
         ${accordion('other',I.tech(),'Other Details',
-          pair('Bracket','11 kV V Cross Arm')+pair('Clamp Type','None')+
-          pair('Stay Type','Bow Stay')+pair('Stay Size','1800 X 16mm')+
-          pair('No. of Stay',String(S.stays).padStart(2,'0'))+pair('Disc Insulator','None')+
+          pair('Bracket',ddv('Bracket','11 kV V Cross Arm'))+
+          pair('Clamp Type',ddv('Clamp','None'))+
+          pair('Stay Type',ddv('Stay Type','Bow Stay'))+
+          pair('Stay Size',ddv('Stay Size','1800 X 16mm'))+
+          pair('No. of Stay',String(S.stays).padStart(2,'0'))+
+          pair('Disc Insulator',ddv('Disc Insulator','None'))+
           pair('No. of Disc Insulator',String(S.disc).padStart(2,'0'))+
           pair('No. of Pin Insulator',String(S.pin).padStart(2,'0'))+
           pair('No. of Shackle Insulator',String(S.shackle).padStart(2,'0'))+
           pair('No. of Strain (Guy) Insulator',String(S.strain).padStart(2,'0'))+
-          pair('Light Fixture','None'),'go:pole-other')}
+          pair('Light Fixture',ddv('Light Fixture','None')),'go:pole-other')}
         ${accordion('gen',I.list(),'General',
           pair('Asset ID','MVP/11/A/001')+pair('Incoming Asset','Adarsh Nagar 33kV feeder 1A')+
           pair('Incoming Asset','MVP/11/000'),'')}
         ${accordion('maint',I.wrench(),'Maintenance',
           pair('TN No.','SVC/1234/001')+pair('Manufacturing Year','2021')+
-          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition','Repaired'),'go:pole-maint')}
+          pair('Guarantee Due Date','21 June 2025')+pair('Pole Condition',ddv('Pole Condition','Repaired')),'go:pole-maint')}
         ${accordion('img',I.image(),'Images',thumbs,'go:pole-photos')}
       </div>
     </div>
@@ -2106,9 +2165,11 @@ function vFeederSummary(){
           ${I.chevR()}
         </button>
         ${accordion('tech',I.tech(),'Tech',
-          pair('Voltage','11 kV')+pair('Line Between Poles','Overhead')+
-          pair('Conductor Type','Rabbit')+pair('Phase','3 Phase')+
-          pair('Wire','3 Wire')+pair('Configuration','Horizontal')+
+          pair('Voltage','11 kV')+pair('Line Between Poles',S.r.line)+
+          pair('Conductor Type',ddv('Conductor Type','Rabbit'))+
+          pair('Phase',ddv('Phase','3 Phase'))+
+          pair('Wire',ddv('Wire','3 Wire'))+
+          pair('Configuration',ddv('Configuration','Horizontal'))+
           pair('Earthing Wire','Yes')+pair('Line Earthing','No'),'')}
         ${accordion('gen',I.list(),'General',
           pair('Asset name',S.feeder)+pair('Asset ID','MV/11/A_020')+
@@ -2116,8 +2177,9 @@ function vFeederSummary(){
         ${accordion('maint',I.wrench(),'Maintenance',
           pair('TN No.','SVC/1234/001')+pair('Serial No.','SVC/1234/001')+
           pair('Make','ABC')+pair('Manufacturing Year','2021')+
-          pair('Guarantee Due Date','21 June 2025')+pair('Repair Status','Repaired')+
-          pair('Crossing','No Crossing')+pair('Ground Clearance','Normal')+
+          pair('Guarantee Due Date','21 June 2025')+pair('Repair Status',ddv('Repair Status','Repaired'))+
+          pair('Crossing',ddv('Crossing','No Crossing'))+
+          pair('Ground Clearance',ddv('Ground Clearance','Normal'))+
           pair('Joint','Yes'),'')}
       </div>
     </div>
@@ -2151,11 +2213,23 @@ const GAPS = {
     ],
     act:'submit',
   },
+  /* Every photo in this batch is a pole, so the pole form is the only one the
+     walk needs. The other four types are real screens in today's app with
+     their own fields, and picking one here says so rather than opening a pole
+     form under the wrong name. */
+  type:{
+    bar:'Asset type',
+    head:'That type has its own form',
+    items:()=>[[`${S.gapType} details`,
+      "Its own screen in today's app, with the fields that type needs"]],
+    act:'back',
+  },
 };
 function vMissing(){
   const g = GAPS[S.gap] || GAPS.span;
-  const n = g.items.length;
-  const rows = g.items.map(([t,d])=>`
+  const items = typeof g.items === 'function' ? g.items() : g.items;
+  const n = items.length;
+  const rows = items.map(([t,d])=>`
     <div class="card" style="padding:12px;display:flex;align-items:flex-start;gap:10px">
       <span style="flex:none;margin-top:2px">${I.frames(18)}</span>
       <span style="flex:1;min-width:0">
@@ -2326,7 +2400,8 @@ function fitMap(){
 }
 
 function render(){
-  document.getElementById('app').innerHTML = (VIEWS[S.view]||vSessions)();
+  document.getElementById('app').innerHTML =
+    (VIEWS[S.view]||vSessions)() + (S.ddOpen ? ddSheet() : '');
   fitMap();
 }
 
@@ -2340,6 +2415,12 @@ document.getElementById('app').addEventListener('click', e=>{
   if(verb==='back'){ back(); return; }
   if(verb==='go'){ go(a); return; }
   if(verb==='land'){ land(a); return; }   // a way out, not a step back
+  if(verb==='dd'){ S.ddOpen = a; render(); return; }
+  if(verb==='ddpick'){ S.dd[a] = b; S.ddOpen = null; render(); return; }
+  if(verb==='ddclose'){ S.ddOpen = null; render(); return; }
+  if(verb==='type'){            // an asset this prototype does not draw a form for
+    S.gapType = a; S.gap = 'type'; go('missing'); return;
+  }
   if(verb==='gap'){ S.gap = a; go('missing'); return; }   // 8 — name what is not drawn
   if(verb==='sessions'){ S.sessionsOpen = a==='1'; render(); return; }
   if(verb==='toast'){ S.toast = false; render(); return; }
@@ -2355,11 +2436,17 @@ document.getElementById('app').addEventListener('click', e=>{
   if(verb==='shoot'){ S.photos = Math.min(S.photos+3, 6); back(); return; }
   if(verb==='rmphoto'){ S.photos = Math.max(S.photos-1, 0); render(); return; }
   if(verb==='pick'){ S.r[a] = b; render(); return; }
-  if(verb==='tpl'){ S.tpl = (a==='custom') ? -1 : Number(a); go('pole-tech'); return; }
+  if(verb==='tpl'){
+    S.tpl = (a==='custom') ? -1 : Number(a);
+    // the template fills these three, so it also clears anything picked by hand
+    ['Pole Type','Pole Material','Pole Height'].forEach(k=>delete S.dd[k]);
+    go('pole-tech'); return;
+  }
   // Starting an asset by hand clears what the last one left behind. One set of
   // fields stands in for every asset here, so without this the next pole opens
   // carrying the previous pole's photos and template.
-  if(verb==='new'){ S.photos = 0; S.maintFilled = false; S.tpl = 0; go('location'); return; }
+  if(verb==='new'){ S.photos = 0; S.maintFilled = false; S.tpl = 0; S.dd = {};
+    go('location'); return; }
   if(verb==='submit'){
     S.placed = true;
     // once a feeder is on the map, a pole added by hand joins it rather than
@@ -2432,7 +2519,7 @@ document.getElementById('app').addEventListener('click', e=>{
       S.bulk.menu = null;
       S.bulk.i = Number(b); S.bulk.active = true;
       S.photos = S.bulk.assets[S.bulk.i].shots;   // one, or the merged pair
-      S.tpl = 0; S.maintFilled = false;           // 4 — a fresh template each asset
+      S.tpl = 0; S.maintFilled = false; S.dd = {};  // 4 — a fresh template each asset
       S.hist = ['bulk-review'];
       S.view = 'asset-type'; render(); return;   // 3120, the type step
     }
