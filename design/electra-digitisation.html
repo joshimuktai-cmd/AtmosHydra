@@ -1651,16 +1651,21 @@ function bulkConfirm(){
   const a = S.bulk.assets[k];
   // true of an asset with a link on each side, however the links were edited
   const mid = S.bulk.links.filter(([i,j])=> i===k || j===k).length === 2;
+  // the same panel the web gives a segment, since both deletes sit in one flow
   return `<div class="scrim" data-act="bulk:cancel"></div>
     <div class="sheet" style="z-index:7">
       <span class="grab"></span>
-      <div class="sheet-b" style="gap:12px;padding-top:8px">
-        <div class="sect">Delete ${a.id}?</div>
-        <p class="hint" style="text-align:left">
-          This removes the asset and ${a.shots>1?`its ${a.shots} photos`:'its photo'} from the
-          feeder.${mid?' The spans either side will join up.':''} It cannot be undone.</p>
-        <button class="btn danger" data-act="bulk:del:${k}">Delete Asset</button>
-        ${ghost('Cancel','bulk:cancel')}
+      <div class="sheet-b" style="gap:16px;padding-top:8px;align-items:center">
+        <span class="fic lg del">${I.trash('#D92D20',24)}</span>
+        <div class="sect" style="text-align:center">Delete Asset</div>
+        <p class="hint">You're about to delete
+          <strong style="color:var(--g900)">${a.id}</strong> and
+          ${a.shots>1?`its ${a.shots} photos`:'its photo'}.${mid?' The spans either side will join up.':''}
+          This one cannot be undone.</p>
+      </div>
+      <div style="border-top:1px solid var(--g200);padding:16px;display:flex;gap:16px">
+        <button class="btn ghost" data-act="bulk:cancel">Discard</button>
+        <button class="btn" data-act="bulk:del:${k}">Delete Asset</button>
       </div>
     </div>`;
 }
