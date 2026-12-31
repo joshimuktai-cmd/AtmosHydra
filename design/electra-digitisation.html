@@ -42,6 +42,14 @@
        the order the line joins them in changes.
      - The chain is a list of links, not an implied run, so a link can be cut
        and another drawn. A feeder left in two pieces cannot be submitted.
+     - Cutting one borrows the web's own Edit Digitized Map (Figma
+       EctPNMZ9kXvOUc2oTJ0v9P): its Delete Feeder Segment panel, which names
+       both assets and what the cut costs; its Activity Log card, which logs
+       the edit and offers Undo; and its error box for a connection that is
+       not valid. The card's type is already this app's scale; only the web's
+       18/28 and 16/24 headings drop to 14/20 and 12/18, and its radius 2 and
+       6 become 4, since this app is 4 throughout. Locate is left out: on a
+       phone the map is already in front of him.
 
    WHAT THIS PROTOTYPE DOES NOT DRAW IT NAMES. The flow it sits inside is
    longer: a substation is created, its feeder picked, and after every asset
@@ -77,7 +85,11 @@
   --slate800:#1D2939;         /* app bar titles */
   --warn25:#FFFCF5; --warn50:#FFFAEB; --warn100:#FEF0C7; --warn400:#FDB022; --warn800:#93370D;
   --err400:#F97066;           /* the required asterisk */
+  --err50:#FEF3F2;            /* behind the trash glyph on a delete */
+  --err100:#FEE4E2; --err500:#F04438;
   --err600:#D92D20;           /* destructive actions only */
+  --g800:#182230;             /* the edit boxes' own title grey */
+  --ind50:#EEF4FF; --ind500:#6172F3;   /* edit mode's own indigo, from the web */
   --succ50:#ECFDF3; --succ200:#ABEFC6; --succ700:#067647;
   --blue600:#1570EF; --bd500:#2970FF; --bd700:#004EEB;
   --r:4px;
@@ -241,6 +253,35 @@ input{font:inherit;color:inherit;background:none;border:none;width:100%;outline:
 .pair{display:flex;flex-direction:column;gap:4px}
 .pair .k{font-size:12px;line-height:18px;font-weight:400;color:var(--g500)}
 .pair .v{font-size:14px;line-height:20px;font-weight:600;color:var(--g900)}
+
+/* ---------- edit mode, taken from the web's Edit Digitized Map ----------
+   Its Activity Log card, its featured icons and its error box, at phone width.
+   The card's own type is already the house scale: 12/18 for the label and the
+   meta line, 14/20 for the name. Only the web's 18/28 headings and 16/24 body
+   are bigger than this app allows, so those drop to 14/20 and 12/18. */
+.fic{flex:none;display:flex;align-items:center;justify-content:center;border-radius:var(--r)}
+.fic.sm{width:32px;height:32px}
+.fic.lg{width:48px;height:48px}
+.fic.del{background:var(--err50)}
+.fic.lnk{background:var(--ind50)}
+.logcard{border:1px solid var(--g200);border-radius:var(--r);background:#fff;overflow:hidden}
+.logcard .bd{display:flex;gap:12px;align-items:flex-start;padding:16px 12px}
+.logcard .k{display:block;font-size:12px;line-height:18px;font-weight:600;color:var(--g600)}
+.logcard .n{display:block;font-size:14px;line-height:20px;font-weight:500;color:#000;margin-top:2px}
+.logcard .m{display:block;font-size:12px;line-height:18px;font-weight:400;color:var(--g500);margin-top:4px}
+.logcard .ft{border-top:1px solid var(--g200);padding:12px;display:flex;gap:8px}
+.mini{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 13px;
+  border:1px solid var(--g200);border-radius:var(--r);background:#fff;
+  font-size:12px;line-height:18px;font-weight:500;color:var(--g900);
+}
+.mini:active{background:var(--g50)}
+.errbox{
+  display:flex;align-items:flex-start;gap:8px;padding:12px 16px;border-radius:var(--r);
+  background:var(--err50);border:1px solid var(--err100);
+}
+.errbox .t{display:block;font-size:12px;line-height:18px;font-weight:600;color:var(--g800)}
+.errbox .d{display:block;font-size:12px;line-height:18px;font-weight:400;color:var(--g600)}
 
 /* ---------- sheets ---------- */
 .sheet{
@@ -597,6 +638,7 @@ const I = {
   geo:     (s,c)=>`<svg width="${s||11}" height="${s||11}" viewBox="0 0 12 12" fill="none"><path d="M6 1.4c-1.8 0-3.3 1.5-3.3 3.3C2.7 7.1 6 10.6 6 10.6s3.3-3.5 3.3-5.9C9.3 2.9 7.8 1.4 6 1.4z" stroke="${c||'#344054'}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="6" cy="4.7" r="1.15" fill="${c||'#344054'}"/></svg>`,
   alert:   (s,c)=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M8 2.4l6 10.4H2L8 2.4z" stroke="${c||'#93370D'}" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.6v2.8M8 11.2h.01" stroke="${c||'#93370D'}" stroke-width="1.4" stroke-linecap="round"/></svg>`,
   frames:  (s,c)=>`<svg width="${s||26}" height="${s||26}" viewBox="0 0 24 24" fill="none"><rect x="3.2" y="5.4" width="13.4" height="13.4" rx="2" stroke="${c||'#475467'}" stroke-width="1.6" stroke-dasharray="3 2.6"/><path d="M8.2 3.2h10.6a2 2 0 0 1 2 2v10.6" stroke="${c||'#475467'}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 2.6"/></svg>`,
+  undo:    (s,c)=>`<svg width="${s||12}" height="${s||12}" viewBox="0 0 12 12" fill="none"><path d="M1.5 3.1h6.3a2.6 2.6 0 0 1 0 5.2H4.3M3.3 1.4L1.5 3.1l1.8 1.7" stroke="${c||'#101828'}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   link:    (s,c)=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><path d="M6.6 9.4a2.8 2.8 0 0 0 4.2.3l1.7-1.7a2.8 2.8 0 0 0-4-4l-1 1" stroke="${c||'#344054'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 6.6a2.8 2.8 0 0 0-4.2-.3L3.5 8a2.8 2.8 0 0 0 4 4l1-1" stroke="${c||'#344054'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   route:   (s,c)=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 16 16" fill="none"><circle cx="3.6" cy="3.6" r="1.9" stroke="${c||'#344054'}" stroke-width="1.4"/><circle cx="12.4" cy="12.4" r="1.9" stroke="${c||'#344054'}" stroke-width="1.4"/><path d="M3.6 5.5v3.1a2.4 2.4 0 0 0 2.4 2.4h4.5" stroke="${c||'#344054'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   stack:   (s,c)=>`<svg width="${s||20}" height="${s||20}" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5.8" width="11" height="8.4" rx="1.6" stroke="${c||'#344054'}" stroke-width="1.5"/><path d="M6 3.3h8.4a1.6 1.6 0 011.6 1.6v8.4" stroke="${c||'#344054'}" stroke-width="1.5" stroke-linecap="round"/></svg>`,
@@ -656,6 +698,7 @@ const S = {
     /* 10 — the chain is a list of links rather than an implied run, so one
        can be cut or drawn in. Everything that counts spans reads this. */
     links:[], linkMode:false, linkFrom:-1, span:-1, linkNote:'', linksEdited:false,
+    lastEdit:null,    // the web logs every edit with an Undo; this is the last one
   },
 };
 const BULK_SHOTS = 7, BULK_NOLOC = 1, BULK_MERGED = 1, BULK_RADIUS_M = 10,
@@ -1216,6 +1259,7 @@ const BULK_P = [[196,318],[112,470],[78,648]];   // the run the road takes
    it the feeder is allowed to run. It is the baseline the shortest panel
    needs; anything taller is handled by fitMap, which measures. */
 const BULK_MAP_MAXY = 560;
+const BULK_MAP_TOP = 116;    // 104 of status bar and app bar, and 12 of air
 function bulkTmax(){
   const [y0,y1,y2] = [BULK_P[0][1], BULK_P[1][1], BULK_P[2][1]];
   const a = y0 - 2*y1 + y2, b = 2*(y1 - y0), c = y0 - BULK_MAP_MAXY;
@@ -1265,6 +1309,28 @@ function bulkLen(links){
 }
 const linkAt = (i,j)=> S.bulk.links.findIndex(([x,y])=>
   (x===i && y===j) || (x===j && y===i));
+/* The web names what a cut costs — "this will isolate Pole 6 from the main
+   grid" — so this works it out rather than warning in general terms. The side
+   that comes away is the smaller one; a span with another way round is no
+   loss at all, and says so. */
+function spanEffect(k){
+  const link = S.bulk.links[k]; if(!link) return '';
+  const n = S.bulk.assets.length, nm = x => (S.bulk.assets[x]||{}).id || '';
+  const rest = S.bulk.links.filter((_,x)=>x!==k);
+  const adj = Array.from({length:n},()=>[]);
+  rest.forEach(([a,b])=>{ if(adj[a] && adj[b]){ adj[a].push(b); adj[b].push(a); } });
+  const reach = start => { const seen=new Set([start]), q=[start];
+    while(q.length){ const v=q.pop();
+      adj[v].forEach(w=>{ if(!seen.has(w)){ seen.add(w); q.push(w); } }); }
+    return seen; };
+  const [i,j] = link, side = reach(i);
+  if(side.has(j)) return 'The two stay joined the other way round, so the feeder does not change.';
+  const off = side.size <= n - side.size ? side : reach(j);
+  const cut = off.size;
+  return cut === 1
+    ? `This will isolate ${nm([...off][0])} from the rest of the feeder.`
+    : `This will cut ${cut} assets away from the rest of the feeder.`;
+}
 /* 10 — Cutting a link can leave the feeder in pieces, and a feeder in pieces
    is not one feeder. The warning and the shut Submit both read this. */
 function bulkPieces(){
@@ -1364,24 +1430,70 @@ function bulkPathSheet(){
     ${primary('Use This Path','bulk:pathok')}`;
 }
 
+/* The web's Delete Feeder Segment panel, in the container a phone has for it.
+   Its shape is kept exactly — the red trash tile, the title, a sentence naming
+   both assets and what the cut costs, then Discard and Delete Segment. Only
+   the type drops to the house scale, since 18/28 and 16/24 are bigger than
+   anything else in this app. The segment stays blue under the sheet, as it
+   does on the web. */
+function bulkSpanConfirm(){
+  const k = S.bulk.span; const link = S.bulk.links[k];
+  if(k < 0 || !link) return '';
+  const nm = x => (S.bulk.assets[x]||{}).id || '';
+  /* barely a scrim: it is here to stop a stray tap on the map, not to hide
+     it. The segment being deleted is drawn up there, and the whole point of
+     naming it is that he can look. */
+  return `<div class="scrim" data-act="bulk:linkcancel"
+               style="background:rgba(16,24,40,.06)"></div>
+    <div class="sheet" data-mapsheet style="z-index:7">
+      <span class="grab"></span>
+      <div class="sheet-b" style="gap:16px;padding-top:8px;align-items:center">
+        <span class="fic lg del">${I.trash('#D92D20',24)}</span>
+        <div class="sect" style="text-align:center">Delete Feeder Segment</div>
+        <p class="hint">You're about to delete the segment between
+          <strong style="color:var(--g900)">${nm(link[0])}</strong> and
+          <strong style="color:var(--g900)">${nm(link[1])}</strong>. ${spanEffect(k)}</p>
+      </div>
+      <div style="border-top:1px solid var(--g200);padding:16px;display:flex;gap:16px">
+        <button class="btn ghost" data-act="bulk:linkcancel">Discard</button>
+        <button class="btn" data-act="bulk:unlink">Delete Segment</button>
+      </div>
+    </div>`;
+}
+
+/* The web gives every edit its own Activity Log card with an Undo. One card,
+   for the edit just made, is as much as a sheet over a map can hold — and it
+   is the part that matters, since the lineman has just changed the feeder and
+   may want it back. Locate is left out: on a phone the map is already here. */
+function bulkEditCard(){
+  const e = S.bulk.lastEdit; if(!e) return '';
+  const nm = x => (S.bulk.assets[x]||{}).id || '';
+  const del = e.kind === 'deleted';
+  return `<div class="logcard">
+      <div class="bd">
+        <span class="fic sm ${del?'del':'lnk'}">
+          ${del ? I.trash('#F04438',16) : I.link(16,'#6172F3')}</span>
+        <span style="flex:1;min-width:0">
+          <span class="k">${del?'Deleted':'Linked'}</span>
+          <span class="n">${S.feeder}</span>
+          <span class="m">Feeder Segment &nbsp;·&nbsp; From ${nm(e.i)} to ${nm(e.j)}</span>
+        </span>
+      </div>
+      <div class="ft"><button class="mini" data-act="bulk:undo">${I.undo()} Undo</button></div>
+    </div>`;
+}
+
 /* 10 — A link is the one thing on this map the reader can get wrong and the
    lineman can see at a glance, so he can cut one and draw another. */
 function bulkLinkSheet(warn){
   const b = S.bulk, nm = k => (b.assets[k]||{}).id || '';
-  const sel = b.span >= 0 ? b.links[b.span] : null;
-  const state = sel
-    ? `<span class="lbl">${nm(sel[0])} &nbsp;—&nbsp; ${nm(sel[1])}</span>
-       <div style="display:flex;gap:8px">
-         <button class="btn danger sm" data-act="bulk:unlink">Remove Link</button>
-         <button class="btn ghost sm" data-act="bulk:linkcancel">Keep It</button>
-       </div>`
-    : b.linkFrom >= 0
+  const state = b.linkFrom >= 0
     ? `<span class="lbl"><strong>${nm(b.linkFrom)}</strong> picked. Tap the asset it joins.</span>
        <button class="btn ghost sm" data-act="bulk:linkcancel">Cancel</button>`
-    : `<span class="lbl">Tap one asset then another to link them.
-       Tap a span to remove it.</span>`;
+    : `<span class="lbl">Tap two assets to link them. Tap a span to delete it.</span>`;
   return `${state}
     ${b.linkNote?`<div class="note">${I.info(16)}<p>${b.linkNote}</p></div>`:''}
+    ${bulkEditCard()}
     ${warn}
     ${primary('Done','bulk:links')}`;
 }
@@ -1391,8 +1503,12 @@ function vBulkMap(){
   const choosing = !!total && !S.bulk.pathPicked;
   const editing  = !!total && S.bulk.linkMode;
   const warn = pieces > 1
-    ? `<div class="warn">${I.alert()}<p><strong>The feeder is in ${pieces} pieces.</strong>
-        Link them back into one before submitting.</p></div>` : '';
+    ? `<div class="errbox">${I.alert(16,'#D92D20')}
+        <span style="flex:1;min-width:0">
+          <span class="t">Feeder Not Connected</span>
+          <span class="d">It is in ${pieces} pieces. Link them back into one before
+          submitting — a feeder goes up whole or not at all.</span>
+        </span></div>` : '';
   const normal = `<div class="prog"><i style="width:${total?Math.round(done/total*100):0}%"></i></div>
       <span class="lbl">${total? `${done} of ${total} detailed` : 'No assets left'}</span>
       ${total?`<div style="display:flex;gap:8px">
@@ -1411,7 +1527,8 @@ function vBulkMap(){
           choosing ? `${BULK_PATHS.length} suggested` : `${total} assets · ${bulkSpans()} spans`}</span>
       </div>
       ${choosing ? bulkPathSheet() : editing ? bulkLinkSheet(warn) : normal}
-    </div>`;
+    </div>
+    ${editing ? bulkSpanConfirm() : ''}`;
   return `${bulkFeederMap()}
     <div style="position:relative;z-index:5;display:flex;flex-direction:column;height:100%;pointer-events:none">
       <div style="pointer-events:auto">${appbar('Bulk Upload',{sub:S.feeder})}</div>
@@ -1628,9 +1745,12 @@ function vBulkSummary(){
         ${S.bulk.noloc?`<div class="warn">${I.alert()}
           <p><strong>${S.bulk.noloc} photo was left out</strong> for having no location.
           Submitting will not include it.</p></div>`:''}
-        ${pieces>1?`<div class="warn">${I.alert()}
-          <p><strong>The feeder is in ${pieces} pieces.</strong> Open it on the map and
-          link them back into one. A feeder goes up whole or not at all.</p></div>`:''}
+        ${pieces>1?`<div class="errbox">${I.alert(16,'#D92D20')}
+          <span style="flex:1;min-width:0">
+            <span class="t">Feeder Not Connected</span>
+            <span class="d">It is in ${pieces} pieces. Open it on the map and link them
+            back into one. A feeder goes up whole or not at all.</span>
+          </span></div>`:''}
       </div>
     </div>
     ${botbar(primary('Submit','bulk:submit', pieces>1),
@@ -2220,17 +2340,24 @@ const VIEWS = {
 function fitMap(){
   const app = document.getElementById('app');
   const layer = app.querySelector('[data-maplayer]');
-  const sheet = app.querySelector('[data-mapsheet]');
-  if(!layer || !sheet) return;
+  const sheets = [...app.querySelectorAll('[data-mapsheet]')];
+  if(!layer || !sheets.length) return;
   const marks = [...layer.querySelectorAll('[data-mark]')];
   if(!marks.length) return;
-  const lowest = Math.max(...marks.map(m=>m.getBoundingClientRect().bottom));
-  const over = lowest - (sheet.getBoundingClientRect().top - 12);   // 12px of air
-  if(over > 0){
-    const dy = parseFloat(layer.dataset.dy || '0') - over;
-    layer.style.top = dy + 'px';
-    layer.dataset.dy = String(dy);
-  }
+  const rect = m => m.getBoundingClientRect();
+  const top = Math.min(...sheets.map(s=>rect(s).top));
+  const lowest = Math.max(...marks.map(m=>rect(m).bottom));
+  const highest = Math.min(...marks.map(m=>rect(m).top));
+  let over = lowest - (top - 12);                    // 12px of air under the last
+  if(over <= 0) return;
+  // but the first asset must not go under the head either; if the chain cannot
+  // clear both, the foot wins, which is the rule the first review set
+  const room = highest - (rect(app).top + BULK_MAP_TOP);
+  if(room > 0) over = Math.min(over, room);   // else the chain cannot fit both,
+                                              // and the foot is the one to keep
+  const dy = parseFloat(layer.dataset.dy || '0') - over;
+  layer.style.top = dy + 'px';
+  layer.dataset.dy = String(dy);
 }
 
 function render(){
@@ -2366,7 +2493,7 @@ document.getElementById('app').addEventListener('click', e=>{
       S.bulk.path = Number(b);
       S.bulk.links = chainOf(bulkOrder(S.bulk.path));
       if(S.bulk.linksEdited) S.bulk.linkNote = 'Your link edits were replaced by this path.';
-      S.bulk.linksEdited = false;
+      S.bulk.linksEdited = false; S.bulk.lastEdit = null;
       render(); return;
     }
     if(a==='pathok'){ S.bulk.pathPicked = true; render(); return; }
@@ -2383,6 +2510,7 @@ document.getElementById('app').addEventListener('click', e=>{
     if(a==='links'){
       S.bulk.linkMode = !S.bulk.linkMode;
       S.bulk.linkFrom = -1; S.bulk.span = -1; S.bulk.linkNote = '';
+      S.bulk.lastEdit = null;        // the log belongs to the session that made it
       render(); return;
     }
     if(a==='link'){
@@ -2397,7 +2525,8 @@ document.getElementById('app').addEventListener('click', e=>{
         S.bulk.linkNote = `${nm(i)} and ${nm(k)} are already linked.`;
       } else {
         S.bulk.links.push([i,k]); S.bulk.linksEdited = true;
-        S.bulk.linkNote = `Linked ${nm(i)} to ${nm(k)}.`;
+        S.bulk.linkNote = '';
+        S.bulk.lastEdit = {kind:'linked', i, j:k};   // logged, and undoable
       }
       S.bulk.linkFrom = -1; render(); return;
     }
@@ -2406,12 +2535,24 @@ document.getElementById('app').addEventListener('click', e=>{
       render(); return;
     }
     if(a==='unlink'){
-      const sp = S.bulk.links[S.bulk.span], nm = i => (S.bulk.assets[i]||{}).id || '';
+      const sp = S.bulk.links[S.bulk.span];
       if(sp){
-        S.bulk.linkNote = `Removed the link between ${nm(sp[0])} and ${nm(sp[1])}.`;
         S.bulk.links.splice(S.bulk.span, 1); S.bulk.linksEdited = true;
+        S.bulk.linkNote = '';
+        S.bulk.lastEdit = {kind:'deleted', i:sp[0], j:sp[1]};
       }
       S.bulk.span = -1; render(); return;
+    }
+    // the web puts an Undo on every logged edit, and a cut feeder is exactly
+    // the edit a lineman will want back
+    if(a==='undo'){
+      const e = S.bulk.lastEdit;
+      if(e){
+        if(e.kind === 'deleted') S.bulk.links.push([e.i, e.j]);
+        else { const x = linkAt(e.i, e.j); if(x >= 0) S.bulk.links.splice(x, 1); }
+      }
+      S.bulk.lastEdit = null; S.bulk.span = -1; S.bulk.linkFrom = -1; S.bulk.linkNote = '';
+      render(); return;
     }
     if(a==='linkcancel'){
       S.bulk.linkFrom = -1; S.bulk.span = -1; S.bulk.linkNote = ''; render(); return;
